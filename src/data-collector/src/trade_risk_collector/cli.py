@@ -12,7 +12,7 @@ def collect(ts:str, client:httpx.Client,data:bytes|None=None,lookback:int = 0)->
     """Workflow: Fetch->Archive->Parse->save one batch. Safe to re-run. Returns the run status"""
     start = time.monotonic()
     record = {"ts":ts,"lookback":lookback}
-    if storage.clean_path(ts).exists():
+    if storage.clean_exists(ts):
         log.info("skip %s: already collected",ts)
         return "skipped"
 
@@ -59,7 +59,7 @@ def main() -> None:
         elif args.ts == "latest":
             ts = gdelt.latest_ts(client)
             for lookback in range(config.MAX_LOOKBACK + 1):
-                if storage.clean_path(ts).exists():
+                if storage.clean_exists(ts):
                     log.info("skip %s: already collected", ts)
                     return
                 data = storage.load_raw(ts) or gdelt.fetch_gkg(ts, client)

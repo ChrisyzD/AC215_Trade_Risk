@@ -12,8 +12,11 @@ HTTP_TIMEOUT = 60 #seconds
 
 # Storage
 DATA_DIR = Path(os.environ.get("COLLECTOR_DATA_DIR","data"))
-RAW_DIR = DATA_DIR/ "raw" / "gkg"
-CLEAN_DIR = DATA_DIR / "clean" / "gkg"
+GCS_BUCKET = os.environ.get("COLLECTOR_GCS_BUCKET") # unset -> local disk
+RAW_PREFIX = "raw/gkg"
+CLEAN_PREFIX = "clean/gkg"
+RAW_DIR = DATA_DIR / RAW_PREFIX
+CLEAN_DIR = DATA_DIR / CLEAN_PREFIX
 RUNS_LOG = DATA_DIR / "runs.jsonl"
 
 # Official GKG 2.0 column order
