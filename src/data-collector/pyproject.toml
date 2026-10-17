@@ -1,0 +1,21 @@
+[project]
+name = "trade-risk-collector"
+version = "0.1.0"
+description = "Collects GDELT GKG batches every 15 minutes, archives raw files, and outputs cleaned Parquet tables."
+readme = "README.md"
+authors = [
+    { name = "Chris", email = "yizhed7@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pandas>=3.0.6",
+    "pyarrow>=26.0.0",
+]
+
+[project.scripts]
+collect = "trade_risk_collector.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
