@@ -8,7 +8,9 @@ BASE_URL = "https://data.gdeltproject.org/gdeltv2"
 TS_FORMAT = "%Y%m%d%H%M%S"
 BATCH_MINUTES = 15
 MAX_LOOKBACK = 8 # look back 2 hours
-HTTP_TIMEOUT = 60 #seconds
+HTTP_TIMEOUT = 60 # seconds
+HTTP_RETRIES = 3 # attempts per request on network errors / 5xx
+RETRY_BACKOFF_S = 1 # wait 1s, then 2s, between attempts
 
 # Storage
 DATA_DIR = Path(os.environ.get("COLLECTOR_DATA_DIR","data"))

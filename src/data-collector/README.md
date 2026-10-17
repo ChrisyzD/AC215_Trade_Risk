@@ -6,12 +6,14 @@ Collects GDELT GKG 2.0 batches (every 15 min), archives the raw zip, and writes 
 
 ```bash
 uv sync
-uv run collect                                        # latest available batch (steps back up to 2h if GKG is late)
+uv run collect                                        # every batch of the last 2h not collected yet (GKG often lags lastupdate.txt)
 uv run collect --ts 20261016170000                    # one specific batch
 uv run collect --backfill 20261016170000 20261016180000   # every batch in range, inclusive
 ```
 
-Re-running is safe: a batch whose Parquet already exists is skipped. Batches that were `missing` (GDELT 404) are retried on the next run.
+Re-running is safe: a batch whose Parquet already exists is skipped. Timestamps must be on the 15-minute grid (`YYYYMMDDHHMMSS`, minutes 00/15/30/45); anything else is rejected before any download (exit 2).
+
+One failing batch never stops the others: every run ends with a `summary` log line, and the `missing` / `errors` timestamps are listed. `missing` batches (GDELT 404) are retried by any later run that covers them, which the default 2h sweep does automatically. Exit code is 1 if any batch errored, or if the default sweep found nothing at all; `missing` alone exits 0.
 
 ## GCS and Cloud Run
 
@@ -65,14 +67,15 @@ All timestamps are UTC (`YYYYMMDDHHMMSS`). Boston is UTC−4 (EDT) / UTC−5 (ES
 | File | Role |
 |---|---|
 | `config.py` | Constants and env-driven settings |
-| `gdelt.py` | Latest timestamp, download one batch (404 → `None`) |
+| `gdelt.py` | Timestamp validation, latest timestamp, download one batch (404 → `None`, retries) |
 | `parse.py` | zip bytes → DataFrame (pure, no I/O) |
 | `storage.py` | All I/O: local disk or GCS |
 | `cli.py` | `collect(ts)` pipeline + CLI |
 
 ## Known behaviour
 
-- GKG often lags `lastupdate.txt` by 15–60 min; `collect` steps back automatically.
+- GKG often lags `lastupdate.txt` by 15–60 min; the default run sweeps the last 2h (`MAX_LOOKBACK`), so a batch that was not published yet is picked up by a later run.
+- Network errors and 5xx responses are retried 3 times with backoff (`HTTP_RETRIES`); 404 is never retried.
 - `pub_time` comes from `<PAGE_PRECISEPUBTIMESTAMP>` in `Extras` and is missing for ~40% of articles; fall back to `crawl_time`.
 
 ## TODO (handoff)
