@@ -3,7 +3,7 @@ import time
 import httpx
 import pytest
 
-from trade_risk_collector import gdelt
+from trade_risk_collector import config, gdelt
 
 TS = "20261017180000"
 
@@ -86,3 +86,72 @@ def test_fetch_gkg_404_is_not_retried():
     with client(handler) as c:
         assert gdelt.fetch_gkg(TS, c) is None
     assert len(calls) == 1
+
+
+@pytest.fixture
+def sleeps(monkeypatch) -> list:
+    out = []
+    monkeypatch.setattr(time, "sleep", out.append)
+    return out
+
+
+def test_fetch_gkg_429_honours_retry_after(sleeps):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"Retry-After": "7"})
+        return httpx.Response(200, content=b"zip")
+
+    with client(handler) as c:
+        assert gdelt.fetch_gkg(TS, c) == b"zip"
+    assert sleeps == [7]
+
+
+def test_fetch_gkg_429_is_bounded(sleeps):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(429, headers={"Retry-After": "3600"})
+
+    with client(handler) as c, pytest.raises(httpx.HTTPStatusError) as e:
+        gdelt.fetch_gkg(TS, c)
+    assert len(calls) == config.HTTP_RETRIES
+    assert sleeps == [config.MAX_RETRY_AFTER_S] * (config.HTTP_RETRIES - 1)  # capped, not 1 hour
+    assert gdelt.is_outage(e.value) and not gdelt.is_forbidden(e.value)
+
+
+@pytest.mark.parametrize("retry_after", [None, "Wed, 21 Oct 2026 07:28:00 GMT"])
+def test_fetch_gkg_429_without_seconds_uses_backoff(sleeps, retry_after):
+    headers = {"Retry-After": retry_after} if retry_after else {}
+    with client(lambda request: httpx.Response(429, headers=headers)) as c, pytest.raises(httpx.HTTPStatusError):
+        gdelt.fetch_gkg(TS, c)
+    assert sleeps == [1, 2]
+
+
+def test_fetch_gkg_403_fails_fast():
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(403)
+
+    with client(handler) as c, pytest.raises(httpx.HTTPStatusError) as e:
+        gdelt.fetch_gkg(TS, c)
+    assert len(calls) == 1
+    assert gdelt.is_forbidden(e.value) and not gdelt.is_outage(e.value)
+
+
+def test_error_classification():
+    req = httpx.Request("GET", gdelt.gkg_url(TS))
+
+    def status_error(code):
+        return httpx.HTTPStatusError("x", request=req, response=httpx.Response(code, request=req))
+
+    assert gdelt.is_outage(httpx.ConnectError("x", request=req))
+    assert gdelt.is_outage(httpx.ReadTimeout("x", request=req))
+    assert gdelt.is_outage(status_error(503))
+    assert not gdelt.is_outage(status_error(400))
+    assert not gdelt.is_outage(ValueError("bad zip"))  # parse / storage errors say nothing about GDELT

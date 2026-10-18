@@ -11,9 +11,15 @@ uv run collect --ts 20261016170000                    # one specific batch
 uv run collect --backfill 20261016170000 20261016180000   # every batch in range, inclusive
 ```
 
-Re-running is safe: a batch whose Parquet already exists is skipped. Timestamps must be on the 15-minute grid (`YYYYMMDDHHMMSS`, minutes 00/15/30/45); anything else is rejected before any download (exit 2).
+Re-running is safe: a batch whose Parquet already exists is skipped. An archived raw zip is reused only if it passes an integrity check (zip structure, decompression, CRC); a corrupt one is downloaded again, and a downloaded zip is checked before it is saved, so invalid bytes never replace an archived file. Timestamps must be on the 15-minute grid (`YYYYMMDDHHMMSS`, minutes 00/15/30/45); anything else is rejected before any download (exit 2).
 
-One failing batch never stops the others: every run ends with a `summary` log line, and the `missing` / `errors` timestamps are listed. `missing` batches (GDELT 404) are retried by any later run that covers them, which the default 2h sweep does automatically. Exit code is 1 if any batch errored, or if the default sweep found nothing at all; `missing` alone exits 0.
+One failing batch does not stop the others: every run ends with a `summary` log line, and the `missing` / `errors` timestamps are listed. `missing` batches (GDELT 404) are retried by any later run that covers them, which the default 2h sweep does automatically. The run aborts early, logging `aborted: <reason>` and counting the rest as `not_attempted`, when:
+
+- `BREAKER_THRESHOLD` (5) batches in a row fail with network / 429 / 5xx errors (circuit breaker). Only an `ok` batch resets the count; `skipped` and `missing` do not.
+- GDELT returns HTTP 403 (access/configuration problem; never retried).
+- The run has used `RUN_BUDGET_S` (420 s, env `COLLECTOR_RUN_BUDGET_S`); no new batch starts after that, so the run ends before the 10 min Cloud Run task timeout.
+
+Re-running the same command resumes: finished batches are skipped. Exit code is 1 if any batch errored, any batch was not attempted, or every batch in the default sweep was `missing`; otherwise `missing` batches exit 0.
 
 ## GCS and Cloud Run
 
@@ -57,7 +63,7 @@ gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name=
 | Path | Content |
 |---|---|
 | `raw/gkg/{ts}.gkg.csv.zip` | Original GDELT file, untouched |
-| `clean/gkg/{ts}.parquet` | One row per article: the 27 GKG columns (all strings) + `title`, `pub_time` (UTC, ~40% null), `crawl_time` (UTC), `batch_ts` |
+| `clean/gkg/{ts}.parquet` | One row per article: the 27 GKG columns (all strings) + `title`, `pub_time` (UTC, ~40% null), `crawl_time` (UTC), `batch_ts`. Both timestamps are always `timestamp[us, tz=UTC]`, even in empty batches |
 | `runs.jsonl` | Local disk only, even with GCS enabled. One line per run: `ts`, `status` (ok / missing / error), `lookback`, `n_articles`, `duration_s`, `error` |
 
 All timestamps are UTC (`YYYYMMDDHHMMSS`). Boston is UTC−4 (EDT) / UTC−5 (EST).
@@ -75,7 +81,7 @@ All timestamps are UTC (`YYYYMMDDHHMMSS`). Boston is UTC−4 (EDT) / UTC−5 (ES
 ## Known behaviour
 
 - GKG often lags `lastupdate.txt` by 15–60 min; the default run sweeps the last 2h (`MAX_LOOKBACK`), so a batch that was not published yet is picked up by a later run.
-- Network errors and 5xx responses are retried 3 times with backoff (`HTTP_RETRIES`); 404 is never retried.
+- Each request makes up to 3 attempts (`HTTP_RETRIES`) on network errors, 429 and 5xx, with 1s/2s backoff; a 429 `Retry-After` (seconds) is honoured up to 30 s. Timeouts are 10 s to connect and 30 s per read, so one batch fails in at most ~95 s. 403 and 404 are never retried.
 - `pub_time` comes from `<PAGE_PRECISEPUBTIMESTAMP>` in `Extras` and is missing for ~40% of articles; fall back to `crawl_time`.
 
 ## TODO (handoff)
@@ -84,4 +90,4 @@ All timestamps are UTC (`YYYYMMDDHHMMSS`). Boston is UTC−4 (EDT) / UTC−5 (ES
 - [ ] `append_run`: write to Postgres `ops.collector_runs` instead of `runs.jsonl`
 - [ ] Schedule `collect` every 15 min (Cloud Scheduler → Cloud Run Job)
 - [ ] Backfill the evaluation window (Aug–Sep 2026); consider BigQuery for large ranges
-- [ ] `tests/test_parse.py` with a small fixture
+- [x] `tests/test_parse.py` with a small fixture

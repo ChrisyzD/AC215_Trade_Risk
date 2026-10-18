@@ -38,20 +38,49 @@ def prev_ts(ts: str) -> str:
     return t.strftime(config.TS_FORMAT)
 
 
+def _retryable_status(code: int) -> bool:
+    return code == 429 or code >= 500
+
+
+def is_outage(e: Exception) -> bool:
+    """True if e (raised after _get's retries) suggests GDELT is down or throttling us: network error, 429, 5xx.
+    404 never gets here (fetch_gkg returns None), and 403 is a separate, non-retryable case."""
+    if isinstance(e, httpx.TransportError):
+        return True
+    return isinstance(e, httpx.HTTPStatusError) and _retryable_status(e.response.status_code)
+
+
+def is_forbidden(e: Exception) -> bool:
+    """HTTP 403: an access/configuration problem (blocked IP, wrong URL) that retrying will not fix."""
+    return isinstance(e, httpx.HTTPStatusError) and e.response.status_code == 403
+
+
+def _retry_delay(err: Exception, attempt: int) -> float:
+    """Exponential backoff, or the server's Retry-After (seconds form) on 429, capped at MAX_RETRY_AFTER_S."""
+    delay = config.RETRY_BACKOFF_S * 2 ** (attempt - 1)
+    if isinstance(err, httpx.HTTPStatusError) and err.response.status_code == 429:
+        retry_after = err.response.headers.get("Retry-After", "")
+        if retry_after.isdigit():
+            delay = int(retry_after)
+        delay = min(delay, config.MAX_RETRY_AFTER_S)
+    return delay
+
+
 def _get(client: httpx.Client, url: str) -> httpx.Response:
-    """GET with retries on network errors and 5xx. 4xx (incl. 404) is returned as-is, never retried."""
+    """GET with retries on network errors, 429 and 5xx. Other 4xx (incl. 403, 404) is returned as-is, never retried."""
+    timeout = httpx.Timeout(config.HTTP_TIMEOUT, connect=config.HTTP_CONNECT_TIMEOUT)
     for attempt in range(1, config.HTTP_RETRIES + 1):
         try:
-            resp = client.get(url, timeout=config.HTTP_TIMEOUT)
+            resp = client.get(url, timeout=timeout)
         except httpx.TransportError as e:
             err: Exception = e
         else:
-            if resp.status_code < 500:
+            if not _retryable_status(resp.status_code):
                 return resp
-            err = httpx.HTTPStatusError(f"server error {resp.status_code}", request=resp.request, response=resp)
+            err = httpx.HTTPStatusError(f"HTTP {resp.status_code}", request=resp.request, response=resp)
         if attempt == config.HTTP_RETRIES:
             raise err
-        delay = config.RETRY_BACKOFF_S * 2 ** (attempt - 1)
+        delay = _retry_delay(err, attempt)
         log.warning("%s failed (%s), retry %d/%d in %ss", url, err, attempt, config.HTTP_RETRIES - 1, delay)
         time.sleep(delay)
     raise AssertionError("unreachable")
