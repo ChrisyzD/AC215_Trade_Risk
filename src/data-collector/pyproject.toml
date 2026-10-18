@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "google-cloud-storage>=3.17.1",
     "httpx>=0.28.1",
     "pandas>=3.0.6",
     "pyarrow>=26.0.0",
@@ -19,3 +20,8 @@ collect = "trade_risk_collector.cli:main"
 [build-system]
 requires = ["uv_build>=0.12.9,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
