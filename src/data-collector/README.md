@@ -58,6 +58,33 @@ gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name=
 
 `runs.jsonl` is always written to local disk, even with GCS enabled, so on Cloud Run it is lost after each execution. Every run record is also logged; Cloud Logging is for monitoring and debugging, not permanent structured run storage. `missing` batches exit 0, so check the logged `status`, not just the execution result.
 
+### Image updates and the 15-min schedule (`deploy/gcp.sh`)
+
+Images are tagged with the short git SHA they were built from; `gcs-test-1` predates PR #2 and must not be scheduled. Prefix any step with `DRY_RUN=1` to print the commands that would change GCP instead of running them.
+
+```bash
+deploy/gcp.sh build                  # build + push data-collector:<sha> from the committed tree; never overwrites a tag
+TAG=<sha> deploy/gcp.sh update-job   # only the image changes; prints the previous image for rollback
+deploy/gcp.sh execute                # one manual run of the default command (collect --ts latest), waits for it
+deploy/gcp.sh scheduler              # enable API, create invoker SA, grant IAM, create the Scheduler job PAUSED
+deploy/gcp.sh resume                 # start the schedule once the manual run checks out (pause to stop it)
+deploy/gcp.sh status                 # job image, recent executions, Scheduler state, newest Parquet files
+```
+
+- **Scheduler job** `trade-risk-collector-every-15m` (`us-east4`): `*/15 * * * *`, `Etc/UTC`, HTTP `POST https://run.googleapis.com/v2/projects/<project>/locations/us-east4/jobs/trade-risk-collector:run` with an OAuth token (scope `cloud-platform`). The empty body means no overrides, so every run uses the image's `ENTRYPOINT collect` + `CMD --ts latest`.
+- **Service accounts**: Scheduler authenticates as `trade-risk-scheduler@<project>.iam.gserviceaccount.com`, which only has `roles/run.invoker` on this job (no storage access). The job keeps running as `trade-risk-collector@...` with `roles/storage.objectUser` on the bucket.
+- **Retries**: 0 in Scheduler and 0 in the job. A failed run's batches are picked up by the next run's 2h sweep. Scheduled runs cannot overlap (10 min task timeout < 15 min interval); a manual run alongside is safe because writes are idempotent.
+
+Verification checks three separate things:
+
+1. **Triggered**: the Scheduler job's `lastAttemptTime` advances with no error `status.code`, and `executions list` shows `RUN BY trade-risk-scheduler@...`.
+   `gcloud logging read 'resource.type="cloud_scheduler_job" AND resource.labels.job_id="trade-risk-collector-every-15m"' --freshness=1h`
+2. **Execution succeeded**: `gcloud run jobs executions list --job=trade-risk-collector --region=us-east4` shows it completed. Exit 1 means errors, an `aborted:` run, or nothing published.
+3. **Data collected**: `summary:` lines show `ok` batches over time and no `aborted:`; the newest `gs://trade-risk-data/clean/gkg/` Parquet is at most ~1h old, and a full UTC day has ~96 files. Exit 0 alone does not prove new data.
+   `gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="trade-risk-collector" AND (textPayload:"summary:" OR textPayload:"aborted:")' --freshness=2h --format='value(timestamp,textPayload)'`
+
+**Rollback**: `ROLLBACK_IMAGE=<previous image> deploy/gcp.sh rollback` pauses the Scheduler job and points the job back at that image (default `gcs-test-1`). GCS data is never deleted, and re-running later resumes from what is already stored.
+
 ## Output (under `$COLLECTOR_DATA_DIR`, default `./data`, or `gs://$COLLECTOR_GCS_BUCKET`)
 
 | Path | Content |
