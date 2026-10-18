@@ -1,0 +1,14 @@
+Peak memory per container, snapshot gkg-20260901000000-20260901014500 (8 batches, 8,676 articles)
+Host: 8 GB Apple Silicon Mac, Docker Desktop with 4 GB allocated
+
+Pipeline steps (cgroup memory.peak read inside the container after the step; includes page cache):
+  data-collector    295 MiB   (fresh download of all 8 batches)
+  data-processor    230 MiB
+  vector-indexer    635 MiB
+  rag-query         288 MiB
+
+Long-running services (docker stats):
+  chromadb          ~47 MiB   (562 chunks indexed)
+  postgres          ~23 MiB   (idle)
+
+Steps run sequentially, so the stack peaks at about 750 MB.

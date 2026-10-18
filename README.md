@@ -1,68 +1,114 @@
-# MLOps Project Template
+# Trade Risk
 
-A starter layout for ML and agent apps. It defines the folder structure and shared local infrastructure (PostgreSQL and ChromaDB). Each service folder is a placeholder for you to build out, and every service runs in its own container.
+Detects trade-risk signals in global news. The data pipeline collects GDELT GKG 2.0 batches (every 15 min), keeps trade-related articles, chunks and embeds them, and indexes them in ChromaDB for retrieval (RAG). Every step runs in its own container, and the whole pipeline runs with one command.
 
-## Project Structure
+## Pipeline
+
+```
+data-collector ──> data-processor ──> vector-indexer ──> rag-query
+GDELT → raw zip     filter, dedupe,      embed chunks        question →
++ clean Parquet     docs, chunks         → ChromaDB          top-k chunks
+```
+
+| Container | Image | Reads | Writes |
+|---|---|---|---|
+| `data-collector` | `trade-risk/data-collector:local` | GDELT, every batch in the window | `data/raw/gkg/{ts}.gkg.csv.zip`, `data/clean/gkg/{ts}.parquet` |
+| `data-processor` | `trade-risk/data-processor:local` | clean Parquet in the window | `data/processed/<snapshot>/` docs, chunks, `manifest.json` |
+| `vector-indexer` | same image, `index` step | `chunks.parquet` | Chroma collection `<snapshot>-all-minilm-l6-v2`, `index.json` |
+| `rag-query` | same image, `query` step | that collection | top-k chunks as JSON in the log |
+| `chromadb` | `chromadb/chroma:1.5.9` | | volume `chroma_data` |
+
+Each step is a one-shot container that starts only after the previous one exits 0 (`depends_on: service_completed_successfully`), so a failed step stops the pipeline instead of feeding bad data forward. Details per service: [data-collector](src/data-collector/README.md), [data-processor](src/data-processor/README.md).
+
+## Quick start
+
+Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB of memory; 4 GB is comfortable), `make`, and [uv](https://docs.astral.sh/uv/) for local development.
+
+```bash
+make run                                   # build images, run the pipeline once, log saved to logs/
+make query Q="tariffs on Chinese steel"    # ask the indexed snapshot your own question
+make status                                # containers, exit codes, snapshots on disk
+make test                                  # unit tests of every service
+make down                                  # stop containers (data/ and volumes kept); make clean also deletes volumes
+```
+
+`docker compose up --build` runs the same pipeline (it leaves Chroma running; stop it with Ctrl-C). The first run downloads 8 GKG batches (about 40 MB), so it needs internet access but **no GCP credentials**. It takes about 5 minutes with the image builds; reruns take under a minute because collected batches are skipped.
+
+Settings come from environment variables; `cp .env.example .env` to change them. The pipeline ones:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PIPELINE_START`, `PIPELINE_END` | `20260901000000`, `20260901014500` | Window of GKG batches (UTC, 15-min grid); names the snapshot |
+| `PIPELINE_DATA_DIR` | `./data` | Host folder for raw, clean and processed data (gitignored) |
+| `SAMPLE_QUERY` | `Which countries face new tariffs or trade sanctions?` | Question `rag-query` asks |
+
+Sample outputs from a real run are in [docs/milestone2/](docs/milestone2/).
+
+## Memory
+
+Measured on the default window (8 batches, 8,676 articles) on an 8 GB Mac. Steps: the container's cgroup `memory.peak` (includes page cache, so an upper bound); databases: `docker stats` while running.
+
+| Container | Peak | Limit in compose |
+|---|---|---|
+| `vector-indexer` (ONNX embedding) | 635 MiB | 1 GiB |
+| `data-collector` | 295 MiB | 512 MiB |
+| `rag-query` (loads the model) | 288 MiB | 512 MiB |
+| `data-processor` | 230 MiB | 512 MiB |
+| `chromadb` | ~50 MiB | 512 MiB |
+| `postgres` (idle, not used by the pipeline yet) | ~25 MiB | 256 MiB |
+
+The steps run one after another, so the stack peaks at about **750 MB** (indexer + databases). An 8 GB machine is enough; Docker Desktop's default allocation (half of RAM) is plenty. Embeddings use `fastembed` (ONNX) instead of PyTorch, which keeps the indexer under 1 GB. Memory grows with the window: the processor holds the whole window in memory, so for multi-day backfills raise its limit or process day by day.
+
+## Environments
+
+**Local development, one virtual environment per service.** Each service has its own `pyproject.toml` and committed `uv.lock`:
+
+```bash
+cd src/data-processor
+uv sync                 # creates .venv with the exact locked versions (Python >= 3.12)
+uv run pytest
+```
+
+**Containers.** Each Dockerfile installs the same lockfile (`uv sync --frozen --no-dev`) into a `python:3.12-slim` image, so the container runs the same versions as your `.venv`. The uv cache is a BuildKit cache mount, so it stays out of the image.
+
+**Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
+
+## Data versions
+
+A **snapshot** is the set of GKG batches in one window, named `gkg-<PIPELINE_START>-<PIPELINE_END>`. GDELT never changes a published batch and the collector never overwrites one, so the window identifies the data. Every step after the collector names its inputs and outputs by snapshot:
+
+- `data/processed/<snapshot>/manifest.json`: every input file with its SHA-256 and row count, filter and chunk settings, output hashes, and `code_version` (the git commit the image was built from).
+- `data/processed/<snapshot>/index.json`: Chroma collection, embedding model, chunk count, and the hash of the manifest it indexed.
+- Chroma collection `<snapshot>-<model>`: one collection per data version and embedding model, and each chunk's metadata carries `snapshot`.
+- Image versions: the processor's Python dependencies are pinned by `uv.lock`, the embedding model is baked into the image, and the Chroma server version matches the locked client.
+
+## Credentials
+
+No credentials are needed for the default pipeline: GDELT is public and data stays on local disk. Where GCP is used, nothing relies on key files:
+
+- **Laptop**: `gcloud auth application-default login`; client libraries read those Application Default Credentials.
+- **Cloud Run Job** (collector) and **VM**: each runs as its own service account and gets short-lived tokens from the metadata server. The collector's account only has `roles/storage.objectUser` on `gs://trade-risk-data`; the VM's account has no roles.
+
+Never commit `.env` or service account keys (both are gitignored).
+
+## Project structure
 
 ```
 .
-├── docker-compose.yml        # Local stack: PostgreSQL, ChromaDB, and app services
+├── Makefile                  # make run / query / status / test / down / clean
+├── docker-compose.yml        # Pipeline + ChromaDB + PostgreSQL; app services under profile "app"
 ├── .env.example              # Environment variables template
+├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
 └── src/
-    ├── api-service/          # FastAPI gateway (data, RAG, model endpoints)
-    ├── mcp-service/          # MCP server exposing tools to AI agents
-    ├── data-collector/       # Data ingestion from APIs, files, databases
-    ├── data-processor/       # Cleaning, feature engineering, embeddings
-    ├── model-training/       # Training jobs (local or Vertex AI)
-    ├── model-deploy/         # Model serving / inference
-    ├── ml-workflow/          # Pipeline orchestration (Vertex AI Pipelines)
-    ├── frontend-app/         # Web UI
-    └── deployment/           # Infrastructure as code for GCP
+    ├── data-collector/       # GDELT GKG ingestion (also a Cloud Run Job)
+    ├── data-processor/       # Filter, chunk, embed, index, query
+    ├── deployment/           # GCP: pipeline VM
+    ├── api-service/          # FastAPI gateway (not built yet)
+    ├── mcp-service/          # MCP server (not built yet)
+    ├── frontend-app/         # Web UI (not built yet)
+    ├── model-training/       # (placeholder)
+    ├── model-deploy/         # (placeholder)
+    └── ml-workflow/          # (placeholder)
 ```
 
-## Service Layout
-
-Each service is self-contained and should follow this layout:
-
-```
-src/<service-name>/
-├── Dockerfile
-├── pyproject.toml            # Dependencies, managed with uv
-├── README.md
-├── <source code>
-└── tests/
-```
-
-## Quick Start
-
-Prerequisites: Docker with Compose v2.
-
-```bash
-cp .env.example .env                    # then edit values
-docker compose up -d postgres chromadb  # start the databases
-docker compose ps
-```
-
-| Service    | Address               |
-|------------|-----------------------|
-| PostgreSQL | localhost:5432        |
-| ChromaDB   | http://localhost:8001 |
-
-`docker-compose.yml` also defines `api-service` (port 8000) and `mcp-server` (port 8080). They will start once their folders contain a `Dockerfile`.
-
-Common commands:
-
-```bash
-docker compose logs -f <service>   # follow logs
-docker compose down                # stop everything
-docker compose down -v             # stop and delete database volumes
-```
-
-## Configuration
-
-All configuration comes from environment variables. Copy `.env.example` to `.env`; Compose loads it into the app containers. Never commit `.env` or service account keys. Keep GCP keys outside the repository.
-
-## Adding a Service
-
-1. Create `src/<service-name>/` following the layout above.
-2. Add it to `docker-compose.yml` if it should run locally.
+Each service follows the same layout: `Dockerfile`, `pyproject.toml` + `uv.lock`, `README.md`, source code, `tests/`. `api-service` and `mcp-server` are in compose under the `app` profile, so they do not block `docker compose up`; start them with `docker compose --profile app up` once they have a Dockerfile.

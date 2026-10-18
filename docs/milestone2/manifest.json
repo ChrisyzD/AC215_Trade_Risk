@@ -1,0 +1,76 @@
+{
+  "snapshot": "gkg-20260901000000-20260901014500",
+  "window": {
+    "start": "20260901000000",
+    "end": "20260901014500"
+  },
+  "created_at": "2026-10-18T20:39:29+00:00",
+  "code_version": "0c5ea9f",
+  "inputs": [
+    {
+      "file": "clean/gkg/20260901000000.parquet",
+      "sha256": "2a4b5ddd6305c323da33d0bdddc5ad22553992a4f39173b5e86dd5458dd4c9ed",
+      "rows": 1301
+    },
+    {
+      "file": "clean/gkg/20260901001500.parquet",
+      "sha256": "ac2c9f858fff1f10a566617c09718b7abf2908967e44b5e1a9e17a53ba7f38c0",
+      "rows": 1161
+    },
+    {
+      "file": "clean/gkg/20260901003000.parquet",
+      "sha256": "5a4a24368de64a84045a17ae97210ee3e1c84f67472ff5a454b54b5cd74a770b",
+      "rows": 1096
+    },
+    {
+      "file": "clean/gkg/20260901004500.parquet",
+      "sha256": "26e205b2170226fedb71ffb8365b858acd7d4441d5585a26b3ecf6c54d53537e",
+      "rows": 1171
+    },
+    {
+      "file": "clean/gkg/20260901010000.parquet",
+      "sha256": "f02fe8811a31496046b3398a8d7cde771ad6cd8de17289917e7d279ebe34a5c4",
+      "rows": 983
+    },
+    {
+      "file": "clean/gkg/20260901011500.parquet",
+      "sha256": "84d533b45b5da0c09cdb67c36942ce5b9bf2f1621b03afefa38f887755a0fd07",
+      "rows": 1058
+    },
+    {
+      "file": "clean/gkg/20260901013000.parquet",
+      "sha256": "42c78bde439b46c619d4d05521b25feaa910e8ebb2444ebaf93ac647c8a81cce",
+      "rows": 983
+    },
+    {
+      "file": "clean/gkg/20260901014500.parquet",
+      "sha256": "8662ea64f8cdc3579bc16b85139c868360202042748fcdc93054857da5ea47ce",
+      "rows": 923
+    }
+  ],
+  "settings": {
+    "trade_themes": [
+      "ECON_TRADE_DISPUTE",
+      "EPU_CATS_TRADE_POLICY",
+      "SANCTIONS",
+      "WB_167_PORTS",
+      "WB_2290_OIL_AND_GAS_EXPORT",
+      "WB_2601_TRADE_LINKAGES_SPILLOVERS_AND_CONNECTIVITY",
+      "WB_698_TRADE",
+      "WB_772_TRADE_FACILITATION_AND_LOGISTICS",
+      "WB_775_TRADE_POLICY_AND_INTEGRATION"
+    ],
+    "chunk_words": 200,
+    "chunk_overlap": 40
+  },
+  "outputs": {
+    "docs.parquet": {
+      "rows": 562,
+      "sha256": "b3d5d13533d55aedd546e5ad599b9b15cd290cdd06610c63f9c8f9fab1956710"
+    },
+    "chunks.parquet": {
+      "rows": 562,
+      "sha256": "b106be5c0c1b19d0427235452f015a960db44abd8dd3878858989198ffb72109"
+    }
+  }
+}

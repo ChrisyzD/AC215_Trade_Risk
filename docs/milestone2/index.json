@@ -1,0 +1,9 @@
+{
+  "snapshot": "gkg-20260901000000-20260901014500",
+  "created_at": "2026-10-18T20:39:57+00:00",
+  "code_version": "0c5ea9f",
+  "collection": "gkg-20260901000000-20260901014500-all-minilm-l6-v2",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "chunks": 562,
+  "manifest_sha256": "722acdc4207c18b5548745a4ba1d49701b453a96a0a3443d4fcfcf1014ea519e"
+}

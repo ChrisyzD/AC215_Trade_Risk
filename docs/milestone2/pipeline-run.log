@@ -1,0 +1,444 @@
+ Image trade-risk/data-processor:local Building 
+ Image trade-risk/data-collector:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.12kB done
+#1 DONE 0.0s
+
+#2 [data-collector internal] load build definition from Dockerfile
+#2 transferring dockerfile: 615B 0.0s done
+#2 DONE 0.0s
+
+#3 [data-processor internal] load build definition from Dockerfile
+#3 transferring dockerfile: 910B 0.0s done
+#3 DONE 0.0s
+
+#4 [data-processor internal] load metadata for docker.io/library/python:3.12-slim
+#4 DONE 0.5s
+
+#5 [data-processor internal] load metadata for ghcr.io/astral-sh/uv:0.12
+#5 DONE 0.5s
+
+#6 [data-collector internal] load .dockerignore
+#6 transferring context: 66B done
+#6 DONE 0.0s
+
+#7 [data-processor internal] load .dockerignore
+#7 transferring context: 70B done
+#7 DONE 0.0s
+
+#8 [data-collector stage-0 1/7] FROM docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+#8 resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 done
+#8 DONE 0.0s
+
+#9 [data-collector] FROM ghcr.io/astral-sh/uv:0.12@sha256:3af4716e991d6956a41e573eab705d0ee08500cd829ed30293eb8472f372c65a
+#9 resolve ghcr.io/astral-sh/uv:0.12@sha256:3af4716e991d6956a41e573eab705d0ee08500cd829ed30293eb8472f372c65a done
+#9 DONE 0.0s
+
+#10 [data-collector internal] load build context
+#10 transferring context: 1.01kB done
+#10 DONE 0.0s
+
+#11 [data-processor internal] load build context
+#11 transferring context: 16.79kB done
+#11 DONE 0.0s
+
+#12 [data-collector stage-0 4/7] COPY pyproject.toml uv.lock README.md ./
+#12 CACHED
+
+#13 [data-collector stage-0 6/7] COPY src ./src
+#13 CACHED
+
+#14 [data-collector stage-0 5/7] RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
+#14 CACHED
+
+#15 [data-collector stage-0 7/7] RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
+#15 CACHED
+
+#16 [data-processor stage-0 2/7] COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
+#16 CACHED
+
+#17 [data-collector stage-0 3/7] WORKDIR /app
+#17 CACHED
+
+#18 [data-collector] exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:c05e2e84e633006b63d424a4b1709d38cac8c1335bab9261ee43f47f8981a5c6 0.0s done
+#18 exporting config sha256:8291bee2e79d0622e08c20758b452e0f4f1866c000b05a0e64cecf28f593bf00 done
+#18 exporting attestation manifest sha256:03ae2174d7f1d24e36465f783d89c66c0033fc7f11bffb06835fc5f3f457e4cb
+#18 exporting attestation manifest sha256:03ae2174d7f1d24e36465f783d89c66c0033fc7f11bffb06835fc5f3f457e4cb done
+#18 exporting manifest list sha256:a89cab2450a134bfd89488550e889969a40e21801288afaa8c59f24ef4c3919d 0.0s done
+#18 naming to docker.io/trade-risk/data-collector:local done
+#18 unpacking to docker.io/trade-risk/data-collector:local done
+#18 DONE 0.1s
+
+#19 [data-processor stage-0 4/8] COPY pyproject.toml uv.lock README.md ./
+#19 DONE 0.1s
+
+#20 [data-collector] resolving provenance for metadata file
+#20 DONE 0.0s
+
+#21 [data-processor stage-0 5/8] RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
+#21 0.837 Using CPython 3.12.15 interpreter at: /usr/local/bin/python3
+#21 0.838 Creating virtual environment at: .venv
+#21 9.767 Installed 57 packages in 8.85s
+#21 13.36 Bytecode compiled 3923 files in 3.58s
+#21 13.36  + annotated-types==0.8.0
+#21 13.36  + anyio==4.15.1
+#21 13.36  + attrs==26.1.0
+#21 13.36  + certifi==2026.10.18
+#21 13.36  + charset-normalizer==3.5.2
+#21 13.36  + chromadb-client==1.5.9
+#21 13.36  + click==8.5.0
+#21 13.36  + fastembed==0.9.0
+#21 13.36  + filelock==4.2.2
+#21 13.36  + flatbuffers==25.12.19
+#21 13.36  + fsspec==2026.9.0
+#21 13.36  + googleapis-common-protos==1.75.5
+#21 13.36  + grpcio==1.84.0
+#21 13.36  + h11==0.16.0
+#21 13.36  + hf-xet==1.7.0
+#21 13.36  + httpcore==1.0.9
+#21 13.36  + httpx==0.28.1
+#21 13.36  + huggingface-hub==1.33.0
+#21 13.36  + idna==3.20
+#21 13.36  + jsonschema==4.26.0
+#21 13.36  + jsonschema-specifications==2025.9.1
+#21 13.36  + loguru==0.7.3
+#21 13.36  + mmh3==5.3.1
+#21 13.36  + numpy==2.5.4
+#21 13.36  + onnxruntime==1.31.0
+#21 13.36  + opentelemetry-api==1.45.1
+#21 13.36  + opentelemetry-exporter-otlp-common==0.66b1
+#21 13.36  + opentelemetry-exporter-otlp-proto-common==1.45.1
+#21 13.36  + opentelemetry-exporter-otlp-proto-grpc==1.45.1
+#21 13.36  + opentelemetry-proto==1.45.1
+#21 13.36  + opentelemetry-sdk==1.45.1
+#21 13.36  + opentelemetry-semantic-conventions==0.66b1
+#21 13.36  + orjson==3.13.0
+#21 13.36  + overrides==7.7.0
+#21 13.36  + packaging==26.3
+#21 13.36  + pandas==3.0.6
+#21 13.36  + pillow==12.3.0
+#21 13.36  + protobuf==7.36.2
+#21 13.36  + py-rust-stemmers==0.1.8
+#21 13.36  + pyarrow==26.0.0
+#21 13.36  + pybase64==1.5.1
+#21 13.36  + pydantic==2.14.1
+#21 13.36  + pydantic-core==2.50.1
+#21 13.36  + pydantic-settings==2.16.0
+#21 13.36  + python-dateutil==2.9.0.post0
+#21 13.36  + python-dotenv==1.2.4
+#21 13.36  + pyyaml==6.0.3
+#21 13.36  + referencing==0.37.0
+#21 13.36  + requests==2.34.2
+#21 13.36  + rpds-py==2026.9.1
+#21 13.36  + six==1.17.0
+#21 13.36  + tenacity==9.2.1
+#21 13.36  + tokenizers==0.23.3
+#21 13.36  + tqdm==4.70.1
+#21 13.36  + typing-extensions==4.16.0
+#21 13.36  + typing-inspection==0.4.4
+#21 13.36  + urllib3==2.8.0
+#21 DONE 13.8s
+
+#22 [data-processor stage-0 6/8] RUN python -c "from fastembed import TextEmbedding; TextEmbedding('sentence-transformers/all-MiniLM-L6-v2', cache_dir='/models')"
+#22 1.620 Fetching 5 files:   0%|          | 0/5 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+#22 1.729 Fetching 5 files:  40%|████      | 2/5 [00:00<00:00, 18.29it/s]Fetching 5 files: 100%|██████████| 5/5 [00:09<00:00,  2.17s/it]Fetching 5 files: 100%|██████████| 5/5 [00:09<00:00,  1.92s/it]
+#22 DONE 15.1s
+
+#23 [data-processor stage-0 7/8] COPY src ./src
+#23 DONE 0.3s
+
+#24 [data-processor stage-0 8/8] RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
+#24 2.268    Building trade-risk-processor @ file:///app
+#24 2.365       Built trade-risk-processor @ file:///app
+#24 2.540 Prepared 1 package in 323ms
+#24 2.564 Installed 1 package in 20ms
+#24 3.637 Bytecode compiled 3923 files in 1.07s
+#24 3.644  + trade-risk-processor==0.1.0 (from file:///app)
+#24 DONE 3.7s
+
+#25 [data-processor] exporting to image
+#25 exporting layers
+#25 exporting layers 18.4s done
+#25 exporting manifest sha256:04650bd59c5ec51a715c792eed6008c1a348e714ad5a5de4eb18ccdb183b6779 0.0s done
+#25 exporting config sha256:1e161466159b63eb11b56af0cacca86b60521818f2847e398463ed1756c97514 0.0s done
+#25 exporting attestation manifest sha256:eb03796538d0ac00473b2587a02ca26ad23d76e6701156f0235d43cdfddeefab done
+#25 exporting manifest list sha256:eb05f0da3c02b41eb88e04358fbc651f3c651a2bdc4b990fe8e8267cc282e2be done
+#25 naming to docker.io/trade-risk/data-processor:local done
+#25 unpacking to docker.io/trade-risk/data-processor:local
+#25 unpacking to docker.io/trade-risk/data-processor:local 11.3s done
+#25 DONE 29.9s
+
+#26 [data-processor] resolving provenance for metadata file
+#26 DONE 0.4s
+ Image trade-risk/data-collector:local Built 
+ Image trade-risk/data-processor:local Built 
+ Volume trade-risk_chroma_data Creating 
+ Network trade-risk_mlops-network Creating 
+ Volume trade-risk_chroma_data Creating 
+ Network trade-risk_mlops-network Creating 
+ Volume trade-risk_chroma_data Created 
+ Volume trade-risk_chroma_data Created 
+ Network trade-risk_mlops-network Created 
+ Network trade-risk_mlops-network Created 
+ Container mlops-chromadb Creating 
+ Container trade-risk-data-collector Creating 
+ Container mlops-chromadb Created 
+ Container trade-risk-data-collector Created 
+ Container trade-risk-data-processor Creating 
+ Container trade-risk-data-processor Created 
+ Container trade-risk-vector-indexer Creating 
+ Container trade-risk-vector-indexer Created 
+ Container trade-risk-rag-query Creating 
+ Container trade-risk-rag-query Created 
+Attaching to mlops-chromadb, trade-risk-data-collector, trade-risk-data-processor, trade-risk-rag-query, trade-risk-vector-indexer
+ Container trade-risk-data-collector Starting 
+ Container mlops-chromadb Starting 
+ Container trade-risk-data-collector Started 
+ Container trade-risk-data-collector Waiting 
+ Container mlops-chromadb Started 
+mlops-chromadb  | 
+mlops-chromadb  | ==========
+mlops-chromadb  | persist_path: "/data"
+mlops-chromadb  | 
+mlops-chromadb  | ==========
+mlops-chromadb  | 
+mlops-chromadb  | 
+mlops-chromadb  |                 (((((((((    (((((####
+mlops-chromadb  |              ((((((((((((((((((((((#########
+mlops-chromadb  |            ((((((((((((((((((((((((###########
+mlops-chromadb  |          ((((((((((((((((((((((((((############
+mlops-chromadb  |         (((((((((((((((((((((((((((#############
+mlops-chromadb  |         (((((((((((((((((((((((((((#############
+mlops-chromadb  |          (((((((((((((((((((((((((##############
+mlops-chromadb  |          ((((((((((((((((((((((((##############
+mlops-chromadb  |            (((((((((((((((((((((#############
+mlops-chromadb  |              ((((((((((((((((##############
+mlops-chromadb  |                 (((((((((    #########
+mlops-chromadb  | 
+mlops-chromadb  | Saving data to: /data
+mlops-chromadb  | Connect to Chroma at: http://localhost:8000
+mlops-chromadb  | Getting started guide: https://docs.trychroma.com/docs/overview/getting-started
+mlops-chromadb  | 
+mlops-chromadb  | ☁️ To deploy your DB - try Chroma Cloud!
+mlops-chromadb  | - Sign up: https://trychroma.com/signup
+mlops-chromadb  | - Copy your data to Cloud: chroma copy --to-cloud --all
+mlops-chromadb  | 
+mlops-chromadb  | No telemetry is configured.
+trade-risk-data-collector  | 2026-10-18 20:38:55,694 INFO trade_risk_collector.gdelt: Downloaded 20260901000000 (5463732 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:00,292 INFO trade_risk_collector.cli: collected 20260901000000:1301 articles
+trade-risk-data-collector  | 2026-10-18 20:39:00,310 INFO trade_risk_collector.storage: run {"ts": "20260901000000", "lookback": 0, "status": "ok", "n_articles": 1301, "duration_s": 5.7}
+trade-risk-data-collector  | 2026-10-18 20:39:00,695 INFO trade_risk_collector.gdelt: Downloaded 20260901001500 (5030301 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:02,852 INFO trade_risk_collector.cli: collected 20260901001500:1161 articles
+trade-risk-data-collector  | 2026-10-18 20:39:02,856 INFO trade_risk_collector.storage: run {"ts": "20260901001500", "lookback": 0, "status": "ok", "n_articles": 1161, "duration_s": 2.52}
+trade-risk-data-collector  | 2026-10-18 20:39:03,120 INFO trade_risk_collector.gdelt: Downloaded 20260901003000 (4739820 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:04,528 INFO trade_risk_collector.cli: collected 20260901003000:1096 articles
+trade-risk-data-collector  | 2026-10-18 20:39:04,531 INFO trade_risk_collector.storage: run {"ts": "20260901003000", "lookback": 0, "status": "ok", "n_articles": 1096, "duration_s": 1.67}
+trade-risk-data-collector  | 2026-10-18 20:39:05,019 INFO trade_risk_collector.gdelt: Downloaded 20260901004500 (4922513 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:06,256 INFO trade_risk_collector.cli: collected 20260901004500:1171 articles
+trade-risk-data-collector  | 2026-10-18 20:39:06,258 INFO trade_risk_collector.storage: run {"ts": "20260901004500", "lookback": 0, "status": "ok", "n_articles": 1171, "duration_s": 1.72}
+trade-risk-data-collector  | 2026-10-18 20:39:06,591 INFO trade_risk_collector.gdelt: Downloaded 20260901010000 (4142997 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:13,395 INFO trade_risk_collector.cli: collected 20260901010000:983 articles
+trade-risk-data-collector  | 2026-10-18 20:39:13,422 INFO trade_risk_collector.storage: run {"ts": "20260901010000", "lookback": 0, "status": "ok", "n_articles": 983, "duration_s": 7.15}
+trade-risk-data-collector  | 2026-10-18 20:39:14,940 INFO trade_risk_collector.gdelt: Downloaded 20260901011500 (4647602 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:17,799 INFO trade_risk_collector.cli: collected 20260901011500:1058 articles
+trade-risk-data-collector  | 2026-10-18 20:39:17,800 INFO trade_risk_collector.storage: run {"ts": "20260901011500", "lookback": 0, "status": "ok", "n_articles": 1058, "duration_s": 4.36}
+trade-risk-data-collector  | 2026-10-18 20:39:18,004 INFO trade_risk_collector.gdelt: Downloaded 20260901013000 (4139263 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:19,890 INFO trade_risk_collector.cli: collected 20260901013000:983 articles
+trade-risk-data-collector  | 2026-10-18 20:39:19,891 INFO trade_risk_collector.storage: run {"ts": "20260901013000", "lookback": 0, "status": "ok", "n_articles": 983, "duration_s": 2.09}
+trade-risk-data-collector  | 2026-10-18 20:39:20,348 INFO trade_risk_collector.gdelt: Downloaded 20260901014500 (4008480 bytes)
+trade-risk-data-collector  | 2026-10-18 20:39:22,676 INFO trade_risk_collector.cli: collected 20260901014500:923 articles
+trade-risk-data-collector  | 2026-10-18 20:39:22,677 INFO trade_risk_collector.storage: run {"ts": "20260901014500", "lookback": 0, "status": "ok", "n_articles": 923, "duration_s": 2.78}
+trade-risk-data-collector  | 2026-10-18 20:39:22,688 INFO trade_risk_collector.cli: summary: {'ok': 8}
+ Container trade-risk-data-collector Exited 
+ Container trade-risk-data-processor Starting 
+ Container trade-risk-data-processor Started 
+ Container mlops-chromadb Waiting 
+ Container trade-risk-data-processor Waiting 
+ Container mlops-chromadb Healthy 
+trade-risk-data-processor  | 2026-10-18 20:39:29,566 INFO trade_risk_processor.steps: gkg-20260901000000-20260901014500: 8 batches, 8676 articles -> 562 trade docs -> 562 chunks
+trade-risk-data-processor  | {
+trade-risk-data-processor  |   "snapshot": "gkg-20260901000000-20260901014500",
+trade-risk-data-processor  |   "window": {
+trade-risk-data-processor  |     "start": "20260901000000",
+trade-risk-data-processor  |     "end": "20260901014500"
+trade-risk-data-processor  |   },
+trade-risk-data-processor  |   "created_at": "2026-10-18T20:39:29+00:00",
+trade-risk-data-processor  |   "code_version": "0c5ea9f",
+trade-risk-data-processor  |   "inputs": [
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901000000.parquet",
+trade-risk-data-processor  |       "sha256": "2a4b5ddd6305c323da33d0bdddc5ad22553992a4f39173b5e86dd5458dd4c9ed",
+trade-risk-data-processor  |       "rows": 1301
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901001500.parquet",
+trade-risk-data-processor  |       "sha256": "ac2c9f858fff1f10a566617c09718b7abf2908967e44b5e1a9e17a53ba7f38c0",
+trade-risk-data-processor  |       "rows": 1161
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901003000.parquet",
+trade-risk-data-processor  |       "sha256": "5a4a24368de64a84045a17ae97210ee3e1c84f67472ff5a454b54b5cd74a770b",
+trade-risk-data-processor  |       "rows": 1096
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901004500.parquet",
+trade-risk-data-processor  |       "sha256": "26e205b2170226fedb71ffb8365b858acd7d4441d5585a26b3ecf6c54d53537e",
+trade-risk-data-processor  |       "rows": 1171
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901010000.parquet",
+trade-risk-data-processor  |       "sha256": "f02fe8811a31496046b3398a8d7cde771ad6cd8de17289917e7d279ebe34a5c4",
+trade-risk-data-processor  |       "rows": 983
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901011500.parquet",
+trade-risk-data-processor  |       "sha256": "84d533b45b5da0c09cdb67c36942ce5b9bf2f1621b03afefa38f887755a0fd07",
+trade-risk-data-processor  |       "rows": 1058
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901013000.parquet",
+trade-risk-data-processor  |       "sha256": "42c78bde439b46c619d4d05521b25feaa910e8ebb2444ebaf93ac647c8a81cce",
+trade-risk-data-processor  |       "rows": 983
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     {
+trade-risk-data-processor  |       "file": "clean/gkg/20260901014500.parquet",
+trade-risk-data-processor  |       "sha256": "8662ea64f8cdc3579bc16b85139c868360202042748fcdc93054857da5ea47ce",
+trade-risk-data-processor  |       "rows": 923
+trade-risk-data-processor  |     }
+trade-risk-data-processor  |   ],
+trade-risk-data-processor  |   "settings": {
+trade-risk-data-processor  |     "trade_themes": [
+trade-risk-data-processor  |       "ECON_TRADE_DISPUTE",
+trade-risk-data-processor  |       "EPU_CATS_TRADE_POLICY",
+trade-risk-data-processor  |       "SANCTIONS",
+trade-risk-data-processor  |       "WB_167_PORTS",
+trade-risk-data-processor  |       "WB_2290_OIL_AND_GAS_EXPORT",
+trade-risk-data-processor  |       "WB_2601_TRADE_LINKAGES_SPILLOVERS_AND_CONNECTIVITY",
+trade-risk-data-processor  |       "WB_698_TRADE",
+trade-risk-data-processor  |       "WB_772_TRADE_FACILITATION_AND_LOGISTICS",
+trade-risk-data-processor  |       "WB_775_TRADE_POLICY_AND_INTEGRATION"
+trade-risk-data-processor  |     ],
+trade-risk-data-processor  |     "chunk_words": 200,
+trade-risk-data-processor  |     "chunk_overlap": 40
+trade-risk-data-processor  |   },
+trade-risk-data-processor  |   "outputs": {
+trade-risk-data-processor  |     "docs.parquet": {
+trade-risk-data-processor  |       "rows": 562,
+trade-risk-data-processor  |       "sha256": "b3d5d13533d55aedd546e5ad599b9b15cd290cdd06610c63f9c8f9fab1956710"
+trade-risk-data-processor  |     },
+trade-risk-data-processor  |     "chunks.parquet": {
+trade-risk-data-processor  |       "rows": 562,
+trade-risk-data-processor  |       "sha256": "b106be5c0c1b19d0427235452f015a960db44abd8dd3878858989198ffb72109"
+trade-risk-data-processor  |     }
+trade-risk-data-processor  |   }
+trade-risk-data-processor  | }
+ Container trade-risk-data-processor Exited 
+ Container trade-risk-vector-indexer Starting 
+ Container trade-risk-vector-indexer Started 
+ Container trade-risk-vector-indexer Waiting 
+trade-risk-vector-indexer  | 2026-10-18 20:39:57,607 INFO trade_risk_processor.steps: indexed 562 chunks into gkg-20260901000000-20260901014500-all-minilm-l6-v2 (collection now has 562)
+trade-risk-vector-indexer  | {
+trade-risk-vector-indexer  |   "snapshot": "gkg-20260901000000-20260901014500",
+trade-risk-vector-indexer  |   "created_at": "2026-10-18T20:39:57+00:00",
+trade-risk-vector-indexer  |   "code_version": "0c5ea9f",
+trade-risk-vector-indexer  |   "collection": "gkg-20260901000000-20260901014500-all-minilm-l6-v2",
+trade-risk-vector-indexer  |   "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+trade-risk-vector-indexer  |   "chunks": 562,
+trade-risk-vector-indexer  |   "manifest_sha256": "722acdc4207c18b5548745a4ba1d49701b453a96a0a3443d4fcfcf1014ea519e"
+trade-risk-vector-indexer  | }
+ Container trade-risk-vector-indexer Exited 
+ Container trade-risk-rag-query Starting 
+ Container trade-risk-rag-query Started 
+trade-risk-rag-query       | {
+trade-risk-rag-query       |   "query": "Which countries face new tariffs or trade sanctions?",
+trade-risk-rag-query       |   "collection": "gkg-20260901000000-20260901014500-all-minilm-l6-v2",
+trade-risk-rag-query       |   "k": 5,
+trade-risk-rag-query       |   "results": [
+trade-risk-rag-query       |     {
+trade-risk-rag-query       |       "rank": 1,
+trade-risk-rag-query       |       "distance": 0.4219,
+trade-risk-rag-query       |       "chunk_id": "20260901003000-943-0",
+trade-risk-rag-query       |       "text": "Brazil, US Resume Tariff Talks as Trade Tensions Persist\nSource: econotimes.com, published 2026-09-01 00:30 UTC\nCountries: Brazil, United States\nOrganizations: United States\nTrade topics: WB_698_TRADE",
+trade-risk-rag-query       |       "source": "econotimes.com",
+trade-risk-rag-query       |       "chunk_index": 0,
+trade-risk-rag-query       |       "doc_id": "20260901003000-943",
+trade-risk-rag-query       |       "countries": "Brazil, United States",
+trade-risk-rag-query       |       "snapshot": "gkg-20260901000000-20260901014500",
+trade-risk-rag-query       |       "title": "Brazil, US Resume Tariff Talks as Trade Tensions Persist",
+trade-risk-rag-query       |       "tone": -3.6036036036036,
+trade-risk-rag-query       |       "url": "http://www.econotimes.com/Brazil-US-Resume-Tariff-Talks-as-Trade-Tensions-Persist-1750895",
+trade-risk-rag-query       |       "trade_themes": "WB_698_TRADE",
+trade-risk-rag-query       |       "published": "2026-09-01T00:30:00+00:00"
+trade-risk-rag-query       |     },
+trade-risk-rag-query       |     {
+trade-risk-rag-query       |       "rank": 2,
+trade-risk-rag-query       |       "distance": 0.4289,
+trade-risk-rag-query       |       "chunk_id": "20260901000000-1217-0",
+trade-risk-rag-query       |       "text": "US irks G20 ministers by inviting Russia\nSource: examiner.com.au, published 2026-08-31 23:01 UTC\nCountries: Iran, Russian, United States, Britain, German, Australian, Ukraine, Canada\nOrganizations: Australian Associated, New York Times, European Central Bank\nTrade topics: SANCTIONS, WB_698_TRADE",
+trade-risk-rag-query       |       "source": "examiner.com.au",
+trade-risk-rag-query       |       "trade_themes": "SANCTIONS, WB_698_TRADE",
+trade-risk-rag-query       |       "tone": -0.653594771241831,
+trade-risk-rag-query       |       "chunk_index": 0,
+trade-risk-rag-query       |       "title": "US irks G20 ministers by inviting Russia",
+trade-risk-rag-query       |       "published": "2026-08-31T23:01:00+00:00",
+trade-risk-rag-query       |       "snapshot": "gkg-20260901000000-20260901014500",
+trade-risk-rag-query       |       "url": "https://www.examiner.com.au/story/9341173/us-irks-g20-ministers-by-inviting-russia/",
+trade-risk-rag-query       |       "doc_id": "20260901000000-1217",
+trade-risk-rag-query       |       "countries": "Iran, Russian, United States, Britain, German, Australian, Ukraine, Canada"
+trade-risk-rag-query       |     },
+trade-risk-rag-query       |     {
+trade-risk-rag-query       |       "rank": 3,
+trade-risk-rag-query       |       "distance": 0.4801,
+trade-risk-rag-query       |       "chunk_id": "20260901004500-284-0",
+trade-risk-rag-query       |       "text": "Bessent huddles with G20 to try to rally allies on Iran as tariffs strain ties\nSource: butlereagle.com, published 2026-09-01 00:45 UTC\nCountries: Russian, Canadian, Chinese, Iran, Britain, Ukraine, Egyptian, France\nOrganizations: United States, Federal Reserve, Associated Press, European Union, Treasury Department\nTrade topics: SANCTIONS, WB_698_TRADE",
+trade-risk-rag-query       |       "url": "https://www.butlereagle.com/20260831/bessent-huddles-with-g20-to-try-to-rally-allies-on-iran-as-tariffs-strain-ties/",
+trade-risk-rag-query       |       "published": "2026-09-01T00:45:00+00:00",
+trade-risk-rag-query       |       "chunk_index": 0,
+trade-risk-rag-query       |       "snapshot": "gkg-20260901000000-20260901014500",
+trade-risk-rag-query       |       "trade_themes": "SANCTIONS, WB_698_TRADE",
+trade-risk-rag-query       |       "countries": "Russian, Canadian, Chinese, Iran, Britain, Ukraine, Egyptian, France",
+trade-risk-rag-query       |       "tone": -3.26864147088866,
+trade-risk-rag-query       |       "source": "butlereagle.com",
+trade-risk-rag-query       |       "title": "Bessent huddles with G20 to try to rally allies on Iran as tariffs strain ties",
+trade-risk-rag-query       |       "doc_id": "20260901004500-284"
+trade-risk-rag-query       |     },
+trade-risk-rag-query       |     {
+trade-risk-rag-query       |       "rank": 4,
+trade-risk-rag-query       |       "distance": 0.4883,
+trade-risk-rag-query       |       "chunk_id": "20260901004500-225-0",
+trade-risk-rag-query       |       "text": "Canada-U. S. border businesses bracing for challenges amid trade war\nSource: vancouversun.com, published 2026-09-01 00:45 UTC\nCountries: Canadian, United States, China\nOrganizations: Energy Insider, International Marketplace, Postmedia Network Inc\nTrade topics: ECON_TRADE_DISPUTE, WB_698_TRADE",
+trade-risk-rag-query       |       "published": "2026-09-01T00:45:00+00:00",
+trade-risk-rag-query       |       "doc_id": "20260901004500-225",
+trade-risk-rag-query       |       "chunk_index": 0,
+trade-risk-rag-query       |       "title": "Canada-U. S. border businesses bracing for challenges amid trade war",
+trade-risk-rag-query       |       "trade_themes": "ECON_TRADE_DISPUTE, WB_698_TRADE",
+trade-risk-rag-query       |       "countries": "Canadian, United States, China",
+trade-risk-rag-query       |       "snapshot": "gkg-20260901000000-20260901014500",
+trade-risk-rag-query       |       "tone": 0.495540138751239,
+trade-risk-rag-query       |       "url": "https://vancouversun.com:443/news/canada-us-border-businesses-bracing-for-more-challenges-bc-premier-renews-call-for-american-boycott",
+trade-risk-rag-query       |       "source": "vancouversun.com"
+trade-risk-rag-query       |     },
+trade-risk-rag-query       |     {
+trade-risk-rag-query       |       "rank": 5,
+trade-risk-rag-query       |       "distance": 0.5042,
+trade-risk-rag-query       |       "chunk_id": "20260901004500-27-0",
+trade-risk-rag-query       |       "text": "US steps up purchases of key Russian commodity  trade official\nSource: russiaherald.com, published 2026-09-01 00:45 UTC\nCountries: United States, Ukraine, Oceans, Iran, Canada, Russia\nOrganizations: Heartland Institute, Russia Export Center\nTrade topics: SANCTIONS, WB_698_TRADE",
+trade-risk-rag-query       |       "chunk_index": 0,
+trade-risk-rag-query       |       "source": "russiaherald.com",
+trade-risk-rag-query       |       "snapshot": "gkg-20260901000000-20260901014500",
+trade-risk-rag-query       |       "published": "2026-09-01T00:45:00+00:00",
+trade-risk-rag-query       |       "countries": "United States, Ukraine, Oceans, Iran, Canada, Russia",
+trade-risk-rag-query       |       "trade_themes": "SANCTIONS, WB_698_TRADE",
+trade-risk-rag-query       |       "tone": -6.41975308641975,
+trade-risk-rag-query       |       "url": "http://www.russiaherald.com/news/279277677/us-steps-up-purchases-of-key-russian-commodity-trade-official",
+trade-risk-rag-query       |       "title": "US steps up purchases of key Russian commodity  trade official",
+trade-risk-rag-query       |       "doc_id": "20260901004500-27"
+trade-risk-rag-query       |     }
+trade-risk-rag-query       |   ]
+trade-risk-rag-query       | }
+trade-risk-rag-query exited with code 0
+ Compose Stopping Aborting on container exit...
+ Container trade-risk-rag-query Stopping 
+ Container trade-risk-rag-query Stopped 

@@ -1,0 +1,57 @@
+{
+  "snapshot": "gkg-20260901000000-20260901014500",
+  "note": "3 of the 562 trade docs: the collector's clean Parquet row (input) and the chunk the processor embeds (output)",
+  "examples": [
+    {
+      "input_clean_gkg_row": {
+        "GKGRECORDID": "20260901000000-1017",
+        "DocumentIdentifier": "http://www.iranherald.com/news/279277643/nirmala-sitharaman-meets-uk-chancellor-john-healey-on-g20-finance-ministers-meet-sidelines",
+        "SourceCommonName": "iranherald.com",
+        "V2Themes": "TAX_FNCACT_MINISTERS,181;TAX_FNCACT_MINISTERS,370;TAX_FNCACT_MINISTERS,730;TAX_FNCACT_MINISTERS,1159;TAX_FNCACT_FINANCE_MINISTER,41;TAX_FNCACT_FINANCE_MINISTER,1571;TAX_FNCACT_FINANCE_MINISTER,2110;UNGP_FORESTS_RIVERS_OCEANS,1449;CRISISLEX_C07_SAFETY,1779;SCIENCE,1513;SOC_INNOVATION,1513;ECON_CENTRA...(truncated here only)",
+        "V2Locations": "2#South Carolina, United States#US#USSC##33.8191#-80.9066#SC#2188;1#India#IN#IN##20#77#IN#826;1#India#IN#IN##20#77#IN#1300;1#India#IN#IN##20#77#IN#1379;1#India#IN#IN##20#77#IN#2230;1#United States#US#US##39.828175#-98.5795#US#2262;1#United Kingdom#UK#UK##54#-4#UK#95;1#United Kingdom#UK#UK##54#-4#UK#...(truncated here only)",
+        "V2Organizations": "Greenville-Spartanburg International Airport,2170;Central Bank Governors,206;Central Bank Governors,395;Central Bank Governors,755;Central Bank Governors,1184;Corporate Affairs Smt,572;United States,2262",
+        "V2Tone": "2.44565217391304,2.44565217391304,0,2.44565217391304,16.5760869565217,0.271739130434783,332",
+        "title": "Nirmala Sitharaman meets UK Chancellor John Healey on G20 Finance Ministers' Meet sidelines",
+        "pub_time": "NaT"
+      },
+      "output_chunk": {
+        "chunk_id": "20260901000000-1017-0",
+        "text": "Nirmala Sitharaman meets UK Chancellor John Healey on G20 Finance Ministers' Meet sidelines\nSource: iranherald.com, published 2026-09-01 00:00 UTC\nCountries: United States, India, United Kingdom\nOrganizations: Greenville-Spartanburg International Airport, Central Bank Governors, Corporate Affairs Smt, United States\nTrade topics: WB_698_TRADE"
+      }
+    },
+    {
+      "input_clean_gkg_row": {
+        "GKGRECORDID": "20260901003000-125",
+        "DocumentIdentifier": "https://itbrief.co.nz/story/aofrio-appoints-peg-tsai-to-lead-oceania-customer-growth",
+        "SourceCommonName": "itbrief.co.nz",
+        "V2Themes": "LEADER,3221;TAX_FNCACT_PRESIDENT,3221;USPEC_POLITICS_GENERAL1,3221;APPOINTMENT,20;TAX_FNCACT_VICE_PRESIDENT,3221;WB_698_TRADE,678;WB_831_GOVERNANCE,1956;WB_831_GOVERNANCE,2862;WB_838_PUBLIC_ACCOUNTABILITY_MECHANISMS,1956;WB_838_PUBLIC_ACCOUNTABILITY_MECHANISMS,2862;EPU_ECONOMY_HISTORIC,533;EPU_ECONO...(truncated here only)",
+        "V2Locations": "5#Auckland, Auckland, New Zealand#NZ#NZE7#22379#-36.75#174.583#11483124#164;1#Taiwanese#TW#TW##24#121#TW#931;1#Formosa#TW#TW##24#121#TW#844;1#United States#US#US##39.828175#-98.5795#US#609;1#New Zealand#NZ#NZ##-42#174#NZ#105;1#New Zealand#NZ#NZ##-42#174#NZ#177;1#New Zealand#NZ#NZ##-42#174#NZ#346;1#N...(truncated here only)",
+        "V2Organizations": "Formosa Plastics,853;United States,609;Thomson Reuters,821",
+        "V2Tone": "1.3869625520111,2.21914008321775,0.832177531206657,3.05131761442441,18.0305131761442,1.24826629680999,631",
+        "title": "AoFrio appoints Peg Tsai to lead Oceania customer growth",
+        "pub_time": "NaT"
+      },
+      "output_chunk": {
+        "chunk_id": "20260901003000-125-0",
+        "text": "AoFrio appoints Peg Tsai to lead Oceania customer growth\nSource: itbrief.co.nz, published 2026-09-01 00:30 UTC\nCountries: New Zealand, Taiwanese, United States, Denmark, Thailand, Australia\nOrganizations: Formosa Plastics, United States, Thomson Reuters\nTrade topics: WB_698_TRADE"
+      }
+    },
+    {
+      "input_clean_gkg_row": {
+        "GKGRECORDID": "20260901011500-120",
+        "DocumentIdentifier": "https://www.forbes.com/sites/timlammers/2026/08/31/onslaught-rotten-tomatoes-reviews-say-movie-is-bloody-good/",
+        "SourceCommonName": "forbes.com",
+        "V2Themes": "TAX_FNCACT_CRITIC,995;SANCTIONS,878;MILITARY,331;TAX_MILITARY_TITLE_SOLDIERS,433;TAX_FNCACT_SOLDIERS,433;TAX_FNCACT_MAN,296;TAX_FNCACT_MAN,506;TAX_FNCACT_HIT_MAN,296;",
+        "V2Locations": NaN,
+        "V2Organizations": NaN,
+        "V2Tone": "-3.7037037037037,4.76190476190476,8.46560846560847,13.2275132275132,19.5767195767196,0,168",
+        "title": "'Onslaught' Rotten Tomatoes Reviews Say Movie Is Bloody Good",
+        "pub_time": "2026-08-31 23:25:00+00:00"
+      },
+      "output_chunk": {
+        "chunk_id": "20260901011500-120-0",
+        "text": "'Onslaught' Rotten Tomatoes Reviews Say Movie Is Bloody Good\nSource: forbes.com, published 2026-08-31 23:25 UTC\nTrade topics: SANCTIONS"
+      }
+    }
+  ]
+}
