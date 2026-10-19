@@ -124,3 +124,6 @@ infrastructure/Pulumi.*.yaml
 # OS
 .DS_Store
 Thumbs.db
+
+# Milestone evidence (logs, manifests, sample outputs) is committed on purpose
+!docs/milestone2/**

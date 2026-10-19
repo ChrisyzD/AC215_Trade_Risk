@@ -1,7 +1,15 @@
-version: '3.8'
+name: trade-risk
+
+# Pipeline (runs with `docker compose up` or `make run`):
+#   data-collector -> data-processor -> vector-indexer -> rag-query
+# Each step is a one-shot container that starts only after the previous one exits 0.
+# All steps use the same data window; it is the snapshot (data version) every step reads and writes.
+x-window:
+  start: &start ${PIPELINE_START:-20260901000000}
+  end: &end ${PIPELINE_END:-20260901014500}
 
 services:
-  # PostgreSQL Database
+  # PostgreSQL Database (not used by the pipeline yet)
   postgres:
     image: postgres:16-alpine
     container_name: mlops-postgres
@@ -20,38 +28,113 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    mem_limit: 256m
     networks:
       - mlops-network
 
-  # ChromaDB Vector Database
+  # ChromaDB Vector Database. Server version matches chromadb-client in data-processor/uv.lock
   chromadb:
-    image: chromadb/chroma:latest
+    image: chromadb/chroma:1.5.9
     container_name: mlops-chromadb
     restart: unless-stopped
     environment:
-      - IS_PERSISTENT=TRUE
       - ANONYMIZED_TELEMETRY=${ANONYMIZED_TELEMETRY:-FALSE}
     ports:
       - "${CHROMA_PORT:-8001}:8000"
     volumes:
-      - chroma_data:/chroma/chroma
+      - chroma_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
-      interval: 10s
+      # The image has no curl/wget; bash's /dev/tcp is enough to call the v2 heartbeat
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /api/v2/heartbeat HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q heartbeat <&3"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    mem_limit: 512m
     networks:
       - mlops-network
 
-  # API Service
+  # 1. Download + archive + parse every GKG batch in the window (skips batches already collected)
+  data-collector:
+    build:
+      context: ./src/data-collector
+    image: trade-risk/data-collector:local
+    container_name: trade-risk-data-collector
+    command: ["--backfill", *start, *end]
+    environment:
+      - COLLECTOR_GCS_BUCKET=  # local disk; see src/data-collector/README.md for GCS
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    mem_limit: 512m
+    networks:
+      - mlops-network
+
+  # 2. Filter to trade news, build documents, chunk; writes data/processed/<snapshot>/
+  data-processor:
+    build:
+      context: ./src/data-processor
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/data-processor:local
+    container_name: trade-risk-data-processor
+    command: ["process", *start, *end]
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    depends_on:
+      data-collector:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    networks:
+      - mlops-network
+
+  # 3. Embed chunks and upsert them into the snapshot's Chroma collection
+  vector-indexer:
+    image: trade-risk/data-processor:local
+    pull_policy: never  # built by data-processor
+    container_name: trade-risk-vector-indexer
+    command: ["index", *start, *end]
+    environment:
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    depends_on:
+      data-processor:
+        condition: service_completed_successfully
+      chromadb:
+        condition: service_healthy
+    mem_limit: 1g
+    networks:
+      - mlops-network
+
+  # 4. One retrieval: query -> top-k chunks (JSON on stdout).
+  #    Ask your own question: docker compose run --rm rag-query "your question"
+  rag-query:
+    image: trade-risk/data-processor:local
+    pull_policy: never  # built by data-processor
+    container_name: trade-risk-rag-query
+    entrypoint: ["processor", "query", *start, *end]
+    command: ["${SAMPLE_QUERY:-Which countries face new tariffs or trade sanctions?}"]
+    environment:
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+    depends_on:
+      vector-indexer:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    networks:
+      - mlops-network
+
+  # API Service (profile "app": starts with `docker compose --profile app up` once it has a Dockerfile)
   api-service:
+    profiles: ["app"]
     build:
       context: ./src/api-service
       dockerfile: Dockerfile
     container_name: mlops-api-service
     restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-mlops_user}:${POSTGRES_PASSWORD:-change_this_password}@postgres:5432/${POSTGRES_DB:-mlops_db}
       - CHROMA_HOST=chromadb
@@ -74,15 +157,17 @@ services:
       retries: 3
       start_period: 40s
 
-  # MCP Server
+  # MCP Server (profile "app", like api-service)
   mcp-server:
+    profiles: ["app"]
     build:
-      context: ./src/mcp-server
+      context: ./src/mcp-service
       dockerfile: Dockerfile
     container_name: mlops-mcp-server
     restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - MCP_PORT=8080
       - API_SERVICE_URL=http://api-service:8000
@@ -91,7 +176,7 @@ services:
     depends_on:
       - api-service
     volumes:
-      - ./src/mcp-server:/app
+      - ./src/mcp-service:/app
     networks:
       - mlops-network
     healthcheck:
