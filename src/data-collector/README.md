@@ -56,7 +56,7 @@ gcloud run jobs execute trade-risk-collector --region=us-east4 --args=--ts,20260
 gcloud logging read 'resource.type="cloud_run_job" AND resource.labels.job_name="trade-risk-collector"' --freshness=1h --format='value(textPayload)'
 ```
 
-`runs.jsonl` is always written to local disk, even with GCS enabled, so on Cloud Run it is lost after each execution. Every run record is also logged; Cloud Logging is for monitoring and debugging, not permanent structured run storage. `missing` batches exit 0, so check the logged `status`, not just the execution result.
+Without `COLLECTOR_DATABASE_URL`, attempt records go to `runs.jsonl` on local disk, so on Cloud Run they are lost after each execution (see [Operational metadata](#operational-metadata-postgresql)). Every attempt record is also logged; Cloud Logging is for monitoring and debugging, not permanent structured run storage. `missing` batches exit 0, so check the logged `status`, not just the execution result.
 
 ### Image updates and the 15-min schedule (`deploy/gcp.sh`)
 
@@ -73,7 +73,7 @@ deploy/gcp.sh status                 # job image, recent executions, Scheduler s
 
 - **Scheduler job** `trade-risk-collector-every-15m` (`us-east4`): `*/15 * * * *`, `Etc/UTC`, HTTP `POST https://run.googleapis.com/v2/projects/<project>/locations/us-east4/jobs/trade-risk-collector:run` with an OAuth token (scope `cloud-platform`). The empty body means no overrides, so every run uses the image's `ENTRYPOINT collect` + `CMD --ts latest`.
 - **Service accounts**: Scheduler authenticates as `trade-risk-scheduler@<project>.iam.gserviceaccount.com`, which only has `roles/run.invoker` on this job (no storage access). The job keeps running as `trade-risk-collector@...` with `roles/storage.objectUser` on the bucket.
-- **Retries**: 0 in Scheduler and 0 in the job. A failed run's batches are picked up by the next run's 2h sweep. Scheduled runs cannot overlap (10 min task timeout < 15 min interval); a manual run alongside is safe because writes are idempotent.
+- **Retries**: 0 in Scheduler and 0 in the job. A failed run's batches are picked up by the next run's 2h sweep. Scheduled runs cannot overlap (10 min task timeout < 15 min interval), but nothing stops a manual run from overlapping one. Overlapping runs may both collect a batch of the last 2h: each GCS write is atomic and both produce the same files, and metadata keeps both attempts, but nothing coordinates them. Pause the Scheduler job for manual runs over the last 2h.
 
 Verification checks three separate things:
 
@@ -85,13 +85,43 @@ Verification checks three separate things:
 
 **Rollback**: `ROLLBACK_IMAGE=<previous image> deploy/gcp.sh rollback` pauses the Scheduler job and points the job back at that image (default `gcs-test-1`). GCS data is never deleted, and re-running later resumes from what is already stored.
 
+## Operational metadata (PostgreSQL)
+
+Optional. With `COLLECTOR_DATABASE_URL` set, every batch attempt is recorded in PostgreSQL instead of `runs.jsonl`:
+
+- `ops.collector_runs`: one row per batch attempt (ok / skipped / missing / error); the attempts of one invocation share a `run_id`.
+- `ops.collector_batches`: one row per batch with its latest state (complete / unavailable / incomplete / failed), file URIs and sizes. Later attempts never downgrade a `complete` batch.
+
+The tables only track the data: a batch is done when its Parquet exists in GCS (or on local disk), whatever the database says.
+
+| Variable | Meaning |
+|---|---|
+| `COLLECTOR_DATABASE_URL` | libpq URL: `postgresql://user:pass@localhost:5432/db`, or `postgresql://user:pass@/db?host=/cloudsql/<project>:<region>:<instance>` on Cloud Run |
+| `COLLECTOR_DEV_DATABASE=1` | Lets local-disk runs record into a development database |
+
+Local setup from the repo root (`docker-compose.yml` defines `postgres`; credentials come from the untracked `.env`):
+
+```bash
+docker compose up -d postgres
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < src/data-collector/sql/schema.sql   # safe to re-apply
+cd src/data-collector
+COLLECTOR_DATABASE_URL=postgresql://mlops_user:<password>@localhost:5432/mlops_db COLLECTOR_DEV_DATABASE=1 uv run collect
+COLLECTOR_TEST_DATABASE_URL=postgresql://mlops_user:<password>@localhost:5432/mlops_db uv run pytest   # each test creates and drops its own database; non-local or Cloud SQL servers fail
+```
+
+In production, also apply `sql/production.sql` (batches may only reference `gs://trade-risk-data`), and the collector logs in as a user whose only role is `collector_writer` from `sql/grants.sql`.
+
+If PostgreSQL is unreachable, collection goes on: the run logs one `metadata database unavailable` warning, keeps logging each attempt (`run {...}`) but stores nothing more, and its exit code does not change. A failed `runs.jsonl` write likewise only logs a warning. Attempts lost this way, or cut off by SIGKILL or OOM, are not recreated; GCS still decides what is collected.
+
+**Local disk vs production**: a run with `COLLECTOR_DATABASE_URL` but without `COLLECTOR_GCS_BUCKET` exits 2 before doing anything unless `COLLECTOR_DEV_DATABASE=1`, so local files never appear as collected in production metadata. Never set that flag for the production database.
+
 ## Output (under `$COLLECTOR_DATA_DIR`, default `./data`, or `gs://$COLLECTOR_GCS_BUCKET`)
 
 | Path | Content |
 |---|---|
 | `raw/gkg/{ts}.gkg.csv.zip` | Original GDELT file, untouched |
 | `clean/gkg/{ts}.parquet` | One row per article: the 27 GKG columns (all strings) + `title`, `pub_time` (UTC, ~40% null), `crawl_time` (UTC), `batch_ts`. Both timestamps are always `timestamp[us, tz=UTC]`, even in empty batches |
-| `runs.jsonl` | Local disk only, even with GCS enabled. One line per run: `ts`, `status` (ok / missing / error), `lookback`, `n_articles`, `duration_s`, `error` |
+| `runs.jsonl` | Only without `COLLECTOR_DATABASE_URL`; local disk, even with GCS enabled. One JSON line per batch attempt: `run_id`, `ts`, `status` (ok / skipped / missing / error), timestamps, and `n_articles` / URIs / sizes or `error` |
 
 All timestamps are UTC (`YYYYMMDDHHMMSS`). Boston is UTC−4 (EDT) / UTC−5 (EST).
 
@@ -103,6 +133,7 @@ All timestamps are UTC (`YYYYMMDDHHMMSS`). Boston is UTC−4 (EDT) / UTC−5 (ES
 | `gdelt.py` | Timestamp validation, latest timestamp, download one batch (404 → `None`, retries) |
 | `parse.py` | zip bytes → DataFrame (pure, no I/O) |
 | `storage.py` | All I/O: local disk or GCS |
+| `metadata.py` | Attempt records: PostgreSQL or `runs.jsonl` |
 | `cli.py` | `collect(ts)` pipeline + CLI |
 
 ## Known behaviour
@@ -114,7 +145,8 @@ All timestamps are UTC (`YYYYMMDDHHMMSS`). Boston is UTC−4 (EDT) / UTC−5 (ES
 ## TODO (handoff)
 
 - [x] `storage.py`: write raw + clean to local disk or GCS (`COLLECTOR_GCS_BUCKET`)
-- [ ] `append_run`: write to Postgres `ops.collector_runs` instead of `runs.jsonl`
-- [ ] Schedule `collect` every 15 min (Cloud Scheduler → Cloud Run Job)
+- [x] Attempt metadata in PostgreSQL (`ops.collector_runs`, `ops.collector_batches`), validated locally
+- [ ] Connect the Cloud Run Job to Cloud SQL for PostgreSQL
+- [x] Schedule `collect` every 15 min (Cloud Scheduler → Cloud Run Job)
 - [ ] Backfill the evaluation window (Aug–Sep 2026); consider BigQuery for large ranges
 - [x] `tests/test_parse.py` with a small fixture
