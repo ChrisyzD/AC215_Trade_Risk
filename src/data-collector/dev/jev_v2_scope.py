@@ -1,27 +1,28 @@
-"""Jev questions for the v2 scope: trade news for everyone (importers, exporters, buyers, inventory planners).
+"""Layer 2 of the news filter: Jev marks which candidates touch cross-border trade at all, and tags them.
 
-The v1 questions asked "does this matter to US importers?". The product now answers any user's query, so the database
-keeps every story that could change the cost, timing, legality or availability of cross-border goods for anyone, and
-tags it so a query ("I make toys, my ABS comes from China and Vietnam") can be matched later. Two kinds count:
-  policy      a government trade measure, any country, any direction
-  disruption  a non-policy event hitting the physical or commercial flow of goods (ports, shipping lanes, strikes,
-              disasters, shortages, output halts, supply-driven commodity or freight price moves)
-Gold: dev/gold/GUIDELINES_v2_scope.md, labels for weeks 9/21 (tune) and 9/28 (test only once).
+The filter is a cascade, each layer cheaper and looser than the next:
+  1. coarse rule   old loose trade rule OR GDELT theme filter OR DISRUPTION_KW below     goal: lose nothing
+  2. Jev (here)    "could this touch the flow of traded goods?" + clean tags             goal: recall >= 0.95,
+                                                                                         cut volume ~4x
+  3. LLM (later)   fine judgment (policy vs disruption vs macro background), summary     goal: precision
+Jev is good at the coarse yes/no and is not asked to draw fine lines (war news vs disruption, macro vs supply event):
+rewording those lines changed under 1% of its answers. Scope: trade news for everyone (importers, exporters, buyers,
+inventory planners), not only US importers. Gold: dev/gold/GUIDELINES_v2_scope.md.
 
-Pipeline: coarse rule (old loose rule OR GDELT theme filter OR DISRUPTION_KW below) -> Jev -> keep when
-P(category != none) >= KEEP_P_REL and trade_effect >= KEEP_EFFECT (chosen on 9/21, frozen, scored once on 9/28).
+Keep rule: P(category != none) >= KEEP_MIN or trade_effect >= KEEP_MIN. KEEP_MIN is the largest threshold whose recall
+on the tune week (9/21) stays >= 0.95; it was then frozen and scored once on 9/28 (dev/eval_scope.py).
 
 Questions (one Jev call per article):
-  category      policy / disruption / none                 filter
-  trade_effect  Noul: could change cost/timing/availability  filter (second signal, for the threshold)
-  sector        main product sector (14 choices)           query matching
-  affected      importers / exporters / both / unclear      query matching
-  instrument, stage, evidence (policy only)                timelines (unchanged from jev_preprocess.py)
-Countries are not asked: GDELT Locations already carries country codes, read them in names().
+  category      policy / disruption / none                 keep rule
+  trade_effect  Noul: could change cost/timing/availability  keep rule
+  sector        main product sector (14 choices)           tag, for matching a user's query
+  affected      importers / exporters / both / unclear      tag (unreliable, ~50% agreement; not used yet)
+  instrument, stage, evidence (policy stories)             tags for timelines
+Countries are not asked: GDELT Locations already carries country codes.
 
     set -a; source ../../.env; set +a
-    uv run python dev/jev_v2_scope.py --week data/dev/gold2      # tune week, about 1,500 calls, ~1 min
-    uv run python dev/jev_v2_scope.py --week data/dev/gold3      # test week, run only after tuning is frozen
+    uv run python dev/jev_v2_scope.py --week data/dev/gold2      # tune week, 1,500 calls, a few seconds
+    uv run python dev/jev_v2_scope.py --week data/dev/gold3      # test week
 Output: <dir>/jev_v2scope.parquet
 """
 
@@ -39,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from gold_jev_variants import Q_NEW, _prob, run, slug  # noqa: E402
 from jev_preprocess import QUESTIONS as Q_FINAL  # noqa: E402
 
-KEEP_P_REL, KEEP_EFFECT = 0.70, 0.60
+KEEP_MIN = 0.55
 
 # Added to the coarse rule for supply-chain disruptions (written from 9/21 titles only). Matched on title + URL words.
 DISRUPTION_KW = re.compile(
@@ -128,7 +129,7 @@ def parse(r) -> dict:
     a = r.answers
     c = a["category"]
     p_rel = 1 - (_prob(c, "none") or 0)
-    return {"keep": p_rel >= KEEP_P_REL and a["trade_effect"].noul >= KEEP_EFFECT,
+    return {"keep": p_rel >= KEEP_MIN or a["trade_effect"].noul >= KEEP_MIN, "p_rel": round(p_rel, 3),
             "category": c.choice, "category_conf": round(c.confidence, 3),
             "p_policy": _prob(c, "policy"), "p_disruption": _prob(c, "disruption"), "p_none": _prob(c, "none"),
             "trade_effect": round(a["trade_effect"].noul, 3),
