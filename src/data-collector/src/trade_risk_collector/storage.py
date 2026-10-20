@@ -2,15 +2,11 @@
 
 import functools
 import io
-import json
-import logging
 from pathlib import Path
 
 import pandas as pd
 
 from trade_risk_collector import config
-
-log = logging.getLogger(__name__)
 
 def raw_path(ts:str) -> Path:
     return config.RAW_DIR / f"{ts}.gkg.csv.zip"
@@ -37,24 +33,28 @@ def save_raw(ts:str,data:bytes) -> Path | str:
         return _upload(_raw_key(ts),data,"application/zip")
     return _atomic_write(raw_path(ts),data)
 
-def save_clean(ts:str,df:pd.DataFrame) -> Path | str:
+def save_clean(ts:str,df:pd.DataFrame) -> int:
+    """Write the batch Parquet (always last: it marks the batch done). Returns its size in bytes."""
+    buf = io.BytesIO()
+    df.to_parquet(buf,index=False)
+    data = buf.getvalue()
     if config.GCS_BUCKET:
-        buf = io.BytesIO()
-        df.to_parquet(buf,index=False)
-        return _upload(_clean_key(ts),buf.getvalue(),"application/vnd.apache.parquet")
-    p = clean_path(ts)
-    p.parent.mkdir(parents=True,exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    df.to_parquet(tmp,index=False)
-    tmp.replace(p)
-    return p
+        _upload(_clean_key(ts),data,"application/vnd.apache.parquet")
+    else:
+        _atomic_write(clean_path(ts),data)
+    return len(data)
 
-def append_run(record:dict) -> None:
-    """One JSON line per collector run: the manifest we debug from"""
-    log.info("run %s",json.dumps(record,ensure_ascii=False)) # kept by Cloud Logging; local disk is ephemeral on Cloud Run
+def raw_uri(ts:str) -> str:
+    return _uri(_raw_key(ts),raw_path(ts))
+
+def clean_uri(ts:str) -> str:
+    return _uri(_clean_key(ts),clean_path(ts))
+
+def append_run(line:str) -> None:
+    """One JSON line per batch attempt, when no metadata database is configured (local disk is ephemeral on Cloud Run)"""
     config.RUNS_LOG.parent.mkdir(parents=True,exist_ok=True)
     with config.RUNS_LOG.open("a",encoding="utf-8") as f:
-        f.write(json.dumps(record,ensure_ascii=False) + "\n")
+        f.write(line + "\n")
 
 
 def _atomic_write(p:Path,data:bytes) -> Path:
@@ -79,6 +79,9 @@ def _bucket(name:str):
 
 def _blob(key:str):
     return _bucket(config.GCS_BUCKET).blob(key)
+
+def _uri(key:str,p:Path) -> str:
+    return f"gs://{config.GCS_BUCKET}/{key}" if config.GCS_BUCKET else str(p.resolve())
 
 def _upload(key:str,data:bytes,content_type:str) -> str:
     """A GCS object only appears once its upload completes, so no temp file is needed."""

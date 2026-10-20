@@ -1,9 +1,10 @@
 import io
+import signal
 import zipfile
 
 import pytest
 
-from trade_risk_collector import config, storage
+from trade_risk_collector import config, metadata, storage
 
 
 class FakeBlob:
@@ -29,7 +30,14 @@ def local_dirs(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CLEAN_DIR", tmp_path / "clean" / "gkg")
     monkeypatch.setattr(config, "RUNS_LOG", tmp_path / "runs.jsonl")
     monkeypatch.setattr(config, "GCS_BUCKET", None)
-    return tmp_path
+    monkeypatch.setattr(config, "DATABASE_URL", None)
+    monkeypatch.setattr(config, "DEV_DATABASE", False)
+    monkeypatch.delenv("CLOUD_RUN_EXECUTION", raising=False)
+    metadata.start_run("ts")
+    sigterm = signal.getsignal(signal.SIGTERM)  # main() installs its own handler
+    yield tmp_path
+    signal.signal(signal.SIGTERM, sigterm)
+    metadata.start_run("ts")  # closes a test database connection
 
 
 @pytest.fixture
