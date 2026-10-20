@@ -1,8 +1,11 @@
-"""Score a jev_v2_scope.py run against a v2-scope gold week (trade news for everyone; nothing is tuned here).
+"""Score layers 1 (coarse rule) and 2 (Jev) of the news filter against a v2-scope gold week. Nothing is tuned here.
 
 Gold = the stratified week sample (week_YYYYMMDD.csv: weight, which methods keep each article) joined with the v2
-labels (scope_week_YYYYMMDD.jsonl, see GUIDELINES_v2_scope.md). `weight` = stratum size / sample size, so the scores
-estimate the whole week. Relevant = category is policy or disruption.
+labels (scope_week_YYYYMMDD.jsonl, see GUIDELINES_v2_scope.md). `weight` = stratum size / sample size, so weighted
+numbers estimate the whole week; unweighted numbers count the 1,500 sampled articles. Relevant = policy or disruption.
+
+Both layers are judged on recall (do they lose relevant stories?) and on how much they cut. Precision is the job of the
+next layer (LLM) and is shown only for reference.
 
 Run from src/data-collector:
     uv run python dev/eval_scope.py --week 20260928 --jev data/dev/gold3/jev_v2scope.parquet
@@ -17,24 +20,24 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
-from jev_v2_scope import KEEP_EFFECT, KEEP_P_REL, disruption_kw  # noqa: E402
+from jev_v2_scope import KEEP_MIN, disruption_kw  # noqa: E402
 
 GOLD = Path(__file__).parent / "gold"
 
 
-def score(d: pd.DataFrame, keep: str, y: str):
-    w, k, t = d["weight"], d[keep].astype(float), d[y].astype(float)
-    tp, fp, fn = (w * k * t).sum(), (w * k * (1 - t)).sum(), (w * (1 - k) * t).sum()
-    p = tp / (tp + fp) if tp + fp else np.nan
-    r = tp / (tp + fn) if tp + fn else np.nan
-    return p, r, (2 * p * r / (p + r) if p + r else np.nan), tp + fp
+def recall(d: pd.DataFrame, keep: pd.Series, weighted: bool = True) -> float:
+    w = d["weight"] if weighted else 1.0
+    return float((w * (keep & d.rel)).sum() / (w * d.rel).sum())
 
 
-def bootstrap_f1(d: pd.DataFrame, keep: str, n: int = 500):
+def bootstrap_recall(d: pd.DataFrame, col: str, n: int = 500):
     rng = np.random.default_rng(0)
     groups = [g for _, g in d.groupby("stratum")]
-    f = [score(pd.concat([g.iloc[rng.integers(0, len(g), len(g))] for g in groups]), keep, "rel")[2] for _ in range(n)]
-    return np.nanpercentile(f, [2.5, 97.5])
+    r = []
+    for _ in range(n):
+        b = pd.concat([g.iloc[rng.integers(0, len(g), len(g))] for g in groups])
+        r.append(recall(b, b[col]))
+    return np.nanpercentile(r, [2.5, 97.5])
 
 
 def main() -> None:
@@ -45,34 +48,43 @@ def main() -> None:
 
     G = pd.read_csv(GOLD / f"week_{args.week}.csv")
     L = pd.DataFrame([json.loads(x) for x in open(GOLD / f"scope_week_{args.week}.jsonl")])
-    X = G.merge(L[["id", "category", "products", "affected_side"]], on="id", how="left")
+    X = G.merge(L[["id", "category", "products"]], on="id", how="left")
     J = pd.read_parquet(args.jev)
     X = X.merge(J.rename(columns={c: "j_" + c for c in J.columns if c != "id"}), on="id", how="left")
+    X["rel"] = X.category.ne("none")
+    kw = pd.Series([disruption_kw(t, u) for t, u in zip(X.title, X.url)], index=X.index)
+    X["coarse"] = X.m_ours_rule | X.m_cqiao | kw
+    p_rel = 1 - X.j_p_none                     # same keep rule as jev_v2_scope.parse (older runs lack j_keep)
+    X["jev"] = X.coarse & ((p_rel >= KEEP_MIN) | (X.j_trade_effect >= KEEP_MIN)).fillna(False)
 
-    X["rel"], X["pol"], X["dis"] = X.category.ne("none"), X.category.eq("policy"), X.category.eq("disruption")
-    X["coarse"] = X.m_ours_rule | X.m_cqiao | pd.Series([disruption_kw(t, u) for t, u in zip(X.title, X.url)], index=X.index)
-    jev_keep = (1 - X.j_p_none >= KEEP_P_REL) & (X.j_trade_effect >= KEEP_EFFECT)   # same rule as j_keep
-    X["ours"] = X.coarse & jev_keep.fillna(False)
-    print(f"{len(X)} gold items; estimated relevant stories in the week: policy {(X.weight * X.pol).sum():,.0f}, "
-          f"disruption {(X.weight * X.dis).sum():,.0f}")
+    W = X.weight
+    print(f"week {args.week}: {len(X)} gold articles, ~{W.sum():,.0f} unique English articles in the week, "
+          f"~{(W * X.rel).sum():,.0f} relevant (policy {(W * X.category.eq('policy')).sum():,.0f}, "
+          f"disruption {(W * X.category.eq('disruption')).sum():,.0f})\n")
 
-    print("\nrelevant = policy or disruption (population-weighted)")
-    for name, k in (("coarse rule", "coarse"), ("coarse rule + Jev", "ours"),
-                    ("haolin strict rule", "m_haolin"), ("cqiao theme filter", "m_cqiao")):
-        p, r, f, kept = score(X, k, "rel")
-        lo, hi = bootstrap_f1(X, k)
-        rp, rd = score(X, k, "pol")[1], score(X, k, "dis")[1]
-        print(f"  {name:20s} kept {kept:8,.0f}  P {p:.2f}  R {r:.2f}  F1 {f:.2f} [{lo:.2f}-{hi:.2f}]  "
-              f"recall: policy {rp:.2f}, disruption {rd:.2f}")
+    print(f"  {'layer':26s}{'kept/week':>11s}{'recall':>9s}{'95% CI':>14s}{'unweighted':>12s}{'precision':>11s}")
+    for name, col in (("1 coarse rule", "coarse"), ("1+2 coarse rule + Jev", "jev"),
+                      ("baseline: strict keywords", "m_haolin"), ("baseline: GDELT themes", "m_cqiao")):
+        k = X[col].astype(bool)
+        lo, hi = bootstrap_recall(X, col)
+        prec = (W * (k & X.rel)).sum() / (W * k).sum()
+        print(f"  {name:26s}{(W * k).sum():11,.0f}{recall(X, k):9.2f}   [{lo:.2f}-{hi:.2f}]"
+              f"{recall(X, k, False):12.2f}{prec:11.2f}")
 
-    T = X[X.ours & X.rel]
-    cat = (T.j_category == T.category).mean()
+    C = X[X.coarse]
+    print(f"\nlayer 2 alone (Jev, threshold {KEEP_MIN}): keeps {(C.weight * C.jev).sum() / C.weight.sum():.0%} of the "
+          f"coarse candidates; recall among them {recall(C, C.jev):.2f} weighted, {recall(C, C.jev, False):.2f} unweighted")
+    for c in ("policy", "disruption"):
+        S = C[C.category.eq(c)]
+        print(f"  {c:10s} n={len(S):3d}  recall {S.jev.mean():.2f} (unweighted)")
+    lost = C[C.rel & ~C.jev]
+    if len(lost):
+        print("  lost by Jev:", " | ".join(lost.title.str[:70]))
+
+    T = X[X.jev & X.rel]
     sec = np.mean([s in list(p) if len(p) else s == "other" for s, p in zip(T.j_sector, T.products)])
-    side = (T.j_affected == T.affected_side).mean()
-    print(f"\ntags on the {len(T)} relevant articles we keep: category {cat:.2f}, sector in gold products {sec:.2f}, "
-          f"affected side {side:.2f}")
-    print("\nunweighted, sample only: P %.2f  R %.2f" % ((X.ours & X.rel).sum() / X.ours.sum(),
-                                                         (X.ours & X.rel).sum() / X.rel.sum()))
+    print(f"\ntags on the {len(T)} relevant kept articles: category {(T.j_category == T.category).mean():.2f}, "
+          f"sector in gold products {sec:.2f}")
 
 
 if __name__ == "__main__":
