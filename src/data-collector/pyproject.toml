@@ -24,4 +24,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
+    "sentence-transformers>=6.1.0",
+    "trafilatura>=2.3.1",
+    "typesafe-sdk>=0.7.5",
 ]
