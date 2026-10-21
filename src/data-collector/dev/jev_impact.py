@@ -6,8 +6,8 @@
         articles, plus a pure-embedding baseline; scored later against the gold event map
 
     set -a; source ../../.env; set +a
-    uv run python dev/test_jev_impact.py            # both
-    uv run python dev/test_jev_impact.py --only cls
+    uv run python dev/jev_impact.py            # both
+    uv run python dev/jev_impact.py --only cls
 Output: data/dev/gold_impact/jev_cls.parquet, jev_link.parquet   (about 2,000 calls, 1-2 minutes)
 """
 

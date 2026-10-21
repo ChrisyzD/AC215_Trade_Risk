@@ -8,7 +8,7 @@ An article is kept when topic = trade measure, topic confidence >= KEEP_CONF and
 (thresholds chosen on the tune half of week 10/12, F1 0.90 there, 0.75-0.79 on the unseen week 9/21).
 
 Events: try_jev_events.py step 1 (embedding candidates + Jev "same event?"), linked when P(none) <= LINK_P_NONE
-(article-level linking beat event-level linking in test_jev_impact_v2.py: B3 F1 0.80 vs 0.75).
+(article-level linking beat event-level linking in jev_impact_v2.py: B3 F1 0.80 vs 0.75).
 
     set -a; source ../../.env; set +a
     uv run python dev/jev_preprocess.py --eval          # re-score the final questions on the 1,034 impact-gold articles
@@ -28,7 +28,7 @@ from typesafe_sdk import Choice
 
 sys.path.insert(0, str(Path(__file__).parent))
 from gold_jev_variants import Q_NEW, run, slug  # noqa: E402
-from test_jev_impact_v2 import Q2  # noqa: E402
+from jev_impact_v2 import Q2  # noqa: E402
 
 KEEP_CONF, KEEP_US = 0.25, 0.40
 LINK_P_NONE, LINK_AUTO_SIM = 0.4, 0.9
@@ -116,7 +116,7 @@ def main() -> None:
     if not args.eval:
         p.print_help()
         return
-    from test_jev_impact import DIR, items
+    from jev_impact import DIR, items
     df = items()
     t0 = time.perf_counter()
     out = label([state(r.title, r.source, r.url, r.locations, r.organizations, r.date) for r in df.itertuples()],
