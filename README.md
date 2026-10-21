@@ -85,14 +85,18 @@ uv run pytest
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
-## Data versions
+## Data versioning
 
-A **snapshot** is the set of GKG batches in one window, named `gkg-<PIPELINE_START>-<PIPELINE_END>`. GDELT never changes a published batch and the collector never overwrites one, so the window identifies the data. Every step after the collector names its inputs and outputs by snapshot:
+**Implemented**
 
-- `data/processed/<snapshot>/manifest.json`: every input file with its SHA-256 and row count, filter and chunk settings, output hashes, and `code_version` (the git commit the image was built from).
-- `data/processed/<snapshot>/index.json`: Chroma collection, embedding model, chunk count, and the hash of the manifest it indexed.
-- Chroma collection `<snapshot>-<model>`: one collection per data version and embedding model, and each chunk's metadata carries `snapshot`.
-- Image versions: the processor's Python dependencies are pinned by `uv.lock`, the embedding model is baked into the image, and the Chroma server version matches the locked client.
+- **Raw / Clean:** each GKG batch is named by its timestamp: `raw/gkg/{ts}.gkg.csv.zip` and `clean/gkg/{ts}.parquet`, on local disk or in `gs://trade-risk-data`. GDELT never changes a published batch, and the collector skips batches already collected. Attempt metadata goes to `runs.jsonl` (PostgreSQL support is in a separate PR, not merged yet); the scheduled Cloud Run Job keeps no structured run record, only Cloud Logging.
+- **Compose pipeline:** a snapshot is the window `gkg-<PIPELINE_START>-<PIPELINE_END>`. `data/processed/<snapshot>/manifest.json` records each input's SHA-256 and row count, filter and chunk settings, output hashes and `code_version` (git commit); `index.json` ties the Chroma collection to that manifest. Dependencies are pinned by `uv.lock`.
+
+**Planned (not built yet)**
+
+- **Filter cascade** (metadata filter → Jev → LLM → clustering): each stage writes a small JSON manifest per run with its input and output object references (GCS path and generation), git SHA, filter configuration or model version, and timestamps.
+- **Dataset snapshots:** the exact data behind each evaluation and training run is recorded as a fixed list of object references. DVC may track these snapshots in Git; it will not track the 15-minute runs.
+- GCS object versioning is not enabled, and Iceberg is not planned.
 
 ## Credentials
 
