@@ -2,6 +2,8 @@
 
 Detects trade-risk signals in global news. The data pipeline collects GDELT GKG 2.0 batches (every 15 min), keeps trade-related articles, chunks and embeds them, and indexes them in ChromaDB for retrieval (RAG). Every step runs in its own container, and the whole pipeline runs with one command.
 
+The app (milestone 3 skeleton) is a FastAPI service and a React web app: profile setup, the weekly brief, alerts, the event explorer and the report card. Wireframes and the API contract are in [docs/app-mockup/](docs/app-mockup/).
+
 ## Pipeline
 
 ```
@@ -31,6 +33,16 @@ make status                                # containers, exit codes, snapshots o
 make test                                  # unit tests of every service
 make down                                  # stop containers (data/ and volumes kept); make clean also deletes volumes
 ```
+
+The app, locally (uv for the API, Node 22 for the web app):
+
+```bash
+make api                                   # API on http://localhost:8000, docs at /docs
+make web                                   # web app on http://localhost:3000 (second terminal)
+make app                                   # or both in Docker: docker compose --profile app up --build
+```
+
+The API serves a committed demo seed built from the 2026-10-18 baseline run, so it needs no data download. Set `GEMINI_API_KEY` in `.env` to parse profiles and searches with Gemini; without it a keyword parser runs.
 
 `docker compose up --build` runs the same pipeline (it leaves Chroma running; stop it with Ctrl-C). The first run downloads 8 GKG batches (about 40 MB), so it needs internet access but **no GCP credentials**. It takes about 5 minutes with the image builds; reruns take under a minute because collected batches are skipped.
 
@@ -99,16 +111,18 @@ Never commit `.env` or service account keys (both are gitignored).
 ├── docker-compose.yml        # Pipeline + ChromaDB + PostgreSQL; app services under profile "app"
 ├── .env.example              # Environment variables template
 ├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
+├── docs/app-mockup/          # Wireframes, user flows and API contract for the app
 └── src/
     ├── data-collector/       # GDELT GKG ingestion (also a Cloud Run Job)
     ├── data-processor/       # Filter, chunk, embed, index, query
     ├── deployment/           # GCP: pipeline VM
-    ├── api-service/          # FastAPI gateway (not built yet)
+    ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
+    ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, report card
     ├── mcp-service/          # MCP server (not built yet)
-    ├── frontend-app/         # Web UI (not built yet)
+    ├── frontend-app/         # React web app (Vite + TypeScript)
     ├── model-training/       # (placeholder)
     ├── model-deploy/         # (placeholder)
     └── ml-workflow/          # (placeholder)
 ```
 
-Each service follows the same layout: `Dockerfile`, `pyproject.toml` + `uv.lock`, `README.md`, source code, `tests/`. `api-service` and `mcp-server` are in compose under the `app` profile, so they do not block `docker compose up`; start them with `docker compose --profile app up` once they have a Dockerfile.
+Each service follows the same layout: `Dockerfile`, `pyproject.toml` + `uv.lock`, `README.md`, source code, `tests/`. `api-service`, `frontend-app` and `mcp-server` are in compose under the `app` profile, so they do not block `docker compose up`. Start the app with `docker compose --profile app up --build api-service frontend-app` (`mcp-server` has no Dockerfile yet). The frontend follows the same idea with `package.json` + `package-lock.json` in place of `pyproject.toml` + `uv.lock`.

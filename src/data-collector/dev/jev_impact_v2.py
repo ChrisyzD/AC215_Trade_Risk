@@ -1,4 +1,4 @@
-"""Second round of the impact / evidence / event-linking test (first round: test_jev_impact.py).
+"""Second round of the impact / evidence / event-linking test (first round: jev_impact.py).
 
 Changes:
   cls   impact question no longer presupposes a trade measure; explicit rules for `none` and `indirect`;
@@ -7,8 +7,8 @@ Changes:
         latest headline), not with single earlier articles; run for several P(none) thresholds
 
     set -a; source ../../.env; set +a
-    uv run python dev/test_jev_impact_v2.py               # both (link takes a few minutes: it is sequential in time)
-    uv run python dev/test_jev_impact_v2.py --only cls
+    uv run python dev/jev_impact_v2.py               # both (link takes a few minutes: it is sequential in time)
+    uv run python dev/jev_impact_v2.py --only cls
 Output: data/dev/gold_impact/jev_cls_v2.parquet, jev_link_v2.parquet
 """
 
@@ -24,7 +24,7 @@ from typesafe_sdk import AsyncTypeSafeClient, Choice
 
 sys.path.insert(0, str(Path(__file__).parent))
 from gold_jev_variants import run, slug  # noqa: E402
-from test_jev_impact import DIR, items  # noqa: E402
+from jev_impact import DIR, items  # noqa: E402
 
 Q2 = {
     "impact": Choice(

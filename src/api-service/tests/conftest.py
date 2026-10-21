@@ -1,0 +1,47 @@
+from datetime import date
+
+import pytest
+from factories import event, evidence, settled, version
+from fastapi.testclient import TestClient
+
+from trade_risk_api import config
+from trade_risk_api.api import create_app
+from trade_risk_api.store import Store
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """No test reaches Gemini, and every test sees the same default as-of logic."""
+    monkeypatch.setattr(config, "GEMINI_API_KEY", None)
+    monkeypatch.setattr(config, "DEFAULT_AS_OF", None)
+
+
+@pytest.fixture
+def small_store() -> Store:
+    """Hand-built events around the brief week of Monday 2026-10-19 (window 10-12 .. 10-18)."""
+    return Store([
+        event("ev-new", [version(1, "2026-10-14", "proposal", 0.30)],
+              evidence=[evidence("n1", "2026-10-13T09:00:00+00:00")]),
+        event("ev-changed", [version(1, "2026-10-01", "rumor", 0.10), version(2, "2026-10-15", "proposal", 0.40)],
+              instrument_group="trade_defence"),
+        event("ev-watch", [version(1, "2026-10-01", "passed", 0.80, eff="2026-12-01"),
+                           version(2, "2026-10-16", "passed", 0.85, eff="2026-12-01")]),
+        event("ev-gb", [version(1, "2026-10-14")], implementer="GB"),
+        event("ev-cars", [version(1, "2026-10-14")], hs_codes=["8703"], sectors=["vehicles_parts"]),
+        event("ev-future", [version(1, "2026-10-20")]),
+        event("ev-expired", [version(1, "2026-07-01")]),
+        settled("ev-settled", [version(1, "2026-03-02", "rumor", 0.2), version(2, "2026-04-06", "proposal", 0.7)],
+                "in_force", "2026-05-01"),
+    ], seed="small")
+
+
+@pytest.fixture
+def client(small_store, monkeypatch) -> TestClient:
+    # small_store holds an event from 10-20, which would push the default demo week out by one.
+    monkeypatch.setattr(config, "DEFAULT_AS_OF", date(2026, 10, 19))
+    return TestClient(create_app(store=small_store))
+
+
+@pytest.fixture(scope="session")
+def seed_store() -> Store:
+    return Store.from_jsonl(config.SEED_PATH)

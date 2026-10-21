@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- BEGIN PAGE -->
+<title>Trade Risk Weekly Wireframes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+/* Layout: a long spec sheet. Each screen is a lo-fi browser frame, with numbered redline notes beside it. */
+:root {
+  --paper: #f3f5f8;
+  --sheet: #ffffff;
+  --ink: #17202b;
+  --muted: #5a6776;
+  --line: #c6ced8;
+  --fill: #e6eaf0;
+  --fill-strong: #cfd6df;
+  --pen: #b8165a;
+  --pen-soft: #fbe3ee;
+  --link: #2153c4;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #11161c; --sheet: #182029; --ink: #e3e8ee; --muted: #94a2b2; --line: #36424f;
+    --fill: #222c37; --fill-strong: #2f3b48; --pen: #f06a9f; --pen-soft: #3a1a29; --link: #85a8ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #11161c; --sheet: #182029; --ink: #e3e8ee; --muted: #94a2b2; --line: #36424f;
+  --fill: #222c37; --fill-strong: #2f3b48; --pen: #f06a9f; --pen-soft: #3a1a29; --link: #85a8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 15px/1.55 var(--body);
+}
+.page {
+  max-width: 1180px; margin: 0 auto;
+  padding-block: 40px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 56px;
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 46px); font-stretch: 78%; font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; }
+h2 { font-size: 26px; font-stretch: 82%; font-weight: 750; }
+h3 { font-size: 17px; font-stretch: 90%; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--mono); font-size: 0.9em; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* Header */
+.intro { display: grid; gap: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; color: var(--muted); font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.swatch { width: 26px; height: 16px; border: 1px solid var(--line); background: repeating-linear-gradient(135deg, var(--fill) 0 6px, var(--sheet) 6px 12px); }
+
+/* Site map */
+.map { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.zone { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 12px; background: var(--sheet); }
+.zone h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.node { border: 1.5px solid var(--ink); border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 14px; background: var(--sheet); }
+.arrow { color: var(--muted); font-family: var(--mono); }
+
+/* Screen section */
+.screen { display: grid; gap: 18px; }
+.screen-head { display: grid; gap: 6px; }
+.screen-body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 24px; align-items: start; }
+@media (max-width: 920px) { .screen-body { grid-template-columns: minmax(0, 1fr); } }
+
+/* Browser frame */
+.frame { border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); overflow: hidden; min-width: 0; }
+.chrome { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--fill); }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--fill-strong); display: block; }
+.url { flex: 1; min-width: 0; font: 12px var(--mono); color: var(--muted); background: var(--sheet); border-radius: 5px; padding: 3px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.nav b { font-family: var(--display); font-stretch: 80%; font-size: 16px; margin-right: 10px; }
+.nav a { color: var(--muted); text-decoration: none; }
+.nav a.on { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--ink); }
+.nav .who { margin-left: auto; font-size: 12px; color: var(--muted); }
+.banner { padding: 7px 18px; font-size: 12.5px; background: var(--pen-soft); color: var(--ink); border-bottom: 1px solid var(--line); }
+.content { padding: 18px; display: grid; gap: 16px; }
+
+/* Wireframe atoms */
+.pin { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pen); color: var(--sheet); font: 600 11px/1 var(--mono); flex: none; vertical-align: middle; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: baseline; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.btn { display: inline-block; border: 1.5px solid var(--ink); border-radius: 6px; padding: 5px 12px; font-size: 13px; font-weight: 600; background: var(--sheet); color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--sheet); }
+.btn.ghost { border-color: var(--line); font-weight: 500; }
+.input { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; color: var(--muted); background: var(--sheet); min-width: 0; }
+.textarea { min-height: 84px; color: var(--ink); }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; background: var(--fill); white-space: nowrap; }
+.chip.code { font-family: var(--mono); }
+.chip.solid { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.chip.change { border: 1.5px dashed var(--ink); background: var(--sheet); font-weight: 700; letter-spacing: 0.02em; }
+.ph { background: repeating-linear-gradient(135deg, var(--fill) 0 6px, var(--sheet) 6px 12px); border: 1px solid var(--line); border-radius: 6px; display: grid; place-items: center; color: var(--muted); font-size: 12px; min-height: 60px; }
+.section-label { font: 600 12px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.section-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* Form */
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
+.field { display: grid; gap: 5px; min-width: 0; }
+.field > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.steps { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
+.steps span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+.steps span.on { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+
+/* Event card */
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.card h4 { margin: 0; font-size: 15px; line-height: 1.3; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
+.ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; font-size: 11px; text-align: center; max-width: 360px; }
+.ladder span { padding: 3px 0; background: var(--fill); color: var(--muted); }
+.ladder span.done { background: var(--fill-strong); color: var(--ink); }
+.ladder span.now { background: var(--ink); color: var(--sheet); font-weight: 700; }
+.prob { display: grid; grid-template-columns: auto minmax(80px, 200px) auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); }
+.action { border-left: 3px solid var(--ink); background: var(--fill); padding: 8px 12px; font-size: 13px; border-radius: 0 6px 6px 0; }
+.action b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.evidence { display: grid; gap: 3px; font-size: 12.5px; }
+.evidence div { display: flex; gap: 8px; min-width: 0; }
+.evidence time { font-family: var(--mono); color: var(--muted); flex: none; }
+.evidence a { color: var(--link); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+
+/* Tables */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--fill); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; }
+
+/* Timeline */
+.timeline { display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 6px; }
+.tl { position: relative; padding: 4px 0 10px 18px; font-size: 13px; display: grid; gap: 2px; }
+.tl::before { content: ""; position: absolute; left: -7px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--sheet); border: 2px solid var(--ink); }
+.tl.version::before { background: var(--ink); border-radius: 2px; }
+.tl time { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* Notes */
+.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: note; }
+.notes li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; font-size: 13.5px; counter-increment: note; }
+.notes li::before { content: counter(note); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pen); color: var(--sheet); font: 600 11px/1 var(--mono); }
+.notes .tag { display: inline-block; font: 500 10.5px/1.6 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--pen); color: var(--pen); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+.notes .tag.plan { border-color: var(--muted); color: var(--muted); }
+aside.side { display: grid; gap: 14px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+@media (max-width: 920px) { aside.side { position: static; } }
+
+/* Calibration chart */
+.calib { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 360px; }
+.calib svg { width: 100%; height: auto; max-width: 100%; }
+.calib text { fill: var(--muted); font: 10px var(--mono); }
+.key { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.key i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+
+.foot { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 18px; }
+a:focus-visible, .btn:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+</style>
+
+<div class="page">
+
+<header class="intro">
+  <div class="eyebrow">AC215 · Milestone 3 · App mock-up</div>
+  <h1>Trade Risk Weekly: screens and flows</h1>
+  <p>Trade Risk Weekly warns US small and mid-sized importers about trade-policy measures likely to take effect within 8 weeks. Users never see individual articles. They see <strong>events</strong>: one policy measure, built from many news stories over time, with a stage, an 8-week probability and a version history.</p>
+  <p class="muted small">Example content comes from the 2026-10-18 baseline run (real measures, real sources). Earlier versions, changes and every report-card number are illustrative.</p>
+  <div class="legend">
+    <span><i class="swatch"></i>Placeholder</span>
+    <span><span class="pin">1</span>Note, numbered to match the list beside each screen</span>
+    <span><span class="mono small" style="color:var(--pen)">BUILT</span>&nbsp;in the app skeleton</span>
+    <span><span class="mono small">PLANNED</span>&nbsp;later milestone</span>
+  </div>
+</header>
+
+<!-- 0. Site map -->
+<section class="screen" id="map">
+  <div class="screen-head">
+    <div class="eyebrow">Overview</div>
+    <h2>Site map and user flow</h2>
+  </div>
+  <div class="map">
+    <div class="zone">
+      <h3>Personal <span class="eyebrow">needs a profile</span></h3>
+      <div class="flow"><span class="node">Profile setup</span><span class="arrow">→</span><span class="node">Weekly brief</span><span class="arrow">→</span><span class="node">Event page</span></div>
+      <div class="flow"><span class="node">Alerts</span><span class="arrow">→</span><span class="node">Event page</span></div>
+      <p class="small muted">The profile is set once and confirmed by the user. It drives the Monday brief and the alerts. Changing it is an explicit edit, never inferred.</p>
+    </div>
+    <div class="zone">
+      <h3>Public <span class="eyebrow">no sign-in</span></h3>
+      <div class="flow"><span class="node">Event explorer</span><span class="arrow">→</span><span class="node">Event page</span></div>
+      <div class="flow"><span class="node">Report card</span></div>
+      <p class="small muted">The explorer is updated daily and shows every event. The report card shows how past warnings turned out, so users can judge the probabilities.</p>
+    </div>
+    <div class="zone">
+      <h3>Behind every screen</h3>
+      <div class="flow"><span class="node">React app</span><span class="arrow">⇄</span><span class="node">FastAPI</span><span class="arrow">←</span><span class="node">Event store</span></div>
+      <p class="small muted">The browser only talks to the API over JSON. Every read takes an <code>as_of</code> date and sees only data available on that date.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 1. Profile -->
+<section class="screen" id="profile">
+  <div class="screen-head">
+    <div class="eyebrow">Screen 1 · /profile</div>
+    <h2>Profile setup</h2>
+  </div>
+  <div class="screen-body">
+    <div class="frame">
+      <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">traderisk.app/profile</div></div>
+      <div class="nav"><b>Trade Risk Weekly</b><a>Brief</a><a>Alerts</a><a>Explorer</a><a>Report card</a><a class="on">Profile</a><span class="who">No profile yet</span></div>
+      <div class="content">
+        <div class="steps"><span class="on">1 Describe</span><span class="on">2 Check and edit</span><span>3 Confirm</span></div>
+        <div class="field">
+          <span>Describe your business in a sentence or two <span class="pin">1</span></span>
+          <div class="input textarea">We import leather footwear and handbags from Brazil and glassware from Canada, and sell to US retailers. About 30 staff in Ohio.</div>
+        </div>
+        <div class="row small"><span class="muted">Examples:</span><span class="chip">US furniture importer, Vietnam and China</span><span class="chip">Australian window importer, China</span><span class="chip">UK paint maker buying titanium dioxide</span></div>
+        <div class="row"><span class="btn primary">Read my description</span><span class="small muted">Parsed by Gemini, rule-based fallback</span><span class="pin">2</span></div>
+        <div class="section-label">What we understood · edit anything</div>
+        <div class="form">
+          <label class="field"><span>Role</span><div class="input">Importer ▾</div></label>
+          <label class="field"><span>Home market</span><div class="input">US ▾</div></label>
+          <div class="field"><span>Buy from / sell to <span class="pin">3</span></span><div class="row"><span class="chip">BR Brazil ×</span><span class="chip">CA Canada ×</span><span class="chip">+ add</span></div></div>
+        </div>
+        <div class="field"><span>Products (HS-4) <span class="pin">4</span></span>
+          <div class="row"><span class="chip code">6403 Footwear, leather uppers ×</span><span class="chip code">4202 Handbags, cases ×</span><span class="chip code">7013 Glassware ×</span><span class="chip">+ add code</span></div>
+          <span class="small muted">Sectors used when an event has no HS codes: textiles &amp; apparel, toys &amp; consumer goods</span>
+        </div>
+        <div class="split"><span class="small muted">Briefs and alerts use this profile until you change it.</span><span class="row"><span class="btn ghost">Start over</span><span class="btn primary">Confirm profile</span><span class="pin">5</span></span></div>
+      </div>
+    </div>
+    <aside class="side">
+      <ol class="notes">
+        <li><div>Plain-language input. No forms to fill before the user sees value.<span class="tag">Built</span></div></li>
+        <li><div>The API turns text into a structured draft with Gemini structured output. Without a key it falls back to a keyword parser and says so.<span class="tag">Built</span></div></li>
+        <li><div>Countries use ISO codes, matching the alert fields. EU members collapse to EU.<span class="tag">Built</span></div></li>
+        <li><div>HS-4 codes carry a label so a non-expert can check them. The user can add or remove any code.<span class="tag">Built</span></div></li>
+        <li><div>Nothing personal runs until the profile is confirmed. The profile is then fixed, so briefs are reproducible.<span class="tag">Built</span><span class="tag plan">Accounts planned</span></div></li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<!-- 2. Brief -->
+<section class="screen" id="brief">
+  <div class="screen-head">
+    <div class="eyebrow">Screen 2 · /brief</div>
+    <h2>Weekly brief</h2>
+  </div>
+  <div class="screen-body">
+    <div class="frame">
+      <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">traderisk.app/brief?as_of=2026-10-19</div></div>
+      <div class="nav"><b>Trade Risk Weekly</b><a class="on">Brief</a><a>Alerts</a><a>Explorer</a><a>Report card</a><a>Profile</a><span class="who">Importer · US · BR, CA</span></div>
+      <div class="content">
+        <div class="split"><h3>Week of Monday 19 October 2026 <span class="pin">1</span></h3><span class="small muted">News through Sun 18 Oct · 3 events match</span></div>
+        <div class="section-label">New this week or changed · 2</div>
+        <article class="card">
+          <div class="split"><h4>US Section 301 tariffs on imports from Brazil: footwear and apparel</h4><span class="chip change">STAGE ↑ PASSED → IN FORCE</span></div>
+          <div class="facts"><span>US → BR</span><span>Import barrier · restrictive</span><span>HS 64, 62</span><span class="chip">Severity medium</span><span class="chip">Landed cost</span><span class="pin">2</span></div>
+          <div class="ladder"><span class="done">Rumor</span><span class="done">Proposal</span><span class="done">Passed</span><span class="now">In force</span></div>
+          <div class="prob"><span>In force within 8 weeks</span><div class="bar"><i style="width:95%"></i></div><b>95%</b></div>
+          <div class="action"><b>Suggested action <span class="pin">3</span></b>Recompute landed cost for footwear shipments from Brazil at the new duty rate, and check open purchase orders for price clauses.</div>
+          <div class="evidence"><div><time>14 Oct</time><a>reuters.com · US tariffs on Brazilian goods take effect</a></div><div><time>11 Oct</time><a>footwearnews.com · Importers brace for Brazil duties</a></div><div class="small muted">+ 3 more sources · Open event →</div></div>
+        </article>
+        <article class="card">
+          <div class="split"><h4>US Section 338 tariffs on Canadian vehicles, dairy, alcohol and glass</h4><span class="chip change">DATE · INCREASE JAN 2027</span></div>
+          <div class="facts"><span>US → CA</span><span>Import barrier · restrictive</span><span class="chip">Severity high</span><span class="chip">Landed cost</span></div>
+          <div class="ladder"><span class="done">Rumor</span><span class="done">Proposal</span><span class="done">Passed</span><span class="now">In force</span></div>
+          <div class="prob"><span>In force within 8 weeks</span><div class="bar"><i style="width:95%"></i></div><b>95%</b></div>
+          <div class="action"><b>Suggested action</b>Pull forward glassware orders from Canada that would land after the January increase.</div>
+        </article>
+        <div class="section-label">Still watching · 1 <span class="pin">4</span></div>
+        <article class="card">
+          <div class="split"><h4>US Section 301 tariffs on 60 trading partners, including Canada</h4><span class="chip">No change</span></div>
+          <div class="facts"><span>US → CA, others</span><span>In force · 95%</span><span class="chip">Severity high</span></div>
+        </article>
+      </div>
+    </div>
+    <aside class="side">
+      <ol class="notes">
+        <li><div>Published every Monday. It covers news from the previous Monday to Sunday and is frozen once published.<span class="tag">Built</span></div></li>
+        <li><div>Each card shows the controlled fields: stage, 8-week probability, severity and impact channel (landed cost, supply access, compliance, market access, lead time).<span class="tag">Built</span></div></li>
+        <li><div>Actions come from a rule library keyed on instrument, direction, stage and role. No free LLM text.<span class="tag">Built</span></div></li>
+        <li><div>Events seen before this week whose state did not change. They stay until the 8-week horizon passes or the event settles.<span class="tag">Built</span></div></li>
+        <li><div>Email delivery of the brief.<span class="tag plan">Planned</span></div></li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<!-- 3. Alerts -->
+<section class="screen" id="alerts">
+  <div class="screen-head">
+    <div class="eyebrow">Screen 3 · /alerts</div>
+    <h2>Alerts</h2>
+  </div>
+  <div class="screen-body">
+    <div class="frame">
+      <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">traderisk.app/alerts</div></div>
+      <div class="nav"><b>Trade Risk Weekly</b><a>Brief</a><a class="on">Alerts</a><a>Explorer</a><a>Report card</a><a>Profile</a><span class="who">Importer · US · BR, CA</span></div>
+      <div class="content">
+        <div class="split"><h3>Alerts for your profile</h3><span class="small muted">Only serious changes to events that match you <span class="pin">1</span></span></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Issued</th><th>What happened <span class="pin">2</span></th><th>Event</th><th>Change</th><th>Do this</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">2026-10-14</td><td><span class="chip solid">Stage advanced</span></td><td>US Section 301 tariffs on Brazil</td><td>passed → in force</td><td>Check landed cost</td></tr>
+              <tr><td class="mono">2026-10-12</td><td><span class="chip solid">Takes effect in 7 days</span></td><td>US Section 301 tariffs on Brazil</td><td>effective 19 Oct</td><td>Pull forward shipments</td></tr>
+              <tr><td class="mono">2026-09-29</td><td><span class="chip solid">Probability crossed 50%</span></td><td>US ban on Canadian alcohol and whey</td><td>40% → 80%</td><td>Qualify second source</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ph">Empty state: “Nothing serious changed for your products and countries.” <span class="pin">3</span></div>
+      </div>
+    </div>
+    <aside class="side">
+      <ol class="notes">
+        <li><div>Severity alone never sends an alert. The event must match the profile and change state.<span class="tag">Built</span></div></li>
+        <li><div>Five triggers: stage advanced, stage reverted, effective date within 14 days, probability crossed 50%, or first seen already passed or in force.<span class="tag">Built</span></div></li>
+        <li><div>Each alert is frozen once issued. A later change is a new alert, never an edit.<span class="tag">Built</span></div></li>
+        <li><div>Instant email or Slack delivery.<span class="tag plan">Planned</span></div></li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<!-- 4. Explorer -->
+<section class="screen" id="explorer">
+  <div class="screen-head">
+    <div class="eyebrow">Screen 4 · /explorer</div>
+    <h2>Event explorer</h2>
+  </div>
+  <div class="screen-body">
+    <div class="frame">
+      <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">traderisk.app/explorer?implementer=EU&amp;sector=metals</div></div>
+      <div class="nav"><b>Trade Risk Weekly</b><a>Brief</a><a>Alerts</a><a class="on">Explorer</a><a>Report card</a><a>Profile</a><span class="who">Public</span></div>
+      <div class="content">
+        <div class="row"><div class="input" style="flex:1">steel tariffs in the EU</div><span class="btn primary">Search</span><span class="pin">1</span></div>
+        <div class="row small"><span class="muted">Interpreted as:</span><span class="chip">implementer = EU ×</span><span class="chip">sector = metals ×</span><span class="chip">text “tariffs” ×</span></div>
+        <div class="row small"><span class="input">Market ▾</span><span class="input">Instrument ▾</span><span class="input">Stage ▾</span><span class="input">Severity ▾</span><span class="input">Direction ▾</span><span class="input">HS prefix</span><span class="input">As of 2026-10-19</span><span class="pin">2</span></div>
+        <div class="split small"><span class="muted">2 events</span><span class="muted">Sort: last updated ▾</span></div>
+        <div class="grid2">
+          <article class="card"><h4>EU tariffs of 50% on steel from Indonesia</h4><div class="facts"><span>EU → other</span><span>Trade defence</span><span>In force · 95%</span></div><div class="ladder"><span class="done">Rumor</span><span class="done">Proposal</span><span class="done">Passed</span><span class="now">In force</span></div><span class="small muted">2 versions · 1 source · updated 18 Oct</span></article>
+          <article class="card"><h4>EU carbon border adjustment: steel, aluminium, cement, fertilisers</h4><div class="facts"><span>EU → US, IN, CN</span><span>Import barrier</span><span>In force · 100%</span></div><div class="ladder"><span class="done">Rumor</span><span class="done">Proposal</span><span class="done">Passed</span><span class="now">In force</span></div><span class="small muted">2 versions · 4 sources · updated 18 Oct</span></article>
+        </div>
+      </div>
+    </div>
+    <aside class="side">
+      <ol class="notes">
+        <li><div>Natural-language search becomes structured filters, shown as removable chips, so the user sees exactly what was searched.<span class="tag">Built</span></div></li>
+        <li><div>Filters use the controlled vocabulary served by the API. The as-of date replays the explorer as it looked on that day.<span class="tag">Built</span></div></li>
+        <li><div>Semantic search over event text with embeddings.<span class="tag plan">Planned</span></div></li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<!-- 5. Event page -->
+<section class="screen" id="event">
+  <div class="screen-head">
+    <div class="eyebrow">Screen 5 · /events/:id</div>
+    <h2>Event page</h2>
+  </div>
+  <div class="screen-body">
+    <div class="frame">
+      <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">traderisk.app/events/ev-3f1a9c02b7de</div></div>
+      <div class="nav"><b>Trade Risk Weekly</b><a>Brief</a><a>Alerts</a><a class="on">Explorer</a><a>Report card</a><a>Profile</a><span class="who">Public</span></div>
+      <div class="content">
+        <h3>Australia anti-dumping duties on aluminium windows and doors from China</h3>
+        <div class="facts"><span>Implementer AU</span><span>Affects CN</span><span>Trade defence · restrictive</span><span>HS 7610</span><span>Effective 15 Oct 2026</span><span class="chip">Severity low</span><span class="chip">Landed cost</span></div>
+        <div class="ladder"><span class="done">Rumor</span><span class="done">Proposal</span><span class="done">Passed</span><span class="now">In force</span></div>
+        <div class="grid2">
+          <div class="field"><span>Probability by version <span class="pin">1</span></span>
+            <svg viewBox="0 0 240 90" role="img" aria-label="Probability rises from 80% to 98% over three versions" style="width:100%;max-width:320px;height:auto">
+              <line x1="30" y1="10" x2="30" y2="70" stroke="var(--line)" stroke-width="1"/>
+              <line x1="30" y1="70" x2="230" y2="70" stroke="var(--line)" stroke-width="1"/>
+              <text x="24" y="14" text-anchor="end" style="fill:var(--muted);font:10px var(--mono)">100%</text>
+              <text x="24" y="73" text-anchor="end" style="fill:var(--muted);font:10px var(--mono)">0</text>
+              <polyline points="50,22 140,13 220,11" fill="none" stroke="var(--ink)" stroke-width="2"/>
+              <circle cx="50" cy="22" r="3.5" fill="var(--ink)"/><circle cx="140" cy="13" r="3.5" fill="var(--ink)"/><circle cx="220" cy="11" r="3.5" fill="var(--ink)"/>
+              <text x="50" y="85" text-anchor="middle" style="fill:var(--muted);font:10px var(--mono)">24 Sep</text>
+              <text x="140" y="85" text-anchor="middle" style="fill:var(--muted);font:10px var(--mono)">15 Oct</text>
+              <text x="220" y="85" text-anchor="middle" style="fill:var(--muted);font:10px var(--mono)">18 Oct</text>
+            </svg>
+          </div>
+          <div class="field"><span>Official record <span class="pin">2</span></span><div class="ph">GTA intervention: not linked yet</div><span class="small muted">Settles at +8 weeks (13 Dec) and +12 weeks (10 Jan)</span></div>
+        </div>
+        <div class="section-label">Version history <span class="pin">3</span></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Version</th><th>As of</th><th>Stage</th><th class="num">Prob.</th><th>Severity</th><th>What changed</th></tr></thead>
+            <tbody>
+              <tr><td>v3</td><td class="mono">2026-10-18</td><td>in force</td><td class="num">98%</td><td>low</td><td>More sources confirm interim duties</td></tr>
+              <tr><td>v2</td><td class="mono">2026-10-15</td><td>in force</td><td class="num">95%</td><td>low</td><td>Stage passed → in force</td></tr>
+              <tr><td>v1</td><td class="mono">2026-09-24</td><td>passed</td><td class="num">80%</td><td>low</td><td>First seen</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="section-label">Evidence timeline <span class="pin">4</span></div>
+        <div class="timeline">
+          <div class="tl"><time>2026-10-16 06:45 UTC</time><span>industry.gov.au · Interim anti-dumping and countervailing securities imposed</span></div>
+          <div class="tl version"><time>2026-10-15</time><span>Version 2 published: stage in force</span></div>
+          <div class="tl"><time>2026-10-15 10:30 UTC</time><span>Preliminary ruling recommends anti-dumping duties</span></div>
+          <div class="tl version"><time>2026-09-24</time><span>Version 1 published: stage passed</span></div>
+        </div>
+      </div>
+    </div>
+    <aside class="side">
+      <ol class="notes">
+        <li><div>The probability is shown per version, so users see how the judgment moved.<span class="tag">Built</span></div></li>
+        <li><div>Link to the matching Global Trade Alert entry once settlement data is collected.<span class="tag plan">Planned</span></div></li>
+        <li><div>Versions are immutable. A change creates a new version with its own as-of date.<span class="tag">Built</span></div></li>
+        <li><div>Sources and versions merged in time order. Each source shows when it became available, which is the point-in-time rule made visible.<span class="tag">Built</span></div></li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<!-- 6. Report card -->
+<section class="screen" id="report">
+  <div class="screen-head">
+    <div class="eyebrow">Screen 6 · /report-card</div>
+    <h2>Report card</h2>
+  </div>
+  <div class="screen-body">
+    <div class="frame">
+      <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">traderisk.app/report-card?group=market</div></div>
+      <div class="nav"><b>Trade Risk Weekly</b><a>Brief</a><a>Alerts</a><a>Explorer</a><a class="on">Report card</a><a>Profile</a><span class="who">Public</span></div>
+      <div class="banner">Demo data. Settlement labels from Global Trade Alert are not collected yet. <span class="pin">1</span></div>
+      <div class="content">
+        <div class="split"><h3>How our warnings turned out</h3><span class="row small"><span class="chip solid">By market</span><span class="chip">By instrument</span></span></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Market</th><th class="num">Issued</th><th class="num">Eligible <span class="pin">2</span></th><th class="num">Materialized</th><th class="num">Hit rate</th><th class="num">Median lead</th><th class="num">Brier</th><th class="num">Baseline</th></tr></thead>
+            <tbody>
+              <tr><td>US</td><td class="num">9</td><td class="num">6</td><td class="num">4</td><td class="num">67%</td><td class="num">34 d</td><td class="num">0.15</td><td class="num">0.22</td></tr>
+              <tr><td>EU</td><td class="num">7</td><td class="num">5</td><td class="num">2</td><td class="num">40%</td><td class="num">41 d</td><td class="num">0.18</td><td class="num">0.24</td></tr>
+              <tr><td>GB</td><td class="num">4</td><td class="num">3</td><td class="num">1</td><td class="num">33%</td><td class="num">27 d</td><td class="num">0.21</td><td class="num">0.22</td></tr>
+              <tr><td>All</td><td class="num">20</td><td class="num">14</td><td class="num">7</td><td class="num">50%</td><td class="num">34 d</td><td class="num">0.17</td><td class="num">0.23</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="calib">
+          <div class="field"><span>Calibration: predicted vs observed <span class="pin">3</span></span></div>
+          <svg viewBox="0 0 220 180" role="img" aria-label="Calibration chart, model points close to the diagonal">
+            <line x1="30" y1="150" x2="210" y2="150" stroke="var(--line)" stroke-width="1"/>
+            <line x1="30" y1="150" x2="30" y2="10" stroke="var(--line)" stroke-width="1"/>
+            <line x1="30" y1="150" x2="210" y2="10" stroke="var(--line)" stroke-dasharray="4 4" stroke-width="1"/>
+            <circle cx="48" cy="140" r="4" fill="var(--ink)"/><circle cx="84" cy="118" r="4" fill="var(--ink)"/><circle cx="120" cy="90" r="4" fill="var(--ink)"/><circle cx="156" cy="66" r="4" fill="var(--ink)"/><circle cx="192" cy="28" r="4" fill="var(--ink)"/>
+            <rect x="44" y="118" width="8" height="8" fill="none" stroke="var(--pen)" stroke-width="1.5"/><rect x="80" y="108" width="8" height="8" fill="none" stroke="var(--pen)" stroke-width="1.5"/><rect x="116" y="96" width="8" height="8" fill="none" stroke="var(--pen)" stroke-width="1.5"/><rect x="152" y="88" width="8" height="8" fill="none" stroke="var(--pen)" stroke-width="1.5"/><rect x="188" y="80" width="8" height="8" fill="none" stroke="var(--pen)" stroke-width="1.5"/>
+            <text x="30" y="166" text-anchor="middle">0</text><text x="210" y="166" text-anchor="middle">1</text>
+            <text x="22" y="153" text-anchor="end">0</text><text x="22" y="14" text-anchor="end">1</text>
+            <text x="120" y="178" text-anchor="middle">predicted</text>
+          </svg>
+          <div class="key"><span><i style="background:var(--ink);border-radius:50%"></i>Model</span><span><i style="border:1.5px solid var(--pen)"></i>Baseline</span><span>Dashed: perfect calibration</span></div>
+        </div>
+      </div>
+    </div>
+    <aside class="side">
+      <ol class="notes">
+        <li><div>Every number on this page is synthetic until GTA and ePing settlement runs. The API marks the response as demo data and the page says so.<span class="tag">Built</span></div></li>
+        <li><div>Eligible excludes warnings issued when the measure had already passed or was in force, as the calibration rule requires.<span class="tag">Built</span></div></li>
+        <li><div>Calibration in five probability bins, against a baseline that predicts the base rate for each stage.<span class="tag">Built</span></div></li>
+        <li><div>Real settlement at +8 and +12 weeks.<span class="tag plan">Planned</span></div></li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<footer class="foot">
+  <span>Source: <code>docs/app-mockup/wireframes.html</code>. The working skeleton lives in <code>src/api-service</code> (FastAPI) and <code>src/frontend-app</code> (React).</span>
+  <span>Markets covered: US, EU, GB, JP, AU. Country fields use ISO 3166-1 alpha-2 codes.</span>
+</footer>
+
+</div>
+<!-- END PAGE -->
+</html>
