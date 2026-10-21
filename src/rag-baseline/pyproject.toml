@@ -1,0 +1,32 @@
+[project]
+name = "trade-risk-baseline"
+version = "0.1.0"
+description = "RAG + Gemini baseline: retrieve GKG news available before an as-of date and emit trade-policy alerts with an 8-week probability."
+readme = "README.md"
+authors = [
+    { name = "Haolin", email = "haolin_wan@hms.harvard.edu" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai>=1.0.0",
+    "httpx>=0.28.1",
+    "numpy>=2.0.0",
+    "pandas>=3.0.6",
+    "pyarrow>=26.0.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+    "sentence-transformers>=3.0.0",
+    "trafilatura>=2.0.0",
+]
+
+[project.scripts]
+baseline = "trade_risk_baseline.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]

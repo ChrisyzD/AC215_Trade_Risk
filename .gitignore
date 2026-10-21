@@ -47,6 +47,9 @@ venv.bak/
 *~
 .DS_Store
 
+# Claude Code
+CLAUDE.md
+
 # Jupyter Notebook
 .ipynb_checkpoints
 *.ipynb
