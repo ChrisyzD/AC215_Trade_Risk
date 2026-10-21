@@ -2,25 +2,27 @@
 
 import argparse
 import logging
+import signal
 import time
 from collections import Counter
 
 import httpx
 
-from trade_risk_collector import config, gdelt, parse, storage
+from trade_risk_collector import config, gdelt, metadata, parse, storage
 
 log = logging.getLogger(__name__)
 
 
 def collect(ts: str, client: httpx.Client, data: bytes | None = None, lookback: int = 0) -> str:
-    """Workflow: Fetch->Archive->Parse->save one batch. Safe to re-run. Returns the run status"""
+    """Workflow: Fetch->Archive->Parse->save one batch. Safe to re-run. Returns the attempt status.
+    Every attempt, skipped and failed ones included, is recorded once it finishes."""
     start = time.monotonic()
-    record = {"ts": ts, "lookback": lookback}
-    if storage.clean_exists(ts):
-        log.info("skip %s: already collected", ts)
-        return "skipped"
-
+    record = {"ts": ts, "lookback": lookback, "started_at": metadata.now()}
     try:
+        if storage.clean_exists(ts):
+            log.info("skip %s: already collected", ts)
+            record |= {"status": "skipped", "clean_uri": storage.clean_uri(ts)}
+            return "skipped"
         raw = None if data else _archived_raw(ts)
         data = data or raw or gdelt.fetch_gkg(ts, client)
         if data is None:
@@ -30,16 +32,20 @@ def collect(ts: str, client: httpx.Client, data: bytes | None = None, lookback: 
                 if not parse.zip_ok(data):
                     raise ValueError(f"corrupt GKG zip for {ts} ({len(data)} bytes); not saved")
                 storage.save_raw(ts, data)
+            record |= {"raw_uri": storage.raw_uri(ts), "raw_size_bytes": len(data)}
             df = parse.parse_gkg(data, ts)
-            storage.save_clean(ts, df)
-            record |= {"status": "ok", "n_articles": len(df)}
+            size = storage.save_clean(ts, df)
+            record |= {"status": "ok", "n_articles": len(df), "clean_uri": storage.clean_uri(ts),
+                       "clean_size_bytes": size}
             log.info("collected %s:%d articles", ts, len(df))
     except Exception as e:
         record |= {"status": "error", "error": repr(e)}
         raise
     finally:
-        record["duration_s"] = round(time.monotonic() - start, 2)
-        storage.append_run(record)
+        if "status" not in record:  # KeyboardInterrupt / SIGTERM before the attempt finished
+            record |= {"status": "error", "error": "interrupted"}
+        record |= {"finished_at": metadata.now(), "duration_s": round(time.monotonic() - start, 2)}
+        metadata.record_attempt(record)
     return record["status"]
 
 
@@ -74,7 +80,7 @@ def run_batches(timestamps: list[str], client: httpx.Client, lookback_from_end: 
     """collect() every timestamp in order. A failing batch does not stop the others, except that the run aborts on
     HTTP 403, after BREAKER_THRESHOLD consecutive network/429/5xx failures, or once time.monotonic() passes deadline.
     Batches left over are counted as "not_attempted"; a later run resumes them (done batches are skipped).
-    Returns status counts; the per-batch outcome is in runs.jsonl."""
+    Returns status counts; each attempt is recorded by metadata.record_attempt."""
     counts: Counter = Counter()
     missing, errors, rest = [], [], []
     outages = 0  # consecutive outage failures; only an "ok" proves GDELT works again ("skipped" never contacts it)
@@ -118,6 +124,12 @@ def run_batches(timestamps: list[str], client: httpx.Client, lookback_from_end: 
     return counts
 
 
+def _on_sigterm(signum, frame) -> None:
+    """Cloud Run / docker stop: exit 143 via SystemExit, so collect()'s finally still records the attempt."""
+    log.error("SIGTERM received, stopping")
+    raise SystemExit(128 + signum)
+
+
 def _ts_arg(s: str) -> str:
     try:
         return gdelt.parse_ts(s)
@@ -138,9 +150,14 @@ def main() -> None:
     p.add_argument("--backfill", nargs=2, metavar=("START", "END"), type=_ts_arg,
                    help="collect every batch in [START, END]")
     args = p.parse_args()
+    if config.DATABASE_URL and not config.GCS_BUCKET and not config.DEV_DATABASE:
+        p.error("COLLECTOR_DATABASE_URL with local-disk storage would record local files as collected; "
+                "set COLLECTOR_GCS_BUCKET, or COLLECTOR_DEV_DATABASE=1 for a development database")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    signal.signal(signal.SIGTERM, _on_sigterm)
+    metadata.start_run("backfill" if args.backfill else "latest" if args.ts == "latest" else "ts")
 
     deadline = time.monotonic() + config.RUN_BUDGET_S
     with httpx.Client(follow_redirects=True) as client:

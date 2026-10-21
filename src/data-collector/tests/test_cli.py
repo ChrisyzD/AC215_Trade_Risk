@@ -1,4 +1,6 @@
 import json
+import os
+import signal
 import time
 
 import httpx
@@ -27,17 +29,62 @@ def runs() -> list[dict]:
     return [json.loads(line) for line in config.RUNS_LOG.read_text().splitlines()]
 
 
-def test_collect_ok(fetch):
+VOLATILE = ("attempt_id", "run_id", "started_at", "finished_at", "duration_s")
+
+
+def test_collect_ok(fetch, gkg_zip):
     assert cli.collect(TS, None) == "ok"
     assert storage.load_raw(TS) is not None
     assert storage.clean_exists(TS)
-    assert runs()[-1] | {"duration_s": 0} == {"ts": TS, "lookback": 0, "status": "ok", "n_articles": 1, "duration_s": 0}
+    r = runs()[-1]
+    assert r["started_at"] <= r["finished_at"]
+    assert {k: v for k, v in r.items() if k not in VOLATILE} == {
+        "mode": "ts", "cloud_run_execution_id": None, "ts": TS, "lookback": 0, "status": "ok", "n_articles": 1,
+        "raw_uri": storage.raw_uri(TS), "raw_size_bytes": len(gkg_zip),
+        "clean_uri": storage.clean_uri(TS), "clean_size_bytes": storage.clean_path(TS).stat().st_size,
+    }
 
 
 def test_rerun_is_skipped(fetch):
     cli.collect(TS, None)
     assert cli.collect(TS, None) == "skipped"
     assert fetch == [TS]
+    assert runs()[-1]["status"] == "skipped" and runs()[-1]["clean_uri"] == storage.clean_uri(TS)
+
+
+def test_jsonl_failure_keeps_the_attempt_result(gcs, fetch, monkeypatch, caplog):
+    def disk_full(line):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(storage, "append_run", disk_full)
+    assert cli.collect(TS, None) == "ok"  # still ok, so the run never counts it as an error or redoes it
+    assert f"clean/gkg/{TS}.parquet" in gcs and fetch == [TS]
+    assert "could not append" in caplog.text
+    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: CORRUPT_ZIP)
+    with pytest.raises(ValueError, match="corrupt GKG zip"):  # the original exception, not the OSError
+        cli.collect("20261016171500", None)
+
+
+def test_clean_exists_failure_is_recorded(monkeypatch):
+    def broken(ts):
+        raise ConnectionError("GCS unreachable")
+
+    monkeypatch.setattr(storage, "clean_exists", broken)
+    with pytest.raises(ConnectionError):
+        cli.collect(TS, None)
+    assert runs()[-1]["status"] == "error" and "GCS unreachable" in runs()[-1]["error"]
+
+
+def test_interrupted_attempt_is_recorded(monkeypatch, fetch):
+    def interrupted(data, ts):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(parse, "parse_gkg", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        cli.collect(TS, None)
+    r = runs()[-1]
+    assert (r["status"], r["error"]) == ("error", "interrupted")
+    assert r["raw_uri"] == storage.raw_uri(TS)  # raw was archived before the interruption
 
 
 def test_missing_batch(monkeypatch):
@@ -180,12 +227,12 @@ def test_latest_sweeps_whole_window(monkeypatch, gkg_zip):
 
     assert all(storage.clean_exists(ts) for ts in window if ts not in unpublished)
     by_ts = {r["ts"]: r for r in runs()}
-    assert sorted(by_ts) == sorted(set(window) - set(done))  # skipped batches write no record
+    assert sorted(by_ts) == window  # skipped batches are recorded too
+    assert {by_ts[ts]["status"] for ts in done} == {"skipped"}
     assert {by_ts[ts]["status"] for ts in unpublished} == {"missing"}
-    assert by_ts[window[0]] | {"duration_s": 0} == {
-        "ts": window[0], "lookback": config.MAX_LOOKBACK, "status": "ok", "n_articles": 1, "duration_s": 0,
-    }
+    assert (by_ts[window[0]]["status"], by_ts[window[0]]["lookback"]) == ("ok", config.MAX_LOOKBACK)
     assert by_ts[LATEST]["lookback"] == 0
+    assert {(r["run_id"], r["mode"]) for r in runs()} == {(runs()[0]["run_id"], "latest")}
 
 
 def test_latest_nothing_available_exits_nonzero(monkeypatch):
@@ -396,3 +443,28 @@ def test_rerun_after_breaker_resumes_from_gcs(gcs, monkeypatch, gkg_zip):
     assert cli.run_batches(ts, None) == {"skipped": 2, "ok": T + 2}
     assert calls == ts[2:]  # batches done before the outage are not downloaded again
     assert all(f"clean/gkg/{t}.parquet" in gcs for t in ts)
+
+
+def test_each_invocation_gets_its_own_run_id(monkeypatch, gkg_zip):
+    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: gkg_zip)
+    run_main(monkeypatch, "--backfill", "20261017180000", "20261017183000")
+    run_main(monkeypatch, "--ts", "20261017183000")
+    first, second = runs()[:3], runs()[3:]
+    assert len({r["run_id"] for r in first}) == 1 and {r["mode"] for r in first} == {"backfill"}
+    assert [(r["status"], r["mode"]) for r in second] == [("skipped", "ts")]
+    assert second[0]["run_id"] != first[0]["run_id"]
+    assert len({r["attempt_id"] for r in runs()}) == 4
+
+
+def test_sigterm_records_attempt_and_exits_143(monkeypatch, gkg_zip):
+    def terminated(ts, client):
+        if ts == "20261017181500":
+            os.kill(os.getpid(), signal.SIGTERM)  # handled by cli._on_sigterm while the batch is in progress
+        return gkg_zip
+
+    monkeypatch.setattr(gdelt, "fetch_gkg", terminated)
+    with pytest.raises(SystemExit) as e:
+        run_main(monkeypatch, "--backfill", "20261017180000", "20261017183000")
+    assert e.value.code == 143
+    assert [(r["status"], r.get("error")) for r in runs()] == [("ok", None), ("error", "interrupted")]
+    assert not storage.clean_exists("20261017181500") and not storage.clean_exists("20261017183000")
