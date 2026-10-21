@@ -15,8 +15,12 @@ Reproduce: `make run`, then `docker compose run --rm --no-deps -T rag-query > re
 
 ## Screenshots
 
-To add after running `src/deployment/vm/vm.sh create`, `deploy`, `run`:
+The pipeline running on the Compute Engine VM (`src/deployment/vm/vm.sh create`, `deploy`, `run`).
 
-- Compute Engine VM instances page showing `trade-risk-vm` running
-- `src/deployment/vm/vm.sh status` showing the pipeline containers exited 0 on the VM
-- Docker Desktop (or `docker compose ps -a`) locally
+Compute Engine VM instances page: `trade-risk-vm` (us-east4-a) running.
+
+![trade-risk-vm running in Compute Engine](screenshots/gcp-vm-instances.png)
+
+`src/deployment/vm/vm.sh status`: the VM is `RUNNING` (`e2-standard-2`), ChromaDB is healthy, and data-collector, data-processor, vector-indexer and rag-query all exited 0 on commit `d0f59be`.
+
+![vm.sh status showing every pipeline step exited 0 on the VM](screenshots/vm-pipeline-status.png)
