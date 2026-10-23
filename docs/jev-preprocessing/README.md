@@ -90,6 +90,10 @@ Precision after layer 2 is about 0.3–0.5. That is intended: layer 3 is there t
 
 The first version (closed PR #6) asked only "does this matter to US importers?". When the scope widened to everyone, we rewrote the guideline, relabelled both weeks, added disruption keywords and new Jev questions, and changed Jev's role from final filter to recall-first layer. The older scripts stay in `dev/` (`jev_preprocess.py`, `eval_holdout.py`). Their event-linking step, which groups articles into one timeline per measure (B³ F1 0.80), will be reused for policy stories.
 
+## Try other questions
+
+To compare other Jev question sets on the same gold weeks, use the question lab in `src/data-processor` (`uv run jev-lab run <set>`, shared leaderboard): see [src/data-processor/experiments/README.md](../../src/data-processor/experiments/README.md).
+
 ## Reproduce
 
 Run from `src/data-collector`. Jev needs `TYPESAFE_API_KEY` in `.env`.

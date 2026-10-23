@@ -15,6 +15,10 @@ uv run pytest
 
 The two timestamps are the window (UTC, inclusive). They name the snapshot `gkg-<start>-<end>`, so all three steps agree on which data they use. In compose, the window comes from `PIPELINE_START` / `PIPELINE_END`.
 
+## Jev question lab
+
+`jev-lab` compares sets of Jev questions for the layer-2 news filter on the gold weeks, with a shared leaderboard. It is not part of the three pipeline steps and needs `uv sync --group jev` plus `TYPESAFE_API_KEY`. See [experiments/README.md](experiments/README.md).
+
 ## Steps
 
 | Step | Reads | Writes |
