@@ -1,0 +1,8 @@
+# The repo-wide *.json rule targets credentials; the manifests here hold sha256 checksums and sampling parameters
+!*.json
+
+# Local only: labeling pages (rebuild with `human_audit_html.py build`), the blank v2 starting file and the archived
+# v1 pages, which exist only to read back v1 browser storage on the annotator's machine
+html/
+labels/*/human_audit_*_blank.csv
+archive/v1/html/

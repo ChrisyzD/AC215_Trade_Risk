@@ -1,0 +1,68 @@
+{
+  "version": "v1",
+  "archived_at": "2026-10-24T12:43:15+00:00",
+  "dataset_id": "aa757cac202e",
+  "browser_storage_key": "human_audit:aa757cac202e",
+  "files": {
+    "calibration_blind_v1.csv": {
+      "copied_from": "dev/gold/human_audit/calibration_blind.csv",
+      "sha256": "39077b11f78f893995aa8408ca3f4e3f181bb80c1fff35980b7e869430a40342"
+    },
+    "exports/human_audit_labels_20261023-170351.csv": {
+      "copied_from": "~/Downloads/human_audit_labels_20261023-170351.csv",
+      "sha256": "da2b00cf2fc44c97f5cb4fcbe63f7ec4520880cac04843291e4d5ec89e09e808"
+    },
+    "exports/human_audit_labels_20261023-171557.csv": {
+      "copied_from": "~/Downloads/human_audit_labels_20261023-171557.csv",
+      "sha256": "9dd998f5122b553e9241edfc9ef8be7675f89b0b541209c74deca9499f218782"
+    },
+    "exports/human_audit_labels_20261023-182436.csv": {
+      "copied_from": "~/Downloads/human_audit_labels_20261023-182436.csv",
+      "sha256": "74a82f92b270aefdf7dbcf429182843be41c335c120f44fb3d083e166dc00cba"
+    },
+    "html/index.html": {
+      "copied_from": "dev/gold/human_audit/html/index.html",
+      "sha256": "428c6ca8481927222c19cd13d7f3e6382fd0e90d44c28c07b73a090e5bb70901"
+    },
+    "html/page_01.html": {
+      "copied_from": "dev/gold/human_audit/html/page_01.html",
+      "sha256": "f215a33eaa01216c3859c5f78e4768e65ad896344162049649403638374d486a"
+    },
+    "html/page_02.html": {
+      "copied_from": "dev/gold/human_audit/html/page_02.html",
+      "sha256": "013603934d41ed9e4b66a8841bd4a78639f9c4ff12c66d2024c64f86cf4d7a71"
+    },
+    "html/page_03.html": {
+      "copied_from": "dev/gold/human_audit/html/page_03.html",
+      "sha256": "e9585e473ea1e0fea37832a22b905ed80391cdefc7069583e40108b6d080fbc3"
+    },
+    "html/page_04.html": {
+      "copied_from": "dev/gold/human_audit/html/page_04.html",
+      "sha256": "d4da525267d812675a35feb16ec718873d4c6305e018716a0dc9b8a19e23f7a2"
+    },
+    "html/page_05.html": {
+      "copied_from": "dev/gold/human_audit/html/page_05.html",
+      "sha256": "9cbbb4f9f554b4bc2405ff1b3e9a82d62d597b96aca83bd07714101054875497"
+    },
+    "html/page_06.html": {
+      "copied_from": "dev/gold/human_audit/html/page_06.html",
+      "sha256": "141f166113364db7e0c425394443eaa7ca61050a47efc471f763928b828026cf"
+    },
+    "html/page_07.html": {
+      "copied_from": "dev/gold/human_audit/html/page_07.html",
+      "sha256": "b8d6437d7416cb9505892160dd73899032aadfa50f13a538f332bbf65eb66300"
+    },
+    "html/page_08.html": {
+      "copied_from": "dev/gold/human_audit/html/page_08.html",
+      "sha256": "a06f62f028a135ab99d8e7042eaa2c22ed1ee960bbed82417419f988c1794e61"
+    },
+    "html/page_09.html": {
+      "copied_from": "dev/gold/human_audit/html/page_09.html",
+      "sha256": "f96bf5d2be7cdfa9b22a2e7cde2e9d9f30366e5e3258e816c982170e87dcf97a"
+    },
+    "html/page_10.html": {
+      "copied_from": "dev/gold/human_audit/html/page_10.html",
+      "sha256": "6f34236a513fcf49b35ba38bdfc8a14250762ba7b5881037de6617073aae0f13"
+    }
+  }
+}
