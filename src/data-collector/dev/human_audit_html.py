@@ -1,4 +1,4 @@
-"""Local HTML labeling pages for the 140-article human audit (dev/gold/human_audit/README.md).
+"""Local HTML labeling pages for the 140-article human audit (dev/gold/human_audit/ANNOTATION.md).
 
 Pages are built from human_audit_blind.csv only, never from key/. In the browser, labels autosave to local storage
 under a key per audit version (AUDIT_VERSION) and move in and out as CSV (Export / Import buttons). Every export carries

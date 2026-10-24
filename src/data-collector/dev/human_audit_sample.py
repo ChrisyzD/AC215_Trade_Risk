@@ -6,7 +6,7 @@ confidence; each cell is sampled at random with a fixed seed. final_weight = ori
 weighted results estimate the two weeks, not just the oversampled cells.
 
 The blind files carry only what the AI labeler saw (title, source, URL, date) plus empty label columns. AI labels,
-filter decisions, strata and weights live in key/, which stays closed until labeling is done (README.md).
+filter decisions, strata and weights live in key/, which stays closed until labeling is done (ANNOTATION.md).
 
 Run from src/data-collector:
     uv run python dev/human_audit_sample.py                  # write files; if they exist, verify them, never overwrite
