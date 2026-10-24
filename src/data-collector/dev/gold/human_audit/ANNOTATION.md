@@ -11,7 +11,7 @@ labeling rules. For the purpose, sampling, outputs and how to reproduce the eval
 | v2 | complete 2026-10-24 (140/140), restarted from scratch after the criteria were aligned with a teammate | `labels/v2/` | `human_audit:aa757cac202e:v2` |
 
 Same 140 articles, audit ids, cells, weights, seed and key in every version; only the human labels restart.
-`AUDIT_VERSION` in `../../human_audit_html.py` sets the version: pages, export file names, the `audit_version` column,
+`AUDIT_VERSION` in `human_audit_html.py` sets the version: pages, export file names, the `audit_version` column,
 the storage key and `labels/<version>/` all follow it, so labels of one version never load into another.
 
 ## Files
@@ -23,7 +23,7 @@ the storage key and `labels/<version>/` all follow it, so labels of one version 
 | `labels/v2/human_audit_v2_labels_<time>.csv` | yes | ingested v2 exports, one new file per ingest; `20261024-103321-207544` is the final one |
 | `labels/v2/human_audit_v2_blank.csv` | yes | clean v2 starting point: 140 rows, every label field blank (local only, not in git) |
 | `archive/v1/` | yes | final v1 export, labeled calibration, `MANIFEST.json` with sha256 (v1 pages and earlier snapshots local only) |
-| `calibration_blind.csv` | yes | 10 practice articles (labeled in v1, unchanged), not part of the audit |
+| `calibration/calibration_blind.csv` | yes | 10 practice articles (labeled in v1, unchanged), not part of the audit |
 | `key/` | **no** | original gold ids, AI labels, filter decisions, strata, weights, manifest |
 
 Do not open anything in `key/`, the gold `scope_week_*.jsonl` / `week_*.csv` files or the Jev outputs until all 140
@@ -34,9 +34,9 @@ audit rows are labeled. Do not search the repository for a title.
 All commands run from `src/data-collector`.
 
 1. Build the pages (not in git; rebuild after a fresh checkout or when `human_audit_blind.csv` or
-   `../../human_audit_ui/` changes):
+   `human_audit_ui/` changes):
 
-       uv run python dev/human_audit_html.py build
+       uv run python dev/gold/human_audit/human_audit_html.py build
 
 2. Open `html/index.html` in Chrome (Finder: right-click > Open With > Google Chrome, or
    `open -a "Google Chrome" dev/gold/human_audit/html/index.html`). Work page by page.
@@ -52,7 +52,7 @@ All commands run from `src/data-collector`.
    Chrome. The file lands in Downloads as `human_audit_v2_labels_<UTC time>.csv` (each export is a full snapshot of
    all 140 rows). Then store it in the repo:
 
-       uv run python dev/human_audit_html.py ingest ~/Downloads/human_audit_v2_labels_<time>.csv
+       uv run python dev/gold/human_audit/human_audit_html.py ingest ~/Downloads/human_audit_v2_labels_<time>.csv
 
    `ingest` checks the file against the audit sample, writes a new `labels/v2/human_audit_v2_labels_<time>.csv` and
    never overwrites an earlier one. It refuses files from another audit version (v1 exports have no `audit_version`
@@ -64,9 +64,9 @@ All commands run from `src/data-collector`.
    **Reset v2 browser labels** on the index page clears the v2 storage only, after typing `RESET v2`.
 6. Check progress and problems at any time (never shows AI labels):
 
-       uv run python dev/human_audit_html.py check
+       uv run python dev/gold/human_audit/human_audit_html.py check
 
-`uv run python dev/human_audit_html.py selftest` re-runs the setup checks: page-to-CSV mapping, no key data in the
+`uv run python dev/gold/human_audit/human_audit_html.py selftest` re-runs the setup checks: page-to-CSV mapping, no key data in the
 pages, JS/Python CSV round trips, ingest safety and a headless Chrome test of the page logic.
 
 ## Label columns (export format)
@@ -114,5 +114,5 @@ No web search. If unsure, make the best call and lower `confidence`.
 
 ## Calibration
 
-`calibration_blind.csv` was labeled by editing the CSV directly; check it with
-`uv run python dev/human_audit_sample.py --check-labels`. It is never part of the evaluation.
+`calibration/calibration_blind.csv` was labeled by editing the CSV directly; check it with
+`uv run python dev/gold/human_audit/human_audit_sample.py --check-labels`. It is never part of the evaluation.

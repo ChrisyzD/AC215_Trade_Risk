@@ -7,10 +7,10 @@ under a key per audit version (AUDIT_VERSION) and move in and out as CSV (Export
 overwrites or silently empties an earlier one. Earlier versions are kept in dev/gold/human_audit/archive/.
 
 Run from src/data-collector:
-    uv run python dev/human_audit_html.py build                     # write dev/gold/human_audit/html/
-    uv run python dev/human_audit_html.py ingest ~/Downloads/human_audit_v2_labels_<time>.csv
-    uv run python dev/human_audit_html.py check                     # progress and problems in the latest labels
-    uv run python dev/human_audit_html.py selftest                  # mapping, leak, CSV round-trip, Chrome tests
+    uv run python dev/gold/human_audit/human_audit_html.py build      # write dev/gold/human_audit/html/
+    uv run python dev/gold/human_audit/human_audit_html.py ingest ~/Downloads/human_audit_v2_labels_<time>.csv
+    uv run python dev/gold/human_audit/human_audit_html.py check      # progress and problems in the latest labels
+    uv run python dev/gold/human_audit/human_audit_html.py selftest   # mapping, leak, CSV round-trip, Chrome tests
 """
 
 import argparse
@@ -27,7 +27,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from human_audit_sample import FILES, OUT, read_csv, sha256  # noqa: E402
 
 UI = Path(__file__).parent / "human_audit_ui"
@@ -62,8 +62,9 @@ and date alone. Only then can you open the article; opening locks the title-only
 you read it and, if so, your revised category. Stage 2 is optional: leave it as "not opened" when you do not read the
 article or mark "URL unavailable" when the link is dead.</p>
 <p><b>Save:</b> every change autosaves in this browser. <b>Export CSV</b> after every page and before closing Chrome;
-the file goes to Downloads. Then run <code>uv run python dev/human_audit_html.py ingest &lt;file&gt;</code> from
-<code>src/data-collector</code>. <b>Resume</b> in the same browser just by reopening a page, or anywhere else with
+the file goes to Downloads. Then run
+<code>uv run python dev/gold/human_audit/human_audit_html.py ingest &lt;file&gt;</code>
+from <code>src/data-collector</code>. <b>Resume</b> in the same browser just by reopening a page, or anywhere else with
 <b>Import CSV</b> and the latest export.</p>
 <p><b>Rules</b> (dev/gold/GUIDELINES_v2_scope.md): relevant = could plausibly change the cost, timing, legality or
 availability of goods traded across borders. <b>policy</b>: a specific government trade measure or a concrete

@@ -1,4 +1,4 @@
-/* Human audit labeling pages (built by dev/human_audit_html.py). Pure functions come first and are also loaded by the
+/* Human audit labeling pages (built by ../human_audit_html.py). Pure functions come first and are also loaded by the
    Node self-test; DOM code comes after. Labels autosave to browser storage under a per-audit-version key; the exported
    CSV is the durable copy. */
 "use strict";

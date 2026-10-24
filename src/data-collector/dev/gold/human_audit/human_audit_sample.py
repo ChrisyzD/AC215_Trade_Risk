@@ -9,10 +9,10 @@ The blind files carry only what the AI labeler saw (title, source, URL, date) pl
 filter decisions, strata and weights live in key/, which stays closed until labeling is done (ANNOTATION.md).
 
 Run from src/data-collector:
-    uv run python dev/human_audit_sample.py                  # write files; if they exist, verify them, never overwrite
-    uv run python dev/human_audit_sample.py --check-labels   # check the labeled blind CSVs (format only, no AI labels)
-Output: dev/gold/human_audit/{human_audit_blind,calibration_blind}.csv, key/{human_audit_key,calibration_key}.csv,
-        key/manifest.json
+    uv run python dev/gold/human_audit/human_audit_sample.py                 # write files; if they exist, verify them
+    uv run python dev/gold/human_audit/human_audit_sample.py --check-labels  # check labeled blind CSVs (format only)
+Output (in dev/gold/human_audit/): human_audit_blind.csv, calibration/calibration_blind.csv,
+        key/{human_audit_key,calibration_key}.csv, key/manifest.json
 """
 
 import argparse
@@ -26,12 +26,13 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).parent))
+HERE = Path(__file__).resolve().parent  # dev/gold/human_audit
+sys.path.insert(0, str(HERE.parents[1]))  # dev/, for gold_jev_variants and jev_v2_scope
 from gold_jev_variants import slug  # noqa: E402
 from jev_v2_scope import disruption_kw  # noqa: E402
 
-GOLD = Path(__file__).parent / "gold"
-OUT = GOLD / "human_audit"
+GOLD = HERE.parent
+OUT = HERE
 WEEKS = ("20260921", "20260928")
 SEED = 215
 
@@ -65,7 +66,7 @@ CONFIDENCES = {"high", "medium", "low"}
 YES_NO = {"yes", "no"}
 
 FILES = {"blind": OUT / "human_audit_blind.csv", "key": OUT / "key" / "human_audit_key.csv",
-         "cal_blind": OUT / "calibration_blind.csv", "cal_key": OUT / "key" / "calibration_key.csv",
+         "cal_blind": OUT / "calibration" / "calibration_blind.csv", "cal_key": OUT / "key" / "calibration_key.csv",
          "manifest": OUT / "key" / "manifest.json"}
 
 

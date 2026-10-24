@@ -5,13 +5,25 @@ by an AI labeler. In this audit, one human relabeled 140 of those articles witho
 to see where the human and AI labels differ: by category, by AI confidence, and among articles that layer 1 of the
 news filter drops.
 
-**Outputs**
+Everything specific to the audit lives in this folder. The weekly gold files and `GUIDELINES_v2_scope.md` stay in
+`../`.
 
-- `../human_gold_v2.csv`: the shareable human reference labels (columns below). It contains no AI labels, filter
-  decisions or weights.
-- `human_audit_v2_report.md`: sampling, label distribution, AI-human agreement and disagreement patterns, plus
-  open review items.
-- `labels/v2/human_audit_v2_labels_20261024-103321-207544.csv`: the raw annotation export, kept unchanged.
+```text
+dev/gold/human_audit/
+├── README.md                    this overview
+├── ANNOTATION.md                annotation manual: browser workflow, export format, labeling rules
+├── human_audit_sample.py        draws the sample; on rerun only verifies the files
+├── human_audit_html.py          blind labeling pages: build, ingest, check, selftest
+├── human_audit_eval.py          validation; writes human_gold_v2.csv and the report
+├── human_audit_ui/              app.js, app.css for the labeling pages
+├── human_audit_blind.csv        the 140 audit articles as the annotator saw them (no AI labels)
+├── human_gold_v2.csv            shareable human reference labels (columns below)
+├── human_audit_v2_report.md     evaluation report
+├── calibration/                 calibration_blind.csv: 10 practice articles, outside the sample
+├── key/                         private key: gold ids, AI labels, layer-1 decisions, cells, weights, manifest
+├── labels/v2/                   raw annotation export of the final v2 labels, kept unchanged
+└── archive/v1/                  earlier partial pass, unused
+```
 
 ## Sampling (140 articles)
 
@@ -36,7 +48,7 @@ describe the two weeks must be weighted. Cell sizes are in `key/manifest.json` a
 
 ## Workflow
 
-1. **Calibration.** 10 practice articles drawn from outside the sample (`calibration_blind.csv`) were labeled and
+1. **Calibration.** 10 practice articles drawn from outside the sample (`calibration/`) were labeled and
    discussed. The criteria were then aligned with a teammate. Calibration articles are never evaluated.
 2. **Blind annotation.** The annotator used local browser pages and gave each article:
    - first, a title-only category and confidence;
@@ -50,9 +62,9 @@ describe the two weeks must be weighted. Cell sizes are in `key/manifest.json` a
    - the calibration set is disjoint from the sample;
    - the only change to the labels is the after-reading rule. Under that rule, an opened article with no new
      after-reading category keeps its title-only category (10 articles).
-4. **Evaluation.** The same script writes `../human_gold_v2.csv` and `human_audit_v2_report.md`.
+4. **Evaluation.** The same script writes `human_gold_v2.csv` and `human_audit_v2_report.md`.
 
-## Scripts (`src/data-collector/dev/`)
+## Scripts
 
 | Script | Responsibility |
 |---|---|
@@ -62,12 +74,13 @@ describe the two weeks must be weighted. Cell sizes are in `key/manifest.json` a
 
 ## Reproduce
 
+From `src/data-collector`:
+
 ```bash
-cd src/data-collector
-uv run python dev/human_audit_sample.py          # sample and key match a fresh build (seed 215)
-uv run python dev/human_audit_eval.py --check   # labels valid; CSV and report up to date
-uv run python dev/human_audit_eval.py           # regenerate human_gold_v2.csv and the report
-uv run python dev/human_audit_html.py selftest  # labeling tool tests (Chrome part skipped if Chrome is absent)
+uv run python dev/gold/human_audit/human_audit_sample.py          # sample and key match a fresh build (seed 215)
+uv run python dev/gold/human_audit/human_audit_eval.py --check   # labels valid; CSV and report up to date
+uv run python dev/gold/human_audit/human_audit_eval.py           # regenerate human_gold_v2.csv and the report
+uv run python dev/gold/human_audit/human_audit_html.py selftest  # labeling tool tests (Chrome part skipped if absent)
 ```
 
 ## `human_gold_v2.csv` columns
