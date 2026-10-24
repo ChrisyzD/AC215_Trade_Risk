@@ -49,9 +49,10 @@ PATTERNS = {
                             "political commentary and domestic incidents",
     ("policy", "none"): "summit and visit coverage without a named measure, investment announcements, company "
                         "import plans and comments on sanctions",
-    ("none", "disruption"): "human more inclusive: war threat and gas-supply diversification",
-    ("none", "policy"): "human more inclusive: EU-Iran dialogue on nuclear cooperation (dropped by layer 1)",
-    ("disruption", "policy"): "fuel prices read as a policy issue",
+    ("none", "disruption"): "human label more inclusive: war threat and gas-supply diversification",
+    ("none", "policy"): "human label more inclusive: EU-Iran dialogue on nuclear cooperation (dropped by layer 1; "
+                        "flagged for team review)",
+    ("disruption", "policy"): "fuel prices labeled as a policy issue by the human",
 }
 
 
@@ -253,13 +254,19 @@ def report(D: pd.DataFrame, checks: list[str], filled: list[str]) -> str:
             (f"- Cohen's kappa (unweighted) {kappa(R.ai_category, R.category):.2f}. Agreement is "
              f"{pct(R[hi_conf].agree.mean())} on high-confidence AI labels and {pct(R[~hi_conf].agree.mean())} on "
              f"medium/low ones; {pct(S.agree.mean())} without the articles seen before labeling."),
-            (f"- Cells D3 and K6 carry {pct(share['D3'] + share['K6'])} of the weight and agree fully, so weighted "
-             "agreement is high almost by construction; per cell:"),
+            (f"- **Weighted agreement is dominated by D3** (layer-1 dropped, AI `none`, high confidence): it carries "
+             f"{pct(share['D3'])} of the weight with {int(R.audit_cell.eq('D3').sum())} readable audited articles, "
+             f"all in agreement; with K6 ({pct(share['K6'])}, also in full agreement) the two cells carry "
+             f"{pct(share['D3'] + share['K6'])}. The high weighted numbers mostly reflect agreement on these "
+             "AI-`none`, high-confidence articles and say little about the cells where disagreements occur. Per cell:"),
             "", table(by_cell), ""]
 
     # ---- disagreement patterns
     Dis = R[~R.agree]
-    out += ["## 4. Main disagreement patterns\n"]
+    out += ["## 4. Main disagreement patterns\n",
+            ("These are observed differences between the AI label and one annotator's title-only label, not "
+             "confirmed AI labeling errors: some may be human errors or genuine ambiguity under the guidelines, and "
+             "they are pending team review. The descriptions summarize the titles in each group.\n")]
     for (a, h), g in sorted(Dis.groupby(["ai_category", "category"]), key=lambda x: -len(x[1])):
         out.append(f"- **AI `{a}` -> human `{h}`** ({len(g)}; cells "
                    + ", ".join(f"{c} {k}" for c, k in g.audit_cell.value_counts().items())

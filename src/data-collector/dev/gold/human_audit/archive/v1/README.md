@@ -5,7 +5,7 @@ criteria were aligned with a teammate. Kept for reference only; v1 labels are no
 
 | Path | Content |
 |---|---|
-| `exports/human_audit_labels_20261023-*.csv` | the three CSV exports made from the v1 pages (15, 28 and 42 of 140 labeled); no `audit_version` column |
+| `exports/human_audit_labels_20261023-182436.csv` | the final v1 export (42 of 140 labeled); no `audit_version` column. Two earlier snapshots (15 and 28 labeled) are listed in `MANIFEST.json` but kept local only, not in git |
 | `calibration_blind_v1.csv` | the 10 labeled calibration articles |
 | `html/` | the v1 labeling pages; they read browser storage key `human_audit:aa757cac202e` (local only, not in git) |
 | `MANIFEST.json` | source path and sha256 of every archived file |

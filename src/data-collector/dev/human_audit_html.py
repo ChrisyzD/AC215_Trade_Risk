@@ -36,6 +36,9 @@ AUDIT_VERSION = "v2"  # v1 (2026-10-23) is archived in archive/v1; bump to resta
 LABELS_DIR = OUT / "labels" / AUDIT_VERSION
 BLANK = LABELS_DIR / f"human_audit_{AUDIT_VERSION}_blank.csv"
 ARCHIVE = OUT / "archive"
+# archived files kept only on the annotator's machine (see dev/gold/human_audit/.gitignore)
+ARCHIVE_LOCAL_ONLY = ("html/", "exports/human_audit_labels_20261023-170351.csv",
+                      "exports/human_audit_labels_20261023-171557.csv")
 PAGE_SIZE = 14
 CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
@@ -329,10 +332,10 @@ def selftest() -> None:
     for m in sorted(ARCHIVE.glob("*/MANIFEST.json")):
         files = json.loads(m.read_text())["files"]
         here = {rel: f for rel, f in files.items() if (m.parent / rel).exists()}
-        assert all(rel.startswith("html/") for rel in files.keys() - here), f"{m.parent.name}: archived labels missing"
+        assert all(rel.startswith(ARCHIVE_LOCAL_ONLY) for rel in files.keys() - here), f"{m.parent.name}: files missing"
         assert all(sha256(m.parent / rel) == f["sha256"] for rel, f in here.items()), f"{m.parent.name} archive changed"
         ok.append(f"archive/{m.parent.name}: {len(here)} files match MANIFEST.json sha256"
-                  + (f" ({len(files) - len(here)} local-only html pages absent)" if len(here) < len(files) else ""))
+                  + (f" ({len(files) - len(here)} local-only files absent)" if len(here) < len(files) else ""))
     if BLANK.exists():
         assert read_exact(BLANK) == to_csv(base, {}) and not any(
             any(v.values()) for v in parse_labels(read_exact(BLANK), base).values())

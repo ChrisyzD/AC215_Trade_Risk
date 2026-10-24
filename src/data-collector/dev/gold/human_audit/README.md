@@ -55,7 +55,7 @@ the storage key and `labels/<version>/` all follow it, so labels of one version 
 | `human_audit_blind.csv` | yes (read-only) | 140 audit articles in random order, ids `h001`-`h140`; source of the pages |
 | `labels/v2/human_audit_v2_labels_<time>.csv` | yes | ingested v2 exports, one new file per ingest; `20261024-103321-207544` is the final one |
 | `labels/v2/human_audit_v2_blank.csv` | yes | clean v2 starting point: 140 rows, every label field blank (local only, not in git) |
-| `archive/v1/` | yes | v1 exports, labeled calibration, `MANIFEST.json` with sha256 (v1 pages local only) |
+| `archive/v1/` | yes | final v1 export, labeled calibration, `MANIFEST.json` with sha256 (v1 pages and earlier snapshots local only) |
 | `calibration_blind.csv` | yes | 10 practice articles (labeled in v1, unchanged), not part of the audit |
 | `key/` | **no** | original gold ids, AI labels, filter decisions, strata, weights, manifest |
 

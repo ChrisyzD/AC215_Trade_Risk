@@ -6,3 +6,6 @@
 html/
 labels/*/human_audit_*_blank.csv
 archive/v1/html/
+# Intermediate v1 snapshots (15 and 28 of 140), superseded by the final v1 export; listed in MANIFEST.json
+archive/v1/exports/human_audit_labels_20261023-170351.csv
+archive/v1/exports/human_audit_labels_20261023-171557.csv

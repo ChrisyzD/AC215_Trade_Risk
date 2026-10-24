@@ -61,7 +61,7 @@ Over the 127 readable articles (13 `unreadable` excluded). Unweighted numbers de
 | AI-`none` that the human calls relevant | 4.2% | 0.9% | 0.0% - 2.0% |
 
 - Cohen's kappa (unweighted) 0.65. Agreement is 95.8% on high-confidence AI labels and 62.5% on medium/low ones; 82.4% without the articles seen before labeling.
-- Cells D3 and K6 carry 92.5% of the weight and agree fully, so weighted agreement is high almost by construction; per cell:
+- **Weighted agreement is dominated by D3** (layer-1 dropped, AI `none`, high confidence): it carries 81.6% of the weight with 23 readable audited articles, all in agreement; with K6 (10.9%, also in full agreement) the two cells carry 92.5%. The high weighted numbers mostly reflect agreement on these AI-`none`, high-confidence articles and say little about the cells where disagreements occur. Per cell:
 
 | cell | readable | agree | human relevant |
 |---|---|---|---|
@@ -77,11 +77,13 @@ Over the 127 readable articles (13 `unreadable` excluded). Unweighted numbers de
 
 ## 4. Main disagreement patterns
 
+These are observed differences between the AI label and one annotator's title-only label, not confirmed AI labeling errors: some may be human errors or genuine ambiguity under the guidelines, and they are pending team review. The descriptions summarize the titles in each group.
+
 - **AI `disruption` -> human `none`** (13; cells K4 11, K3 1, D1 1): mostly oil, fuel and gas price moves or outlooks with no named supply event, plus political commentary and domestic incidents. h003, h004, h022, h057, h062, h067, h084, h108, h112, h113, h132, h133, h137.
 - **AI `policy` -> human `none`** (7; cells K2 5, D1 1, K1 1): summit and visit coverage without a named measure, investment announcements, company import plans and comments on sanctions. h001, h006, h017, h103, h109, h123, h129.
-- **AI `none` -> human `disruption`** (2; cells K5 2): human more inclusive: war threat and gas-supply diversification. h037, h101.
-- **AI `disruption` -> human `policy`** (1; cells K4 1): fuel prices read as a policy issue. h070.
-- **AI `none` -> human `policy`** (1; cells D2 1): human more inclusive: EU-Iran dialogue on nuclear cooperation (dropped by layer 1). h042.
+- **AI `none` -> human `disruption`** (2; cells K5 2): human label more inclusive: war threat and gas-supply diversification. h037, h101.
+- **AI `disruption` -> human `policy`** (1; cells K4 1): fuel prices labeled as a policy issue by the human. h070.
+- **AI `none` -> human `policy`** (1; cells D2 1): human label more inclusive: EU-Iran dialogue on nuclear cooperation (dropped by layer 1; flagged for team review). h042.
 - `unreadable` (13): AI labels on these are none 11, disruption 2.
 
 ## 5. Limitations and remaining review issues
