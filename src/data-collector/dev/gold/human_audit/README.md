@@ -71,16 +71,42 @@ describe the two weeks must be weighted. Cell sizes are in `key/manifest.json` a
 | `human_audit_html.py`, `human_audit_ui/` | Blind labeling pages and their commands: `build`, `ingest` (store an export), `check`, `selftest` |
 | `human_audit_eval.py` | Validates the labels and writes the shareable CSV and the report. `--check` verifies the outputs without writing anything |
 
-## Reproduce
+## How to run
 
-From `src/data-collector`:
+All commands run from `src/data-collector`. [`ANNOTATION.md`](ANNOTATION.md) has the detailed labeling instructions.
 
-```bash
-uv run python dev/gold/human_audit/human_audit_sample.py          # sample and key match a fresh build (seed 215)
-uv run python dev/gold/human_audit/human_audit_eval.py --check   # labels valid; CSV and report up to date
-uv run python dev/gold/human_audit/human_audit_eval.py           # regenerate human_gold.csv and the report
-uv run python dev/gold/human_audit/human_audit_html.py selftest  # labeling tool tests (Chrome part skipped if absent)
-```
+1. **Generate the annotation pages.** They go to `dev/gold/human_audit/html/`, which is not in git:
+
+   ```bash
+   uv run python dev/gold/human_audit/human_audit_html.py build
+   ```
+
+2. **Open the interface in Chrome.** Labels autosave in the browser:
+
+   ```bash
+   open -a "Google Chrome" dev/gold/human_audit/html/index.html
+   ```
+
+3. **Export and ingest labels.**
+   1. Click **Export CSV** on any page. This saves `~/Downloads/human_audit_labels_<UTC time>.csv`.
+   2. Store the file in `labels/` and check it:
+
+      ```bash
+      uv run python dev/gold/human_audit/human_audit_html.py ingest ~/Downloads/human_audit_labels_<time>.csv
+      uv run python dev/gold/human_audit/human_audit_html.py check
+      ```
+
+      `ingest` never overwrites an earlier file. `human_audit_eval.py` pins the final export
+      (`FINAL` and its sha256), so a newer ingested file is only used after `FINAL` is updated on purpose.
+
+4. **Validate and reproduce the evaluation:**
+
+   ```bash
+   uv run python dev/gold/human_audit/human_audit_sample.py          # sample and key match a fresh build (seed 215)
+   uv run python dev/gold/human_audit/human_audit_eval.py --check   # labels valid; CSV and report up to date
+   uv run python dev/gold/human_audit/human_audit_eval.py           # regenerate human_gold.csv and the report
+   uv run python dev/gold/human_audit/human_audit_html.py selftest  # labeling tool tests (Chrome part optional)
+   ```
 
 ## `human_gold.csv` columns
 
