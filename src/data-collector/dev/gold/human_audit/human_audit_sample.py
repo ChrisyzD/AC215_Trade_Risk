@@ -71,13 +71,13 @@ FILES = {"blind": OUT / "human_audit_blind.csv", "key": OUT / "key" / "human_aud
 
 
 def load_gold() -> pd.DataFrame:
-    """The 3,000 gold articles with v2 labels and the layer-1 decision, one row per gold id."""
+    """The 3,000 gold articles with v2-scope labels and the layer-1 decision, one row per gold id."""
     parts = []
     for wk in WEEKS:
         G = pd.read_csv(GOLD / f"week_{wk}.csv")
         L = pd.DataFrame([json.loads(x) for x in open(GOLD / f"scope_week_{wk}.jsonl")])
         assert G.id.is_unique and L.id.is_unique and set(G.id) == set(L.id), f"week {wk}: gold CSV and labels differ"
-        # week CSV `confidence` is the v1 label; the v2 one comes from the jsonl
+        # week CSV `confidence` belongs to the older label schema; the v2-scope one comes from the jsonl
         X = G.drop(columns=["confidence", "note"]).merge(
             L[["id", "trade_relevant", "category", "confidence", "note"]], on="id", how="inner", validate="1:1")
         X["week"] = wk

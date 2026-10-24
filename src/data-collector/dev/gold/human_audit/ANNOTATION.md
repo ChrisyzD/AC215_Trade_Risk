@@ -1,18 +1,7 @@
 # Human audit: annotation manual
 
-How the 140 audit articles were labeled: audit versions, files, the browser workflow, the export format and the
-labeling rules. For the purpose, sampling, outputs and how to reproduce the evaluation, see `README.md`.
-
-## Audit versions
-
-| Version | Status | Labels | Browser storage key |
-|---|---|---|---|
-| v1 | stopped 2026-10-23 (42/140 in the last export), archived | `archive/v1/` | `human_audit:aa757cac202e` |
-| v2 | complete 2026-10-24 (140/140), restarted from scratch after the criteria were aligned with a teammate | `labels/v2/` | `human_audit:aa757cac202e:v2` |
-
-Same 140 articles, audit ids, cells, weights, seed and key in every version; only the human labels restart.
-`AUDIT_VERSION` in `human_audit_html.py` sets the version: pages, export file names, the `audit_version` column,
-the storage key and `labels/<version>/` all follow it, so labels of one version never load into another.
+How the 140 audit articles were labeled: files, the browser workflow, the export format and the labeling rules.
+For the purpose, sampling, outputs and how to reproduce the evaluation, see `README.md`.
 
 ## Files
 
@@ -20,10 +9,8 @@ the storage key and `labels/<version>/` all follow it, so labels of one version 
 |---|---|---|
 | `html/index.html`, `html/page_01.html`-`page_10.html` | yes | labeling pages, 14 articles each (built from the blind CSV; local only, not in git) |
 | `human_audit_blind.csv` | yes (read-only) | 140 audit articles in random order, ids `h001`-`h140`; source of the pages |
-| `labels/v2/human_audit_v2_labels_<time>.csv` | yes | ingested v2 exports, one new file per ingest; `20261024-103321-207544` is the final one |
-| `labels/v2/human_audit_v2_blank.csv` | yes | clean v2 starting point: 140 rows, every label field blank (local only, not in git) |
-| `archive/v1/` | yes | final v1 export, labeled calibration, `MANIFEST.json` with sha256 (v1 pages and earlier snapshots local only) |
-| `calibration/calibration_blind.csv` | yes | 10 practice articles (labeled in v1, unchanged), not part of the audit |
+| `labels/human_audit_labels_<time>.csv` | yes | ingested exports, one new file per ingest; `20261024-103321-207544` is the final one |
+| `calibration/calibration_blind.csv` | yes | 10 labeled practice articles, not part of the audit |
 | `key/` | **no** | original gold ids, AI labels, filter decisions, strata, weights, manifest |
 
 Do not open anything in `key/`, the gold `scope_week_*.jsonl` / `week_*.csv` files or the Jev outputs until all 140
@@ -44,30 +31,29 @@ All commands run from `src/data-collector`.
    - **Stage 1, title only**: `category` and `confidence` (required), `notes` (optional), judged from title,
      source, URL words and date.
    - **Stage 2, after reading (optional)**: "Open article" is enabled once category and confidence are set; it opens
-     a new tab, records `opened_article = yes` and locks stage 1 (category, confidence and title-only notes). Then set the revised category and optional notes. Leave stage 2
-     as "not opened" to stay title-only, or pick "no, chose not to read" / "URL unavailable". Changing a locked
-     stage-1 label needs a confirmation and flags the row (`title_label_changed_after_opening = yes`).
+     a new tab, records `opened_article = yes` and locks stage 1 (category, confidence and title-only notes). Then
+     set the revised category and optional notes. Leave stage 2 as "not opened" to stay title-only, or pick
+     "no, chose not to read" / "URL unavailable". Changing a locked stage-1 label needs a confirmation and flags the
+     row (`title_label_changed_after_opening = yes`).
 4. **Save**: every change autosaves in Chrome's local storage (shared by all pages and kept across restarts in the same
    Chrome profile). This is a convenience, not the record: click **Export CSV** after each page and before closing
-   Chrome. The file lands in Downloads as `human_audit_v2_labels_<UTC time>.csv` (each export is a full snapshot of
-   all 140 rows). Then store it in the repo:
+   Chrome. The file lands in Downloads as `human_audit_labels_<UTC time>.csv` (each export is a full snapshot of all
+   140 rows). Then store it in the repo:
 
-       uv run python dev/gold/human_audit/human_audit_html.py ingest ~/Downloads/human_audit_v2_labels_<time>.csv
+       uv run python dev/gold/human_audit/human_audit_html.py ingest ~/Downloads/human_audit_labels_<time>.csv
 
-   `ingest` checks the file against the audit sample, writes a new `labels/v2/human_audit_v2_labels_<time>.csv` and
-   never overwrites an earlier one. It refuses files from another audit version (v1 exports have no `audit_version`
-   column; `--allow-version-mismatch` overrides). It skips a file identical to the latest one and refuses a file that would empty labels
+   `ingest` checks the file against the audit sample, writes a new `labels/human_audit_labels_<time>.csv` and never
+   overwrites an earlier one. It skips a file identical to the latest one and refuses a file that would empty labels
    present in the latest one (`--allow-removals` overrides).
 5. **Resume**: reopen any page in the same Chrome profile. On another browser, or if storage was cleared, click
-   **Import CSV** and choose the latest export (or the latest file in `labels/v2/`); it warns before replacing labels.
-   A file from another version (e.g. a v1 export) is only imported after you type its version in a warning dialog.
-   **Reset v2 browser labels** on the index page clears the v2 storage only, after typing `RESET v2`.
+   **Import CSV** and choose the latest export (or the latest file in `labels/`); it warns before replacing labels.
+   **Reset browser labels** on the index page clears the browser storage, after typing `RESET`.
 6. Check progress and problems at any time (never shows AI labels):
 
        uv run python dev/gold/human_audit/human_audit_html.py check
 
-`uv run python dev/gold/human_audit/human_audit_html.py selftest` re-runs the setup checks: page-to-CSV mapping, no key data in the
-pages, JS/Python CSV round trips, ingest safety and a headless Chrome test of the page logic.
+`uv run python dev/gold/human_audit/human_audit_html.py selftest` re-runs the setup checks: page-to-CSV mapping, no
+key data in the pages, JS/Python CSV round trips, ingest safety and a headless Chrome test of the page logic.
 
 ## Label columns (export format)
 
@@ -82,9 +68,9 @@ pages, JS/Python CSV round trips, ingest safety and a headless Chrome test of th
 | `notes_after_reading` | free text | optional |
 | `title_labeled_at`, `opened_at` | UTC timestamps | set by the page; show stage 1 came before opening |
 | `title_label_changed_after_opening` | blank or `yes` | set by the page |
-| `audit_version` | `v2` | set by the page; missing in v1 exports |
 
-`unreadable` is for a title you cannot read or understand at all; never skip a row.
+`unreadable` is for a title you cannot read or understand at all; never skip a row. The final raw export also carries
+a constant `audit_version` column written by the page; it is not a label and is ignored on import.
 
 ## Labeling rules (summary of `../GUIDELINES_v2_scope.md`)
 

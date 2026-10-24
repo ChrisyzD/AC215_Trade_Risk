@@ -1,14 +1,12 @@
 """Local HTML labeling pages for the 140-article human audit (dev/gold/human_audit/ANNOTATION.md).
 
 Pages are built from human_audit_blind.csv only, never from key/. In the browser, labels autosave to local storage
-under a key per audit version (AUDIT_VERSION) and move in and out as CSV (Export / Import buttons). Every export carries
-`audit_version`; files from another version (v1 files have no such column) need explicit confirmation to import.
-`ingest` copies an exported CSV into dev/gold/human_audit/labels/<version>/ as a new timestamped file and never
-overwrites or silently empties an earlier one. Earlier versions are kept in dev/gold/human_audit/archive/.
+and move in and out as CSV (Export / Import buttons). `ingest` copies an exported CSV into dev/gold/human_audit/labels/
+as a new timestamped file and never overwrites or silently empties an earlier one.
 
 Run from src/data-collector:
     uv run python dev/gold/human_audit/human_audit_html.py build      # write dev/gold/human_audit/html/
-    uv run python dev/gold/human_audit/human_audit_html.py ingest ~/Downloads/human_audit_v2_labels_<time>.csv
+    uv run python dev/gold/human_audit/human_audit_html.py ingest ~/Downloads/human_audit_labels_<time>.csv
     uv run python dev/gold/human_audit/human_audit_html.py check      # progress and problems in the latest labels
     uv run python dev/gold/human_audit/human_audit_html.py selftest   # mapping, leak, CSV round-trip, Chrome tests
 """
@@ -32,20 +30,15 @@ from human_audit_sample import FILES, OUT, read_csv, sha256  # noqa: E402
 
 UI = Path(__file__).parent / "human_audit_ui"
 HTML_DIR = OUT / "html"
-AUDIT_VERSION = "v2"  # v1 (2026-10-23) is archived in archive/v1; bump to restart labeling with clean storage
-LABELS_DIR = OUT / "labels" / AUDIT_VERSION
-BLANK = LABELS_DIR / f"human_audit_{AUDIT_VERSION}_blank.csv"
-ARCHIVE = OUT / "archive"
-# archived files kept only on the annotator's machine (see dev/gold/human_audit/.gitignore)
-ARCHIVE_LOCAL_ONLY = ("html/", "exports/human_audit_labels_20261023-170351.csv",
-                      "exports/human_audit_labels_20261023-171557.csv")
+LABELS_DIR = OUT / "labels"
 PAGE_SIZE = 14
 CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 
 BASE_COLS = ["audit_id", "date", "source", "title", "url", "url_slug"]
 LABEL_FIELDS = ["category", "confidence", "notes", "opened_article", "category_after_reading", "notes_after_reading",
                 "title_labeled_at", "opened_at", "title_label_changed_after_opening"]
-EXPORT_COLS = BASE_COLS + LABEL_FIELDS + ["audit_version"]
+EXPORT_COLS = BASE_COLS + LABEL_FIELDS
+IGNORED_COLS = ["audit_version"]  # constant column present in the raw label export; not a label
 TEXT_COLS = ["source", "title", "url"]
 CONTENT_FIELDS = LABEL_FIELDS[:6]
 CATEGORIES = ["policy", "disruption", "none", "unreadable"]
@@ -103,20 +96,15 @@ def page_html(data: dict, title: str, intro: str = "") -> str:
 def build(out: Path = HTML_DIR) -> list[Path]:
     base = base_rows()
     n_pages = -(-len(base) // PAGE_SIZE)
-    meta = {"dataset_id": dataset_id(base), "version": AUDIT_VERSION, "n_pages": n_pages, "page_size": PAGE_SIZE,
-            "rows": base}
+    meta = {"dataset_id": dataset_id(base), "n_pages": n_pages, "page_size": PAGE_SIZE, "rows": base}
     out.mkdir(parents=True, exist_ok=True)
     for stale in out.glob("page_*.html"):
         stale.unlink()
     paths = [out / "index.html"]
-    paths[0].write_text(page_html({**meta, "page": 0}, f"Human audit {AUDIT_VERSION}", INTRO))
+    paths[0].write_text(page_html({**meta, "page": 0}, "Human audit", INTRO))
     for p in range(1, n_pages + 1):
         paths.append(out / f"page_{p:02d}.html")
-        paths[-1].write_text(page_html({**meta, "page": p}, f"Human audit {AUDIT_VERSION} {p:02d}"))
-    if out == HTML_DIR and not BLANK.exists():  # clean starting dataset: article metadata, every label blank
-        BLANK.parent.mkdir(parents=True, exist_ok=True)
-        with open(BLANK, "x", encoding="utf-8", newline="") as f:
-            f.write(to_csv(base, {}))
+        paths[-1].write_text(page_html({**meta, "page": p}, f"Human audit {p:02d}"))
     return paths
 
 
@@ -157,8 +145,8 @@ def parse_labels(text: str, base: list[dict]) -> dict[str, dict]:
     if not t:
         raise ValueError("file is empty")
     head = [h.strip() for h in t[0]]
-    missing = [c for c in EXPORT_COLS if c not in head and c != "audit_version"]  # v1 files lack audit_version
-    extra = [c for c in head if c not in EXPORT_COLS]
+    missing = [c for c in EXPORT_COLS if c not in head]
+    extra = [c for c in head if c not in EXPORT_COLS + IGNORED_COLS]
     if missing or extra:
         raise ValueError(f"columns differ from the export format (missing: {missing}; unexpected: {extra})")
     by_id = {b["audit_id"]: b for b in base}
@@ -185,24 +173,13 @@ def parse_labels(text: str, base: list[dict]) -> dict[str, dict]:
     return labels
 
 
-def csv_version(text: str) -> str:
-    """Same as csvVersion() in app.js: the audit_version column, or v1 for files exported before it existed."""
-    t = [r for r in csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline="")) if r != [] and r != [""]]
-    head = [h.strip() for h in t[0]] if t else []
-    if "audit_version" not in head:
-        return "v1"
-    j = head.index("audit_version")
-    vs = {(r[j] if j < len(r) else "").strip() for r in t[1:]}
-    return (vs.pop() or "unknown") if len(vs) == 1 else "mixed"
-
-
-def to_csv(base: list[dict], labels: dict[str, dict], version: str = AUDIT_VERSION) -> str:
+def to_csv(base: list[dict], labels: dict[str, dict]) -> str:
     """Byte-identical to exportCSV() in app.js."""
     buf = io.StringIO()
     w = csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
     w.writerow(EXPORT_COLS)
     empty = dict.fromkeys(LABEL_FIELDS, "")
-    w.writerows([[{**b, **empty, **labels.get(b["audit_id"], {}), "audit_version": version}[c] for c in EXPORT_COLS]
+    w.writerows([[{**b, **empty, **labels.get(b["audit_id"], {})}[c] for c in EXPORT_COLS]
                  for b in base])
     return "\ufeff" + buf.getvalue()
 
@@ -218,7 +195,7 @@ def lost_labels(cur: dict, new: dict) -> list[str]:
 
 
 def latest(labels_dir: Path) -> Path | None:
-    files = sorted(labels_dir.glob(f"human_audit_{AUDIT_VERSION}_labels_*.csv"))
+    files = sorted(labels_dir.glob("human_audit_labels_*.csv"))
     return files[-1] if files else None
 
 
@@ -237,15 +214,9 @@ def summary(labels: dict[str, dict]) -> None:
         print(f"  reminder (not an error), low confidence without a note: {', '.join(reminders)}")
 
 
-def ingest(src: Path, labels_dir: Path = LABELS_DIR, allow_removals: bool = False,
-           allow_version_mismatch: bool = False) -> Path | None:
+def ingest(src: Path, labels_dir: Path = LABELS_DIR, allow_removals: bool = False) -> Path | None:
     base = base_rows()
-    text = read_exact(src)
-    labels = parse_labels(text, base)
-    v = csv_version(text)
-    if v != AUDIT_VERSION and not allow_version_mismatch:
-        sys.exit(f"refused: {src.name} is from audit {v}, not {AUDIT_VERSION}. Pass --allow-version-mismatch only "
-                 f"if you really want {v} labels in the {AUDIT_VERSION} audit.")
+    labels = parse_labels(read_exact(src), base)
     prev = latest(labels_dir)
     if prev:
         old = parse_labels(read_exact(prev), base)
@@ -257,7 +228,7 @@ def ingest(src: Path, labels_dir: Path = LABELS_DIR, allow_removals: bool = Fals
             sys.exit(f"refused: {len(lost)} article(s) labeled in {prev.name} would lose content: {lost[:20]}. "
                      "Import the newer CSV in the browser first, or pass --allow-removals if this is intended.")
     labels_dir.mkdir(parents=True, exist_ok=True)
-    dst = labels_dir / f"human_audit_{AUDIT_VERSION}_labels_{datetime.now():%Y%m%d-%H%M%S-%f}.csv"
+    dst = labels_dir / f"human_audit_labels_{datetime.now():%Y%m%d-%H%M%S-%f}.csv"
     with open(dst, "x", encoding="utf-8", newline="") as f:  # "x": never overwrite
         f.write(to_csv(base, labels))
     print(f"wrote {dst}")
@@ -285,9 +256,8 @@ process.stdin.on("data", d => { s += d; }).on("end", () => {
   let out;
   try {
     if (q.op === "cols") out = lib.EXPORT_COLS;
-    else if (q.op === "export") out = lib.exportCSV(q.base, q.labels, q.version);
-    else if (q.op === "version") out = lib.csvVersion(q.csv);
-    else if (q.op === "plan") out = lib.planImport(q.csv, q.base, q.version, q.current);
+    else if (q.op === "export") out = lib.exportCSV(q.base, q.labels);
+    else if (q.op === "plan") out = lib.planImport(q.csv, q.base, q.current);
     else if (q.op === "import") out = lib.importCSV(q.csv, q.base);
     else if (q.op === "issues") out = q.rows.map(lib.rowIssues);
     else if (q.op === "warnings") out = q.rows.map(lib.rowWarnings);
@@ -326,22 +296,10 @@ def selftest() -> None:
     K, CB, CK = read_csv(FILES["key"]), read_csv(FILES["cal_blind"]), read_csv(FILES["cal_key"])
     manifest = json.loads(FILES["manifest"].read_text())["outputs_sha256"]
 
-    # 1. audit sample and private key untouched; 140 unique records, disjoint from calibration; archives intact
+    # 1. audit sample and private key untouched; 140 unique records, disjoint from calibration
     for k in ("blind", "key", "cal_key"):
         assert sha256(FILES[k]) == manifest[FILES[k].name], f"{FILES[k].name} changed since generation"
     ok.append("human_audit_blind.csv, human_audit_key.csv, calibration_key.csv unchanged (sha256 = manifest)")
-    for m in sorted(ARCHIVE.glob("*/MANIFEST.json")):
-        files = json.loads(m.read_text())["files"]
-        here = {rel: f for rel, f in files.items() if (m.parent / rel).exists()}
-        assert all(rel.startswith(ARCHIVE_LOCAL_ONLY) for rel in files.keys() - here), f"{m.parent.name}: files missing"
-        assert all(sha256(m.parent / rel) == f["sha256"] for rel, f in here.items()), f"{m.parent.name} archive changed"
-        ok.append(f"archive/{m.parent.name}: {len(here)} files match MANIFEST.json sha256"
-                  + (f" ({len(files) - len(here)} local-only files absent)" if len(here) < len(files) else ""))
-    if BLANK.exists():
-        assert read_exact(BLANK) == to_csv(base, {}) and not any(
-            any(v.values()) for v in parse_labels(read_exact(BLANK), base).values())
-        ok.append(f"{BLANK.name}: 140 rows, article metadata intact, every label field blank, audit_version "
-                  f"{AUDIT_VERSION}")
     assert len(set(ids)) == 140 and set(ids) == set(K.audit_id)
     assert not set(K.gold_id) & set(CK.gold_id) and not set(ids) & set(CB.audit_id)
     assert not {b["title"] for b in base} & set(CB.title)
@@ -389,11 +347,11 @@ def selftest() -> None:
         assert js("cols")["ok"] == EXPORT_COLS
         full, part = fake_labels(base, 140, 1), fake_labels(base, 37, 2)
         for name, labs in (("full", full), ("partial (37/140)", part)):
-            out = js("export", base=base, labels=labs, version=AUDIT_VERSION)["ok"]
+            out = js("export", base=base, labels=labs)["ok"]
             assert out == to_csv(base, labs), f"{name}: JS and Python exports differ"
             assert parse_labels(out, base) == labs, f"{name}: Python read of JS export differs"
             assert js("import", csv=out, base=base)["ok"] == labs, f"{name}: JS import of its own export differs"
-            again = js("export", base=base, labels=js("import", csv=out, base=base)["ok"], version=AUDIT_VERSION)["ok"]
+            again = js("export", base=base, labels=js("import", csv=out, base=base)["ok"])["ok"]
             assert again == out, f"{name}: repeated export differs"
         ok.append("JS export == Python writer byte for byte; export -> import -> export identical (full and partial; "
                   "quotes, commas, CR/LF newlines, CJK, emoji, leading '=', spaces)")
@@ -443,23 +401,17 @@ def selftest() -> None:
         ok.append(f"JS and Python errors and reminders agree on {len(probe)} rows (notes optional, low confidence "
                   "without a note is a reminder only); lost-label detection agrees")
 
-        # v1 files (no audit_version column): readable, but flagged by JS and refused by ingest unless forced
-        v1_files = sorted((ARCHIVE / "v1" / "exports").glob("*.csv"))
-        buf = io.StringIO()
-        csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator="\r\n").writerows(
-            [EXPORT_COLS[:-1]] + [[{**b, **part[b["audit_id"]]}[c] for c in EXPORT_COLS[:-1]] for b in base])
-        v1_texts = [read_exact(p) for p in v1_files] + ["\ufeff" + buf.getvalue()]
-        for text in v1_texts:
-            assert csv_version(text) == js("version", csv=text)["ok"] == "v1"
-            plan = js("plan", csv=text, base=base, version=AUDIT_VERSION, current={})["ok"]
-            assert plan["labels"] == parse_labels(text, base) and plan["fileVersion"] == "v1"
-            assert any(w.startswith(f"This file is from audit v1, not {AUDIT_VERSION}") for w in plan["warnings"])
-        mixed = to_csv(base, part).replace(f'"{AUDIT_VERSION}"\r\n', '"v1"\r\n', 1)
-        assert csv_version(mixed) == js("version", csv=mixed)["ok"] == "mixed"
-        plan = js("plan", csv=to_csv(base, part), base=base, version=AUDIT_VERSION, current=full)["ok"]
-        assert plan["fileVersion"] == AUDIT_VERSION and len(plan["warnings"]) == 1 and plan["lost"]
-        ok.append(f"v1 files ({len(v1_files)} archived exports + 1 synthetic) read as v1 and trigger the version "
-                  "warning in JS; mixed versions detected; a same-version file only warns about lost labels")
+        # the raw label export carries a constant audit_version column: both readers accept it and agree
+        raw = latest(LABELS_DIR)
+        if raw:
+            text = read_exact(raw)
+            assert js("import", csv=text, base=base)["ok"] == parse_labels(text, base)
+            plan = js("plan", csv=text, base=base, current={})["ok"]
+            assert plan["labels"] == parse_labels(text, base) and not plan["warnings"]
+            ok.append(f"{raw.name}: JS and Python read the raw label export identically")
+        plan = js("plan", csv=to_csv(base, part), base=base, current=full)["ok"]
+        assert len(plan["warnings"]) == 1 and plan["lost"]
+        ok.append("import plan warns when labels in the browser would be lost")
 
         # 4. ingest never overwrites or silently drops labels
         ld = tmp / "labels"
@@ -476,18 +428,7 @@ def selftest() -> None:
         except SystemExit:
             pass
         assert sorted(ld.iterdir()) == [first, second] and first.read_bytes() == (tmp / "a.csv").read_bytes()
-        for text in v1_texts:
-            (tmp / "v1.csv").write_text(text, encoding="utf-8")
-            try:
-                ingest(tmp / "v1.csv", ld)
-                raise AssertionError("ingest accepted a v1 file without --allow-version-mismatch")
-            except SystemExit:
-                pass
-        assert sorted(ld.iterdir()) == [first, second]
-        forced = ingest(tmp / "v1.csv", tmp / "forced", allow_version_mismatch=True)
-        assert csv_version(read_exact(forced)) == AUDIT_VERSION
-        ok.append("ingest: stores the export byte for byte, skips duplicates, refuses label loss, never overwrites, "
-                  "refuses v1 files unless --allow-version-mismatch")
+        ok.append("ingest: stores the export byte for byte, skips duplicates, refuses label loss, never overwrites")
 
         # 5. real Chrome: DOM wiring, locking, storage persistence across pages and browser restarts
         if CHROME.exists():
@@ -510,19 +451,7 @@ def selftest() -> None:
             res = re.search(r'data-selftest="([^"]*)"', dom("page_07.html", "#selftest-persist-read")).group(1)
             assert res == "pass", res
             assert "All: 0/140 done" in dom("index.html") and "This page: 0/14 done" in h
-            res = re.search(r'data-selftest="([^"]*)"', dom("page_01.html", "#selftest-seed-v1")).group(1)
-            assert res == "pass", res
-            assert "All: 0/140 done" in dom("index.html"), "v1 browser labels leaked into the new version"
             assert "This page: 0/14 done" in dom("page_05.html")
-            v1_index = ARCHIVE / "v1" / "html" / "index.html"
-            if v1_index.exists():
-                r = subprocess.run([str(CHROME), "--headless=new", "--disable-gpu", "--no-first-run",
-                                    f"--user-data-dir={prof}", "--virtual-time-budget=3000", "--dump-dom",
-                                    v1_index.as_uri()], capture_output=True, text=True, timeout=120, check=True)
-                assert "All: 140/140 done" in r.stdout, "archived v1 pages no longer see v1 browser labels"
-            ok.append(f"Chrome headless: with all 140 v1 labels in browser storage, {AUDIT_VERSION} pages start at "
-                      "0/140 (index and pages)" + ("; archived v1 pages still show the v1 labels" if v1_index.exists()
-                                                   else "; archived v1 pages not present, skipped"))
             ok.append("Chrome headless: 14 cards render; Open article needs category + confidence only (not notes); "
                       "category or confidence alone stays incomplete; low confidence shows a reminder; opening locks "
                       "category and confidence; revised category starts empty and is stored separately; edits after "
@@ -541,7 +470,6 @@ def main() -> None:
     p = sub.add_parser("ingest")
     p.add_argument("csv", type=Path)
     p.add_argument("--allow-removals", action="store_true")
-    p.add_argument("--allow-version-mismatch", action="store_true")
     sub.add_parser("check")
     sub.add_parser("selftest")
     a = ap.parse_args()
@@ -549,7 +477,7 @@ def main() -> None:
         for path in build():
             print(path)
     elif a.cmd == "ingest":
-        ingest(a.csv, allow_removals=a.allow_removals, allow_version_mismatch=a.allow_version_mismatch)
+        ingest(a.csv, allow_removals=a.allow_removals)
     elif a.cmd == "check":
         check()
     else:

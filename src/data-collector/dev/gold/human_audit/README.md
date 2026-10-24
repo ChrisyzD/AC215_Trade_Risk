@@ -1,4 +1,4 @@
-# Human gold-label validation (v2 scope)
+# Human audit of the AI gold labels
 
 The v2-scope gold labels for weeks 2026-09-21 and 2026-09-28 (`../scope_week_*.jsonl`, 3,000 articles) were written
 by an AI labeler. In this audit, one human relabeled 140 of those articles without seeing the AI labels. The goal is
@@ -14,15 +14,14 @@ dev/gold/human_audit/
 ├── ANNOTATION.md                annotation manual: browser workflow, export format, labeling rules
 ├── human_audit_sample.py        draws the sample; on rerun only verifies the files
 ├── human_audit_html.py          blind labeling pages: build, ingest, check, selftest
-├── human_audit_eval.py          validation; writes human_gold_v2.csv and the report
+├── human_audit_eval.py          validation; writes human_gold.csv and the report
 ├── human_audit_ui/              app.js, app.css for the labeling pages
 ├── human_audit_blind.csv        the 140 audit articles as the annotator saw them (no AI labels)
-├── human_gold_v2.csv            shareable human reference labels (columns below)
-├── human_audit_v2_report.md     evaluation report
+├── human_gold.csv               shareable human reference labels (columns below)
+├── human_audit_report.md        evaluation report
 ├── calibration/                 calibration_blind.csv: 10 practice articles, outside the sample
 ├── key/                         private key: gold ids, AI labels, layer-1 decisions, cells, weights, manifest
-├── labels/v2/                   raw annotation export of the final v2 labels, kept unchanged
-└── archive/v1/                  earlier partial pass, unused
+└── labels/                      raw annotation export, kept unchanged
 ```
 
 ## Sampling (140 articles)
@@ -54,15 +53,15 @@ describe the two weeks must be weighted. Cell sizes are in `key/manifest.json` a
    - first, a title-only category and confidence;
    - optionally, after opening the article, a separate after-reading category.
 
-   The AI labels, filter decisions and weights stayed in `key/` until labeling was done. An earlier partial pass
-   (v1) is archived in `archive/v1/` and unused. Details are in `ANNOTATION.md`.
+   The AI labels, filter decisions and weights stayed in `key/` until labeling was done. Details are in
+   `ANNOTATION.md`.
 3. **Validation.** `human_audit_eval.py` checks four things:
    - the sample, key and gold inputs match the recorded sha256;
-   - the raw export is complete and well formed, with no v1 labels carried over;
+   - the raw export is complete and well formed;
    - the calibration set is disjoint from the sample;
    - the only change to the labels is the after-reading rule. Under that rule, an opened article with no new
      after-reading category keeps its title-only category (10 articles).
-4. **Evaluation.** The same script writes `human_gold_v2.csv` and `human_audit_v2_report.md`.
+4. **Evaluation.** The same script writes `human_gold.csv` and `human_audit_report.md`.
 
 ## Scripts
 
@@ -79,11 +78,11 @@ From `src/data-collector`:
 ```bash
 uv run python dev/gold/human_audit/human_audit_sample.py          # sample and key match a fresh build (seed 215)
 uv run python dev/gold/human_audit/human_audit_eval.py --check   # labels valid; CSV and report up to date
-uv run python dev/gold/human_audit/human_audit_eval.py           # regenerate human_gold_v2.csv and the report
+uv run python dev/gold/human_audit/human_audit_eval.py           # regenerate human_gold.csv and the report
 uv run python dev/gold/human_audit/human_audit_html.py selftest  # labeling tool tests (Chrome part skipped if absent)
 ```
 
-## `human_gold_v2.csv` columns
+## `human_gold.csv` columns
 
 | Column | Meaning |
 |---|---|

@@ -1,12 +1,13 @@
 /* Human audit labeling pages (built by ../human_audit_html.py). Pure functions come first and are also loaded by the
-   Node self-test; DOM code comes after. Labels autosave to browser storage under a per-audit-version key; the exported
-   CSV is the durable copy. */
+   Node self-test; DOM code comes after. Labels autosave to browser storage; the exported CSV is the durable
+   copy. */
 "use strict";
 
 const EXPORT_COLS = ["audit_id", "date", "source", "title", "url", "url_slug", "category", "confidence", "notes",
   "opened_article", "category_after_reading", "notes_after_reading", "title_labeled_at", "opened_at",
-  "title_label_changed_after_opening", "audit_version"];
-const LABEL_FIELDS = EXPORT_COLS.slice(6, -1);
+  "title_label_changed_after_opening"];
+const LABEL_FIELDS = EXPORT_COLS.slice(6);
+const IGNORED_COLS = ["audit_version"];  // constant column present in the raw label export; not a label
 const TEXT_COLS = ["source", "title", "url"];
 const STAGE1 = ["category", "confidence", "notes"];
 const CONTENT_FIELDS = ["category", "confidence", "notes", "opened_article", "category_after_reading",
@@ -83,27 +84,17 @@ function parseCSV(text) {
   return rows.filter(r => !(r.length === 1 && r[0] === ""));
 }
 
-function exportCSV(base, labels, version) {
-  return toCSV(base.map(b => Object.assign({}, b, emptyLabel(), labels[b.audit_id] || {}, { audit_version: version })),
-    EXPORT_COLS);
-}
-
-// Audit version a CSV comes from: its audit_version column, or "v1" for files exported before that column existed.
-function csvVersion(text) {
-  const t = parseCSV(text), j = t.length ? t[0].map(h => h.trim()).indexOf("audit_version") : -1;
-  if (j < 0) return "v1";
-  const vs = [...new Set(t.slice(1).map(r => (r[j] || "").trim()))];
-  return vs.length === 1 ? vs[0] || "unknown" : "mixed";
+function exportCSV(base, labels) {
+  return toCSV(base.map(b => Object.assign({}, b, emptyLabel(), labels[b.audit_id] || {})), EXPORT_COLS);
 }
 
 // Validates a CSV against the audit sample and returns {audit_id: label}; throws listing every problem.
-// audit_version may be missing (v1 files); csvVersion() reports it.
 function importCSV(text, base) {
   const t = parseCSV(text);
   if (!t.length) throw new Error("file is empty");
   const head = t[0].map(h => h.trim());
-  const missing = EXPORT_COLS.filter(c => !head.includes(c) && c !== "audit_version");
-  const extra = head.filter(c => !EXPORT_COLS.includes(c));
+  const missing = EXPORT_COLS.filter(c => !head.includes(c));
+  const extra = head.filter(c => !EXPORT_COLS.includes(c) && !IGNORED_COLS.includes(c));
   if (missing.length || extra.length)
     throw new Error(`columns differ from the export format (missing: ${missing.join(", ") || "-"}; ` +
       `unexpected: ${extra.join(", ") || "-"})`);
@@ -130,19 +121,16 @@ function lostLabels(cur, next) {
   return Object.keys(cur).filter(id => CONTENT_FIELDS.some(f => cur[id][f] && !(next[id] && next[id][f]))).sort();
 }
 
-// Everything the Import button needs to decide: parsed labels plus warnings (other audit version, labels lost).
-function planImport(text, base, version, current) {
-  const labels = importCSV(text, base), fileVersion = csvVersion(text), lost = lostLabels(current, labels);
+// Everything the Import button needs to decide: parsed labels plus a warning if labels would be lost.
+function planImport(text, base, current) {
+  const labels = importCSV(text, base), lost = lostLabels(current, labels);
   const warnings = [];
-  if (fileVersion !== version)
-    warnings.push(`This file is from audit ${fileVersion}, not ${version}. Importing it copies ${fileVersion} labels ` +
-      `into the ${version} audit.`);
   if (lost.length) warnings.push(`${lost.length} article(s) labeled here would lose content: ${lost.slice(0, 12).join(", ")}`);
-  return { labels, fileVersion, lost, warnings };
+  return { labels, lost, warnings };
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { EXPORT_COLS, rowIssues, rowWarnings, stage1Done, toCSV, parseCSV, exportCSV, csvVersion, importCSV,
+  module.exports = { EXPORT_COLS, rowIssues, rowWarnings, stage1Done, toCSV, parseCSV, exportCSV, importCSV,
     lostLabels, planImport };
 } else {
   document.addEventListener("DOMContentLoaded", init);
@@ -299,9 +287,9 @@ function banner(msg, bad) {
 }
 
 function doExport() {
-  const s = loadState(), csv = exportCSV(DATA.rows, s.labels, DATA.version);
+  const s = loadState(), csv = exportCSV(DATA.rows, s.labels);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
-  const name = `human_audit_${DATA.version}_labels_${stamp}.csv`;
+  const name = `human_audit_labels_${stamp}.csv`;
   const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), download: name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -315,17 +303,13 @@ function doImport(file) {
   fr.onload = () => {
     const s = loadState();
     let plan;
-    try { plan = planImport(fr.result, DATA.rows, DATA.version, s.labels); } catch (e) {
+    try { plan = planImport(fr.result, DATA.rows, s.labels); } catch (e) {
       alert("Import refused, nothing changed:\n\n" + e.message); return;
     }
     const labels = plan.labels, n = Object.values(labels).filter(l => l.category).length;
-    const msg = `Replace all ${DATA.version} labels in this browser with ${file.name} (${n}/${DATA.rows.length} labeled)?` +
+    const msg = `Replace all labels in this browser with ${file.name} (${n}/${DATA.rows.length} labeled)?` +
       plan.warnings.map(w => "\n\nWARNING: " + w).join("");
-    if (plan.fileVersion !== DATA.version) {
-      if (prompt(msg + `\n\nType ${plan.fileVersion} to import it anyway.`) !== plan.fileVersion) {
-        banner("Import cancelled, nothing changed."); return;
-      }
-    } else if (!confirm(msg)) return;
+    if (!confirm(msg)) return;
     saveState({ labels, exported_at: s.exported_at, changes: 0, imported_from: file.name,
       imported_at: new Date().toISOString() });
     unlocked.clear(); refresh();
@@ -334,13 +318,13 @@ function doImport(file) {
   fr.readAsText(file, "utf-8");
 }
 
-// Clears this audit version's browser storage only (other versions keep theirs).
+// Clears this audit's browser storage.
 function doReset() {
-  const n = Object.values(loadState().labels).filter(l => l.category).length, word = `RESET ${DATA.version}`;
-  if (prompt(`Delete the ${n} ${DATA.version} label(s) stored in this browser? Export a CSV first. Storage of other ` +
-    `audit versions is not touched.\n\nType ${word} to confirm.`) !== word) return;
+  const n = Object.values(loadState().labels).filter(l => l.category).length, word = "RESET";
+  if (prompt(`Delete the ${n} label(s) stored in this browser? Export a CSV first.\n\nType ${word} to confirm.`)
+    !== word) return;
   localStorage.removeItem(KEY); unlocked.clear(); refresh();
-  banner(`Browser storage for audit ${DATA.version} cleared.`);
+  banner("Browser storage cleared.");
 }
 
 function pageFile(n) { return `page_${String(n).padStart(2, "0")}.html`; }
@@ -352,11 +336,11 @@ function topBar() {
   const file = el("input", { type: "file", accept: ".csv,text/csv", style: "display:none",
     onchange: e => { if (e.target.files[0]) doImport(e.target.files[0]); e.target.value = ""; } });
   return el("div", { class: "top" },
-    el("strong", {}, `Audit ${DATA.version} · ` + (DATA.page ? `Page ${DATA.page}/${DATA.n_pages}` : "Index")),
+    el("strong", {}, "Human audit · " + (DATA.page ? `Page ${DATA.page}/${DATA.n_pages}` : "Index")),
     nav, el("span", { class: "progress" }), el("span", { class: "spacer" }),
     el("button", { class: "primary", type: "button", onclick: doExport }, "Export CSV"),
     el("button", { type: "button", onclick: () => file.click() }, "Import CSV"), file,
-    DATA.page ? "" : el("button", { type: "button", onclick: doReset }, `Reset ${DATA.version} browser labels`));
+    DATA.page ? "" : el("button", { type: "button", onclick: doReset }, "Reset browser labels"));
 }
 
 function indexTable(s) {
@@ -373,8 +357,7 @@ function init() {
   window.addEventListener("error", e => { document.body.dataset.error = e.message; });
   DATA = JSON.parse(document.getElementById("data").textContent);
   const mode = location.hash.slice(1);
-  // v1 pages used "human_audit:<dataset_id>" with no version; every later version gets its own key
-  KEY = `human_audit:${DATA.dataset_id}:${DATA.version}` + (mode.startsWith("selftest") ? ":selftest" : "");
+  KEY = `human_audit_labels:${DATA.dataset_id}` + (mode.startsWith("selftest") ? ":selftest" : "");
   PAGE_ROWS = DATA.page ? DATA.rows.slice((DATA.page - 1) * DATA.page_size, DATA.page * DATA.page_size) : [];
   const app = document.getElementById("app");
   app.append(topBar(), el("div", { class: "banner" }));
@@ -398,13 +381,7 @@ function init() {
 function selfTest(mode) {
   const fail = [], check = (ok, msg) => { if (!ok) fail.push(msg); };
   try {
-    if (mode === "selftest-seed-v1") {
-      // simulates the v1 labels already in the annotator's Chrome: all 140 labeled under the v1 key
-      const labels = Object.fromEntries(DATA.rows.map(r => [r.audit_id,
-        Object.assign(emptyLabel(), { category: "none", confidence: "high" })]));
-      localStorage.setItem("human_audit:" + DATA.dataset_id, JSON.stringify({ labels, exported_at: "", changes: 0 }));
-      check(localStorage.getItem(`human_audit:${DATA.dataset_id}:${DATA.version}`) === null, "v2 key already set");
-    } else if (mode === "selftest-persist-read") {
+    if (mode === "selftest-persist-read") {
       check(labelOf(loadState(), DATA.rows[0].audit_id).notes === "persisted 中文", "label did not persist");
     } else {
       localStorage.removeItem(KEY); refresh();
@@ -443,10 +420,9 @@ function selfTest(mode) {
       const c4 = document.getElementById(PAGE_ROWS[3].audit_id), q4 = s => c4.querySelector(s);
       q4("input[data-field=confidence][value=high]").click();
       check(q4(".open").disabled && q4(".badge").textContent === "needs fix", "confidence without category accepted");
-      const s = loadState(), csv = exportCSV(DATA.rows, s.labels, DATA.version), back = importCSV(csv, DATA.rows);
-      check(csvVersion(csv) === DATA.version, "export not tagged with the audit version");
+      const s = loadState(), csv = exportCSV(DATA.rows, s.labels), back = importCSV(csv, DATA.rows);
       check(JSON.stringify(back[id]) === JSON.stringify(labelOf(s, id)), "export/import changed the label");
-      check(exportCSV(DATA.rows, back, DATA.version) === csv, "repeated export differs");
+      check(exportCSV(DATA.rows, back) === csv, "repeated export differs");
       check(document.querySelectorAll("[data-card]").length === PAGE_ROWS.length, "card count");
       if (mode === "selftest-persist-write") {
         localStorage.removeItem(KEY); update(id, { notes: "persisted 中文" });
