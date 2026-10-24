@@ -13,8 +13,10 @@ AI confidence and randomized within each cell; `key/manifest.json` lists the cel
   not independently adjudicated ground truth. One row per audited article, joinable to the gold set on
   `gold_id` (= `id` in `../week_<week>.csv` and `../scope_week_<week>.jsonl`) and `week`. No AI label, layer-1
   decision, audit cell or weight.
-- **`human_audit_v2_report.md`**: validation, label distributions, title-only vs after-reading, records for review,
-  AI-vs-human confusion matrix with unweighted and weighted agreement, and why the audit cannot give layer-1 recall.
+- **`human_audit_v2_report.md`**: dataset and sampling, completion and category distribution, AI-human agreement
+  (unweighted and weighted), main disagreement patterns, limitations and open review items.
+- **`labels/v2/human_audit_v2_labels_20261024-103321-207544.csv`**: the raw annotation export, kept unchanged
+  (sha256 pinned in `human_audit_eval.py`); the after-reading rule above is applied only to the derived outputs.
 - Both are written by `uv run python dev/human_audit_eval.py` (from `src/data-collector`); `--check` validates and
   confirms they are up to date without writing.
 
@@ -29,10 +31,10 @@ AI confidence and randomized within each cell; `key/manifest.json` lists the cel
 | `human_confidence` | `high`, `medium`, `low`; blank once (an `unreadable` row) |
 | `human_notes` | annotator note on the title-only label (optional) |
 | `opened_article` | `yes` if the article was opened after the title-only label, else blank |
-| `category_after_reading` | category after reading the article, when recorded; kept separate, never replaces `human_category`. No after-reading confidence was collected |
+| `category_after_reading` | category after reading, for every opened article; kept separate, never replaces `human_category`. Where the annotator opened an article but selected no new category, the title-only category is carried over (10 articles; the raw export keeps them blank). No after-reading confidence was collected |
 | `notes_after_reading` | note after reading (optional) |
 | `title_label_changed_after_opening` | `yes` if the title-only label was edited after opening the article |
-| `review_flags` | `;`-separated: `unreadable_title`, `confidence_missing`, `opened_no_revised_category`, `title_changed_after_opening`, `seen_before_labeling` (article and its AI label were discussed while the audit was planned) |
+| `review_flags` | `;`-separated: `unreadable_title`, `confidence_missing`, `title_changed_after_opening`, `seen_before_labeling` (article and its AI label were discussed while the audit was planned) |
 
 ## Audit versions
 

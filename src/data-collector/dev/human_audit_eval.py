@@ -1,7 +1,8 @@
 """Validate the final v2 human audit labels, write the shareable human gold CSV and the evaluation report.
 
 The labels are single-annotator human reference labels (dev/gold/human_audit/README.md), not adjudicated ground
-truth. Human labels are read as they are and never corrected here; questionable rows are flagged for review.
+truth. The raw export in labels/v2/ is never modified. One annotator-confirmed rule is applied when building the
+outputs (AFTER_READING_RULE); everything else is used as labeled, and questionable rows are flagged for review.
 
 Run from src/data-collector:
     uv run python dev/human_audit_eval.py           # validate, write dev/gold/human_gold_v2.csv and the report
@@ -9,6 +10,7 @@ Run from src/data-collector:
 """
 
 import argparse
+import copy
 import io
 import json
 import sys
@@ -21,12 +23,15 @@ sys.path.insert(0, str(Path(__file__).parent))
 import human_audit_html as H  # noqa: E402
 from human_audit_sample import CELLS, FILES, GOLD, OUT, SEED, WEEKS, read_csv, sha256  # noqa: E402
 
-FINAL = H.LABELS_DIR / "human_audit_v2_labels_20261024-103321-207544.csv"  # ingested from the 2026-10-24 export
+FINAL = H.LABELS_DIR / "human_audit_v2_labels_20261024-103321-207544.csv"  # raw export of 2026-10-24, kept as is
+FINAL_SHA256 = "74808403eb92c4e2a196c53dc29b87c1ffe52e2407758df69f9c9dd0bdc2d663"
 GOLD_OUT = GOLD / "human_gold_v2.csv"
 REPORT = OUT / "human_audit_v2_report.md"
 CATS = ["policy", "disruption", "none"]
 HUMAN_CATS = CATS + ["unreadable"]
 N_BOOT = 2000
+AFTER_READING_RULE = ("an opened article (`opened_article = yes`) with no explicit after-reading category kept its "
+                      "title-only category (confirmed by the annotator, 2026-10-24)")
 
 GOLD_COLS = ["gold_id", "week", "audit_id", "date", "source", "title", "url",
              "human_category", "human_confidence", "human_notes",
@@ -35,24 +40,34 @@ GOLD_COLS = ["gold_id", "week", "audit_id", "date", "source", "title", "url",
 FLAGS = {  # review flag -> meaning (documented in the report and the README)
     "unreadable_title": "title-only category is `unreadable`; no title-only reference label",
     "confidence_missing": "title-only confidence left blank (allowed only for `unreadable`)",
-    "opened_no_revised_category": "article opened but no after-reading category recorded",
     "title_changed_after_opening": "title-only label edited after the article was opened",
     "seen_before_labeling": "article and its AI label were discussed while the audit was planned",
 }
+# (AI category, human category) -> reading of the disagreeing titles; ids and counts are computed
+PATTERNS = {
+    ("disruption", "none"): "mostly oil, fuel and gas price moves or outlooks with no named supply event, plus "
+                            "political commentary and domestic incidents",
+    ("policy", "none"): "summit and visit coverage without a named measure, investment announcements, company "
+                        "import plans and comments on sanctions",
+    ("none", "disruption"): "human more inclusive: war threat and gas-supply diversification",
+    ("none", "policy"): "human more inclusive: EU-Iran dialogue on nuclear cooperation (dropped by layer 1)",
+    ("disruption", "policy"): "fuel prices read as a policy issue",
+}
 
 
-def load() -> tuple[pd.DataFrame, list[str]]:
-    """Final labels joined to the private key, after the integrity checks; returns (D, passed checks)."""
+def load() -> tuple[pd.DataFrame, list[str], list[str]]:
+    """Final labels joined to the private key, after the integrity checks; returns (D, passed checks, filled ids)."""
     ok = []
     manifest = json.loads(FILES["manifest"].read_text())
     for k in ("blind", "key", "cal_key"):
         assert sha256(FILES[k]) == manifest["outputs_sha256"][FILES[k].name], f"{FILES[k].name} changed"
     for name, digest in manifest["inputs_sha256"].items():
         assert sha256(GOLD / name) == digest, f"gold input {name} changed since the sample was drawn"
-    ok.append("audit sample, private key, calibration key and the four gold input files match key/manifest.json "
-              "sha256 (sample never regenerated)")
+    ok.append("audit sample, private key (incl. weights), calibration key and the four gold input files match "
+              "key/manifest.json sha256 (sample never regenerated)")
 
     assert H.latest(H.LABELS_DIR) == FINAL, f"a newer label file than {FINAL.name} exists; update FINAL on purpose"
+    assert sha256(FINAL) == FINAL_SHA256, f"{FINAL.name} changed since it was exported"
     text = H.read_exact(FINAL)
     assert H.csv_version(text) == H.AUDIT_VERSION, f"{FINAL.name} is not a {H.AUDIT_VERSION} export"
     base = H.base_rows()
@@ -61,23 +76,31 @@ def load() -> tuple[pd.DataFrame, list[str]]:
     probs = {i: H.issues(v) for i, v in labels.items() if H.issues(v)}
     assert not probs, f"rows with label errors: {probs}"
     assert all(v["category"] for v in labels.values()), "unlabeled rows"
-    ok.append(f"{FINAL.relative_to(OUT)}: latest {H.AUDIT_VERSION} file, audit_version {H.AUDIT_VERSION}, "
-              "140 unique audit ids h001-h140, article text identical to the sample, canonical CSV (re-export is "
-              "byte-identical), every row has a valid title-only category, no label-rule errors")
+    ok.append(f"raw export {FINAL.relative_to(OUT)} unchanged (sha256 pinned): audit_version {H.AUDIT_VERSION}, "
+              "140 unique audit ids, article text identical to the sample, canonical CSV, every row has a valid "
+              "title-only category, no label-rule errors")
 
     v1_last = max(r["title_labeled_at"] for p in (OUT / "archive" / "v1" / "exports").glob("*.csv")
                   for r in H.parse_labels(H.read_exact(p), base).values() if r["title_labeled_at"])
     v2_first = min(v["title_labeled_at"] for v in labels.values())
     assert v2_first > v1_last, "v2 labels carry timestamps from the v1 pass"
-    ok.append(f"all title-only labels made {v2_first[:16]}Z or later, after the last archived v1 label "
-              f"({v1_last[:16]}Z): no v1 labels carried over")
+    ok.append(f"all labels made after the last archived v1 label ({v1_last[:16]}Z): no v1 labels carried over")
+
+    raw = copy.deepcopy(labels)
+    filled = sorted(i for i, v in labels.items() if v["opened_article"] == "yes" and not v["category_after_reading"])
+    for i in filled:
+        labels[i]["category_after_reading"] = labels[i]["category"]
+    changed = {(i, f) for i in labels for f in H.LABEL_FIELDS if labels[i][f] != raw[i][f]}
+    assert changed == {(i, "category_after_reading") for i in filled}
+    ok.append(f"after-reading rule filled `category_after_reading` for {len(filled)} opened articles; no other "
+              "field changed (title-only category, confidence and notes identical to the raw export)")
 
     K, CK, CB = read_csv(FILES["key"]), read_csv(FILES["cal_key"]), read_csv(FILES["cal_blind"])
     assert set(K.audit_id) == set(labels) and K.gold_id.is_unique
     assert not set(K.gold_id) & set(CK.gold_id) and not set(labels) & set(CB.audit_id)
     assert not set(K.title) & set(CB.title)
-    ok.append("labels join 1:1 to the key (140 gold ids); the 10 calibration articles are disjoint by gold id, "
-              "audit id and title and are not used below")
+    ok.append("labels join 1:1 to the key; the 10 calibration articles are disjoint by gold id, audit id and title "
+              "and are not used")
 
     L = pd.DataFrame.from_dict(labels, orient="index").rename_axis("audit_id").reset_index()
     D = K.merge(L, on="audit_id", validate="1:1")
@@ -89,11 +112,10 @@ def load() -> tuple[pd.DataFrame, list[str]]:
     D["review_flags"] = [";".join(f for f, on in (
         ("unreadable_title", r.category == "unreadable"),
         ("confidence_missing", not r.confidence),
-        ("opened_no_revised_category", r.opened_article == "yes" and not r.category_after_reading),
         ("title_changed_after_opening", r.title_label_changed_after_opening == "yes"),
         ("seen_before_labeling", r.shown_before_labeling == "True"),
     ) if on) for r in D.itertuples()]
-    return D.sort_values("audit_id", ignore_index=True), ok
+    return D.sort_values("audit_id", ignore_index=True), ok, filled
 
 
 def gold_csv(D: pd.DataFrame) -> str:
@@ -158,146 +180,122 @@ def pct(x: float) -> str:
     return f"{100 * x:.1f}%"
 
 
-def report(D: pd.DataFrame, checks: list[str]) -> str:
+def ids(S: pd.DataFrame) -> str:
+    return ", ".join(S.audit_id)
+
+
+def report(D: pd.DataFrame, checks: list[str], filled: list[str]) -> str:
     n = len(D)
     R = D[D.readable]
     frame = sum(pd.read_csv(GOLD / f"week_{wk}.csv").weight.sum() for wk in WEEKS)
-    out = ["# Human audit v2: validation and evaluation report\n",
-           ("Generated by `dev/human_audit_eval.py` from "
-            f"`{FINAL.relative_to(OUT)}` (sha256 `{sha256(FINAL)[:16]}`). Single annotator, title-only labels as the "
-            "primary reference; AI labels are the v2-scope gold labels (`scope_week_*.jsonl`). "
-            "Do not edit by hand: rerun the script.\n"),
-           "## 1. Validation\n", *[f"- {c}" for c in checks], ""]
+    share = D.groupby("audit_cell").final_weight.sum() / D.final_weight.sum()
+    first = D.groupby("audit_cell").first()
+    conf = {"any": "any", "high": "high", "medlow": "medium/low"}
+    cells = pd.DataFrame([{"cell": c, "layer 1": "kept" if keep else "dropped", "AI category": cat,
+                           "AI confidence": conf[cf], "cell size": first.cell_size[c], "audited": q,
+                           "share of weight": pct(share[c])} for c, (keep, cat, cf, q) in CELLS.items()])
+    out = ["# Human audit v2 report\n",
+           (f"Generated by `dev/human_audit_eval.py` from the raw export `{FINAL.relative_to(OUT)}`; do not edit by "
+            "hand. Shareable labels: `../human_gold_v2.csv`.\n"),
+           "## 1. Dataset and sampling\n",
+           ("- **Frame**: the 3,000 AI-labeled gold articles of weeks 2026-09-21 and 2026-09-28 (v2-scope labels, "
+            "`scope_week_*.jsonl`), themselves a weighted sample of the two weeks."),
+           ("- **Sample**: 140 articles in 9 cells (layer-1 decision x AI category x AI confidence), simple random "
+            f"sample within each cell (seed {SEED}), shuffled into anonymous ids h001-h140. `final_weight` = gold "
+            "weight x cell size / audited, the inverse inclusion probability. 10 calibration articles are separate."),
+           ("- **Annotation**: one annotator, blind to AI labels, filter decisions and weights, following "
+            "`GUIDELINES_v2_scope.md`. The title-only label is the reference; opening the article was optional and "
+            "recorded a separate after-reading category. A first pass (v1) is archived and unused."),
+           (f"- **After-reading rule**: {AFTER_READING_RULE}. Applied to {len(filled)} articles ({', '.join(filled)}); "
+            "the raw export keeps them blank."),
+           "", table(cells), "",
+           "Validation (all pass):\n", *[f"- {c}" for c in checks], ""]
 
-    # ---- completion and distributions
-    out += ["## 2. Completion and label distributions (unweighted, n = 140)\n",
-            (f"All {n} audit articles have a title-only label; {int((D.opened_article == 'yes').sum())} were opened "
-             f"and {int((D.category_after_reading != '').sum())} have an after-reading category. "
-             "No after-reading confidence was collected.\n")]
+    # ---- completion and distribution
     dist = pd.crosstab(D.category, D.confidence.replace("", "(blank)")).reindex(HUMAN_CATS).fillna(0).astype(int)
     dist = dist[[c for c in ["high", "medium", "low", "(blank)"] if c in dist.columns]]
     dist["total"] = dist.sum(axis=1)
     dist.loc["total"] = dist.sum()
-    out += [table(dist.reset_index().rename(columns={"category": "title-only category \\ confidence"})), ""]
-
-    # ---- title-only vs after reading
-    O = D[D.category_after_reading != ""]
+    O = D[D.opened_article == "yes"]
     ch = O[O.category != O.category_after_reading]
-    out += ["## 3. Title-only vs after-reading\n",
-            (f"{len(O)} articles have both labels; {len(O) - len(ch)} kept the title-only category and {len(ch)} "
-             "changed it. The title-only label stays the reference; after-reading labels are kept separately.\n")]
-    tv = pd.crosstab(O.category, O.category_after_reading).reindex(index=HUMAN_CATS, columns=HUMAN_CATS).fillna(0)
-    out += [table(tv.astype(int).reset_index().rename(columns={"category": "title-only \\ after reading"})), "",
-            table(ch[["audit_id", "category", "category_after_reading", "review_flags"]]
-                  .rename(columns={"category": "title-only", "category_after_reading": "after reading"})), ""]
+    out += ["## 2. Completion and category distribution\n",
+            (f"All {n} articles have a title-only label. {len(O)} were opened; after reading, {len(O) - len(ch)} kept "
+             f"the title-only category ({len(filled)} of them by the after-reading rule) and {len(ch)} changed it, "
+             f"all from `unreadable`: " + ", ".join(f"{r.audit_id} to {r.category_after_reading}"
+                                                     for r in ch.itertuples()) + "."),
+            "", table(dist.reset_index().rename(columns={"category": "title-only category \\ confidence"})), ""]
+    assert (ch.category == "unreadable").all()
 
-    # ---- review list
-    F = D[D.review_flags != ""]
-    out += ["## 4. Records for manual review\n",
-            "Flags are informational; no label was changed. " +
-            "; ".join(f"`{f}`: {m} ({int(D.review_flags.str.contains(f).sum())})" for f, m in FLAGS.items()) + ".\n",
-            table(F.assign(notes=F.notes.str.replace(r"\s+", " ", regex=True).str.slice(0, 60),
-                           title=F.title.str.slice(0, 60))
-                  [["audit_id", "category", "confidence", "category_after_reading", "review_flags", "notes", "title"]]
-                  .rename(columns={"category": "title-only", "category_after_reading": "after reading"})), ""]
-
-    # ---- AI vs human, unweighted
+    # ---- agreement
     cm = pd.crosstab(D.ai_category, D.category).reindex(index=CATS, columns=HUMAN_CATS).fillna(0).astype(int)
     cm["total"] = cm.sum(axis=1)
-    agree, rel = int(R.agree.sum()), int((R.ai_rel == R.hu_rel).sum())
-    ai_unread = ", ".join(f"{k} {v}" for k, v in D[~D.readable].ai_category.value_counts().items())
-    out += ["## 5. AI vs human (title-only)\n",
-            "### 5a. Unweighted, on the audit sample\n",
-            ("These numbers describe the 140 audited articles only. The sample over-represents AI-relevant, "
-             "low-confidence and layer-1-dropped articles on purpose, so they are not population rates.\n"),
-            table(cm.reset_index().rename(columns={"ai_category": "AI \\ human"})), "",
-            (f"- Readable rows (human category not `unreadable`): {len(R)}; `unreadable` rows: {n - len(R)} "
-             f"(AI labels on those: {ai_unread})."),
-            (f"- Exact category agreement: {agree}/{len(R)} = {pct(agree / len(R))}; "
-             f"Cohen's kappa = {kappa(R.ai_category, R.category):.2f}."),
-            f"- Relevant-vs-none agreement: {rel}/{len(R)} = {pct(rel / len(R))}.", ""]
-    for c in CATS:
-        a, h = R[R.ai_category == c], R[R.category == c]
-        out.append(f"- `{c}`: human agrees with {int(a.agree.sum())}/{len(a)} AI `{c}` labels; AI agrees with "
-                   f"{int(h.agree.sum())}/{len(h)} human `{c}` labels.")
-    by_cell = (D.groupby("audit_cell").apply(lambda g: pd.Series({
-        "layer 1": "kept" if g.layer1_keep.iloc[0] == "True" else "dropped",
-        "AI label": g.ai_category.iloc[0] if g.ai_category.nunique() == 1 else "relevant",
-        "AI confidence": "high" if (g.ai_confidence == "high").all() else "med/low" if (
-            g.ai_confidence != "high").all() else "any",
-        "n": len(g), "readable": int(g.readable.sum()), "agree": int(g[g.readable].agree.sum()),
-        "human relevant": int(g.hu_rel.sum())}), include_groups=False).reindex(list(CELLS)).reset_index())
-    out += ["", "By audit cell (cells are homogeneous in layer-1 decision, AI category and AI confidence):\n",
-            table(by_cell.rename(columns={"audit_cell": "cell"})), ""]
-    for lab, m in (("high", R.ai_confidence == "high"), ("medium/low", R.ai_confidence != "high")):
-        out.append(f"- AI confidence {lab}: exact agreement {int(R[m].agree.sum())}/{int(m.sum())} = "
-                   f"{pct(R[m].agree.mean())}.")
-    A = R.assign(final=np.where(R.category_after_reading.isin(CATS), R.category_after_reading, R.category))
-    A = A[A.final.isin(CATS)]
-    out += [(f"- Sensitivity check, after-reading category where available (else title-only): exact agreement "
-             f"{int((A.final == A.ai_category).sum())}/{len(A)} = {pct((A.final == A.ai_category).mean())}."), ""]
-
-    # ---- weighted
     W = weighted(D)
     names = {"exact": "Exact category agreement", "relevance": "Relevant-vs-none agreement",
-             "human_relevant_share": "Share of articles the human calls relevant",
-             "ai_relevant_confirmed": "Of AI-relevant articles, share the human calls relevant",
-             "ai_none_human_relevant": "Of AI-`none` articles, share the human calls relevant"}
-    wt = pd.DataFrame([{"metric": names[k], "weighted": pct(v), "95% interval": f"{pct(lo)} - {pct(hi)}"}
-                       for k, (v, lo, hi) in W.items()])
+             "human_relevant_share": "Human-relevant share",
+             "ai_relevant_confirmed": "AI-relevant that the human calls relevant",
+             "ai_none_human_relevant": "AI-`none` that the human calls relevant"}
     unw = {"exact": R.agree.mean(), "relevance": (R.ai_rel == R.hu_rel).mean(), "human_relevant_share": R.hu_rel.mean(),
            "ai_relevant_confirmed": R[R.ai_rel].hu_rel.mean(), "ai_none_human_relevant": R[~R.ai_rel].hu_rel.mean()}
-    wt.insert(1, "unweighted (sample)", [pct(unw[k]) for k in W])
-    share = D.groupby("audit_cell").final_weight.sum() / D.final_weight.sum()
-    out += ["### 5b. Weighted estimates for the two gold weeks\n",
-            ("Each row is weighted by `final_weight` (gold-sample weight x audit cell size / audit cell n, the inverse "
-             "of its overall inclusion probability), so the estimates refer to all articles of weeks 2026-09-21 and "
-             "2026-09-28 in the gold frame. Ratio estimates over readable rows; 95% percentile intervals from "
-             f"{N_BOOT} bootstrap resamples within audit cells (seed {SEED}). The intervals miss between-stratum "
-             "variance inside each audit cell and are too narrow when a cell has no disagreements.\n"),
-            table(wt), "",
-            (f"Cell D3 (layer-1 dropped, AI `none`, high confidence) carries {pct(share['D3'])} of the total weight "
-             f"with {int((D.audit_cell == 'D3').sum())} articles, and K6 another {pct(share['K6'])}; the weighted "
-             "numbers are therefore close to the D3 and K6 results and rest on few articles."), ""]
+    wt = pd.DataFrame([{"metric": names[k], "unweighted (sample)": pct(unw[k]), "weighted (two weeks)": pct(v),
+                        "95% interval": f"{pct(lo)} - {pct(hi)}"} for k, (v, lo, hi) in W.items()])
+    by_cell = pd.DataFrame([{"cell": c, "readable": int(g.readable.sum()), "agree": int(g[g.readable].agree.sum()),
+                             "human relevant": int(g.hu_rel.sum())} for c, g in D.groupby("audit_cell")])
+    hi_conf = R.ai_confidence == "high"
+    assert R[R.audit_cell.isin(["D3", "K6"])].agree.all()
+    S = R[D.shown_before_labeling[R.index] != "True"]
+    out += ["## 3. AI-human agreement (title-only labels)\n",
+            (f"Over the {len(R)} readable articles ({n - len(R)} `unreadable` excluded). Unweighted numbers describe "
+             "the sample, which over-represents AI-relevant, low-confidence and layer-1-dropped articles on purpose. "
+             "Weighted numbers use `final_weight` and refer to the two gold weeks; intervals are 95% percentile "
+             f"intervals from {N_BOOT} bootstrap resamples within cells and are too narrow where a cell has no "
+             "disagreement."),
+            "", table(cm.reset_index().rename(columns={"ai_category": "AI \\ human"})), "", table(wt), "",
+            (f"- Cohen's kappa (unweighted) {kappa(R.ai_category, R.category):.2f}. Agreement is "
+             f"{pct(R[hi_conf].agree.mean())} on high-confidence AI labels and {pct(R[~hi_conf].agree.mean())} on "
+             f"medium/low ones; {pct(S.agree.mean())} without the articles seen before labeling."),
+            (f"- Cells D3 and K6 carry {pct(share['D3'] + share['K6'])} of the weight and agree fully, so weighted "
+             "agreement is high almost by construction; per cell:"),
+            "", table(by_cell), ""]
 
-    # ---- layer 1
+    # ---- disagreement patterns
+    Dis = R[~R.agree]
+    out += ["## 4. Main disagreement patterns\n"]
+    for (a, h), g in sorted(Dis.groupby(["ai_category", "category"]), key=lambda x: -len(x[1])):
+        out.append(f"- **AI `{a}` -> human `{h}`** ({len(g)}; cells "
+                   + ", ".join(f"{c} {k}" for c, k in g.audit_cell.value_counts().items())
+                   + f"): {PATTERNS[(a, h)]}. {ids(g)}.")
+    out += [(f"- `unreadable` ({n - len(R)}): AI labels on these are "
+             + ", ".join(f"{k} {v}" for k, v in D[~D.readable].ai_category.value_counts().items()) + "."), ""]
+
+    # ---- limitations and review issues
     drop, keep = D[D.layer1_keep == "False"], D[D.layer1_keep == "True"]
     d3 = D[D.audit_cell == "D3"]
-    d3w = d3.final_weight.sum()
-    keep_rel_w = keep[keep.hu_rel].final_weight.sum()
+    d3w, keep_rel_w = d3.final_weight.sum(), keep[keep.hu_rel].final_weight.sum()
     hi = cp_upper(int(d3.hu_rel.sum()), len(d3))
-    pi = d3.cell_n.astype(int).iloc[0] / d3.cell_size.astype(int).iloc[0]
-    out += ["## 6. Layer 1 (metadata filter): what this audit can and cannot say\n",
-            (f"- Dropped articles audited: {len(drop)} (cells D1-D3). Human relevant: {int(drop.hu_rel.sum())} "
-             f"({', '.join(drop[drop.hu_rel].audit_id + ' ' + drop[drop.hu_rel].category)}); "
-             f"`unreadable`: {int((~drop.readable).sum())}."),
-            f"- Kept articles audited: {len(keep)}. Human relevant: {int(keep.hu_rel.sum())}.",
-            (f"- D3 stands for about {d3w:,.0f} weighted articles; {int(d3.hu_rel.sum())} of its {len(d3)} audited "
-             f"articles are human-relevant (audit inclusion probability {pi:.3f}; each article stands for "
-             f"{d3.final_weight.min():,.0f}-{d3.final_weight.max():,.0f} articles). A one-sided 95% upper bound on its "
-             f"relevant share is {pct(hi)}, i.e. up to ~{hi * d3w:,.0f} relevant articles, against ~{keep_rel_w:,.0f} "
-             "weighted human-relevant articles among the kept ones. From D3 alone, layer-1 recall against human labels "
-             f"could be anywhere from about {keep_rel_w / (keep_rel_w + hi * d3w):.2f} to 1.0."),
-            ("- This audit does **not** establish population-level layer-1 recall. Recall depends on the number of "
-             "relevant articles among dropped ones, which are rare and sit in cells where each audited article stands "
-             "for thousands of articles; a few dozen audited articles cannot pin that count down. Use the "
-             "dropped-cell results as a check for systematic misses, not as a recall estimate."), ""]
-
-    out += ["## 7. Limitations\n",
-            ("- One annotator, no adjudication: these are human reference labels pending team review, not ground "
-             "truth. Disagreements with the AI are not automatically AI errors."),
-            (f"- Title-only labels: GDELT has no description; {n - len(R)} titles were `unreadable` (mostly "
-             f"non-English) and are excluded from agreement. After-reading labels exist for {len(O)} articles only, "
-             "without a confidence."),
-            ("- Three articles (flag `seen_before_labeling`) and their AI labels were discussed while the audit was "
-             "planned; an earlier partial pass (v1, 42 articles, archived) used the same articles, so some v2 labels "
-             "may be anchored on earlier judgments."),
-            ("- The sample covers two gold weeks (2026-09-21, 2026-09-28) and inherits the gold-sample weights. "
-             f"The audit weights sum to ~{D.final_weight.sum():,.0f} articles against ~{frame:,.0f} in the two weeks, "
-             "because cells such as D3 mix gold strata of very different weight: weighted totals are noisy, ratios "
-             "are more reliable."),
-            ("- Unweighted numbers over-weight hard, relevant and dropped articles by design; only the weighted "
-             "numbers speak to the two weeks, and with wide uncertainty."), ""]
+    flag = {f: D[D.review_flags.str.contains(f)] for f in FLAGS}
+    out += ["## 5. Limitations and remaining review issues\n",
+            ("- **Single annotator, no adjudication**: human reference labels pending team review, not ground truth; "
+             "a disagreement is not automatically an AI error. Labels are judged from titles alone (GDELT has no "
+             "description)."),
+            (f"- **No layer-1 recall estimate**: of {len(drop)} audited dropped articles the human calls "
+             f"{int(drop.hu_rel.sum())} relevant ({ids(drop[drop.hu_rel])}). D3 stands for ~{d3w:,.0f} articles with "
+             f"{len(d3)} audited and none relevant, which still allows up to {pct(hi)} relevant (one-sided 95%), "
+             f"i.e. ~{hi * d3w:,.0f} articles against ~{keep_rel_w:,.0f} human-relevant kept ones: recall could be "
+             f"anywhere from about {keep_rel_w / (keep_rel_w + hi * d3w):.2f} to 1.0."),
+            (f"- **Weighted totals are noisy**: audit weights sum to ~{D.final_weight.sum():,.0f} articles against "
+             f"~{frame:,.0f} in the two weeks, because cells such as D3 mix gold strata of very different weight; "
+             "use ratios, not totals."),
+            ("- **Possible anchoring**: three articles and their AI labels were discussed while the audit was "
+             "planned, and the archived v1 pass labeled 42 of the same articles."),
+            "",
+            "Open review items (flags in `review_flags`):\n",
+            (f"- `unreadable` ({ids(flag['unreadable_title'])}) covers non-English titles and also English strings "
+             "that are not headlines (tags, page ids, a picture-story caption); the team should agree on one rule."),
+            f"- Confidence missing: {ids(flag['confidence_missing'])}.",
+            f"- Title-only label edited after opening the article: {ids(flag['title_changed_after_opening'])}.",
+            f"- Seen before labeling: {ids(flag['seen_before_labeling'])}.",
+            (f"- {ids(drop[drop.hu_rel])} is the only dropped article the human calls relevant; whether it is trade "
+             "policy under the guidelines decides whether layer 1 missed anything in the audit."), ""]
     return "\n".join(out)
 
 
@@ -305,15 +303,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="validate and compare outputs; write nothing")
     args = ap.parse_args()
-    D, checks = load()
+    D, checks, filled = load()
     g = gold_csv(D)
     back = pd.read_csv(io.StringIO(g), dtype=str, keep_default_na=False)
     assert len(back) == 140 and back.gold_id.is_unique and list(back.columns) == GOLD_COLS
     src = D.rename(columns={"category": "human_category", "confidence": "human_confidence", "notes": "human_notes"})
     assert back.set_index("audit_id").sort_index().equals(src.set_index("audit_id")[GOLD_COLS[:2] + GOLD_COLS[3:]])
-    checks.append(f"{GOLD_OUT.name}: 140 rows, unique gold_id, round-trips through pandas with labels unchanged, no AI "
-                  "label, filter decision, cell or weight column")
-    rep = report(D, checks)
+    checks.append(f"{GOLD_OUT.name}: 140 rows, unique gold_id, round-trips through pandas unchanged, no AI label, "
+                  "filter decision, cell or weight column")
+    rep = report(D, checks, filled)
     if args.check:
         stale = [p.name for p, s in ((GOLD_OUT, g), (REPORT, rep)) if not p.exists() or H.read_exact(p) != s]
         print("\n".join("  pass  " + c for c in checks))
