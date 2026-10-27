@@ -17,6 +17,7 @@ dependencies = [
 [project.scripts]
 processor = "trade_risk_processor.cli:main"
 jev-lab = "trade_risk_processor.jev_lab.cli:main"
+layer1-eval = "trade_risk_processor.layer1_eval.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.10,<0.13.0"]
@@ -26,7 +27,7 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.1.1",
 ]
-# Jev question lab (uv sync --group jev). Not installed in the pipeline image.
+# Jev question lab and layer-1 evaluation (uv sync --group jev). Not installed in the pipeline image.
 jev = [
     "typesafe-sdk>=0.7.5",
 ]

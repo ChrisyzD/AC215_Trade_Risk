@@ -1,0 +1,25 @@
+{
+ "n": 100,
+ "label_agree": 0.99,
+ "label_kappa": 0.948052,
+ "relevant_vs_rest_agree": 1.0,
+ "relevant_or_borderline_vs_none_agree": 0.99,
+ "category_agree": 0.99,
+ "confusion": {
+  "borderline": {
+   "borderline": 7,
+   "none": 1,
+   "relevant": 0
+  },
+  "none": {
+   "borderline": 0,
+   "none": 89,
+   "relevant": 0
+  },
+  "relevant": {
+   "borderline": 0,
+   "none": 0,
+   "relevant": 3
+  }
+ }
+}

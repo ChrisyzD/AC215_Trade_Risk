@@ -1,0 +1,17 @@
+{
+ "pilot_calls": 2000,
+ "errors": 0,
+ "tokens": 5230926,
+ "tokens_per_call": 2615,
+ "seconds": 4.0,
+ "calls_per_second": 500.0,
+ "usd_per_call": 9.153490376473434e-05,
+ "usd_pilot": 0.1831,
+ "design_rows": {
+  "20260921": 101189,
+  "20260928": 99811
+ },
+ "est_usd_all": 18.4,
+ "est_hours_all": 0.11,
+ "cost_per_token_usd": 3.4997590776368974e-08
+}

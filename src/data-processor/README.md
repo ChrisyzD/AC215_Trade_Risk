@@ -19,6 +19,10 @@ The two timestamps are the window (UTC, inclusive). They name the snapshot `gkg-
 
 `jev-lab` compares sets of Jev questions for the layer-2 news filter on the gold weeks, with a shared leaderboard. It is not part of the three pipeline steps and needs `uv sync --group jev` plus `TYPESAFE_API_KEY`. See [experiments/README.md](experiments/README.md).
 
+## Layer-1 evaluation
+
+`layer1-eval` scores a layer-1 (pre-Jev) filter against frozen weekly frames and blind relevance labels on a stratified sample: exact pass counts and recall against every relevant article, with the selection rules for replacing the current filter. Also outside the pipeline. See [experiments/layer1/README.md](experiments/layer1/README.md).
+
 ## Steps
 
 | Step | Reads | Writes |
