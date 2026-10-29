@@ -171,7 +171,7 @@ def titles(S: pd.DataFrame) -> pd.Series:
     return pd.Series(out)
 
 
-def make_batches(S: pd.DataFrame, workdir: Path, seed: int, tag: str = "") -> pd.DataFrame:
+def make_batches(S: pd.DataFrame, workdir: Path, seed: int, tag: str = "", batch: int = BATCH) -> pd.DataFrame:
     """Blind batch files in workdir: guideline.md, instructions.md, in/<batch>.json (random ids + titles only).
 
     Returns the private map: blind id -> label_id, batch, repeat flag. Main batches <tag>m001.. hold every title of S
@@ -184,10 +184,10 @@ def make_batches(S: pd.DataFrame, workdir: Path, seed: int, tag: str = "") -> pd
     ids = iter(_blind_ids(len(S) + n_rep, rng))
     order = S["label_id"].to_numpy()[rng.permutation(len(S))]
     rows = []
-    for i, chunk in enumerate(np.array_split(order, int(np.ceil(len(order) / BATCH))), 1):
+    for i, chunk in enumerate(np.array_split(order, int(np.ceil(len(order) / batch))), 1):
         rows += [{"blind_id": next(ids), "label_id": lid, "batch": f"{tag}m{i:03d}", "repeat": False} for lid in chunk]
     again = rng.choice(S["label_id"].to_numpy(), size=n_rep, replace=False)
-    for i, chunk in enumerate(np.array_split(again, int(np.ceil(n_rep / BATCH))), 1):
+    for i, chunk in enumerate(np.array_split(again, int(np.ceil(n_rep / batch))), 1):
         rows += [{"blind_id": next(ids), "label_id": lid, "batch": f"{tag}r{i:03d}", "repeat": True} for lid in chunk]
     M = pd.DataFrame(rows)
     (workdir / "in").mkdir(parents=True, exist_ok=True)

@@ -622,7 +622,8 @@
   ],
   "condition_2": true,
   "pass_share_all_weeks": 0.154244,
-  "eligible": false
+  "eligible": false,
+  "recall_min": 0.94
  },
  "kept_after_jev": {
   "20260921": {

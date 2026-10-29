@@ -9,7 +9,7 @@ Weeks 20260921, 20260928; DERIVED_FROM none; fingerprint b93d765ed56d.
 | check | 20260921 | 20260928 | met |
 |---|---|---|:-:|
 | layer1 runtime <= 10 min per week | 16.2 s | 16.8 s | yes |
-| 1. main recall >= 0.97 (point) | 64.0% (out-of-sample) | 61.5% (out-of-sample) | **no** |
+| 1. main recall >= 0.94 (point) | 64.0% (out-of-sample) | 61.5% (out-of-sample) | **no** |
 | 1. holds on an out-of-sample week |  |  | **no** |
 | 2. recall minus coarse, 95% lower bound >= 0 | -25.7 pt [-30.7, -20.7] (weeks pooled) | | **no** |
 | **eligible** | | | **no** |

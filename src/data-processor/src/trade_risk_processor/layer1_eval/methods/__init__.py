@@ -4,11 +4,13 @@
   DESCRIPTION   one line
   COLUMNS       frame columns the method reads (only these are loaded)
   DERIVED_FROM  the weeks (YYYYMMDD) whose data or misses the rules were written from, or a learned method was trained
-                on; () if none. Results on these weeks count as in-sample. The sealed test week is not allowed.
+                on; () if none. New methods are written from the mining weeks (config.MINE_WEEKS) only. Results on
+                these weeks count as in-sample. The sealed test week is not allowed.
   layer1(f)     f: frame with COLUMNS, indexed by row_id -> Series on the same index, bool (keep) or float (score,
                 higher = keep first; NaN never passes)
   THRESHOLD     score methods only: keep when score >= THRESHOLD. Without it a score method gets curves but cannot be
                 selected.
+  SOURCES       optional: modules whose text is part of the method's fingerprint (shared rules it imports)
 """
 
 import hashlib
@@ -45,6 +47,7 @@ def load(name: str) -> ModuleType:
 
 
 def fingerprint(mod: ModuleType) -> str:
-    """Hash of the method's source plus rules.py (shared by the baselines); changes whenever either changes."""
-    src = inspect.getsource(mod) + inspect.getsource(rules)
+    """Hash of the method's source plus rules.py (shared by the baselines) and any module the method lists in SOURCES
+    (shared rule text, such as mine_rules); changes whenever any of them changes."""
+    src = inspect.getsource(mod) + inspect.getsource(rules) + "".join(inspect.getsource(m) for m in getattr(mod, "SOURCES", ()))
     return hashlib.sha256(src.encode()).hexdigest()[:12]

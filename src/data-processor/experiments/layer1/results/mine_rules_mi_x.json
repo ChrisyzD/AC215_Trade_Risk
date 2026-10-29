@@ -1,0 +1,1566 @@
+{
+ "method": "mine_rules_mi_x",
+ "description": "mine_rules_x plus the MARITIME_INCIDENT theme (one mention), minus the exclusions.",
+ "fingerprint": "6f197d7f0daa",
+ "derived_from": [
+  "20260921",
+  "20261005",
+  "20261012"
+ ],
+ "weeks": [
+  "20260921",
+  "20260928"
+ ],
+ "frame_rows": {
+  "20260921": 392107,
+  "20260928": 392365
+ },
+ "final": false,
+ "git_commit": "b70b80c",
+ "run_at": "2026-10-28T15:31:21+00:00",
+ "by_reference": {
+  "relevant (English)": {
+   "reference": "relevant (English)",
+   "positives_weighted": 7875.3,
+   "positives_sample": 360,
+   "pass": {
+    "20260921": 64511,
+    "20260928": 62883
+   },
+   "pass_share": {
+    "20260921": 0.1645,
+    "20260928": 0.1603
+   },
+   "recall": 0.934371,
+   "recall_ci95": [
+    0.912451,
+    0.953718
+   ],
+   "by_week": {
+    "20260921": {
+     "recall": 0.928826,
+     "recall_ci95": [
+      0.892515,
+      0.957155
+     ],
+     "positives_weighted": 4224.8,
+     "positives_sample": 182,
+     "missed_weighted": 300.7
+    },
+    "20260928": {
+     "recall": 0.940788,
+     "recall_ci95": [
+      0.917127,
+      0.962336
+     ],
+     "positives_weighted": 3650.6,
+     "positives_sample": 178,
+     "missed_weighted": 216.2
+    }
+   },
+   "strata": [
+    {
+     "week": "20260921",
+     "stratum": "coarse|0.1-0.3",
+     "n": 1000,
+     "articles": 21019,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.003682
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      77.4
+     ],
+     "sample_rejected": 206,
+     "articles_rejected": 4182,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      74.2
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260921",
+     "stratum": "coarse|0.3-0.55",
+     "n": 999,
+     "articles": 12375,
+     "positives": 4,
+     "relevant_rate_cp95": [
+      0.001092,
+      0.01022
+     ],
+     "relevant_articles": 49.5,
+     "relevant_articles_cp95": [
+      13.5,
+      126.5
+     ],
+     "sample_rejected": 19,
+     "articles_rejected": 327,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      57.7
+     ],
+     "kept_articles": 49.548
+    },
+    {
+     "week": "20260921",
+     "stratum": "coarse|<0.1",
+     "n": 1000,
+     "articles": 13213,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.003682
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      48.7
+     ],
+     "sample_rejected": 170,
+     "articles_rejected": 2142,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      46.0
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260921",
+     "stratum": "coarse|>=0.55",
+     "n": 499,
+     "articles": 14541,
+     "positives": 127,
+     "relevant_rate_cp95": [
+      0.21684,
+      0.295115
+     ],
+     "relevant_articles": 3700.8,
+     "relevant_articles_cp95": [
+      3153.0,
+      4291.2
+     ],
+     "sample_rejected": 2,
+     "articles_rejected": 98,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      82.5
+     ],
+     "kept_articles": 3700.78
+    },
+    {
+     "week": "20260921",
+     "stratum": "dropped|0.1-0.3",
+     "n": 2979,
+     "articles": 90456,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.001238
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      111.9
+     ],
+     "sample_rejected": 2884,
+     "articles_rejected": 87387,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      111.7
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260921",
+     "stratum": "dropped|0.3-0.55",
+     "n": 449,
+     "articles": 27290,
+     "positives": 1,
+     "relevant_rate_cp95": [
+      5.6e-05,
+      0.012346
+     ],
+     "relevant_articles": 60.8,
+     "relevant_articles_cp95": [
+      1.5,
+      336.9
+     ],
+     "sample_rejected": 424,
+     "articles_rejected": 25870,
+     "missed": 1,
+     "missed_articles": 60.8,
+     "missed_articles_cp95": [
+      1.5,
+      338.1
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260921",
+     "stratum": "dropped|<0.1",
+     "n": 4991,
+     "articles": 201810,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.000739
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      149.1
+     ],
+     "sample_rejected": 4871,
+     "articles_rejected": 197095,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      149.2
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260921",
+     "stratum": "dropped|>=0.55",
+     "n": 1243,
+     "articles": 10283,
+     "positives": 50,
+     "relevant_rate_cp95": [
+      0.030001,
+      0.052691
+     ],
+     "relevant_articles": 413.6,
+     "relevant_articles_cp95": [
+      308.5,
+      541.8
+     ],
+     "sample_rejected": 1116,
+     "articles_rejected": 9233,
+     "missed": 29,
+     "missed_articles": 239.9,
+     "missed_articles_cp95": [
+      161.3,
+      342.6
+     ],
+     "kept_articles": 173.73195
+    },
+    {
+     "week": "20260928",
+     "stratum": "coarse|0.1-0.3",
+     "n": 1000,
+     "articles": 22137,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.003682
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      81.5
+     ],
+     "sample_rejected": 182,
+     "articles_rejected": 4449,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      89.3
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260928",
+     "stratum": "coarse|0.3-0.55",
+     "n": 998,
+     "articles": 11044,
+     "positives": 1,
+     "relevant_rate_cp95": [
+      2.5e-05,
+      0.00557
+     ],
+     "relevant_articles": 11.1,
+     "relevant_articles_cp95": [
+      0.3,
+      61.5
+     ],
+     "sample_rejected": 32,
+     "articles_rejected": 327,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      35.6
+     ],
+     "kept_articles": 11.066
+    },
+    {
+     "week": "20260928",
+     "stratum": "coarse|<0.1",
+     "n": 1000,
+     "articles": 13848,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.003682
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      51.0
+     ],
+     "sample_rejected": 164,
+     "articles_rejected": 2388,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      53.1
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260928",
+     "stratum": "coarse|>=0.55",
+     "n": 500,
+     "articles": 12760,
+     "positives": 126,
+     "relevant_rate_cp95": [
+      0.214507,
+      0.292454
+     ],
+     "relevant_articles": 3215.5,
+     "relevant_articles_cp95": [
+      2737.1,
+      3731.7
+     ],
+     "sample_rejected": 1,
+     "articles_rejected": 74,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      72.2
+     ],
+     "kept_articles": 3215.52
+    },
+    {
+     "week": "20260928",
+     "stratum": "dropped|0.1-0.3",
+     "n": 2979,
+     "articles": 91869,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.001238
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      113.7
+     ],
+     "sample_rejected": 2878,
+     "articles_rejected": 88875,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      113.8
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260928",
+     "stratum": "dropped|0.3-0.55",
+     "n": 450,
+     "articles": 27635,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.008164
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      225.6
+     ],
+     "sample_rejected": 413,
+     "articles_rejected": 25706,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      228.6
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260928",
+     "stratum": "dropped|<0.1",
+     "n": 4994,
+     "articles": 201801,
+     "positives": 0,
+     "relevant_rate_cp95": [
+      0.0,
+      0.000738
+     ],
+     "relevant_articles": 0.0,
+     "relevant_articles_cp95": [
+      0.0,
+      149.0
+     ],
+     "sample_rejected": 4880,
+     "articles_rejected": 197387,
+     "missed": 0,
+     "missed_articles": 0.0,
+     "missed_articles_cp95": [
+      0.0,
+      149.2
+     ],
+     "kept_articles": 0.0
+    },
+    {
+     "week": "20260928",
+     "stratum": "dropped|>=0.55",
+     "n": 1244,
+     "articles": 10342,
+     "positives": 51,
+     "relevant_rate_cp95": [
+      0.030674,
+      0.053553
+     ],
+     "relevant_articles": 424.0,
+     "relevant_articles_cp95": [
+      317.2,
+      553.9
+     ],
+     "sample_rejected": 1082,
+     "articles_rejected": 8996,
+     "missed": 26,
+     "missed_articles": 216.2,
+     "missed_articles_cp95": [
+      141.7,
+      315.0
+     ],
+     "kept_articles": 207.84625
+    }
+   ],
+   "recall_cp_lower": 0.765131,
+   "recall_cp_lower_by_week": {
+    "20260921": 0.765512,
+    "20260928": 0.764697
+   }
+  },
+  "relevant (non-English)": {
+   "reference": "relevant (non-English)",
+   "positives_weighted": 8.3,
+   "positives_sample": 1,
+   "pass": {
+    "20260921": 64511,
+    "20260928": 62883
+   },
+   "pass_share": {
+    "20260921": 0.1645,
+    "20260928": 0.1603
+   },
+   "recall": 0.0,
+   "recall_ci95": [
+    0.0,
+    0.0
+   ],
+   "by_week": {
+    "20260921": {
+     "recall": 0.0,
+     "recall_ci95": [
+      0.0,
+      0.0
+     ],
+     "positives_weighted": 8.3,
+     "positives_sample": 1,
+     "missed_weighted": 8.3
+    },
+    "20260928": {
+     "recall": null,
+     "recall_ci95": [
+      null,
+      null
+     ],
+     "positives_weighted": 0.0,
+     "positives_sample": 0,
+     "missed_weighted": 0.0
+    }
+   }
+  },
+  "relevant+borderline & jev>=0.55 (English)": {
+   "reference": "relevant+borderline & jev>=0.55 (English)",
+   "positives_weighted": 19430.7,
+   "positives_sample": 1051,
+   "pass": {
+    "20260921": 64511,
+    "20260928": 62883
+   },
+   "pass_share": {
+    "20260921": 0.1645,
+    "20260928": 0.1603
+   },
+   "recall": 0.83533,
+   "recall_ci95": [
+    0.820644,
+    0.849338
+   ],
+   "by_week": {
+    "20260921": {
+     "recall": 0.81729,
+     "recall_ci95": [
+      0.796753,
+      0.836049
+     ],
+     "positives_weighted": 10504.8,
+     "positives_sample": 561,
+     "missed_weighted": 1919.3
+    },
+    "20260928": {
+     "recall": 0.85656,
+     "recall_ci95": [
+      0.836792,
+      0.876667
+     ],
+     "positives_weighted": 8925.9,
+     "positives_sample": 490,
+     "missed_weighted": 1280.3
+    }
+   }
+  },
+  "relevant & jev>=0.55 (English)": {
+   "reference": "relevant & jev>=0.55 (English)",
+   "positives_weighted": 7754.0,
+   "positives_sample": 354,
+   "pass": {
+    "20260921": 64511,
+    "20260928": 62883
+   },
+   "pass_share": {
+    "20260921": 0.1645,
+    "20260928": 0.1603
+   },
+   "recall": 0.941182,
+   "recall_ci95": [
+    0.925563,
+    0.956401
+   ],
+   "by_week": {
+    "20260921": {
+     "recall": 0.941689,
+     "recall_ci95": [
+      0.920094,
+      0.96145
+     ],
+     "positives_weighted": 4114.4,
+     "positives_sample": 177,
+     "missed_weighted": 239.9
+    },
+    "20260928": {
+     "recall": 0.940608,
+     "recall_ci95": [
+      0.917232,
+      0.962509
+     ],
+     "positives_weighted": 3639.5,
+     "positives_sample": 177,
+     "missed_weighted": 216.2
+    }
+   }
+  }
+ },
+ "selection": {
+  "derived_from": [
+   "20260921",
+   "20261005",
+   "20261012"
+  ],
+  "runtime_s": {
+   "20260921": 72.0,
+   "20260928": 64.7
+  },
+  "runtime_ok": true,
+  "keep_rule": true,
+  "weeks": {
+   "20260921": {
+    "recall": 0.928826,
+    "recall_cp_lower": 0.765512,
+    "in_sample": true,
+    "ok": false
+   },
+   "20260928": {
+    "recall": 0.940788,
+    "recall_cp_lower": 0.764697,
+    "in_sample": false,
+    "ok": true
+   }
+  },
+  "condition_1": false,
+  "out_of_sample_weeks": [
+   "20260928"
+  ],
+  "diff_vs_coarse": 0.048452,
+  "diff_vs_coarse_ci95": [
+   0.035345,
+   0.064522
+  ],
+  "condition_2": true,
+  "pass_share_all_weeks": 0.162395,
+  "eligible": false,
+  "recall_min": 0.94
+ },
+ "kept_after_jev": {
+  "20260921": {
+   "kept": 15521,
+   "exact_part": 14470,
+   "estimated_part": 1051
+  },
+  "20260928": {
+   "kept": 14033,
+   "exact_part": 12686,
+   "estimated_part": 1347
+  }
+ },
+ "diagnostics": {
+  "dropped_weighted": 6618.8,
+  "dropped_sample": 463,
+  "by": {
+   "llm_label": [
+    {
+     "value": "borderline",
+     "weighted": 6093.7,
+     "share": 0.920662,
+     "sampled": 406
+    },
+    {
+     "value": "relevant",
+     "weighted": 525.1,
+     "share": 0.079338,
+     "sampled": 57
+    }
+   ],
+   "llm_category": [
+    {
+     "value": "policy",
+     "weighted": 5325.9,
+     "share": 0.804662,
+     "sampled": 347
+    },
+    {
+     "value": "disruption",
+     "weighted": 1292.9,
+     "share": 0.195338,
+     "sampled": 116
+    }
+   ],
+   "llm_borderline_type": [
+    {
+     "value": "summit_visit_investment_no_measure",
+     "weighted": 4363.6,
+     "share": 0.65927,
+     "sampled": 240
+    },
+    {
+     "value": "other",
+     "weighted": 1433.2,
+     "share": 0.216537,
+     "sampled": 151
+    },
+    {
+     "value": "n/a (relevant)",
+     "weighted": 525.1,
+     "share": 0.079338,
+     "sampled": 57
+    },
+    {
+     "value": "fuel_price_no_event",
+     "weighted": 296.9,
+     "share": 0.044854,
+     "sampled": 15
+    }
+   ],
+   "tag_sector": [
+    {
+     "value": "other",
+     "weighted": 3004.2,
+     "share": 0.453882,
+     "sampled": 133
+    },
+    {
+     "value": "energy_fuel",
+     "weighted": 1167.6,
+     "share": 0.176403,
+     "sampled": 103
+    },
+    {
+     "value": "electronics_semis",
+     "weighted": 687.0,
+     "share": 0.103801,
+     "sampled": 51
+    },
+    {
+     "value": "agri_food",
+     "weighted": 414.8,
+     "share": 0.062675,
+     "sampled": 50
+    },
+    {
+     "value": "all_goods",
+     "weighted": 279.6,
+     "share": 0.042249,
+     "sampled": 31
+    },
+    {
+     "value": "machinery",
+     "weighted": 205.0,
+     "share": 0.030969,
+     "sampled": 22
+    },
+    {
+     "value": "vehicles_parts",
+     "weighted": 194.1,
+     "share": 0.029333,
+     "sampled": 17
+    },
+    {
+     "value": "metals",
+     "weighted": 177.5,
+     "share": 0.02682,
+     "sampled": 15
+    },
+    {
+     "value": "critical_minerals",
+     "weighted": 143.6,
+     "share": 0.021694,
+     "sampled": 11
+    },
+    {
+     "value": "textiles_apparel",
+     "weighted": 107.8,
+     "share": 0.016282,
+     "sampled": 4
+    },
+    {
+     "value": "pharma_medical",
+     "weighted": 88.4,
+     "share": 0.013356,
+     "sampled": 8
+    },
+    {
+     "value": "chemicals_plastics",
+     "weighted": 82.9,
+     "share": 0.012524,
+     "sampled": 10
+    },
+    {
+     "value": "toys_consumer_goods",
+     "weighted": 66.3,
+     "share": 0.010012,
+     "sampled": 8
+    }
+   ],
+   "english": [
+    {
+     "value": "True",
+     "weighted": 6610.6,
+     "share": 0.99875,
+     "sampled": 462
+    },
+    {
+     "value": "False",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    }
+   ],
+   "countries": [
+    {
+     "value": "United States",
+     "weighted": 3186.2,
+     "share": 0.481377,
+     "sampled": 218
+    },
+    {
+     "value": "China",
+     "weighted": 1857.8,
+     "share": 0.280678,
+     "sampled": 132
+    },
+    {
+     "value": "Iran",
+     "weighted": 928.2,
+     "share": 0.140237,
+     "sampled": 66
+    },
+    {
+     "value": "Russia",
+     "weighted": 798.6,
+     "share": 0.120663,
+     "sampled": 53
+    },
+    {
+     "value": "Ukraine",
+     "weighted": 796.9,
+     "share": 0.120394,
+     "sampled": 50
+    },
+    {
+     "value": "India",
+     "weighted": 757.8,
+     "share": 0.114492,
+     "sampled": 55
+    },
+    {
+     "value": "(none named)",
+     "weighted": 677.5,
+     "share": 0.102355,
+     "sampled": 43
+    },
+    {
+     "value": "United Kingdom",
+     "weighted": 619.6,
+     "share": 0.093606,
+     "sampled": 35
+    },
+    {
+     "value": "Australia",
+     "weighted": 315.4,
+     "share": 0.047648,
+     "sampled": 19
+    },
+    {
+     "value": "Israel",
+     "weighted": 303.9,
+     "share": 0.045913,
+     "sampled": 24
+    },
+    {
+     "value": "Taiwan",
+     "weighted": 287.1,
+     "share": 0.043381,
+     "sampled": 23
+    },
+    {
+     "value": "United Arab Emirates",
+     "weighted": 279.6,
+     "share": 0.042249,
+     "sampled": 12
+    },
+    {
+     "value": "France",
+     "weighted": 279.0,
+     "share": 0.042151,
+     "sampled": 21
+    },
+    {
+     "value": "Pakistan",
+     "weighted": 274.3,
+     "share": 0.041442,
+     "sampled": 14
+    },
+    {
+     "value": "Canada",
+     "weighted": 257.8,
+     "share": 0.038948,
+     "sampled": 23
+    },
+    {
+     "value": "Hong Kong",
+     "weighted": 255.3,
+     "share": 0.038572,
+     "sampled": 16
+    },
+    {
+     "value": "Germany",
+     "weighted": 252.2,
+     "share": 0.038107,
+     "sampled": 24
+    },
+    {
+     "value": "Singapore",
+     "weighted": 241.1,
+     "share": 0.03643,
+     "sampled": 10
+    },
+    {
+     "value": "Azerbaijan",
+     "weighted": 222.9,
+     "share": 0.033679,
+     "sampled": 21
+    },
+    {
+     "value": "Syria",
+     "weighted": 207.2,
+     "share": 0.031304,
+     "sampled": 6
+    },
+    {
+     "value": "Japan",
+     "weighted": 201.8,
+     "share": 0.030493,
+     "sampled": 18
+    },
+    {
+     "value": "Seychelles",
+     "weighted": 182.3,
+     "share": 0.027548,
+     "sampled": 3
+    },
+    {
+     "value": "Greenland",
+     "weighted": 162.9,
+     "share": 0.024615,
+     "sampled": 7
+    },
+    {
+     "value": "Saudi Arabia",
+     "weighted": 161.0,
+     "share": 0.024321,
+     "sampled": 13
+    },
+    {
+     "value": "Sudan",
+     "weighted": 147.0,
+     "share": 0.022211,
+     "sampled": 5
+    },
+    {
+     "value": "Nigeria",
+     "weighted": 144.1,
+     "share": 0.021765,
+     "sampled": 12
+    },
+    {
+     "value": "Denmark",
+     "weighted": 135.3,
+     "share": 0.020444,
+     "sampled": 10
+    },
+    {
+     "value": "Republic Of",
+     "weighted": 129.1,
+     "share": 0.019499,
+     "sampled": 6
+    },
+    {
+     "value": "Venezuela",
+     "weighted": 127.0,
+     "share": 0.019194,
+     "sampled": 9
+    },
+    {
+     "value": "South Korea",
+     "weighted": 116.1,
+     "share": 0.017548,
+     "sampled": 14
+    },
+    {
+     "value": "Switzerland",
+     "weighted": 113.3,
+     "share": 0.017111,
+     "sampled": 11
+    },
+    {
+     "value": "Malaysia",
+     "weighted": 110.6,
+     "share": 0.016713,
+     "sampled": 7
+    },
+    {
+     "value": "Egypt",
+     "weighted": 108.8,
+     "share": 0.016444,
+     "sampled": 4
+    },
+    {
+     "value": "South Africa",
+     "weighted": 102.7,
+     "share": 0.015515,
+     "sampled": 7
+    },
+    {
+     "value": "West Bank",
+     "weighted": 99.9,
+     "share": 0.015092,
+     "sampled": 3
+    },
+    {
+     "value": "Djibouti",
+     "weighted": 97.2,
+     "share": 0.014683,
+     "sampled": 9
+    },
+    {
+     "value": "Turkey",
+     "weighted": 94.5,
+     "share": 0.014284,
+     "sampled": 5
+    },
+    {
+     "value": "Lebanon",
+     "weighted": 88.4,
+     "share": 0.013349,
+     "sampled": 8
+    },
+    {
+     "value": "Congo",
+     "weighted": 85.6,
+     "share": 0.012932,
+     "sampled": 4
+    },
+    {
+     "value": "Oman",
+     "weighted": 81.5,
+     "share": 0.01231,
+     "sampled": 3
+    },
+    {
+     "value": "Mexico",
+     "weighted": 74.6,
+     "share": 0.011274,
+     "sampled": 9
+    },
+    {
+     "value": "Philippines",
+     "weighted": 74.6,
+     "share": 0.011274,
+     "sampled": 9
+    },
+    {
+     "value": "Romania",
+     "weighted": 72.2,
+     "share": 0.010915,
+     "sampled": 6
+    },
+    {
+     "value": "Italy",
+     "weighted": 70.4,
+     "share": 0.010639,
+     "sampled": 8
+    },
+    {
+     "value": "Rwanda",
+     "weighted": 69.1,
+     "share": 0.010439,
+     "sampled": 2
+    },
+    {
+     "value": "Brazil",
+     "weighted": 66.4,
+     "share": 0.01003,
+     "sampled": 8
+    },
+    {
+     "value": "Belarus",
+     "weighted": 66.2,
+     "share": 0.010005,
+     "sampled": 8
+    },
+    {
+     "value": "Albania",
+     "weighted": 61.4,
+     "share": 0.009278,
+     "sampled": 1
+    },
+    {
+     "value": "Bangladesh",
+     "weighted": 61.4,
+     "share": 0.009278,
+     "sampled": 1
+    },
+    {
+     "value": "Croatia",
+     "weighted": 61.2,
+     "share": 0.009247,
+     "sampled": 2
+    },
+    {
+     "value": "Madagascar",
+     "weighted": 60.8,
+     "share": 0.009183,
+     "sampled": 1
+    },
+    {
+     "value": "Angola",
+     "weighted": 60.8,
+     "share": 0.009183,
+     "sampled": 1
+    },
+    {
+     "value": "Mauritius",
+     "weighted": 60.8,
+     "share": 0.009183,
+     "sampled": 1
+    },
+    {
+     "value": "Maldives",
+     "weighted": 60.8,
+     "share": 0.009183,
+     "sampled": 1
+    },
+    {
+     "value": "Qatar",
+     "weighted": 58.0,
+     "share": 0.008756,
+     "sampled": 7
+    },
+    {
+     "value": "Norway",
+     "weighted": 58.0,
+     "share": 0.008756,
+     "sampled": 7
+    },
+    {
+     "value": "Czech Republic",
+     "weighted": 55.7,
+     "share": 0.008415,
+     "sampled": 4
+    },
+    {
+     "value": "Uzbekistan",
+     "weighted": 53.9,
+     "share": 0.00814,
+     "sampled": 6
+    },
+    {
+     "value": "Montenegro",
+     "weighted": 51.0,
+     "share": 0.007709,
+     "sampled": 3
+    },
+    {
+     "value": "Thailand",
+     "weighted": 49.8,
+     "share": 0.007524,
+     "sampled": 6
+    },
+    {
+     "value": "Oceans",
+     "weighted": 49.7,
+     "share": 0.007512,
+     "sampled": 6
+    },
+    {
+     "value": "Iraq",
+     "weighted": 49.6,
+     "share": 0.007499,
+     "sampled": 6
+    },
+    {
+     "value": "Eritrea",
+     "weighted": 47.5,
+     "share": 0.007171,
+     "sampled": 3
+    },
+    {
+     "value": "Spain",
+     "weighted": 41.5,
+     "share": 0.006274,
+     "sampled": 5
+    },
+    {
+     "value": "Belgium",
+     "weighted": 41.5,
+     "share": 0.006268,
+     "sampled": 5
+    },
+    {
+     "value": "Nepal",
+     "weighted": 41.5,
+     "share": 0.006268,
+     "sampled": 5
+    },
+    {
+     "value": "Poland",
+     "weighted": 41.4,
+     "share": 0.006262,
+     "sampled": 5
+    },
+    {
+     "value": "Haiti",
+     "weighted": 39.1,
+     "share": 0.005909,
+     "sampled": 2
+    },
+    {
+     "value": "The",
+     "weighted": 39.1,
+     "share": 0.005909,
+     "sampled": 2
+    },
+    {
+     "value": "Ireland",
+     "weighted": 33.2,
+     "share": 0.005012,
+     "sampled": 4
+    },
+    {
+     "value": "New Zealand",
+     "weighted": 33.2,
+     "share": 0.005012,
+     "sampled": 4
+    },
+    {
+     "value": "Netherlands",
+     "weighted": 33.2,
+     "share": 0.005012,
+     "sampled": 4
+    },
+    {
+     "value": "Kazakhstan",
+     "weighted": 33.2,
+     "share": 0.005012,
+     "sampled": 4
+    },
+    {
+     "value": "Mongolia",
+     "weighted": 30.4,
+     "share": 0.004588,
+     "sampled": 1
+    },
+    {
+     "value": "Macedonia",
+     "weighted": 30.4,
+     "share": 0.004588,
+     "sampled": 1
+    },
+    {
+     "value": "Ecuador",
+     "weighted": 30.4,
+     "share": 0.004588,
+     "sampled": 1
+    },
+    {
+     "value": "Indonesia",
+     "weighted": 24.9,
+     "share": 0.003768,
+     "sampled": 3
+    },
+    {
+     "value": "Argentina",
+     "weighted": 24.9,
+     "share": 0.003768,
+     "sampled": 3
+    },
+    {
+     "value": "Ethiopia",
+     "weighted": 24.9,
+     "share": 0.003762,
+     "sampled": 3
+    },
+    {
+     "value": "Ghana",
+     "weighted": 24.8,
+     "share": 0.00375,
+     "sampled": 3
+    },
+    {
+     "value": "Jordan",
+     "weighted": 24.8,
+     "share": 0.00375,
+     "sampled": 3
+    },
+    {
+     "value": "Armenia",
+     "weighted": 24.8,
+     "share": 0.00375,
+     "sampled": 3
+    },
+    {
+     "value": "",
+     "weighted": 20.7,
+     "share": 0.003128,
+     "sampled": 2
+    },
+    {
+     "value": "Mozambique",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Austria",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Bahrain",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Greece",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Jersey",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Somalia",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Yemen",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Peru",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Zambia",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Portugal",
+     "weighted": 16.6,
+     "share": 0.002506,
+     "sampled": 2
+    },
+    {
+     "value": "Kyrgyzstan",
+     "weighted": 16.5,
+     "share": 0.0025,
+     "sampled": 2
+    },
+    {
+     "value": "Kenya",
+     "weighted": 16.5,
+     "share": 0.0025,
+     "sampled": 2
+    },
+    {
+     "value": "Finland",
+     "weighted": 16.5,
+     "share": 0.0025,
+     "sampled": 2
+    },
+    {
+     "value": "Turkmenistan",
+     "weighted": 16.5,
+     "share": 0.0025,
+     "sampled": 2
+    },
+    {
+     "value": "Slovak Republic",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Panama",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Tunisia",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Morocco",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Mauritania",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Mali",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Niger",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Zimbabwe",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Sri Lanka",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Burkina Faso",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Serbia",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "El Salvador",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Afghanistan",
+     "weighted": 8.3,
+     "share": 0.001256,
+     "sampled": 1
+    },
+    {
+     "value": "Central African Republic",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Brunei",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Liberia",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Luxembourg",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Kuwait",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Guyana",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Bulgaria",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Chile",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Cyprus",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Comoros",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Barbados",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Colombia",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Moldova",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Malawi",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Sweden",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "South Sudan",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Sierra Leone",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    },
+    {
+     "value": "Tajikistan",
+     "weighted": 8.3,
+     "share": 0.00125,
+     "sampled": 1
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,273 @@
+{
+ "method": "mine_vocab_x",
+ "date": "2026-10-28",
+ "change": "coarse's three theme lists (STRONG, WEAK on Themes for English titles; CQIAO_THEMES on V2Themes) -> one table of 24 themes on Themes, any language; LOOSE_KW and EXTRA_KW -> terms of the instrument list, matched on the title only (any language), as coarse matched them",
+ "fingerprint_before": "2885a6a8f5df (the tune-week evaluation, results/mine_vocab_x.json)",
+ "fingerprint_after": "abb84651834f",
+ "rule": "English pass set identical on every frozen week before the test week; non-English differences listed",
+ "weeks": {
+  "20260921": {
+   "rows": 392107,
+   "runtime_s": 130.6,
+   "pass_before": 58780,
+   "pass_after": 58783,
+   "english": {
+    "gained": 0,
+    "lost": 0
+   },
+   "non_english": {
+    "gained": 3,
+    "lost": 0
+   },
+   "differing_rows": [
+    {
+     "row_id": 11434,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Mitsotakis hails ratings upgrades as validation of government economic policy - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 11437,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Thousands march for 13th anniversary of Pavlos Fyssas's murder - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 333554,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Bus Number 211",
+     "source": "legallyindia.com",
+     "why": "theme table (Themes)"
+    }
+   ]
+  },
+  "20260928": {
+   "rows": 392365,
+   "runtime_s": 129.4,
+   "pass_before": 56875,
+   "pass_after": 56881,
+   "english": {
+    "gained": 0,
+    "lost": 0
+   },
+   "non_english": {
+    "gained": 6,
+    "lost": 0
+   },
+   "differing_rows": [
+    {
+     "row_id": 10445,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Mitsotakis invokes international law but makes no mention of Gaza - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 10447,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Rouvikonas targets Violanta factory over alleged worker dismissals - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 103069,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Tempi trial: Former minister referred to Special Court over crime scene alteration - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 103152,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Tempi trial: Requests to examine key phones and summon government MPs - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 103822,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "New Democracy MP drops re-election bid after Tempi Special Court referral - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 238279,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Nation",
+     "source": "southernminn.com",
+     "why": "theme table (Themes)"
+    }
+   ]
+  },
+  "20261005": {
+   "rows": 394728,
+   "runtime_s": 131.9,
+   "pass_before": 60027,
+   "pass_after": 60031,
+   "english": {
+    "gained": 0,
+    "lost": 0
+   },
+   "non_english": {
+    "gained": 4,
+    "lost": 0
+   },
+   "differing_rows": [
+    {
+     "row_id": 30461,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Albanian migrants launch petition against discriminatory pension rules in Greece - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 30555,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "52-year-old forklift operator killed in workplace accident in Thessaloniki - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 31295,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "New allegations of severe neglect at private Thessaloniki clinic - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 325677,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Oyedele Clarifies, Says 𝐍𝐍𝐏𝐂 D𝐢𝐬𝐜𝐨𝐮𝐧𝐭, Commercial Decision, N𝐨𝐭 S𝐮𝐛𝐬𝐢𝐝𝐲 – THISDAYLIVE",
+     "source": "thisdaylive.com",
+     "why": "theme table (Themes)"
+    }
+   ]
+  },
+  "20261012": {
+   "rows": 395833,
+   "runtime_s": 157.7,
+   "pass_before": 59920,
+   "pass_after": 59929,
+   "english": {
+    "gained": 0,
+    "lost": 0
+   },
+   "non_english": {
+    "gained": 9,
+    "lost": 0
+   },
+   "differing_rows": [
+    {
+     "row_id": 14416,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Wednesday, October 7, 2026 – MACAU DAILY TIMES 澳門每日時報",
+     "source": "macaudailytimes.com.mo",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 41472,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "SYRIZA MP challenges health minister over anti-ageing clinics - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 41589,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Gynaecologist, 52, arrested in Attica over child sexual abuse material - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 65458,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Lawyers say Nazi ideology motivated attack on anti-fascist in Elefsina - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 65738,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Mitsotakis calls for deeper US ties on energy and defence - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 74635,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Greek Left Alliance spokesperson files criminal complaint against PASOK official - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 74716,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "LAOS leader and wife remanded in custody over alleged €5m fraud - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 74861,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "Mera25 backs voting rights for migrants and refugees in Greek local elections - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    },
+    {
+     "row_id": 74976,
+     "english": false,
+     "before": false,
+     "after": true,
+     "title": "JD Vance to attend far-right Breitbart summit in Athens - The Press Project - Ειδήσεις, Αναλύσεις, Ραδιόφωνο, Τηλεόραση",
+     "source": "thepressproject.gr",
+     "why": "theme table (Themes)"
+    }
+   ]
+  }
+ },
+ "english_identical": true
+}

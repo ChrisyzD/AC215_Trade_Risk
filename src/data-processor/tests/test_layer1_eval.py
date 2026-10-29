@@ -14,7 +14,7 @@ import pytest
 pytest.importorskip("typesafe_sdk", reason="jev group not installed (uv sync --group jev)")
 
 from trade_risk_processor.layer1_eval import (  # noqa: E402
-    config, design, evaluate, frame, jev, label, manifest, methods, metrics, report, rules, screen)
+    config, design, evaluate, frame, jev, label, manifest, methods, metrics, mine, report, rules, screen)
 
 DEV = Path(__file__).resolve().parents[2] / "data-collector" / "dev"
 
@@ -445,6 +445,42 @@ def test_jev_free_design(data, tmp_path, monkeypatch):
     res = report.write_method("coarse", coarse, ev, outs, final=False)
     md = (report.RESULTS / "coarse.md").read_text()
     assert res["selection"]["diff_vs_coarse"] == 0 and "no Jev answers" in md and evaluate.WIDE not in res["by_reference"]
+    # a mining week's outputs: labelled rows with every frame field, and the summary page
+    M = mine.table(WEEK)
+    assert len(M) == len(T) and set(frame.columns(WEEK)) <= set(M.columns) and (M["label_id"] == T["label_id"]).all()
+    assert (M["title"] == frame.load_rows(WEEK, ["title"], T["row_id"])["title"].to_numpy()).all()
+    page = mine.summary([WEEK])
+    rel = T[(T["region"] == "dropped") & (T["llm_label"] == "relevant")]
+    assert f"## Relevant titles in coarse-miss ({len(rel)})" in page and page.count(f"| {WEEK} |") == 3 + len(rel)
+
+
+def test_mining_week_sizes(monkeypatch):
+    monkeypatch.setattr(config, "MINE_WEEKS", (WEEK,))
+    monkeypatch.setattr(screen, "MINE_N_HIT_LABEL", {WEEK: 1500})
+    assert screen.sizes(WEEK) == (3000, 60000, 0, 1500)
+    assert screen.sizes(config.TEST_WEEK) == (3000, 30000, 2000, None)
+
+
+def test_mining_phase2(monkeypatch):
+    """A mining week labels every screen yes, none of the no's, and a random sample of its coarse-hit phase-1 rows."""
+    monkeypatch.setattr(config, "MINE_WEEKS", (WEEK,))
+    monkeypatch.setattr(screen, "MINE_N_HIT_LABEL", {WEEK: 6})
+    P1 = pd.DataFrame({"week": WEEK, "row_id": range(30), "region": ["coarse"] * 10 + ["dropped"] * 20,
+                       "pi1": [0.5] * 10 + [0.1] * 20})
+    Sc = pd.DataFrame({"week": WEEK, "row_id": range(10, 30), "screen": ["yes"] * 4 + ["no"] * 16})
+    S, info = screen.phase2(P1, Sc, seed=1)
+    assert S["lstratum"].value_counts().to_dict() == {"coarse|all": 6, "dropped|screen-yes": 4}
+    assert info["strata"][f"{WEEK}|dropped|screen-no"]["sampled"] == 0
+    hit = S[S["lstratum"] == "coarse|all"]
+    assert np.allclose(hit["final_weight"], 1 / (0.5 * 0.6))
+    assert np.allclose(S.loc[S["lstratum"] == "dropped|screen-yes", "final_weight"], 10.0)
+
+
+def test_label_file_versions(monkeypatch):
+    monkeypatch.setattr(config, "WEEK_LABEL_ROUND", {WEEK: (2, "")})
+    assert config.label_file(WEEK, "labels.parquet") == config.week_file(WEEK, "labels_v2.parquet")
+    assert config.label_file(WEEK, "batches") == config.week_file(WEEK, "batches_v2")
+    assert config.label_file(config.TEST_WEEK, "labels.parquet") == config.week_file(config.TEST_WEEK, "labels.parquet")
 
 
 def test_screen_check(monkeypatch):
@@ -468,3 +504,149 @@ def test_screen_check(monkeypatch):
     m = r["coarse_miss_yes_rate"]
     assert m["if_borderline_no"] == pytest.approx(50 / 240) and m["if_borderline_yes"] == pytest.approx(70 / 240)
     assert r["expected_yes_in_sample"] == [round(screen.N_MISS * 50 / 240), round(screen.N_MISS * 70 / 240)]
+
+
+def test_mine_rules():
+    """Rules written from the mining week: positive patterns catch what coarse misses, exclusions drop stock notes and
+    never a title a positive rule or coarse keeps for a trade reason; every mine_* method loads with the right weeks."""
+    from trade_risk_processor.layer1_eval import mine_rules
+    f = pd.DataFrame({
+        "title": ["Drone attacks hit two ships in the sea, one crew member missing",
+                  "Union authorizes strike at memory chip plant over bonus dispute",
+                  "Acme Corp (NYSE:ACM) Shares Bought by Example Wealth Management",
+                  "Yankees trade pitcher to Red Sox before the deadline",
+                  "Government raises tariffs on imported steel"],
+        "english": True, "DocumentIdentifier": ["https://x.com/a", "https://x.com/b", "https://x.com/c", "https://x.com/d",
+                                                "https://x.com/e"],
+        "Themes": "", "V2Themes": ["MARITIME_INCIDENT,10;MARITIME_INCIDENT,40", "", "", "", ""], "Locations": "",
+        "SourceCommonName": ["a.com", "b.com", "themarketsdaily.com", "d.com", "e.com"]}, index=pd.Index([1, 2, 3, 4, 5], name="row_id"))
+    P = mine_rules.positive(f)
+    assert P.loc[1, "ship_attack"] and P.loc[2, "labour_strike"] and not P.loc[3].any() and not P.loc[4].any()
+    assert mine_rules.theme(f, "MARITIME_INCIDENT", 2).tolist() == [True, False, False, False, False]
+    assert mine_rules.exclusions(f).tolist() == [False, False, True, True, False]
+    k = mine_rules.keep(f, themes={"MARITIME_INCIDENT": 1})
+    assert k.tolist() == [True, True, False, False, True] and k.index.equals(f.index)
+    assert methods.load("mine_rules_x").layer1(f).tolist() == [True, True, False, False, True]
+    assert methods.load("mine_x").layer1(f).tolist() == [False, True, False, False, True]   # row 2: "strike at" is coarse
+    for name in methods.available():
+        if name.startswith("mine_"):
+            m = methods.load(name)
+            assert "20261005" in m.DERIVED_FROM and config.TEST_WEEK not in m.DERIVED_FROM and mine_rules in m.SOURCES
+    # the shared module's text is part of the fingerprint
+    assert methods.fingerprint(methods.load("mine_rules_x")) != methods.fingerprint(methods.load("mine_rules_mi_x"))
+
+
+def test_mine_vocab():
+    """Vocabulary pair rules: a goods word with a government word, an asset with a shock, a union with a strike; the
+    ambiguous words (a car crash) stay out; the methods drop the exclusions."""
+    from trade_risk_processor.layer1_eval import mine_vocab
+    f = pd.DataFrame({
+        "title": ["Ministry imposes quota on sugar exports", "Drone attack shuts refinery", "Workers at the port walk out on strike",
+                  "Two killed in car crash on highway", "Acme Corp (NYSE:ACM) Shares Bought by Example Wealth Management"],
+        "english": True, "DocumentIdentifier": [f"https://x.com/{i}" for i in range(5)], "Themes": "", "V2Themes": "",
+        "Locations": "", "SourceCommonName": "x.com"}, index=pd.Index(range(10, 15), name="row_id"))
+    P = mine_vocab.positive(f)
+    assert P.loc[10, "goods_x_gov"] and P.loc[11, "assets_x_shock"] and P.loc[12, "labour_x_action"] and not P.loc[13].any()
+    assert set(mine_vocab.positive(f, ["instruments"]).columns) == {"instruments"}
+    assert methods.load("mine_vocab_x").layer1(f).tolist() == [True, True, True, False, False]
+    lean = methods.load("mine_vocab_lean_x")
+    assert set(mine_vocab.NO_OWN_FIND) < set(mine_vocab.RULES) and lean.layer1(f).index.equals(f.index)
+    for name in ("mine_vocab_x", "mine_vocab_lean_x"):
+        m = methods.load(name)
+        assert set(mine_vocab.DERIVED_FROM) <= set(m.DERIVED_FROM) and config.TEST_WEEK not in m.DERIVED_FROM
+        assert mine_vocab in m.SOURCES and mine_rules_module() in m.SOURCES
+
+
+def mine_rules_module():
+    from trade_risk_processor.layer1_eval import mine_rules
+    return mine_rules
+
+
+def test_screen_subsample(monkeypatch):
+    """A random subset of a frozen screen map's batches: the kept coarse-miss rows carry pi1 scaled by the share kept,
+    coarse-hit rows are unchanged, and the screen-round files get _v<n> names."""
+    P1 = pd.DataFrame({"week": WEEK, "row_id": range(50), "region": ["coarse"] * 10 + ["dropped"] * 40,
+                       "pi1": [0.5] * 10 + [0.2] * 40})
+    M = pd.DataFrame({"blind_id": [f"b{i}" for i in range(40)], "week": WEEK, "row_id": range(10, 50),
+                      "batch": [f"s{i // 10 + 1:03d}" for i in range(40)]})
+    P2, M2, info = screen.subsample(P1, M, 2, seed=3)
+    assert M2["batch"].nunique() == 2 and len(M2) == 20 and info["share"] == 0.5
+    assert (P2["region"] == "coarse").sum() == 10 and np.allclose(P2.loc[P2["region"] == "coarse", "pi1"], 0.5)
+    d = P2[P2["region"] == "dropped"]
+    assert set(d["row_id"]) == set(M2["row_id"]) and np.allclose(d["pi1"], 0.1)
+    assert screen.subsample(P1, M, 2, seed=3)[2]["kept"] == info["kept"]
+    monkeypatch.setattr(config, "WEEK_SCREEN_ROUND", {WEEK: (2, 2, "")})
+    assert config.screen_file(WEEK, "screen.parquet") == config.week_file(WEEK, "screen_v2.parquet")
+    assert config.screen_file(config.TEST_WEEK, "phase1.parquet") == config.week_file(config.TEST_WEEK, "phase1.parquet")
+    Sc = screen.screen_table(M2, {b: {"maybe_trade": "yes"} for b in M2["blind_id"]}, {"s001": "m"}, "high")
+    assert (Sc["screen_effort"] == "high").all()
+
+
+def test_mine_vocab2():
+    """Round 3 adds rules to mine_vocab without changing it: a freight-link accident, a commodity price move."""
+    from trade_risk_processor.layer1_eval import mine_vocab, mine_vocab2
+    f = pd.DataFrame({"title": ["Nineteen hurt after train and bus crash at the tunnel entrance", "Memory chip costs soar",
+                                "Local band plays at the town hall"],
+                      "english": True, "DocumentIdentifier": [f"https://x.com/{i}" for i in range(3)], "Themes": "",
+                      "V2Themes": "", "Locations": "", "SourceCommonName": "x.com"}, index=pd.Index(range(3), name="row_id"))
+    P = mine_vocab2.positive(f)
+    assert set(mine_vocab.RULES) < set(P.columns) and P.loc[0, "link_accident"] and P.loc[1, "commodity_price"]
+    assert methods.load("mine_vocab2_x").layer1(f).tolist() == [True, True, False]
+    assert methods.load("mine_vocab_x").layer1(f).tolist() == [False, False, False]
+
+
+def test_reselect():
+    """Stored results are re-checked against the current threshold; an in-sample week alone does not meet condition 1."""
+    weeks = {"20260921": {"recall": 0.943, "in_sample": True}, "20260928": {"recall": 0.941, "in_sample": False}}
+    sel = {"keep_rule": True, "runtime_ok": True, "condition_2": True, "weeks": weeks, "condition_1": False,
+           "eligible": False}
+    new = evaluate.reselect(sel)
+    assert evaluate.RECALL_MIN == 0.94 and new["recall_min"] == 0.94
+    assert all(v["ok"] for v in new["weeks"].values()) and new["condition_1"] and new["eligible"]
+    low = {**weeks, "20260928": {"recall": 0.935, "in_sample": False}}
+    assert not evaluate.reselect(sel | {"weeks": low})["condition_1"]
+    assert not evaluate.reselect(sel | {"condition_2": False})["eligible"]
+    assert evaluate.reselect({"keep_rule": False, "why_not": "x"}) == {"keep_rule": False, "why_not": "x"}
+
+
+def test_slim():
+    """Slim coarse: one theme table on Themes for any language, LOOSE_KW and DISRUPTION_KW kept, EXTRA_KW dropped."""
+    from trade_risk_processor.layer1_eval import slim
+    f = pd.DataFrame({"title": ["Handelspolitik: neue Regeln", "Council hails oil deal signed on Monday",
+                                "Exports fall in the quarter", "Floods hit the valley", "Local band plays at the town hall",
+                                "Exports fall in the quarter"],
+                      "english": [False, True, True, True, True, True],
+                      "DocumentIdentifier": [f"https://x.com/{i}" for i in range(6)],
+                      "Themes": ["WB_776_TRADE_POLICY", "", "", "", "", ""], "V2Themes": "", "Locations": "",
+                      "SourceCommonName": ["x.com"] * 5 + ["marketbeat.com"]}, index=pd.Index(range(6), name="row_id"))
+    assert rules.coarse(f).tolist() == [False, True, True, True, False, True]      # EXTRA_KW passes row 1
+    assert slim.keep(f).tolist() == [True, False, True, True, False, False]
+    assert methods.load("slim_x").layer1(f).tolist() == [True, False, True, True, False, False]
+    assert methods.load("slim_nothemes_x").layer1(f).tolist() == [False, False, True, True, False, False]
+    assert len(slim.THEMES) == 24 and "V2Themes" not in slim.COLUMNS
+    assert methods.fingerprint(methods.load("slim_x")) != methods.fingerprint(methods.load("slim_nothemes_x"))
+
+
+def test_mine_vocab_merged_coarse():
+    """mine_vocab keeps coarse's parts in merged form: LOOSE_KW and EXTRA_KW term by term in the instrument list (title
+    only), STRONG, WEAK and CQIAO_THEMES as one table on Themes; on English titles that passes what coarse passed."""
+    from trade_risk_processor.layer1_eval import mine_vocab
+    assert "(?i)" + mine_vocab.alt(mine_vocab.LOOSE_TERMS) == rules.LOOSE_KW.pattern
+    assert "(?i)" + mine_vocab.alt(mine_vocab.EXTRA_TERMS) == rules.EXTRA_KW.pattern
+    assert mine_vocab.INSTRUMENTS == [*mine_vocab.INSTRUMENT_TERMS, *mine_vocab.LOOSE_TERMS, *mine_vocab.EXTRA_TERMS]
+    assert mine_vocab.THEMES == rules.STRONG | rules.WEAK | rules.CQIAO_THEMES and len(mine_vocab.THEMES) == 24
+    f = pd.DataFrame({
+        "title": ["Exports fall in the quarter", "Local band plays at the town hall", "Council hails oil deal signed",
+                  "Port authority names new chief", "Ausfuhren: neue Zölle auf Stahl"],
+        "english": [True, True, True, True, False],
+        "DocumentIdentifier": ["https://x.com/a", "https://x.com/news/tariffs-hit-exports", "https://x.com/c",
+                               "https://x.com/d", "https://x.com/e"],
+        "Themes": ["", "", "", "WB_167_PORTS", "WB_776_TRADE_POLICY"], "V2Themes": ["", "", "", "WB_167_PORTS,5", ""],
+        "Locations": "", "SourceCommonName": "x.com"}, index=pd.Index(range(5), name="row_id"))
+    P = mine_vocab.positive(f, ["instruments"])["instruments"]
+    assert P.tolist() == [True, False, True, False, False]           # LOOSE_KW / EXTRA_KW read the title, not the URL
+    assert mine_vocab.base(f).tolist() == [False, False, False, True, True]
+    new = methods.load("mine_vocab_x").layer1(f)
+    old = (rules.coarse(f) | mine_vocab.positive(f).any(axis=1)) & ~mine_rules_module().exclusions(f)
+    assert new[f["english"]].equals(old[f["english"]]) and new.loc[4] and not old.loc[4]
+    assert set(mine_vocab.COLUMNS) == {"title", "DocumentIdentifier", "Themes", "SourceCommonName"}

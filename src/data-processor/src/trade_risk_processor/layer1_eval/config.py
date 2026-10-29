@@ -16,6 +16,7 @@ EXP = SERVICE / "experiments" / "layer1"
 
 TUNE_WEEKS = ("20260921", "20260928")
 TEST_WEEK = "20261019"                         # sealed: only `eval --final` reads it
+MINE_WEEKS = ("20261005", "20261012")          # method design material (rules, keywords, training); never scored
 T_REF = 0.3                                    # Jev positive: v2_scope score >= T_REF
 T_REF_ALSO = 0.55                              # also reported: the frozen layer-2 threshold
 SEED = 215
@@ -100,6 +101,38 @@ def labels_path(version: int = LABEL_VERSION) -> Path:
 def week_file(week: str, name: str) -> Path:
     """A week labelled with the Jev-free design (the test week, later weeks): labels/week_<d>/<name>."""
     return data_dir() / "labels" / f"week_{week}" / name
+
+
+# A week whose label sample was drawn again under a new design: (version, why). The earlier draw stays frozen under the
+# plain names; the new one uses <stem>_v<version>.
+WEEK_LABEL_ROUND = {"20261005": (2, ("2026-10-28: smaller mining design (1,500 coarse-hit, screen no's not labelled, "
+                                      "batches of 100); the first draw was never labelled to the end"))}
+
+
+# A week whose coarse-miss screen covers a random subset of its frozen phase-1 sample: (version, screen batches kept,
+# why). The full draw stays frozen under the plain names (phase1.parquet, screen_map.parquet); the subset and everything
+# screened from it use <stem>_v<version> (cli screen-subsample).
+WEEK_SCREEN_ROUND = {"20261012": (2, 125, ("2026-10-28: smaller second mining week (25,000 of the 60,000 coarse-miss "
+                                           "rows screened, every yes labelled, no coarse-hit labels); the first "
+                                           "screen was lost before it was ingested"))}
+
+
+def _versioned(week: str, name: str, v: int) -> Path:
+    if v == 1:
+        return week_file(week, name)
+    p = Path(name)
+    return week_file(week, f"{p.stem}_v{v}{p.suffix}")
+
+
+def label_file(week: str, name: str) -> Path:
+    """A week's label-round file (sample.parquet, batch_map.parquet, batches, labels.parquet) for its current round."""
+    return _versioned(week, name, WEEK_LABEL_ROUND.get(week, (1, ""))[0])
+
+
+def screen_file(week: str, name: str) -> Path:
+    """A week's screen-round file (phase1.parquet, screen_map.parquet, screen_batches, screen.parquet) for its current
+    round."""
+    return _versioned(week, name, WEEK_SCREEN_ROUND.get(week, (1,))[0])
 
 
 def screen_check_file(name: str) -> Path:

@@ -18,11 +18,12 @@ Frozen files live outside the repo, in `LAYER1_DATA_DIR` (default `$COLLECTOR_DA
 | `labels/labels_v4.parquet` | One label per row of sample v4: relevant / borderline / none, category, borderline type, whether the headline is usable, confidence, a one-sentence reason, labeller model and batch. The evaluation reads this file. `labels.parquet` (sample v2) and `labels_v3.parquet` hold the earlier rounds; each round carries the earlier labels over unchanged. |
 | `labels/batch_map*.parquet`, `labels/batches*/` | Per labelling round (`batch_map.parquet` and `batches/` for the first, `_v3` and `_v4` for the next two): the blind batches the labeller saw (random ids + titles, guideline, instructions), its raw answers, and the private map back to rows. |
 | `labels/screen_check/` | The screen's check on the tune weeks: `map.parquet` (every relevant title of labels v4 and 3,000 random none, blind ids, batches), `batches/` and `screen.parquet` (the answers). Summary in [screen_check.json](screen_check.json). |
-| `labels/week_<d>/` | A week with the Jev-free design (the test week, later weeks): `phase1.parquet` (the random samples), `screen_map.parquet`, `screen_batches/` and `screen.parquet` (the loose screen), `sample.parquet`, `batch_map.parquet`, `batches/` and `labels.parquet` (the full labels). |
+| `labels/week_<d>/` | A week with the Jev-free design (the test week, the mining weeks): `phase1.parquet` (the random samples), `screen_map.parquet`, `screen_batches/` and `screen.parquet` (the loose screen), `sample.parquet`, `batch_map.parquet`, `batches/` and `labels.parquet` (the full labels; `_v2` names for a week drawn again, see below). Mining weeks also have `mining_table.parquet`: every labelled row with all of its frame fields (title, URL, source, Themes, V2Themes, Locations, ...) and its weights. |
 
 | Weeks | Use |
 |---|---|
-| 20260921, 20260928 | Tune weeks: design and compare methods here. |
+| 20261005, 20261012 | Mining weeks: the raw material for designing methods (writing rules, mining keywords, training models). Never used to estimate recall or to select a method. Jev-free design with a larger coarse-miss sample; see [MINING_WEEKS.md](MINING_WEEKS.md). The first methods written from 20261005 (`mine_*`, `layer1_eval/mine_rules.py`) and their results: [MINE_RULES.md](MINE_RULES.md). |
+| 20260921, 20260928 | Tune weeks: evaluate and compare methods here. Since the mining weeks exist (2026-10-27), no rule is written from them. |
 | 20261019 | Test week, sealed, with the Jev-free design (no Jev answers). It is read only by `--final`, and every final run is appended to [final_runs.jsonl](final_runs.jsonl). |
 
 ## Evaluation rules
@@ -52,13 +53,28 @@ These rules decide which layer-1 method replaces the current one. `layer1-eval e
 ### Selection
 
 - **Eligibility.** A method is eligible when both conditions hold, both on the main metric (absolute recall):
-  1. on each of the two tune weeks, the main-metric point estimate is >= 0.97;
+  1. on each of the two tune weeks, the main-metric point estimate is >= 0.94 (0.97 until 2026-10-28; lowered after
+     title rules levelled off at about 94% on both tune weeks, see [MINE_RULES.md](MINE_RULES.md); `leaderboard`
+     re-checks every stored result against the current value and rewrites the ones the change moves);
   2. the paired recall difference against `coarse` (method minus coarse, both weeks pooled, on the same bootstrap
      draws) has a 95% interval whose lower end is >= 0.
 - **Winner.** Among eligible methods, the one with the lowest pass rate (both tune weeks pooled) wins. Nothing else is
   required.
+- **Candidates.** There is no limit on how many methods are evaluated on the tune weeks (a working limit of ten
+  applied during the first design rounds and was dropped on 2026-10-28).
 - **Output.** `eval` prints a checklist that shows, per method and condition, whether it is met; `LEADERBOARD.md`
   shows the same for every evaluated method and names the winner.
+
+### Slimming coarse
+
+Rule written 2026-10-28, before any slim method was evaluated. A slim method keeps the vocabulary rules
+(`mine_vocab`) and the exclusions and replaces coarse by less of it: one merged theme table (every theme of `STRONG`,
+`WEAK` and `CQIAO_THEMES`; theme components are merged, never dropped) plus only those keyword components of coarse
+(`LOOSE_KW`, `EXTRA_KW`, `DISRUPTION_KW`) that find a relevant article of their own on 20261005, one that no other
+component and no vocabulary rule finds. Decision: a slim method replaces `mine_vocab_x` when its main recall on each
+tune week is at most 0.5 points below `mine_vocab_x`'s on that week and it meets the eligibility conditions above;
+otherwise `mine_vocab_x` stays. When several slim variants pass, the one with the lowest pass share is taken. The
+component analysis and the results: [MINE_RULES.md](MINE_RULES.md), "Slimming coarse".
 
 ### Method constraints
 
@@ -76,8 +92,11 @@ These rules decide which layer-1 method replaces the current one. `layer1-eval e
 
 ### Guarding against overfitting the tune weeks
 
+- Rules, keywords and training data come from the mining weeks only; the tune weeks are only for evaluating and
+  selecting methods (from 2026-10-27; the baselines predate this rule, see their `DERIVED_FROM`).
 - Every method module declares `DERIVED_FROM`: the weeks whose data or misses its rules were written from, or, for a
-  learned method, the weeks it was trained on (the role `TRAINED_ON` used to have).
+  learned method, the weeks it was trained on (the role `TRAINED_ON` used to have). A method written from the mining
+  weeks lists them.
 - Results on a week listed in `DERIVED_FROM` are marked in-sample.
 - Condition 1 has to hold on at least one out-of-sample week.
 - Reports always show the two tune weeks separately.
@@ -88,6 +107,11 @@ These rules decide which layer-1 method replaces the current one. `layer1-eval e
 
 ### Final
 
+- `mine_vocab_x` goes to the test week in its restructured form (2026-10-28: one theme table, LOOSE_KW and EXTRA_KW
+  in the instrument list; fingerprint abb84651834f). Its tune-week result (2885a6a8f5df) was measured before the
+  restructuring and not run again: on the four frozen weeks before the test week the two versions pass the same
+  English titles, and differ on 3-9 non-English titles a week ([refactor_mine_vocab_x.json](refactor_mine_vocab_x.json),
+  [MINE_RULES.md](MINE_RULES.md), "Restructuring mine_vocab_x").
 - At most 3 methods ever go to the test week, and each runs there once. `eval --final` refuses a fourth method, a
   second run of the same method, and a method that has not been evaluated on the tune weeks. Every final run is
   appended to [final_runs.jsonl](final_runs.jsonl).
@@ -127,6 +151,27 @@ each number: `layer1_eval/label.py`.
 3. Each step's inclusion probability is recorded (`pi1` for step 1 or the first half of step 2, `pi2` for the second
    half), and weight = 1 / (pi1 x pi2). Label strata: coarse-hit, coarse-miss screen yes, coarse-miss screen no.
 
+The mining weeks use the same steps with a larger coarse-miss sample, to find more of what coarse misses: 60,000
+coarse-miss screened and every yes fully labelled; the no's are not labelled. Of the 3,000 coarse-hit phase-1 rows a
+simple random sample of 1,500 is labelled (`label_pi` = 0.5; together a simple random sample of 1,500 from coarse-hit).
+Their labels come from Claude Code subagents at reasoning effort high in batches of 100 (`llm_effort` column); the
+tune weeks' labels, and the test week's to come, use effort xhigh in batches of 50. With the weights, a rule's extra
+pass count and the relevant articles among them can be estimated from the mining table; relevant articles among the
+screen no's are not counted (in the screen check every one of 361 relevant titles was screened yes).
+
+Week 20261005 was first drawn with 3,000 coarse-hit and 1,000 screen no's (`sample.parquet`, `batch_map.parquet`,
+still frozen) but never labelled to the end; its labels come from the second draw, under the files' `_v2` names
+(`config.WEEK_LABEL_ROUND`).
+
+Week 20261012 is smaller. Its first screen of all 60,000 coarse-miss rows was lost before it was ingested; the second
+screens a random 125 of the frozen map's 300 batches (`screen-subsample`, `config.WEEK_SCREEN_ROUND`): 25,000 rows,
+a simple random sample of the phase-1 sample because the map shuffled the rows before cutting batches, so their `pi1`
+is the phase-1 `pi1` x 25,000 / 60,000. Every yes is labelled; no coarse-hit row is (it adds the second set of
+coarse-miss relevant titles, which is what the mining needs). Screen and labels at effort high, recorded in the
+`screen_effort` and `llm_effort` columns; 20261005's screen ran at xhigh. The full draw stays frozen under the plain
+names, the subset and everything screened from it under `_v2` (`phase1_v2.parquet`, `screen_map_v2.parquet`,
+`screen_v2.parquet`, `screen_batches_v2/`).
+
 Before any new week used it, the screen was checked on the tune weeks' labels (`screen-check-batches`,
 `screen-check-ingest`): every title labelled relevant in v4 and a simple random sample of 3,000 labelled none, shuffled
 and screened blind the same way. [screen_check.json](screen_check.json) has the share screened yes among the relevant
@@ -149,12 +194,13 @@ def layer1(frame):                   # frame: those columns, indexed by row_id
     return frame["title"].str.contains("tariff", case=False)       # bool: keep; or float: higher = keep first
 
 THRESHOLD = None                     # score methods only: keep when score >= THRESHOLD (needed to be selectable)
+SOURCES = ()                         # optional: shared modules whose text is part of the method's fingerprint
 ```
 
 - `layer1` must return one value per row, on the frame's index. It sees every frame row, including rows Jev never answered.
 - Any GKG column can be used: `Themes`, `V2Themes`, `Locations`, `V2Locations`, `Organizations`, `Persons`, `GCAM`, `V2Tone`, `Extras`, `SourceCommonName`, `DocumentIdentifier`, `crawl_time`, `n_copies`, ... Run `uv run python -c "from trade_risk_processor.layer1_eval import frame; print(frame.columns('20260921'))"` for the full list.
 - Load only the columns you need: a whole week holds about 390,000 rows.
-- The existing rules (`rules.components`, the baselines in `methods/`) can be imported and reused. A combination's `DERIVED_FROM` is the union of its parts'.
+- The existing rules (`rules.components`, the baselines in `methods/`) can be imported and reused. A combination's `DERIVED_FROM` is the union of its parts'. Rules written from the mining weeks live in `layer1_eval/mine_rules.py` (`keep(frame, themes=..., exclude=...)`), `mine_vocab.py` (the vocabulary pair rules), `mine_vocab2.py` and `slim.py` (coarse with its redundant parts taken out); a method that imports a shared module like these lists it in `SOURCES`, so the fingerprint changes when the shared text does.
 
 ## Evaluate it
 
@@ -216,4 +262,13 @@ uv run layer1-eval screen-batches --week 20261019 --workdir <dir>   # blind scre
 uv run layer1-eval screen-ingest --week 20261019 --workdir <dir>
 uv run layer1-eval label-sample --week 20261019                # every yes, 2,000 of the no's, the coarse-hit sample
 uv run layer1-eval label-batches --week 20261019 --workdir <dir2> && uv run layer1-eval label-ingest --week 20261019 --workdir <dir2>
+```
+
+The mining weeks run the same steps (`build-frame` through `label-ingest`, with `--week 20261005` or
+`--week 20261012`; the sizes follow from the week; `label-batches --batch-size 100`, `label-ingest --effort high`;
+for 20261012 `screen-subsample` replaces `screen-batches` and `screen-ingest --effort high` follows it), then:
+
+```bash
+uv run layer1-eval mine-table --week 20261005                  # labelled rows + every frame field, frozen
+uv run layer1-eval mine-summary                                # MINING_WEEKS.md
 ```

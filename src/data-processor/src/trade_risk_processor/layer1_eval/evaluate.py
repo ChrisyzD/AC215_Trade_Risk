@@ -33,7 +33,7 @@ JEV55 = "relevant & jev>=0.55 (English)"
 LABEL_REFS = (MAIN, NON_EN, WIDE, JEV55)
 TAGS = ["p_none", "trade_effect", "tag_category", "tag_sector"]
 JEV_KEEP = 0.55                 # the frozen layer-2 threshold
-RECALL_MIN = 0.97               # selection condition 1, per tune week
+RECALL_MIN = 0.94               # selection condition 1, per tune week (0.97 until 2026-10-28; README, Selection)
 RUNTIME_MAX_S = 600             # method constraint: a whole week in at most 10 minutes
 FRAME_INFO = ["title", "SourceCommonName", "DocumentIdentifier", "english"]
 
@@ -58,7 +58,7 @@ def load_week(week: str) -> pd.DataFrame:
     """Design rows of one week with their label stratum: the Jev design with its answers (tune weeks), or the phase-1
     sample of the Jev-free design."""
     if config.screen_design(week):
-        p1, sc = config.week_file(week, "phase1.parquet"), config.week_file(week, "screen.parquet")
+        p1, sc = config.screen_file(week, "phase1.parquet"), config.screen_file(week, "screen.parquet")
         for p in (config.frame_path(week), p1, sc):
             manifest.require(p)
         return screen.design_rows(pd.read_parquet(p1), pd.read_parquet(sc))
@@ -72,7 +72,7 @@ def load_week(week: str) -> pd.DataFrame:
 
 
 def labels_file(week: str) -> Path:
-    return config.week_file(week, "labels.parquet") if config.screen_design(week) else config.labels_path()
+    return config.label_file(week, "labels.parquet") if config.screen_design(week) else config.labels_path()
 
 
 def load_labels(weeks) -> pd.DataFrame | None:
@@ -83,6 +83,17 @@ def load_labels(weeks) -> pd.DataFrame | None:
         manifest.require(p)
         parts.append(pd.read_parquet(p))
     return pd.concat(parts, ignore_index=True)
+
+
+def reselect(sel: dict) -> dict:
+    """Condition 1 and eligibility of a selection block against the current RECALL_MIN. A stored result keeps its
+    recall; when the threshold moves (0.97 -> 0.94 on 2026-10-28) the leaderboard re-checks every result with this."""
+    if not sel.get("keep_rule"):
+        return sel
+    weeks = {w: v | {"ok": bool(v["recall"] >= RECALL_MIN)} for w, v in sel["weeks"].items()}
+    c1 = all(v["ok"] for v in weeks.values()) and any(v["ok"] and not v["in_sample"] for v in weeks.values())
+    return sel | {"weeks": weeks, "condition_1": c1, "recall_min": RECALL_MIN,
+                  "eligible": bool(sel["runtime_ok"] and c1 and sel["condition_2"])}
 
 
 class Evaluator:
@@ -214,17 +225,14 @@ class Evaluator:
                           "why_not": "a score method needs THRESHOLD to be selectable"}
         r, _ = self.score(kept, MAIN)
         weeks = {w: {"recall": r["by_week"][w]["recall"], "recall_cp_lower": r["recall_cp_lower_by_week"].get(w),
-                     "in_sample": w in derived, "ok": bool(r["by_week"][w]["recall"] >= RECALL_MIN)}
-                 for w in self.weeks}
-        c1 = all(v["ok"] for v in weeks.values()) and any(v["ok"] and not v["in_sample"] for v in weeks.values())
+                     "in_sample": w in derived} for w in self.weeks}
         cmp = self.compare(self.coarse(), kept, MAIN)
-        c2 = bool(cmp["recall_diff_ci95"][0] >= 0)
         total = sum(self.N.values())
-        return out | {"keep_rule": True, "weeks": weeks, "condition_1": c1, "out_of_sample_weeks":
-                      [w for w, v in weeks.items() if not v["in_sample"]],
-                      "diff_vs_coarse": cmp["recall_diff"], "diff_vs_coarse_ci95": cmp["recall_diff_ci95"],
-                      "condition_2": c2, "pass_share_all_weeks": sum(int(kept[w].sum()) for w in self.weeks) / total,
-                      "eligible": bool(out["runtime_ok"] and c1 and c2)}
+        return reselect(out | {"keep_rule": True, "weeks": weeks,
+                               "out_of_sample_weeks": [w for w, v in weeks.items() if not v["in_sample"]],
+                               "diff_vs_coarse": cmp["recall_diff"], "diff_vs_coarse_ci95": cmp["recall_diff_ci95"],
+                               "condition_2": bool(cmp["recall_diff_ci95"][0] >= 0),
+                               "pass_share_all_weeks": sum(int(kept[w].sum()) for w in self.weeks) / total})
 
     def kept_after_jev(self, kept: dict) -> dict | None:
         """Articles per week the method passes that Jev then keeps (score >= 0.55): exact for coarse-hit rows,

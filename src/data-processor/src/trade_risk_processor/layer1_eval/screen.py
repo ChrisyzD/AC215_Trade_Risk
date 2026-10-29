@@ -9,7 +9,10 @@ Each step's inclusion probability is recorded: pi1 for phase 1 (N_HIT / coarse-h
 articles) and pi2 for phase 2 (1 for coarse-hit and for screen yes, N_NO / screen no's). Weight = 1 / (pi1 x pi2). The
 label sample keeps the tune weeks' columns, pi = pi1 and label_pi = pi2, so the evaluation treats both designs alike.
 Label strata: coarse|all, dropped|screen-yes, dropped|screen-no (in the code and the files the regions keep their first
-names, "coarse" and "dropped").
+names, "coarse" and "dropped"). The mining weeks (config.MINE_WEEKS) sample MINE_N_MISS coarse-miss rows, label every
+screen yes and none of the no's, and label MINE_N_HIT_LABEL of their coarse-hit rows. A week in
+config.WEEK_SCREEN_ROUND screens only a random subset of its screen batches (subsample): the kept rows are a simple
+random sample of the phase-1 sample, so of the region, and their pi1 is scaled by the share kept.
 
 Before a new week relies on it, the screen is checked on the tune weeks' labels (check_sample, check_summary): every
 relevant title plus a random sample of none titles, screened blind the same way.
@@ -23,9 +26,11 @@ import numpy as np
 import pandas as pd
 
 from trade_risk_processor.jev_lab.cli import GOLD_DIR
-from trade_risk_processor.layer1_eval import frame, label, metrics, rules
+from trade_risk_processor.layer1_eval import config, frame, label, metrics, rules
 
 N_HIT, N_MISS, N_NO = 3000, 30000, 2000
+MINE_N_MISS, MINE_N_NO = 60000, 0
+MINE_N_HIT_LABEL = {"20261005": 1500, "20261012": 0}      # coarse-hit phase-1 rows labelled, per mining week
 SCREEN_BATCH = 200
 N_CHECK_NONE = 3000                            # screen check on the tune weeks: every relevant title + this many none
 ANSWERS = ("yes", "no")
@@ -54,12 +59,23 @@ Write all lines to your output file with a single Write call.
 """
 
 
+def sizes(week: str) -> tuple[int, int, int, int | None]:
+    """(coarse-hit phase-1 sample, coarse-miss sample, screen no's labelled, coarse-hit phase-1 rows labelled; None =
+    all of them) for a week. The mining weeks label a random subset of their 3,000 coarse-hit phase-1 rows (a simple
+    random sample of a simple random sample, so still one of the region; none for 20261012) and none of the screen
+    no's."""
+    if week in config.MINE_WEEKS:
+        return N_HIT, MINE_N_MISS, MINE_N_NO, MINE_N_HIT_LABEL[week]
+    return N_HIT, N_MISS, N_NO, None
+
+
 def phase1(f: pd.DataFrame, week: str, seed: int) -> tuple[pd.DataFrame, dict]:
     """f: frame with rules.COMPONENT_COLUMNS, indexed by row_id. Simple random samples of each coarse region."""
     hit = rules.coarse(f)
     rng = np.random.default_rng(seed)
+    n_hit, n_miss, _, _ = sizes(week)
     parts, info = [], {"kind": "phase1", "week": week, "seed": seed, "N_frame": len(f)}
-    for region, ids, n in (("coarse", hit.index[hit], N_HIT), ("dropped", hit.index[~hit], N_MISS)):
+    for region, ids, n in (("coarse", hit.index[hit], n_hit), ("dropped", hit.index[~hit], n_miss)):
         k = min(n, len(ids))
         take = np.sort(rng.choice(ids.to_numpy(), size=k, replace=False))
         parts.append(pd.DataFrame({"week": week, "row_id": take, "region": region, "pi1": k / len(ids)}))
@@ -84,6 +100,21 @@ def write_batches(rows: pd.DataFrame, workdir: Path, seed: int, prefix: str = "s
         rows.loc[g.index, "title"] = frame.load_rows(w, ["title"], g["row_id"])["title"].to_numpy()
     rows["blind_id"] = label._blind_ids(len(rows), rng)
     rows["batch"] = [f"{prefix}{i // SCREEN_BATCH + 1:03d}" for i in range(len(rows))]
+    _batch_files(rows, workdir)
+    return rows[["blind_id", *(c for c in rows.columns if c not in ("blind_id", "title", "batch")), "batch"]]
+
+
+def write_batch_files(M: pd.DataFrame, workdir: Path) -> None:
+    """The batch files of an existing screen map (blind_id, week, row_id, batch), e.g. a frozen one: titles from the
+    frame, in the map's order."""
+    rows = M.copy()
+    rows["title"] = ""
+    for w, g in rows.groupby("week"):
+        rows.loc[g.index, "title"] = frame.load_rows(w, ["title"], g["row_id"])["title"].to_numpy()
+    _batch_files(rows, workdir)
+
+
+def _batch_files(rows: pd.DataFrame, workdir: Path) -> None:
     (workdir / "in").mkdir(parents=True, exist_ok=True)
     (workdir / "out").mkdir(exist_ok=True)
     shutil.copyfile(GOLD_DIR / "GUIDELINES_v2_scope.md", workdir / "guideline.md")
@@ -91,7 +122,22 @@ def write_batches(rows: pd.DataFrame, workdir: Path, seed: int, prefix: str = "s
     for b, g in rows.groupby("batch"):
         items = [{"id": r.blind_id, "headline": r.title} for r in g.itertuples()]
         (workdir / "in" / f"{b}.json").write_text(json.dumps({"headlines": items}, ensure_ascii=False, indent=1) + "\n")
-    return rows[["blind_id", *(c for c in rows.columns if c not in ("blind_id", "title", "batch")), "batch"]]
+
+
+def subsample(P1: pd.DataFrame, M: pd.DataFrame, n_batches: int, seed: int) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """A random n_batches of the screen map's batches, and the phase-1 sample cut to them. The map shuffled the
+    coarse-miss rows before cutting batches, so any set of batches is a simple random sample of them; the kept rows'
+    pi1 is multiplied by the share kept. Coarse-hit rows are unchanged."""
+    batches = np.sort(M["batch"].unique())
+    keep = np.sort(np.random.default_rng(seed).choice(batches, size=min(n_batches, len(batches)), replace=False))
+    M2 = M[M["batch"].isin(keep)].reset_index(drop=True)
+    drop = P1["region"] == "dropped"
+    share = len(M2) / int(drop.sum())
+    P2 = pd.concat([P1[~drop], P1[drop & P1["row_id"].isin(M2["row_id"])].assign(pi1=lambda d: d["pi1"] * share)],
+                   ignore_index=True)
+    info = {"batches": len(keep), "of_batches": len(batches), "rows": len(M2), "of_rows": int(drop.sum()),
+            "share": share, "seed": seed, "kept": keep.tolist()}
+    return P2, M2, info
 
 
 def check_screen(path: Path, ids: list[str]) -> tuple[list[dict], list[str]]:
@@ -118,26 +164,30 @@ def check_screen(path: Path, ids: list[str]) -> tuple[list[dict], list[str]]:
     return recs, problems
 
 
-def screen_table(M: pd.DataFrame, recs: dict, models: dict) -> pd.DataFrame:
-    """One row per screened title: its answer, batch and screening model."""
-    return M.assign(screen=[recs[b]["maybe_trade"] for b in M["blind_id"]],
-                    screen_model=M["batch"].map(models))[["week", "row_id", "screen", "batch", "screen_model",
-                                                         "blind_id"]]
+def screen_table(M: pd.DataFrame, recs: dict, models: dict, effort: str | None = None) -> pd.DataFrame:
+    """One row per screened title: its answer, batch, screening model and (when recorded) reasoning effort."""
+    Sc = M.assign(screen=[recs[b]["maybe_trade"] for b in M["blind_id"]],
+                  screen_model=M["batch"].map(models))[["week", "row_id", "screen", "batch", "screen_model", "blind_id"]]
+    return Sc if effort is None else Sc.assign(screen_effort=effort)
 
 
 def phase2(P1: pd.DataFrame, Sc: pd.DataFrame, seed: int) -> tuple[pd.DataFrame, dict]:
-    """The label sample: every coarse-hit phase-1 row, every screen yes, and N_NO of the screen no's."""
+    """The label sample: every screen yes, a sample of the screen no's, and every coarse-hit phase-1 row or a sample of
+    them (sizes()). A stratum sampled to 0 rows is recorded but has no labels."""
     P = P1.merge(Sc[["week", "row_id", "screen"]], on=["week", "row_id"], how="left", validate="1:1")
     if P.loc[P["region"] == "dropped", "screen"].isna().any():
         raise SystemExit("some coarse-miss phase-1 rows have no screen answer")
     P["bin"] = np.where(P["region"] == "coarse", "all", "screen-" + P["screen"].fillna(""))
     rng = np.random.default_rng(seed)
-    parts, sizes = [], {}
+    parts, strata = [], {}
     for (w, region, b), g in P.groupby(["week", "region", "bin"], sort=True):
-        n = min(N_NO, len(g)) if b == "screen-no" else len(g)
+        cap = {"screen-no": sizes(w)[2], "all": sizes(w)[3]}.get(b)
+        n = len(g) if cap is None else min(cap, len(g))
+        strata[f"{w}|{region}|{b}"] = {"phase1_rows": len(g), "sampled": n, "pi1": float(g["pi1"].iloc[0])}
+        if n == 0:
+            continue
         s = g.iloc[np.sort(rng.choice(len(g), size=n, replace=False))].copy()
         s["label_pi"], s["n_h"], s["design_rows_h"] = n / len(g), n, len(g)
-        sizes[f"{w}|{region}|{b}"] = {"phase1_rows": len(g), "sampled": n, "pi1": float(g["pi1"].iloc[0])}
         parts.append(s)
     S = pd.concat(parts, ignore_index=True).rename(columns={"pi1": "pi"})
     S["lstratum"] = S["region"] + "|" + S["bin"]
@@ -147,7 +197,7 @@ def phase2(P1: pd.DataFrame, Sc: pd.DataFrame, seed: int) -> tuple[pd.DataFrame,
     S["label_id"] = [f"T{i:05d}" for i in range(1, len(S) + 1)]
     weeks = sorted(S["week"].unique())
     return S[label.COLS], {"kind": "label_sample", "design": "jev-free", "week": weeks[0] if len(weeks) == 1 else weeks,
-                           "rows": len(S), "seed": seed, "n_no": N_NO, "strata": sizes}
+                           "rows": len(S), "seed": seed, "strata": strata}
 
 
 def design_rows(P1: pd.DataFrame, Sc: pd.DataFrame) -> pd.DataFrame:
