@@ -1,12 +1,13 @@
 name: trade-risk
 
 # Pipeline (runs with `docker compose up` or `make run`):
-#   data-collector -> data-processor -> vector-indexer -> rag-query
+#   data-collector -> data-processor (layer 1)
 # Each step is a one-shot container that starts only after the previous one exits 0.
-# All steps use the same data window; it is the snapshot (data version) every step reads and writes.
+# Both steps use the same data window. The processor takes whole UTC days only, and dedupes each calendar week from its
+# Monday, so the window starts on a Monday (or that week's earlier days are already collected and processed).
 x-window:
-  start: &start ${PIPELINE_START:-20260901000000}
-  end: &end ${PIPELINE_END:-20260901014500}
+  start: &start ${PIPELINE_START:-20260921000000}
+  end: &end ${PIPELINE_END:-20260921234500}
 
 services:
   # PostgreSQL Database (not used by the pipeline yet)
@@ -32,7 +33,8 @@ services:
     networks:
       - mlops-network
 
-  # ChromaDB Vector Database. Server version matches chromadb-client in data-processor/uv.lock
+  # ChromaDB Vector Database. Not used by the pipeline since layer 1 replaced the indexer; api-service is configured
+  # for it
   chromadb:
     image: chromadb/chroma:1.5.9
     container_name: mlops-chromadb
@@ -68,7 +70,7 @@ services:
     networks:
       - mlops-network
 
-  # 2. Filter to trade news, build documents, chunk; writes data/processed/<snapshot>/
+  # 2. Layer 1: each day's articles worth sending to Jev; writes data/processed/layer1/<YYYYMMDD>/
   data-processor:
     build:
       context: ./src/data-processor
@@ -76,51 +78,13 @@ services:
         GIT_SHA: ${GIT_SHA:-dev}
     image: trade-risk/data-processor:local
     container_name: trade-risk-data-processor
-    command: ["process", *start, *end]
+    command: ["layer1", *start, *end]
     volumes:
       - ${PIPELINE_DATA_DIR:-./data}:/data
     depends_on:
       data-collector:
         condition: service_completed_successfully
-    mem_limit: 512m
-    networks:
-      - mlops-network
-
-  # 3. Embed chunks and upsert them into the snapshot's Chroma collection
-  vector-indexer:
-    image: trade-risk/data-processor:local
-    pull_policy: never  # built by data-processor
-    container_name: trade-risk-vector-indexer
-    command: ["index", *start, *end]
-    environment:
-      - CHROMA_HOST=chromadb
-      - CHROMA_PORT=8000
-    volumes:
-      - ${PIPELINE_DATA_DIR:-./data}:/data
-    depends_on:
-      data-processor:
-        condition: service_completed_successfully
-      chromadb:
-        condition: service_healthy
-    mem_limit: 1g
-    networks:
-      - mlops-network
-
-  # 4. One retrieval: query -> top-k chunks (JSON on stdout).
-  #    Ask your own question: docker compose run --rm rag-query "your question"
-  rag-query:
-    image: trade-risk/data-processor:local
-    pull_policy: never  # built by data-processor
-    container_name: trade-risk-rag-query
-    entrypoint: ["processor", "query", *start, *end]
-    command: ["${SAMPLE_QUERY:-Which countries face new tariffs or trade sanctions?}"]
-    environment:
-      - CHROMA_HOST=chromadb
-      - CHROMA_PORT=8000
-    depends_on:
-      vector-indexer:
-        condition: service_completed_successfully
-    mem_limit: 512m
+    mem_limit: 2g  # a Sunday dedupes the whole week: ~720 MB peak measured
     networks:
       - mlops-network
 

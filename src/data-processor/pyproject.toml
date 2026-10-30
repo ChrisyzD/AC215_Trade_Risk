@@ -1,15 +1,13 @@
 [project]
 name = "trade-risk-processor"
 version = "0.1.0"
-description = "Filters collected GDELT GKG batches to trade news, chunks and embeds them, and indexes them in ChromaDB."
+description = "Layer 1 of the news filter: keeps the collected GDELT GKG articles worth sending to Jev, one UTC day at a time."
 authors = [
     { name = "cqiao4", email = "chuqing.qiao@emory.edu" }
 ]
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "chromadb-client>=1.5.9",
-    "fastembed>=0.9.0",
     "pandas>=3.0.6",
     "pyarrow>=26.0.0",
 ]
@@ -33,3 +31,4 @@ jev = [
 ]
 [tool.pytest.ini_options]
 pythonpath = ["tests"]
+testpaths = ["tests"]  # not the archived tests under src/trade_risk_processor/legacy_rag

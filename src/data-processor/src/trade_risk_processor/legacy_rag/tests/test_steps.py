@@ -3,7 +3,7 @@ import json
 import pandas as pd
 import pytest
 
-from trade_risk_processor import config, steps
+from trade_risk_processor.legacy_rag import config, steps
 from test_process import _row
 
 

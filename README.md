@@ -1,24 +1,21 @@
 # Trade Risk
 
-Detects trade-risk signals in global news. The data pipeline collects GDELT GKG 2.0 batches (every 15 min), keeps trade-related articles, chunks and embeds them, and indexes them in ChromaDB for retrieval (RAG). Every step runs in its own container, and the whole pipeline runs with one command.
+Detects trade-risk signals in global news. The data pipeline collects GDELT GKG 2.0 batches (every 15 min) and runs layer 1 of the news filter: each UTC day it keeps the articles worth sending to Jev, about 15% of them. Jev, the LLM layer and the steps after them are not built yet. Every step runs in its own container, and the whole pipeline runs with one command.
 
 The app (milestone 3 skeleton) is a FastAPI service and a React web app: profile setup, the weekly brief, alerts, the event explorer and the report card. Wireframes and the API contract are in [docs/app-mockup/](docs/app-mockup/).
 
 ## Pipeline
 
 ```
-data-collector ──> data-processor ──> vector-indexer ──> rag-query
-GDELT → raw zip     filter, dedupe,      embed chunks        question →
-+ clean Parquet     docs, chunks         → ChromaDB          top-k chunks
+data-collector ──> data-processor
+GDELT → raw zip     layer 1: dedupe the week so far,
++ clean Parquet     keep each day's articles for Jev
 ```
 
 | Container | Image | Reads | Writes |
 |---|---|---|---|
 | `data-collector` | `trade-risk/data-collector:local` | GDELT, every batch in the window | `data/raw/gkg/{ts}.gkg.csv.zip`, `data/clean/gkg/{ts}.parquet` |
-| `data-processor` | `trade-risk/data-processor:local` | clean Parquet in the window | `data/processed/<snapshot>/` docs, chunks, `manifest.json` |
-| `vector-indexer` | same image, `index` step | `chunks.parquet` | Chroma collection `<snapshot>-all-minilm-l6-v2`, `index.json` |
-| `rag-query` | same image, `query` step | that collection | top-k chunks as JSON in the log |
-| `chromadb` | `chromadb/chroma:1.5.9` | | volume `chroma_data` |
+| `data-processor` | `trade-risk/data-processor:local` | clean Parquet from the Monday of each day's week to the day | `data/processed/layer1/<YYYYMMDD>/articles.parquet`, `manifest.json` |
 
 Each step is a one-shot container that starts only after the previous one exits 0 (`depends_on: service_completed_successfully`), so a failed step stops the pipeline instead of feeding bad data forward. Details per service: [data-collector](src/data-collector/README.md), [data-processor](src/data-processor/README.md).
 
@@ -28,8 +25,7 @@ Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB
 
 ```bash
 make run                                   # build images, run the pipeline once, log saved to logs/
-make query Q="tariffs on Chinese steel"    # ask the indexed snapshot your own question
-make status                                # containers, exit codes, snapshots on disk
+make status                                # containers, exit codes, processed days on disk
 make test                                  # unit tests of every service
 make down                                  # stop containers (data/ and volumes kept); make clean also deletes volumes
 ```
@@ -44,32 +40,30 @@ make app                                   # or both in Docker: docker compose -
 
 The API serves a committed demo seed built from the 2026-10-18 baseline run, so it needs no data download. Set `GEMINI_API_KEY` in `.env` to parse profiles and searches with Gemini; without it a keyword parser runs.
 
-`docker compose up --build` runs the same pipeline (it leaves Chroma running; stop it with Ctrl-C). The first run downloads 8 GKG batches (about 40 MB), so it needs internet access but **no GCP credentials**. It takes about 5 minutes with the image builds; reruns take under a minute because collected batches are skipped.
+`docker compose up --build` runs the same pipeline. The processor takes whole days only, so the first run downloads one day of GKG batches (96 batches, about 530 MB); it took under 2 minutes here, image builds included. It needs internet access but **no GCP credentials**. Reruns skip the batches already collected.
 
 Settings come from environment variables; `cp .env.example .env` to change them. The pipeline ones:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PIPELINE_START`, `PIPELINE_END` | `20260901000000`, `20260901014500` | Window of GKG batches (UTC, 15-min grid); names the snapshot |
+| `PIPELINE_START`, `PIPELINE_END` | `20260921000000`, `20260921234500` | Window of GKG batches (UTC). The processor needs whole days, and the batches since the Monday of each day's week |
 | `PIPELINE_DATA_DIR` | `./data` | Host folder for raw, clean and processed data (gitignored) |
-| `SAMPLE_QUERY` | `Which countries face new tariffs or trade sanctions?` | Question `rag-query` asks |
 
-Sample outputs from a real run are in [docs/milestone2/](docs/milestone2/).
+Sample outputs from the milestone-2 pipeline (with the archived Chroma indexer) are in [docs/milestone2/](docs/milestone2/).
 
 ## Memory
 
-Measured on the default window (8 batches, 8,676 articles) on an 8 GB Mac. Steps: the container's cgroup `memory.peak` (includes page cache, so an upper bound); databases: `docker stats` while running.
+Measured on `make run` with the default window (one day, 96 batches) with `docker stats`, which counts page cache, so
+an upper bound; and on the host as peak RSS of `processor layer1` over whole weeks (20261019, 20260928).
 
 | Container | Peak | Limit in compose |
 |---|---|---|
-| `vector-indexer` (ONNX embedding) | 635 MiB | 1 GiB |
-| `data-collector` | 295 MiB | 512 MiB |
-| `rag-query` (loads the model) | 288 MiB | 512 MiB |
-| `data-processor` | 230 MiB | 512 MiB |
-| `chromadb` | ~50 MiB | 512 MiB |
-| `postgres` (idle, not used by the pipeline yet) | ~25 MiB | 256 MiB |
+| `data-processor`, one day | 997 MiB in `docker stats`; ~600 MB RSS on the host | 2 GiB |
+| `data-processor`, a Sunday (deduplicates the six days before it too) | ~720 MB RSS on the host | 2 GiB |
+| `data-collector` | 223 MiB | 512 MiB |
 
-The steps run one after another, so the stack peaks at about **750 MB** (indexer + databases). An 8 GB machine is enough; Docker Desktop's default allocation (half of RAM) is plenty. Embeddings use `fastembed` (ONNX) instead of PyTorch, which keeps the indexer under 1 GB. Memory grows with the window: the processor holds the whole window in memory, so for multi-day backfills raise its limit or process day by day.
+The steps run one after another, and `make run` starts no database. An 8 GB machine is enough. The processor reads one
+batch at a time, so its memory grows with the week so far, not with the window.
 
 ## Environments
 
@@ -90,7 +84,7 @@ uv run pytest
 **Implemented**
 
 - **Raw / Clean:** each GKG batch is named by its timestamp: `raw/gkg/{ts}.gkg.csv.zip` and `clean/gkg/{ts}.parquet`, on local disk or in `gs://trade-risk-data`. GDELT never changes a published batch, and the collector skips batches already collected. Attempt metadata goes to `runs.jsonl` (PostgreSQL support is in a separate PR, not merged yet); the scheduled Cloud Run Job keeps no structured run record, only Cloud Logging.
-- **Compose pipeline:** a snapshot is the window `gkg-<PIPELINE_START>-<PIPELINE_END>`. `data/processed/<snapshot>/manifest.json` records each input's SHA-256 and row count, filter and chunk settings, output hashes and `code_version` (git commit); `index.json` ties the Chroma collection to that manifest. Dependencies are pinned by `uv.lock`.
+- **Compose pipeline:** the processor writes one folder per UTC day, `data/processed/layer1/<YYYYMMDD>/`. Its `manifest.json` records every input batch since the week's Monday (SHA-256 and row count), the layer-1 method and the fingerprints it was accepted with, the output's hash and `code_version` (git commit). A day is refused when an earlier day of its week saw different batches, so a backfill reprocesses the week. Dependencies are pinned by `uv.lock`.
 
 **Planned (not built yet)**
 
@@ -111,14 +105,14 @@ Never commit `.env` or service account keys (both are gitignored).
 
 ```
 .
-├── Makefile                  # make run / query / status / test / down / clean
-├── docker-compose.yml        # Pipeline + ChromaDB + PostgreSQL; app services under profile "app"
+├── Makefile                  # make run / status / test / down / clean
+├── docker-compose.yml        # Pipeline + ChromaDB + PostgreSQL (neither used by it yet); app services under profile "app"
 ├── .env.example              # Environment variables template
 ├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
 ├── docs/app-mockup/          # Wireframes, user flows and API contract for the app
 └── src/
     ├── data-collector/       # GDELT GKG ingestion (also a Cloud Run Job)
-    ├── data-processor/       # Filter, chunk, embed, index, query
+    ├── data-processor/       # Layer 1 of the news filter; the Jev lab and layer-1 evaluation
     ├── deployment/           # GCP: pipeline VM
     ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
     ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, report card
