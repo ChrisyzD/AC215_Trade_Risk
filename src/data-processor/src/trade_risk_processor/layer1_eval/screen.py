@@ -28,7 +28,7 @@ import pandas as pd
 from trade_risk_processor.jev_lab.cli import GOLD_DIR
 from trade_risk_processor.layer1_eval import config, frame, label, metrics, rules
 
-N_HIT, N_MISS, N_NO = 3000, 30000, 2000
+N_HIT, N_MISS, N_NO = 3000, 30000, 1000          # N_NO was 2,000 until 2026-10-29, lowered before the test week
 MINE_N_MISS, MINE_N_NO = 60000, 0
 MINE_N_HIT_LABEL = {"20261005": 1500, "20261012": 0}      # coarse-hit phase-1 rows labelled, per mining week
 SCREEN_BATCH = 200

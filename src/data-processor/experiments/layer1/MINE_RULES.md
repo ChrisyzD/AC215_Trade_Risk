@@ -491,6 +491,29 @@ their English pass sets do not change either. slim_x keeps the instrument list a
 (without LOOSE_KW and EXTRA_KW), so it still drops EXTRA_KW. Their stored results carry the fingerprints from
 before the restructuring.
 
+## Test week (20261019)
+
+Run once, 2026-10-29, under the acceptance rule written into README (Final) before the week was sampled. Jev-free
+design: 3,000 of 63,301 coarse-hit articles, 30,000 of 336,923 coarse-miss articles screened blind (1,891 yes,
+6.3%), every yes and 1,000 of the 28,109 no's fully labelled (2,000 no's in the original design). Screen and labels
+by Claude Opus 5.5 subagents at **effort high, not the tune weeks' xhigh**, in batches of 200 and 50. Labels: 5,891
+titles, 173 relevant, 529 borderline; 100 titles labelled twice agree 97% (kappa 0.89).
+
+| | mine_vocab_x (abb84651834f) | coarse |
+|---|---:|---:|
+| Main recall [95% CI] | **96.0%** [93.3, 98.0] | 89.2% |
+| Recall minus coarse, paired [95% CI] | **+6.7 pt** [4.0, 9.8] | |
+| Pass | 58,955 (14.7%) | 63,301 (15.8%) |
+| layer1 runtime | 139 s | |
+
+Both acceptance conditions hold: the paired difference's lower end (4.0 points) is above 0, and the point estimate
+(96.0%) is above 0.94. mine_vocab_x drops 12 of the 173 sampled relevant titles (~135 of ~3,334 relevant articles),
+all of them in the screened-yes part of coarse-miss; none of the 141 coarse-hit relevant titles is lost to the
+exclusions. The conservative lower bound (68.4%) is set almost entirely by the screen-no stratum: 0 relevant in 997
+labelled no's still allows up to ~1,166 relevant articles among its 311,935 dropped articles, a bound that 1,000
+labels cannot tighten. Run record: [final_runs.jsonl](final_runs.jsonl); full output:
+`results/mine_vocab_x.final.md`.
+
 ## What next
 
 mine_vocab_x is the winner under the 0.94 threshold: the largest paired gain over coarse (+5.6 pt) at a lower pass
@@ -500,5 +523,6 @@ and a week's own rules add nothing the next week. What is left (50 sampled title
 weeks) is half policy and half disruption, led by electronics_semis, energy_fuel and agri_food, each kind seen once
 or twice a week. Closing more from title words alone would take many single-event rules, each paying its pass cost
 every week. The mining data holds 121 coarse-miss relevant titles over two weeks, plus 85,000 screened titles; the
-35,000 unscreened 20261012 rows and its 3,000 coarse-hit rows are still frozen and unlabelled. The remaining decision
-is which method goes to the sealed test week (at most three, once each).
+35,000 unscreened 20261012 rows and its 3,000 coarse-hit rows are still frozen and unlabelled. mine_vocab_x went to
+the sealed test week and met the acceptance rule (above); the summary, its limits and the next step are in
+[FINAL.md](FINAL.md).

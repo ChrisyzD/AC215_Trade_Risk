@@ -275,6 +275,8 @@ def _answers(M: pd.DataFrame, workdir: Path, check) -> tuple[dict, dict]:
 
 
 def cmd_label_ingest(a) -> None:
+    if a.week and not a.effort:
+        raise SystemExit("--effort is required for a week's labels (the reasoning effort the labellers ran at)")
     r = _label_round(a)
     manifest.guard(r["labels"])
     manifest.require(r["map"])
@@ -359,7 +361,8 @@ def cmd_screen_ingest(a) -> None:
     manifest.require(mp)
     M = pd.read_parquet(mp)
     recs, models = _answers(M, a.workdir, screen.check_screen)
-    effort = a.effort if a.week in config.WEEK_SCREEN_ROUND else None     # earlier screens predate the column
+    # 20261005's screen predates the column (it ran at xhigh); every screen since records its effort
+    effort = None if a.week == "20261005" else a.effort
     Sc = screen.screen_table(M, recs, models, effort)
     shutil.copytree(a.workdir, config.screen_file(a.week, "screen_batches"), dirs_exist_ok=False)
     Sc.to_parquet(out, index=False)
@@ -509,7 +512,7 @@ def main() -> None:
     lb.add_argument("--batch-size", type=int, default=label.BATCH, help="titles per batch (default %(default)s)")
     lb.set_defaults(func=cmd_label_batches)
     li.add_argument("--workdir", type=Path, required=True, help="the label-batches dir, with out/ and models.json")
-    li.add_argument("--effort", default="xhigh", help="labeller reasoning effort, recorded on a new week's labels")
+    li.add_argument("--effort", help="labeller reasoning effort, recorded on a new week's labels (required with --week)")
     li.set_defaults(func=cmd_label_ingest)
     for name, fn, help_ in (("screen-sample", cmd_screen_sample, "Jev-free design, phase 1: the random samples"),
                             ("screen-batches", cmd_screen_batches, "blind loose-screen batches of the coarse-miss sample"),
@@ -527,7 +530,7 @@ def main() -> None:
         if name == "screen-subsample":
             x.add_argument("--seed", type=int, default=config.SEED + 5)
         if name == "screen-ingest":
-            x.add_argument("--effort", default="xhigh", help="screener reasoning effort, recorded for a screen subset")
+            x.add_argument("--effort", required=True, help="screener reasoning effort, recorded with the screen")
         x.set_defaults(func=fn)
     sc = sub.add_parser("screen-check-batches", help="blind screen batches of tune-week relevant + random none titles")
     sc.add_argument("--workdir", type=Path, required=True)

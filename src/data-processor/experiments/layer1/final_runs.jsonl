@@ -1,0 +1,1 @@
+{"method": "mine_vocab_x", "fingerprint": "abb84651834f", "run_at": "2026-10-29T14:27:57+00:00", "git_commit": "ce67f87", "week": ["20261019"], "reference": "relevant (English)", "pass": {"20261019": 58955}, "recall": 0.959584, "recall_ci95": [0.933305, 0.97975], "recall_cp_lower": 0.683993, "diff_vs_coarse": 0.06736, "diff_vs_coarse_ci95": [0.039669, 0.097803]}

@@ -1,6 +1,6 @@
 # Layer-1 evaluation
 
-Layer 1 is the cheap filter in front of Jev ([docs/jev-preprocessing](../../../../docs/jev-preprocessing/README.md)). It is judged on the relevant articles it drops. The reference is a relevance label per article, given blind from the title, on a stratified sample of frozen rows; on the tune weeks Jev's answers only set the strata, and new weeks need no Jev at all. This folder scores any layer-1 method against that frozen data. It is not part of the pipeline. Results for the existing rules: [BASELINE_REPORT.md](BASELINE_REPORT.md).
+Layer 1 is the cheap filter in front of Jev ([docs/jev-preprocessing](../../../../docs/jev-preprocessing/README.md)). It is judged on the relevant articles it drops. The reference is a relevance label per article, given blind from the title, on a stratified sample of frozen rows; on the tune weeks Jev's answers only set the strata, and new weeks need no Jev at all. This folder scores any layer-1 method against that frozen data. It is not part of the pipeline. Results for the existing rules: [BASELINE_REPORT.md](BASELINE_REPORT.md). The method selected and accepted on the test week, with its limits and what production must keep: [FINAL.md](FINAL.md).
 
 Every design splits a week into two regions by the current coarse rule: **coarse-hit** (the articles it keeps) and **coarse-miss** (the ones it drops). In the frozen files and the code the two keep their first names, `coarse` and `dropped`.
 
@@ -107,6 +107,12 @@ component analysis and the results: [MINE_RULES.md](MINE_RULES.md), "Slimming co
 
 ### Final
 
+- **Acceptance on the test week** (written 2026-10-29, before the test week was sampled). `mine_vocab_x` meets the
+  target when both hold on the test week's main metric:
+  1. the paired recall difference against `coarse` (method minus coarse, same bootstrap draws) has a 95% interval
+     whose lower end is >= 0;
+  2. the recall point estimate is >= 0.94. A point estimate below 0.94 whose 95% interval contains 0.94 counts as
+     consistent with the target.
 - `mine_vocab_x` goes to the test week in its restructured form (2026-10-28: one theme table, LOOSE_KW and EXTRA_KW
   in the instrument list; fingerprint abb84651834f). Its tune-week result (2885a6a8f5df) was measured before the
   restructuring and not run again: on the four frozen weeks before the test week the two versions pass the same
@@ -147,7 +153,7 @@ each number: `layer1_eval/label.py`.
 1. Coarse-hit: a simple random sample of 3,000, all fully labelled.
 2. Coarse-miss: a simple random sample of 30,000, screened blind by subagents in batches of ~200 with one loose
    question, "could this be about trade: yes / no", erring on the side of yes. Every yes is fully labelled, and a
-   simple random sample of 2,000 of the no's.
+   simple random sample of 1,000 of the no's (2,000 until 2026-10-29; lowered before the test week was sampled).
 3. Each step's inclusion probability is recorded (`pi1` for step 1 or the first half of step 2, `pi2` for the second
    half), and weight = 1 / (pi1 x pi2). Label strata: coarse-hit, coarse-miss screen yes, coarse-miss screen no.
 
@@ -155,7 +161,8 @@ The mining weeks use the same steps with a larger coarse-miss sample, to find mo
 coarse-miss screened and every yes fully labelled; the no's are not labelled. Of the 3,000 coarse-hit phase-1 rows a
 simple random sample of 1,500 is labelled (`label_pi` = 0.5; together a simple random sample of 1,500 from coarse-hit).
 Their labels come from Claude Code subagents at reasoning effort high in batches of 100 (`llm_effort` column); the
-tune weeks' labels, and the test week's to come, use effort xhigh in batches of 50. With the weights, a rule's extra
+tune weeks' labels use effort xhigh in batches of 50. The test week (2026-10-29) is screened and labelled at effort
+high in batches of 200 and 50, so its effort differs from the tune weeks'. With the weights, a rule's extra
 pass count and the relevant articles among them can be estimated from the mining table; relevant articles among the
 screen no's are not counted (in the screen check every one of 361 relevant titles was screened yes).
 
@@ -259,9 +266,9 @@ uv run layer1-eval build-frame --week 20261019
 uv run layer1-eval screen-sample --week 20261019               # 3,000 coarse-hit + 30,000 coarse-miss
 uv run layer1-eval screen-batches --week 20261019 --workdir <dir>   # blind screen batches of ~200, one yes/no each
 # each screener reads guideline.md + instructions.md + its batch and writes out/<batch>.jsonl; models.json as above
-uv run layer1-eval screen-ingest --week 20261019 --workdir <dir>
-uv run layer1-eval label-sample --week 20261019                # every yes, 2,000 of the no's, the coarse-hit sample
-uv run layer1-eval label-batches --week 20261019 --workdir <dir2> && uv run layer1-eval label-ingest --week 20261019 --workdir <dir2>
+uv run layer1-eval screen-ingest --week 20261019 --workdir <dir> --effort high
+uv run layer1-eval label-sample --week 20261019                # every yes, 1,000 of the no's, the coarse-hit sample
+uv run layer1-eval label-batches --week 20261019 --workdir <dir2> && uv run layer1-eval label-ingest --week 20261019 --workdir <dir2> --effort high
 ```
 
 The mining weeks run the same steps (`build-frame` through `label-ingest`, with `--week 20261005` or

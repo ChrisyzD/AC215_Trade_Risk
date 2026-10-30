@@ -458,7 +458,7 @@ def test_mining_week_sizes(monkeypatch):
     monkeypatch.setattr(config, "MINE_WEEKS", (WEEK,))
     monkeypatch.setattr(screen, "MINE_N_HIT_LABEL", {WEEK: 1500})
     assert screen.sizes(WEEK) == (3000, 60000, 0, 1500)
-    assert screen.sizes(config.TEST_WEEK) == (3000, 30000, 2000, None)
+    assert screen.sizes(config.TEST_WEEK) == (3000, 30000, 1000, None)
 
 
 def test_mining_phase2(monkeypatch):

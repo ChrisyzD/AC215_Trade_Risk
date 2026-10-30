@@ -1346,5 +1346,120 @@
   "effort": "high",
   "git_commit": "b70b80c",
   "created_at": "2026-10-28T17:53:34+00:00"
+ },
+ "labels/week_20261019/batch_map.parquet": {
+  "sha256": "bce83ed9b3f97cb968a3ef10d361d980c1989fe3200545445441b6af6b834761",
+  "bytes": 96897,
+  "kind": "batch_map",
+  "rows": 5991,
+  "titles": 5891,
+  "batches": 120,
+  "repeat_titles": 100,
+  "seed": 217,
+  "batch_size": 50,
+  "git_commit": "ce67f87",
+  "created_at": "2026-10-29T14:02:16+00:00"
+ },
+ "labels/week_20261019/labels.parquet": {
+  "sha256": "c30628ff686fc9e6af92426afa0c40b4aba4c601e9494a1a2e500318d090c6d7",
+  "bytes": 315596,
+  "kind": "labels",
+  "rows": 5891,
+  "new_in_this_round": 5891,
+  "labeller": [
+   "claude-opus-5-5"
+  ],
+  "batches": 120,
+  "labels": {
+   "none": 5189,
+   "borderline": 529,
+   "relevant": 173
+  },
+  "effort": "high",
+  "consistency": {
+   "n": 100,
+   "label_agree": 0.97,
+   "label_kappa": 0.886749716874292,
+   "relevant_vs_rest_agree": 1.0,
+   "relevant_or_borderline_vs_none_agree": 0.97,
+   "category_agree": 0.96
+  },
+  "git_commit": "ce67f87",
+  "created_at": "2026-10-29T14:25:38+00:00"
+ },
+ "labels/week_20261019/phase1.parquet": {
+  "sha256": "58b8306359633c46f146f52954eaeb7758c80acd359c251991c6adb8dc7dc3a9",
+  "bytes": 201642,
+  "kind": "phase1",
+  "week": "20261019",
+  "seed": 215,
+  "N_frame": 400224,
+  "coarse": {
+   "articles": 63301,
+   "sampled": 3000,
+   "pi1": 0.0473926162303913
+  },
+  "dropped": {
+   "articles": 336923,
+   "sampled": 30000,
+   "pi1": 0.08904111621943293
+  },
+  "rows": 33000,
+  "git_commit": "ce67f87",
+  "created_at": "2026-10-29T13:29:29+00:00"
+ },
+ "labels/week_20261019/sample.parquet": {
+  "sha256": "3433e911e7d4b641d6791c540acfd83517327d337467a4898dfa7ef1036c9a69",
+  "bytes": 93830,
+  "kind": "label_sample",
+  "design": "jev-free",
+  "week": "20261019",
+  "rows": 5891,
+  "seed": 215,
+  "strata": {
+   "20261019|coarse|all": {
+    "phase1_rows": 3000,
+    "sampled": 3000,
+    "pi1": 0.0473926162303913
+   },
+   "20261019|dropped|screen-no": {
+    "phase1_rows": 28109,
+    "sampled": 1000,
+    "pi1": 0.08904111621943293
+   },
+   "20261019|dropped|screen-yes": {
+    "phase1_rows": 1891,
+    "sampled": 1891,
+    "pi1": 0.08904111621943293
+   }
+  },
+  "git_commit": "ce67f87",
+  "created_at": "2026-10-29T14:02:16+00:00"
+ },
+ "labels/week_20261019/screen.parquet": {
+  "sha256": "97266c234888251fa85f8ffb25f739a9564b5435115d95ee9e025589bb8bc41f",
+  "bytes": 500263,
+  "kind": "screen",
+  "week": "20261019",
+  "rows": 30000,
+  "yes": 1891,
+  "screener": [
+   "claude-opus-5-5"
+  ],
+  "batches": 150,
+  "effort": "high",
+  "git_commit": "ce67f87",
+  "created_at": "2026-10-29T14:02:09+00:00"
+ },
+ "labels/week_20261019/screen_map.parquet": {
+  "sha256": "60b37fa743db5a8a9b71cd997f8d38bf4834bce0ee99c8e8144169fd563a9e7f",
+  "bytes": 495002,
+  "kind": "screen_map",
+  "week": "20261019",
+  "rows": 30000,
+  "batches": 150,
+  "seed": 218,
+  "git_commit": "ce67f87",
+  "created_at": "2026-10-29T13:29:30+00:00"
  }
 }
