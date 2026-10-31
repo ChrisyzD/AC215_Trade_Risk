@@ -1,0 +1,216 @@
+{
+ "a": "v2_scope",
+ "b": "v2_geo",
+ "fingerprints": [
+  "5dcdcfe96ff5",
+  "5dcdcfe96ff5"
+ ],
+ "weeks": [
+  "20260921",
+  "20260928"
+ ],
+ "retention_scope": {
+  "a": {
+   "20260921": "full",
+   "20260928": "full"
+  },
+  "b": {
+   "20260921": "full",
+   "20260928": "full"
+  }
+ },
+ "at_recall": {
+  "0.9": {
+   "threshold_a": 0.83,
+   "threshold_b": 0.735867,
+   "kept_share_a": 0.093633,
+   "kept_share_b": 0.084365,
+   "kept_share_diff": -0.009268,
+   "kept_share_diff_ci95": [
+    -0.017942,
+    0.009943
+   ],
+   "kept_diff_by_week": {
+    "20260921": -366.0,
+    "20260928": -706.0
+   },
+   "kept_share_by_label_a": {
+    "relevant": 0.598032,
+    "borderline": 0.307414,
+    "none": 0.094555
+   },
+   "kept_share_by_label_b": {
+    "relevant": 0.640575,
+    "borderline": 0.284021,
+    "none": 0.075404
+   }
+  },
+  "0.95": {
+   "threshold_a": 0.78,
+   "threshold_b": 0.604483,
+   "kept_share_a": 0.117772,
+   "kept_share_b": 0.120461,
+   "kept_share_diff": 0.002689,
+   "kept_share_diff_ci95": [
+    -0.032456,
+    0.02456
+   ],
+   "kept_diff_by_week": {
+    "20260921": 513.0,
+    "20260928": -202.0
+   },
+   "kept_share_by_label_a": {
+    "relevant": 0.514365,
+    "borderline": 0.328029,
+    "none": 0.157606
+   },
+   "kept_share_by_label_b": {
+    "relevant": 0.480795,
+    "borderline": 0.351026,
+    "none": 0.168179
+   }
+  },
+  "0.98": {
+   "threshold_a": 0.63,
+   "threshold_b": 0.489898,
+   "kept_share_a": 0.200633,
+   "kept_share_b": 0.156038,
+   "kept_share_diff": -0.044595,
+   "kept_share_diff_ci95": [
+    -0.079601,
+    0.013565
+   ],
+   "kept_diff_by_week": {
+    "20260921": -2466.0,
+    "20260928": -2692.0
+   },
+   "kept_share_by_label_a": {
+    "relevant": 0.313943,
+    "borderline": 0.333194,
+    "none": 0.352863
+   },
+   "kept_share_by_label_b": {
+    "relevant": 0.39136,
+    "borderline": 0.353616,
+    "none": 0.255024
+   }
+  }
+ },
+ "at_share": {
+  "0.15": {
+   "threshold_a": 0.72,
+   "threshold_b": 0.507346,
+   "kept_share_a": 0.149926,
+   "kept_share_b": 0.149995,
+   "recall_a": 0.966853,
+   "recall_b": 0.97652,
+   "recall_diff": 0.009668,
+   "recall_diff_ci95": [
+    -0.00788,
+    0.03047
+   ],
+   "recall_diff_by_category": {
+    "policy": {
+     "diff": 0.031682,
+     "ci95": [
+      0.008745,
+      0.060379
+     ]
+    },
+    "disruption": {
+     "diff": -0.021802,
+     "ci95": [
+      -0.052142,
+      0.0
+     ]
+    }
+   },
+   "kept_share_by_label_a": {
+    "relevant": 0.416598,
+    "borderline": 0.337054,
+    "none": 0.246348
+   },
+   "kept_share_by_label_b": {
+    "relevant": 0.403805,
+    "borderline": 0.353747,
+    "none": 0.242448
+   }
+  },
+  "0.2": {
+   "threshold_a": 0.64,
+   "threshold_b": 0.377094,
+   "kept_share_a": 0.194486,
+   "kept_share_b": 0.199976,
+   "recall_a": 0.978291,
+   "recall_b": 0.990056,
+   "recall_diff": 0.011765,
+   "recall_diff_ci95": [
+    0.002099,
+    0.024521
+   ],
+   "recall_diff_by_category": {
+    "policy": {
+     "diff": 0.01809,
+     "ci95": [
+      0.002263,
+      0.039735
+     ]
+    },
+    "disruption": {
+     "diff": 0.002724,
+     "ci95": [
+      0.0,
+      0.009216
+     ]
+    }
+   },
+   "kept_share_by_label_a": {
+    "relevant": 0.322675,
+    "borderline": 0.336382,
+    "none": 0.340943
+   },
+   "kept_share_by_label_b": {
+    "relevant": 0.316555,
+    "borderline": 0.343192,
+    "none": 0.340253
+   }
+  }
+ },
+ "at_threshold": {
+  "0.55": {
+   "recall_a": 0.991827,
+   "recall_b": 0.965244,
+   "recall_diff": -0.026583,
+   "recall_diff_ci95": [
+    -0.044844,
+    -0.010638
+   ],
+   "recall_diff_by_category": {
+    "policy": {
+     "diff": -0.007744,
+     "ci95": [
+      -0.021615,
+      0.0
+     ]
+    },
+    "disruption": {
+     "diff": -0.053515,
+     "ci95": [
+      -0.095062,
+      -0.018233
+     ]
+    }
+   },
+   "kept_share_diff": -0.117556,
+   "kept_share_diff_ci95": [
+    -0.117556,
+    -0.117556
+   ],
+   "borderline_share_diff": 0.044409,
+   "borderline_share_diff_ci95": [
+    0.022761,
+    0.067616
+   ]
+  }
+ }
+}

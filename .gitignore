@@ -68,6 +68,8 @@ secrets/
 !tsconfig.json
 # layer-1 eval manifest and results (no credentials)
 !src/data-processor/experiments/layer1/**/*.json
+# layer-2 eval results and checks (no credentials)
+!src/data-processor/experiments/layer2/**/*.json
 *.pem
 *.key
 *.crt
