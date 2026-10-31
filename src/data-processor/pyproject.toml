@@ -16,6 +16,7 @@ dependencies = [
 processor = "trade_risk_processor.cli:main"
 jev-lab = "trade_risk_processor.jev_lab.cli:main"
 layer1-eval = "trade_risk_processor.layer1_eval.cli:main"
+layer2-eval = "trade_risk_processor.layer2_eval.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.10,<0.13.0"]

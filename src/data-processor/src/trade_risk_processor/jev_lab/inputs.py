@@ -34,6 +34,19 @@ def names(field, n: int = 8, loc: bool = False) -> list[str]:
     return list(dict.fromkeys(x for x in out if x))[:n]
 
 
+# GKG theme families that describe actors, languages, species or parties, not what the article is about
+THEME_JUNK = re.compile(r"^TAX_(?:FNCACT|WORLDLANGUAGES|ETHNICITY|RELIGION|WORLD(?:MAMMALS|BIRDS|FISH|REPTILES|INSECTS|"
+                        r"AMPHIBIANS|SPIDERS)|POLITICAL_PARTY|MILITARY_TITLE|SPECIALDEATH|TERROR_GROUP|AIDGROUPS)")
+
+
+def themes(field, n: int = 20) -> list[str]:
+    """GKG Themes 'A;B;A;' -> up to n distinct theme codes in document order, without the THEME_JUNK families."""
+    if not isinstance(field, str):
+        return []
+    out = dict.fromkeys(t.strip() for t in field.split(";") if t.strip() and not THEME_JUNK.match(t.strip()))
+    return list(out)[:n]
+
+
 def disruption_kw(title, url) -> bool:
     return bool(DISRUPTION_KW.search(f"{title or ''} {slug(url)}"))
 
@@ -42,5 +55,5 @@ def state(row: dict, fields) -> dict:
     """The Jev input for one article, limited to the fields a question set asks for. Missing fields are left out."""
     full = {"title": row.get("title"), "source": row.get("source"), "url_words": slug(row.get("url")),
             "locations": row.get("locations"), "organizations": row.get("organizations"),
-            "date": str(row.get("crawl_time") or "")[:10] or None}
+            "date": str(row.get("crawl_time") or "")[:10] or None, "themes": row.get("themes")}
     return {f: full[f] for f in fields if full.get(f) not in (None, "", [])}
