@@ -1,0 +1,5 @@
+# The repo-wide *.json rule targets credentials; key/manifest.json holds sha256 checksums and sampling parameters
+!*.json
+
+# Local only: labeling pages, rebuilt with `human_audit_html.py build`
+html/

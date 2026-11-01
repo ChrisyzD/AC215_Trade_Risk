@@ -1,0 +1,108 @@
+{
+  "created_at": "2026-10-23T15:14:03+00:00",
+  "git_sha": "9a5384f64847e5f4c1e530d2e4c4d454de7ce8b3",
+  "seed": 215,
+  "weeks": [
+    "20260921",
+    "20260928"
+  ],
+  "cells": {
+    "D1": {
+      "layer1_keep": false,
+      "ai_category": "relevant",
+      "ai_confidence": "any",
+      "size": 3,
+      "n": 3
+    },
+    "D2": {
+      "layer1_keep": false,
+      "ai_category": "none",
+      "ai_confidence": "medlow",
+      "size": 33,
+      "n": 15
+    },
+    "D3": {
+      "layer1_keep": false,
+      "ai_category": "none",
+      "ai_confidence": "high",
+      "size": 545,
+      "n": 25
+    },
+    "K1": {
+      "layer1_keep": true,
+      "ai_category": "policy",
+      "ai_confidence": "high",
+      "size": 173,
+      "n": 15
+    },
+    "K2": {
+      "layer1_keep": true,
+      "ai_category": "policy",
+      "ai_confidence": "medlow",
+      "size": 162,
+      "n": 15
+    },
+    "K3": {
+      "layer1_keep": true,
+      "ai_category": "disruption",
+      "ai_confidence": "high",
+      "size": 22,
+      "n": 10
+    },
+    "K4": {
+      "layer1_keep": true,
+      "ai_category": "disruption",
+      "ai_confidence": "medlow",
+      "size": 70,
+      "n": 15
+    },
+    "K5": {
+      "layer1_keep": true,
+      "ai_category": "none",
+      "ai_confidence": "medlow",
+      "size": 552,
+      "n": 20
+    },
+    "K6": {
+      "layer1_keep": true,
+      "ai_category": "none",
+      "ai_confidence": "high",
+      "size": 1440,
+      "n": 22
+    }
+  },
+  "calibration": [
+    {
+      "layer1_keep": true,
+      "ai_category": "policy",
+      "n": 3
+    },
+    {
+      "layer1_keep": true,
+      "ai_category": "disruption",
+      "n": 3
+    },
+    {
+      "layer1_keep": true,
+      "ai_category": "none",
+      "n": 2
+    },
+    {
+      "layer1_keep": false,
+      "ai_category": "none",
+      "n": 2
+    }
+  ],
+  "inputs_sha256": {
+    "week_20260921.csv": "e6af2a3a2f7159f69d0af6a32812f40bac14a7c8415027bd5d7264caddc50161",
+    "scope_week_20260921.jsonl": "3af3a793061af977a1322124cd79a289ca8ca8f075ee8bbe6255bf9d449082a6",
+    "week_20260928.csv": "260581891c62ccebe7cbd817415c5971222a326cbf084106cc41876a91a31b6f",
+    "scope_week_20260928.jsonl": "9ca82c42fcca186c875d724ec2c658c7fd173181c0275579c6073ed91ef958ea"
+  },
+  "outputs_sha256": {
+    "human_audit_blind.csv": "b64c9e64118acdf9bf9892f23884ef70f595a9e0177338cd8910ab2216bc92d0",
+    "human_audit_key.csv": "a7e3a3d0f8623f3b4812b33190070de5d83c41d881b9a4ad437757025930180b",
+    "calibration_blind.csv": "d85d421452c4f2cd838ab10acc0c01c1e9d607ceaceebeaf918fa60094f4aca0",
+    "calibration_key.csv": "2d39437ca1b039a9e9215efd1c13bf5ac2d5ae91e94742756f9b968c420b8257"
+  }
+}
