@@ -1504,6 +1504,20 @@
   "git_commit": "8bd108d",
   "created_at": "2026-10-30T21:12:59+00:00"
  },
+ "layer2/passset/week_20261019.parquet": {
+  "sha256": "61b2287ae496cbe70d8f275dc4d85217af7fd90fcc3d0bd30305c342e703119b",
+  "bytes": 362197,
+  "kind": "l1_passset",
+  "week": "20261019",
+  "rows": 58955,
+  "N_frame": 400224,
+  "N_coarse": 54166,
+  "N_dropped": 4789,
+  "method": "mine_vocab_x",
+  "fingerprint": "abb84651834f",
+  "git_commit": "ca2ac51",
+  "created_at": "2026-11-01T15:08:23+00:00"
+ },
  "layer2/sample/week_20260921.parquet": {
   "sha256": "95878ad0098d2b54a2a15684ef5369438df3b25379eee2fb7a1696f487c1b0bd",
   "bytes": 66546,
@@ -1578,6 +1592,31 @@
   "se_articles_at_p0.25": 231,
   "git_commit": "8bd108d",
   "created_at": "2026-10-30T21:12:59+00:00"
+ },
+ "layer2/sample/week_20261019.parquet": {
+  "sha256": "00f24ff2803292077e1d532b3e4f4e588d8cb25c1ea183e4bd1484cc4cae307c",
+  "bytes": 66952,
+  "kind": "l2_retention_sample",
+  "week": "20261019",
+  "rows": 10600,
+  "seed": 215,
+  "N": 58955,
+  "per_region": {
+   "coarse": {
+    "n": 10000,
+    "N": 54166,
+    "source": "srs"
+   },
+   "dropped": {
+    "n": 600,
+    "N": 4789,
+    "source": "srs"
+   }
+  },
+  "se_share_at_p0.25": 0.00384,
+  "se_articles_at_p0.25": 226,
+  "git_commit": "ca2ac51",
+  "created_at": "2026-11-01T15:08:24+00:00"
  },
  "layer2/scores/v2_geo-5dcdcfe96ff5-20260921-full.parquet": {
   "sha256": "2d9c48e4d2e1dd43a8e2d0c55c9b2be9799d846c3bd001fbd61d1e41a1d435ef",
@@ -1842,6 +1881,50 @@
   "tokens_mean": 2623.5714150943395,
   "git_commit": "8bd108d",
   "created_at": "2026-10-30T22:36:10+00:00"
+ },
+ "layer2/scores/v2_mean-5dcdcfe96ff5-20261019-labels.parquet": {
+  "sha256": "3f914affa8203181710d86cf6c87d659e0c71abcc19e9e9815b44943968f9088",
+  "bytes": 35497,
+  "kind": "l2_jev_scores",
+  "question_set": "v2_mean",
+  "fingerprint": "5dcdcfe96ff5",
+  "week": "20261019",
+  "scope": "labels",
+  "rows": 2727,
+  "score_source": "9dc0a629cbcc",
+  "inputs": [
+   "title",
+   "source",
+   "url_words",
+   "locations",
+   "organizations",
+   "date"
+  ],
+  "tokens_mean": 2623.949028236157,
+  "git_commit": "ca2ac51",
+  "created_at": "2026-11-01T15:11:30+00:00"
+ },
+ "layer2/scores/v2_mean-5dcdcfe96ff5-20261019-sample.parquet": {
+  "sha256": "96c13bb9647d8face84cce10c1163f52a9721dc21ad4c8485aa69026536ecf57",
+  "bytes": 111514,
+  "kind": "l2_jev_scores",
+  "question_set": "v2_mean",
+  "fingerprint": "5dcdcfe96ff5",
+  "week": "20261019",
+  "scope": "sample",
+  "rows": 10600,
+  "score_source": "9dc0a629cbcc",
+  "inputs": [
+   "title",
+   "source",
+   "url_words",
+   "locations",
+   "organizations",
+   "date"
+  ],
+  "tokens_mean": 2623.1493396226415,
+  "git_commit": "ca2ac51",
+  "created_at": "2026-11-01T15:11:30+00:00"
  },
  "layer2/scores/v2_scope-5dcdcfe96ff5-20260921-full.parquet": {
   "sha256": "f4b95de3c0821b57126ff115e4a64d459051380b3d8d142d44b5e881ae076811",
@@ -2548,5 +2631,49 @@
   "tokens_mean": 4327.472735849056,
   "git_commit": "8bd108d",
   "created_at": "2026-10-31T01:32:26+00:00"
+ },
+ "layer2/scores/v4_prod-74baebdd088e-20261019-labels.parquet": {
+  "sha256": "3a75d02dcae51b85e601b144ed6c13249ee140cd9e50098f2268958970c956b3",
+  "bytes": 34741,
+  "kind": "l2_jev_scores",
+  "question_set": "v4_prod",
+  "fingerprint": "74baebdd088e",
+  "week": "20261019",
+  "scope": "labels",
+  "rows": 2727,
+  "score_source": "d7eeb391531b",
+  "inputs": [
+   "title",
+   "source",
+   "url_words",
+   "locations",
+   "organizations",
+   "date"
+  ],
+  "tokens_mean": 3843.877887788779,
+  "git_commit": "ca2ac51",
+  "created_at": "2026-11-01T15:12:20+00:00"
+ },
+ "layer2/scores/v4_prod-74baebdd088e-20261019-sample.parquet": {
+  "sha256": "747d945151b057402cca2cdae59c6aca6ef5e8410c35d303ed3e58c1c380b230",
+  "bytes": 111308,
+  "kind": "l2_jev_scores",
+  "question_set": "v4_prod",
+  "fingerprint": "74baebdd088e",
+  "week": "20261019",
+  "scope": "sample",
+  "rows": 10600,
+  "score_source": "d7eeb391531b",
+  "inputs": [
+   "title",
+   "source",
+   "url_words",
+   "locations",
+   "organizations",
+   "date"
+  ],
+  "tokens_mean": 3843.081037735849,
+  "git_commit": "ca2ac51",
+  "created_at": "2026-11-01T15:12:20+00:00"
  }
 }

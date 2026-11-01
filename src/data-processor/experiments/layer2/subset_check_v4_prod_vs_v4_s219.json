@@ -568,5 +568,35 @@
     }
    }
   }
+ },
+ "score_questions": [
+  "category",
+  "trade_effect"
+ ],
+ "verdict": {
+  "consistent": true,
+  "checks": {
+   "no_shift": true,
+   "flips": true,
+   "agree_category": true,
+   "agree_trade_effect": true
+  },
+  "extra_flips": 0.006666666666666668,
+  "agree_diff": {
+   "category": -0.0033333333333332993,
+   "trade_effect": -0.016666666666666607,
+   "sector": 0.0,
+   "affected": 0.0,
+   "instrument": -0.006666666666666599,
+   "stage": 0.0,
+   "evidence": -0.010000000000000009
+  },
+  "flagged": [],
+  "rules": {
+   "max_shift": 0.02,
+   "max_extra_flips": 0.03,
+   "max_agree_drop": 0.03,
+   "tag_flag": 0.05
+  }
  }
 }

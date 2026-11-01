@@ -51,10 +51,10 @@ def cached(fingerprint: str, week: str, keys: set[str]) -> tuple[dict, dict]:
 
 
 def tokens_per_call(name: str, fingerprint: str) -> tuple[float, int]:
-    """Mean tokens of the cached calls of this fingerprint (every set that shares the questions, every week), and how
-    many there are."""
+    """Mean tokens of the cached calls of this fingerprint (every set that shares the questions, every week, and the
+    side files of checks), and how many there are."""
     vals = []
-    for p in (config.root() / "jev").glob(f"*-{fingerprint}-*.jsonl"):
+    for p in (config.root() / "jev").rglob(f"*-{fingerprint}-*.jsonl"):
         with p.open() as f:
             vals += [json.loads(x).get("tokens") or 0 for x in f if x.strip()]
     vals = [v for v in vals if v]

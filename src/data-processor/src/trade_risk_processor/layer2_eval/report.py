@@ -214,10 +214,11 @@ def working_point_md(wp: dict) -> str:
                  f"is applied. {c['tokens_per_article']:,.0f} tokens per article (measured on "
                  f"{c['articles_measured']:,} calls), " + ", ".join(f"{w} ${v:.2f}" for w, v in c["usd_per_week"].items())
                  + " per week."), "",
-            "| budget | kept per week | " + " | ".join(f"recall {w}" for w in weeks) + " | kept relevant / borderline / none (weighted, both weeks) |",
+            "| budget | kept per week | " + " | ".join(f"recall {w}" for w in weeks) + " | kept relevant / borderline / none (weighted, all weeks) |",
             "|---|---|" + "---|" * len(weeks) + "---|"]
     for s, x in wp["at_share"].items():
-        out.append(f"| {_pct(float(s))} | " + ", ".join(f"{w} {_n(x['kept'][w])}" for w in weeks) + " | "
+        out.append(f"| {_pct(float(s))} | " + ", ".join(f"{w} {_n(x['kept'][w])} ({_pct(x['kept_share_by_week'][w])})"
+                                                   for w in weeks) + " | "
                    + " | ".join(_pct(x["recall_by_week"][w]) for w in weeks) + " | "
                    + " / ".join(_n(x["kept_by_label"][lab]) for lab in ("relevant", "borderline", "none")) + " |")
     return "\n".join(out) + "\n"
@@ -228,6 +229,69 @@ def write_working_point(wp: dict, tag: str) -> None:
     wp = wp | {"git_commit": manifest.git_sha(), "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     (RESULTS / f"{tag}.json").write_text(json.dumps(_jsonable(wp), indent=1) + "\n")
     (RESULTS / f"{tag}.md").write_text(working_point_md(wp))
+
+
+def final_report_md(fr: dict) -> str:
+    a, b, tt = fr["vs"], fr["set"], fr["tune_thresholds"]
+    ft, acc = fr["fixed_threshold"], fr["acceptance"]
+    head = ("| set | threshold | kept share [95% CI] | articles | recall [95% CI] | policy [95% CI] | disruption [95% CI] "
+            "| kept: relevant / borderline / none |")
+    out = [f"# Test week {fr['week']}: {b} against {a}", "",
+           (f"Budget {_pct(fr['budget'])} of layer 1's pass set (experiments/layer2/QUESTION_SETS.md, step 4). "
+            "Retention from the test week's retention sample; recall against the relevant English articles layer 1 "
+            "passes; intervals from the paired bootstrap (seed 215). What is kept is split by label over the labelled "
+            "English pass rows."), "",
+           "## 1. Fixed threshold: each set's tune-week threshold for the budget", "",
+           ("The threshold that kept the budget on the tune weeks, applied to the test week as production would: what "
+            "it keeps there and the recall. The kept-share interval is the retention sampling only."
+            + "".join(f" {n}'s threshold is {tt[n]['from']}'s on the tune weeks (it entered the test week through a "
+                      f"subset check against {tt[n]['from']}'s answers)." for n in (a, b) if tt[n]["from"] != n)), "",
+           head, "|---|---|---|---:|---|---|---|---|"]
+    for name, x in ((a, ft["at_a"]), (b, ft["at_b"])):
+        cats = " | ".join(f"{_pct(x['recall_by_category'][k])} {_ci(x['recall_by_category_ci95'][k])}" for k in CATEGORIES)
+        out.append(f"| {name} | {_t(x['threshold'])} | {_pct(x['kept_share'])} {_ci(x['kept_share_ci95'])} | "
+                   f"{_n(sum(x['kept'].values()))} | {_pct(x['recall'])} {_ci(x['recall_ci95'])} | {cats} | "
+                   f"{_shares(x['kept_share_by_label'])} |")
+    out.append(f"| {b} − {a} | | {_pt(ft['kept_share_diff'])} {_ci_pt(ft['kept_share_diff_ci95'])} | | "
+               f"{_pt(ft['recall_diff'])} {_ci_pt(ft['recall_diff_ci95'])} | "
+               + " | ".join(f"{_pt(ft['recall_diff_by_category'][k]['diff'])} {_ci_pt(ft['recall_diff_by_category'][k]['ci95'])}"
+                            for k in CATEGORIES) + " | |")
+    out += ["", "## 2. Fixed budget: each set's threshold that keeps the budget on the test week (the acceptance test)", "",
+            ("Each set's smallest threshold that keeps at most the budget share of the test week's pass set. The "
+             "recall intervals take the retention and the label sampling into account. Acceptance: the paired 95% "
+             f"interval of recall({b}) − recall({a}) has an upper bound ≥ 0."), "",
+            head, "|---|---|---|---:|---|---|---|---|"]
+    for name in (a, b):
+        x = fr["at_budget"][name]
+        cats = " | ".join(f"{_pct(x['recall_by_category'][k])} {_ci(x['recall_by_category_ci95_at_share'][k])}"
+                          for k in CATEGORIES)
+        out.append(f"| {name} | {_t(x['threshold'])} {_ci_t(x['threshold_ci95'])} | {_pct(x['kept_share'])} | "
+                   f"{_n(sum(x['kept'].values()))} | {_pct(x['recall'])} {_ci(x['recall_ci95_at_share'])} | {cats} | "
+                   f"{_shares(x['kept_share_by_label'])} |")
+    out += ["", (f"**Acceptance: recall {b} − {a} = {_pt(acc['diff'])} {_ci_pt(acc['ci95'])}; the upper bound is "
+                 f"{'≥' if acc['passed'] else '<'} 0: {'passed' if acc['passed'] else 'failed'}.**"), "",
+            "The other budgets of the working-point table, reported, not part of the test:", "",
+            "| budget | threshold a / b | kept share a / b | recall a / b | difference [95% CI] | policy | disruption |",
+            "|---|---|---|---|---|---|---|"]
+    for s, x in fr["compare"]["at_share"].items():
+        cats = " | ".join(f"{_pt(x['recall_diff_by_category'][k]['diff'])} {_ci_pt(x['recall_diff_by_category'][k]['ci95'])}"
+                          for k in CATEGORIES)
+        out.append(f"| {_pct(float(s))} | {_t(x['threshold_a'])} / {_t(x['threshold_b'])} | {_pct(x['kept_share_a'])} / "
+                   f"{_pct(x['kept_share_b'])} | {_pct(x['recall_a'])} / {_pct(x['recall_b'])} | "
+                   f"{_pt(x['recall_diff'])} {_ci_pt(x['recall_diff_ci95'])} | {cats} |")
+    return "\n".join(out) + "\n"
+
+
+def write_final_report(fr: dict, tag: str) -> None:
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    fr = fr | {"git_commit": manifest.git_sha(), "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    js = _jsonable({k: v for k, v in fr.items() if k != "compare"})
+    js["compare"] = _jsonable({k: v for k, v in fr["compare"].items() if k != "rows"})
+    (RESULTS / f"{tag}.json").write_text(json.dumps(js, indent=1) + "\n")
+    (RESULTS / f"{tag}.md").write_text(final_report_md(fr))
+    rows = fr["compare"].get("rows")
+    if isinstance(rows, pd.DataFrame):
+        rows.to_csv(RESULTS / f"{tag}_rows.csv", index=False)
 
 
 def _shares(d: dict) -> str:

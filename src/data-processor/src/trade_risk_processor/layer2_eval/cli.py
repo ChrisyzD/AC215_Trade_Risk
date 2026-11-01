@@ -11,6 +11,7 @@
     uv run layer2-eval baseline-report --set v2_mean    # the baseline set on the tune weeks -> BASELINE_REPORT.md
     uv run layer2-eval pin-check --week 20260921        # the pinned model vs the answers cached under jev-latest
     uv run layer2-eval subset-check v4_prod --ref v4 --thresholds ...   # fewer questions: do the other answers hold?
+    uv run layer2-eval final-report v4_prod --vs v2_mean   # test week: fixed threshold and fixed budget (acceptance)
     uv run layer2-eval list
 Weeks default to the tune weeks; --week picks others (a mining week for design); the sealed test week needs --final.
 """
@@ -59,8 +60,41 @@ def _check_final(name: str) -> None:
     if len(set(done)) >= config.FINAL_MAX:
         raise SystemExit(f"{config.FINAL_MAX} sets have been scored on the test week ({', '.join(sorted(set(done)))}); "
                          "no more can enter")
-    if not (report.RESULTS / f"{name}.json").exists():
-        raise SystemExit(f"evaluate {name} on the tune weeks first (layer2-eval eval {name})")
+    if not (report.RESULTS / f"{name}.json").exists() and _stand_in(questions.load(name)) is None:
+        raise SystemExit(f"evaluate {name} on the tune weeks first (layer2-eval eval {name}), or show with "
+                         "subset-check that its answers match those of an evaluated set with the same score()")
+
+
+def subset_verdict(res: dict) -> dict:
+    """The subset check's rules (config.SUBSET_RULES) on all its rows: no shift in the score, no more keep-decision
+    flips than the repeat's, and the score's questions agreeing about as often as the repeat; other questions that
+    agree much less often are flagged, not decisive."""
+    r, x, name = config.SUBSET_RULES, res["all"], res["set"]
+    lo, hi = x["score_diff"][name]["mean_ci95"]
+    extra = x["flips"][name]["any"] - x["flips"]["repeat"]["any"]
+    drop = {q: v[name]["agree"] - v["repeat"]["agree"] for q, v in x["questions"].items()}
+    checks = {"no_shift": bool(-r["max_shift"] <= lo and hi <= r["max_shift"]),
+              "flips": bool(extra <= r["max_extra_flips"] + 1e-12),
+              **{f"agree_{q}": bool(drop[q] >= -r["max_agree_drop"] - 1e-12) for q in res["score_questions"]}}
+    return {"consistent": all(checks.values()), "checks": checks, "extra_flips": extra, "agree_diff": drop,
+            "flagged": [q for q, d in drop.items() if q not in res["score_questions"] and d < -r["tag_flag"]],
+            "rules": r}
+
+
+def _stand_in(mod) -> str | None:
+    """The evaluated set whose place `mod` may take on the test week: a subset check of `mod`, with its questions as
+    they are now, passed against answers with that set's fingerprint, and the two score the same way."""
+    fp, src = questions.fingerprint(mod), jev.score_source(mod)
+    for p in sorted(config.EXP.glob(f"subset_check_{mod.NAME}_vs_*.json")):
+        res = json.loads(p.read_text())
+        if res.get("fingerprint") != fp or "score_questions" not in res or not subset_verdict(res)["consistent"]:
+            continue
+        for r in sorted(report.RESULTS.glob("*.json")):          # a set's tune-week result is results/<set>.json
+            x = json.loads(r.read_text())
+            if x.get("set") == r.stem != mod.NAME and x.get("weeks") == list(config.TUNE_WEEKS) \
+                    and (x.get("fingerprint"), x.get("score_source")) == (res["ref_fingerprint"], src):
+                return r.stem
+    return None
 
 
 def cmd_passset(a) -> None:
@@ -173,6 +207,15 @@ def cmd_compare(a) -> None:
 
 def cmd_working_point(a) -> None:
     weeks = _weeks(a)
+    if a.include_test:
+        if a.final:
+            raise SystemExit("--include-test adds the test week to the other weeks; do not give --final with it")
+        done = {r["set"] for r in report.final_log()}
+        need = [n for n in (a.set, a.vs) if n and n not in done]
+        if need:
+            raise SystemExit(f"{', '.join(need)} not scored on the test week: the sealed week is pooled only for sets "
+                             "whose test-week result is already in")
+        weeks = weeks + [config.TEST_WEEK]
     mod = questions.load(a.set)
     vs = questions.load(a.vs) if a.vs else None
     ev = Evaluator(weeks, a.n_boot)
@@ -180,6 +223,37 @@ def cmd_working_point(a) -> None:
     tag = f"working_point_{a.set}{_tag_weeks(a, weeks)}{'.final' if a.final else ''}"
     report.write_working_point(wp, tag)
     print(report.working_point_md(wp))
+
+
+def cmd_final_report(a) -> None:
+    """The test-week report of a set against a baseline at the acceptance budget (config.FINAL_BUDGET), two ways:
+    each set at its tune-week threshold for the budget (what it then keeps on the test week, and its recall), and each
+    set at the threshold that keeps the budget on the test week (the paired recall difference: the acceptance test,
+    upper bound >= 0). A set that entered through a subset check takes its tune-week threshold from its stand-in."""
+    mod, vs = questions.load(a.set), questions.load(a.vs)
+    done = {r["set"] for r in report.final_log()}
+    missing = [m.NAME for m in (vs, mod) if m.NAME not in done]
+    if missing:
+        raise SystemExit(f"score {', '.join(missing)} on the test week first (run --final, then eval --final)")
+    budget = config.FINAL_BUDGET
+    tune = Evaluator(list(config.TUNE_WEEKS), a.n_boot)
+    tune_t = {}
+    for m in (vs, mod):
+        src = m.NAME if (report.RESULTS / f"{m.NAME}.json").exists() else _stand_in(m)
+        tune_t[m.NAME] = {"from": src, "threshold": tune.threshold_for_share(tune.load_set(questions.load(src)), budget)}
+    ev = Evaluator([config.TEST_WEEK], a.n_boot)
+    scopes = ev.common_scopes(vs, mod)
+    c = ev.compare(vs, mod, targets=(), shares=tuple(sorted(set(config.WORKING_BUDGETS) | {budget})))
+    acc = c["at_share"][str(budget)]
+    fr = {"set": mod.NAME, "vs": vs.NAME, "week": config.TEST_WEEK, "budget": budget, "tune_thresholds": tune_t,
+          "fixed_threshold": ev.at_own_thresholds(vs, mod, tune_t[vs.NAME]["threshold"], tune_t[mod.NAME]["threshold"]),
+          "at_budget": {m.NAME: ev.at_share(ev.load_set(m, scopes), budget) for m in (vs, mod)},
+          "compare": c,
+          "acceptance": {"budget": budget, "recall": {vs.NAME: acc["recall_a"], mod.NAME: acc["recall_b"]},
+                         "diff": acc["recall_diff"], "ci95": acc["recall_diff_ci95"],
+                         "passed": bool(acc["recall_diff_ci95"][1] >= 0)}}
+    report.write_final_report(fr, f"final_report_{mod.NAME}_vs_{vs.NAME}")
+    print(report.final_report_md(fr))
 
 
 def cmd_baseline(a) -> None:
@@ -365,10 +439,12 @@ def cmd_subset_check(a) -> None:
         return out
 
     res = {"set": a.set, "fingerprint": fp, "ref": a.ref, "ref_fingerprint": fp_ref, "weeks": weeks, "seed": a.seed,
-           "band": list(a.band), "thresholds": list(a.thresholds), "model": client.MODEL,
+           "band": list(a.band), "thresholds": list(a.thresholds), "score_questions": list(a.score_questions),
+           "model": client.MODEL,
            "tokens_per_call": {k: float(np.mean(v)) if v else None for k, v in tokens.items()},
            "usd": round(sum(sum(v) for v in tokens.values()) * jev.COST_PER_TOKEN, 4),
            "all": stats(rows), **{g: stats([r for r in rows if r["group"] == g]) for g in ("relevant", "band", "random")}}
+    res["verdict"] = subset_verdict(res)
     config.EXP.mkdir(parents=True, exist_ok=True)
     (config.EXP / f"subset_check_{a.set}_vs_{a.ref}_s{a.seed}.json").write_text(json.dumps(res, indent=1) + "\n")
     print(json.dumps(res, indent=1))
@@ -437,8 +513,16 @@ def main() -> None:
     s.add_argument("--budget", type=float, nargs="+", default=list(config.WORKING_BUDGETS),
                    help="retention budgets (shares of the pass set)")
     s.add_argument("--vs", help="also the paired recall difference against this set at the same budgets")
+    s.add_argument("--include-test", action="store_true",
+                   help="pool the test week with the weeks, for sets already scored there (the production threshold)")
     s.add_argument("--n-boot", type=int, default=1000)
     s.set_defaults(fn=cmd_working_point)
+    s = sub.add_parser("final-report", help="the test week at the acceptance budget: fixed tune-week thresholds and "
+                                            "fixed budget (the acceptance test)")
+    s.add_argument("set")
+    s.add_argument("--vs", required=True, help="the baseline the acceptance compares against")
+    s.add_argument("--n-boot", type=int, default=1000)
+    s.set_defaults(fn=cmd_final_report)
     s = sub.add_parser("baseline-report", help="the baseline set on the tune weeks -> experiments/layer2/BASELINE_REPORT.md")
     s.add_argument("--set", default="v2_scope")
     s.add_argument("--n-boot", type=int, default=1000)
@@ -462,6 +546,8 @@ def main() -> None:
     s.add_argument("--n-random", type=int, default=50, help="random retention-sample rows per week")
     s.add_argument("--band", type=float, nargs=2, default=(0.18, 0.65))
     s.add_argument("--thresholds", type=float, nargs="+", required=True, help="keep decisions compared at these")
+    s.add_argument("--score-questions", nargs="+", default=["category", "trade_effect"],
+                   help="the questions the score reads: their agreement decides, the others' is flagged")
     s.add_argument("--seed", type=int, default=219)
     s.add_argument("--yes", action="store_true")
     s.add_argument("--concurrency", type=int, default=50)

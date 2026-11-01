@@ -380,7 +380,9 @@ def test_working_points(l2data):
         assert x["vs"]["recall_diff_ci95"] == c["at_share"][s]["recall_diff_ci95"]
     assert wp["cost"]["usd_per_week"][WEEK] == pytest.approx(
         wp["cost"]["tokens_per_article"] * jev.COST_PER_TOKEN * ev.N[WEEK])
-    cli.cmd_working_point(ns(set="fake_set", budget=[0.15], vs="fake_rescored"))
+    cli.cmd_working_point(ns(set="fake_set", budget=[0.15], vs="fake_rescored", include_test=False))
+    with pytest.raises(SystemExit, match="not scored on the test week"):
+        cli.cmd_working_point(ns(set="fake_set", budget=[0.15], vs=None, include_test=True))
     md = (report.RESULTS / "working_point_fake_set.md").read_text()
     assert "| 15.0% |" in md and "recall − fake_rescored" in md
 
@@ -393,7 +395,7 @@ def test_subset_check(l2data, monkeypatch):
     monkeypatch.setitem(sys.modules, sub.__name__, sub)
     cli.cmd_run(ns(set="fake_set", yes=True))
     sc = dict(set="fake_sub", ref="fake_set", week=None, final=False, n_relevant=2, n_band=1, n_random=1,
-              band=(0.0, 1.0), thresholds=[0.5], seed=3, yes=False, concurrency=2)
+              band=(0.0, 1.0), thresholds=[0.5], score_questions=["kind"], seed=3, yes=False, concurrency=2)
     monkeypatch.setattr("builtins.input", lambda prompt="": "no")
     with pytest.raises(SystemExit, match="nothing called"):
         cli.cmd_subset_check(argparse.Namespace(**sc))
@@ -411,3 +413,47 @@ def test_subset_check(l2data, monkeypatch):
     assert len(list(check.glob("*.jsonl"))) == 2
     with pytest.raises(SystemExit, match="subset"):
         cli.cmd_subset_check(argparse.Namespace(**(sc | {"set": "fake_rescored", "ref": "fake_sub", "yes": True})))
+
+
+def test_stand_in_gate_and_final_report(l2data, monkeypatch):
+    def sub_score(a):
+        return 1 - a["kind"]["probabilities"].get("none", 0.0)
+    full = fake_set(monkeypatch, "fake_full", sub_score)                # fake_set's questions, the subset's score
+    sub = types.ModuleType("trade_risk_processor.jev_lab.questions.fake_sub")
+    sub.NAME, sub.AUTHOR, sub.DESCRIPTION = "fake_sub", "test", "fake_full without affects_goods"
+    sub.INPUTS, sub.QUESTIONS, sub.score = full.INPUTS, {"kind": QUESTIONS["kind"]}, sub_score
+    monkeypatch.setitem(sys.modules, sub.__name__, sub)
+    for name in ("fake_full", "fake_rescored"):
+        cli.cmd_run(ns(set=name, yes=True))
+        cli.cmd_eval(ns(set=name))
+    with pytest.raises(SystemExit, match="tune weeks first"):
+        cli._check_final("fake_sub")
+    sc = dict(set="fake_sub", ref="fake_full", week=None, final=False, n_relevant=2, n_band=1, n_random=1,
+              band=(0.0, 1.0), thresholds=[0.5], score_questions=["kind"], seed=3, yes=True, concurrency=2)
+    cli.cmd_subset_check(argparse.Namespace(**sc))
+    res = json.loads((config.EXP / "subset_check_fake_sub_vs_fake_full_s3.json").read_text())
+    assert res["verdict"]["consistent"] and res["verdict"]["checks"] == {"no_shift": True, "flips": True, "agree_kind": True}
+    assert cli._stand_in(questions.load("fake_sub")) == "fake_full"
+    cli._check_final("fake_sub")
+    monkeypatch.setattr(sub, "INPUTS", ("title",))                     # questions changed since the check: no stand-in
+    assert cli._stand_in(questions.load("fake_sub")) is None
+    monkeypatch.setattr(sub, "INPUTS", full.INPUTS)
+    monkeypatch.setattr(config, "TEST_WEEK", WEEK)                     # the synthetic week plays the test week too
+    fr_args = argparse.Namespace(set="fake_sub", vs="fake_rescored", n_boot=30)
+    with pytest.raises(SystemExit, match="on the test week first"):
+        cli.cmd_final_report(fr_args)
+    cli.cmd_run(ns(set="fake_sub", final=True, yes=True))
+    for name in ("fake_sub", "fake_rescored"):
+        cli.cmd_eval(ns(set=name, final=True))
+    cli.cmd_final_report(fr_args)
+    fr = json.loads((report.RESULTS / "final_report_fake_sub_vs_fake_rescored.json").read_text())
+    assert fr["tune_thresholds"]["fake_sub"]["from"] == "fake_full" and fr["budget"] == config.FINAL_BUDGET
+    # tune week = test week and the same answers: the carried-over threshold is the test week's own for the budget
+    for name, key in (("fake_rescored", "at_a"), ("fake_sub", "at_b")):
+        assert fr["fixed_threshold"][key]["threshold"] == fr["at_budget"][name]["threshold"]
+        assert fr["fixed_threshold"][key]["recall"] == fr["at_budget"][name]["recall"]
+    acc = fr["acceptance"]
+    assert acc["passed"] == (acc["ci95"][1] >= 0)
+    assert acc["diff"] == pytest.approx(acc["recall"]["fake_sub"] - acc["recall"]["fake_rescored"])
+    md = (report.RESULTS / "final_report_fake_sub_vs_fake_rescored.md").read_text()
+    assert "## 1. Fixed threshold" in md and "**Acceptance:" in md and "fake_full's on the tune weeks" in md

@@ -7,15 +7,15 @@ a fingerprint and every cached answer, so a new `score()` is free. Results: `res
 | Set | Fingerprint | What changes | Targets | Status |
 |---|---|---|---|---|
 | `v2_scope` | `5dcdcfe96ff5` | The frozen baseline: category (policy / disruption / none) + trade_effect, score = max(1 − P(none), P(trade_effect)); 5 tag questions. | — | first baseline |
-| `v2_mean` | `5dcdcfe96ff5` | Same questions; score = mean of the two parts. | Articles kept on trade_effect alone while category says none: market and exchange-rate moves, trade statistics, company deals, enforcement, war news with no goods named (65% of the none v2_scope kept at 0.55 on 10/05). | zero calls; candidate baseline |
+| `v2_mean` | `5dcdcfe96ff5` | Same questions; score = mean of the two parts. | Articles kept on trade_effect alone while category says none: market and exchange-rate moves, trade statistics, company deals, enforcement, war news with no goods named (65% of the none v2_scope kept at 0.55 on 10/05). | zero calls; baseline from step 1; **the production set** (step 5) |
 | `v2_geo` | `5dcdcfe96ff5` | Same questions; score = geometric mean. | As v2_mean, harder on a near-zero part. | zero calls; not different from v2_mean |
 | `v3_gate` | `fa76705745fb` | v2_scope's questions + `goods_flow`, a Noul with structured true / false criteria: does the article name a current effect on cross-border goods (instrument + goods or partner, a government's or major buyer's purchase or import halt, or asset + goods)? Score = mean(1 − P(none), P(trade_effect), gate). | What v2's disruption and policy options let through with no goods flow: storm forecasts and tracking, strikes on military targets, passenger airports and grids, domestic-only rules, company news, enforcement; the same kinds among borderline. | run on 10/05: no gain over v2_mean at the working points; the gate says no to half of the relevant |
 | `v3_background` | `7724903a7117` | category rewritten with four options (policy / disruption / **background** / none), each a dict {what, not_for, examples}; `background` takes the label guide's borderline kinds. Other questions verbatim. Score = mean(P(policy) + P(disruption), P(trade_effect)). | Borderline as a whole (a third of what v2_scope keeps at recall 0.95): summits and visits with no measure, price moves with no event, opinion, intentions, bare statistics. | run on 10/05: catches 82% of fuel-price and 73% of summit borderline, but moves 13% of relevant to background / none; no gain at the working points |
 | `v3_background_themes` | `f1e205f691fb` | v3_background + the GDELT GKG themes in the state (`themes`, up to 20 codes), and the category question pointing at them. | The same as v3_background; the paired difference between the two is what the themes add when the headline is unclear. | run on 10/05: worse; themes make Jev call 18% of the none `background` and keep more none at the 15% budget |
 | `v3_gate_half` | `fa76705745fb` | v3_gate's questions (no calls); score = mean(mean(1 − P(none), P(trade_effect)), goods_flow): the gate weighs as much as the whole v2 part. | As v3_gate, as a re-ordering of the kept set rather than a gate. | best of round 2 on 10/05; on the tune weeks beats v2_mean (rule 2, weak), loses to v4 |
-| `v4` | `bb099da511b2` | Four-way category whose `background` holds analysis, statistics and forecasts only when no named measure or current event is behind them; `trade_effect` with structured true / false criteria; `goods_flow` from v3_gate verbatim; tag questions verbatim. Score = mean((P(policy) + P(disruption) + P(trade_effect)) / 2, goods_flow). | The none that trade_effect let in on 10/05 (market and company news, bare statistics, attacks on cities and airports told through casualties, enforcement, domestic rules, disease and weather) and the relevant that v3_background put in `background`. | passed rule 1 on 10/05; chosen by rule 2 on the tune weeks (weak preference); **the question set, confirmed; design closed** (step 4) |
-| `v4_nogate` | `bb099da511b2` | v4's answers scored without goods_flow: (P(policy) + P(disruption) + P(trade_effect)) / 2. | What the new criteria do alone. | declared a diagnostic before any result; better than v4 on the tune weeks; **the scoring, chosen by the user after the tune-week results** (step 4); the test week decides |
-| `v4_prod` | `74baebdd088e` | v4's questions without goods_flow (inputs and every other question verbatim); score and tags as v4_nogate's. | Production: no call pays for a question the score ignores. | **the production set**: subset check passed (step 4); answers the test week |
+| `v4` | `bb099da511b2` | Four-way category whose `background` holds analysis, statistics and forecasts only when no named measure or current event is behind them; `trade_effect` with structured true / false criteria; `goods_flow` from v3_gate verbatim; tag questions verbatim. Score = mean((P(policy) + P(disruption) + P(trade_effect)) / 2, goods_flow). | The none that trade_effect let in on 10/05 (market and company news, bare statistics, attacks on cities and airports told through casualties, enforcement, domestic rules, disease and weather) and the relevant that v3_background put in `background`. | passed rule 1 on 10/05; chosen by rule 2 on the tune weeks (weak preference); question set of step 4, not adopted for production (step 5); its trade_effect criteria and `background` option are the starting point for later work |
+| `v4_nogate` | `bb099da511b2` | v4's answers scored without goods_flow: (P(policy) + P(disruption) + P(trade_effect)) / 2. | What the new criteria do alone. | declared a diagnostic before any result; better than v4 on the tune weeks; chosen by the user after the tune-week results (step 4); not adopted (step 5) |
+| `v4_prod` | `74baebdd088e` | v4's questions without goods_flow (inputs and every other question verbatim); score and tags as v4_nogate's. | Production: no call pays for a question the score ignores. | subset check passed (step 4); passed the test-week acceptance but not adopted for production (step 5) |
 
 ## Step 1: v2_mean and v2_geo on the tune weeks (zero calls, full retention)
 
@@ -141,7 +141,11 @@ Written before the working point is chosen and before the test week is opened.
 **At the chosen budget, v4_nogate's recall is not lower than v2_mean's: the paired 95% interval of recall(v4_nogate)
 − recall(v2_mean) has an upper bound ≥ 0.**
 
-- Week 20261019, sealed, through `--final`. Since the subset check passed, v4_nogate's score is read on v4_prod's answers: the set run there is `v4_prod`, and v4_prod and v2_mean take two of its three slots.
+- Week 20261019, sealed, through `--final`. Since the subset check passed, v4_nogate's score is read on v4_prod's
+  answers: the set run there is `v4_prod`, and v4_prod and v2_mean take two of its three slots.
+- Entry (user, 2026-11-01): v4_prod has no tune-week result of its own. The test-week gate now also admits a set whose
+  passed subset check shows that its answers match those of an evaluated set with the same `score()` (its stand-in,
+  here v4_nogate), as long as its questions and inputs are unchanged since the check.
 - Budget: **12%** of the test week's pass set (user, 2026-10-31; tune-week threshold about 0.405). Provisional: it may
   change once layer 3's cost is known, and only before the test week is opened.
 - Each set's threshold is the smallest that keeps at most the budget share of the test week's pass set (recall at a
@@ -150,11 +154,49 @@ Written before the working point is chosen and before the test week is opened.
 - Recall is against the relevant English articles layer 1 passes on the test week. The interval is `compare`'s paired
   bootstrap (1,000 draws, seed 215), which takes the retention and the label sampling into account.
 - Passes: v4_nogate stays the scoring. Fails: v4_nogate is not adopted, and the choice goes back to the user.
-- Reported with it, not part of the test: the same difference at the other budgets of the working-point table, and
-  v4_nogate at its tune-week threshold for the chosen budget (recall and kept share on the test week: does the
-  threshold carry over).
+- The report gives two views (user, 2026-11-01; `layer2-eval final-report v4_prod --vs v2_mean`):
+  1. **Fixed threshold**: each set's tune-week threshold for 12%, applied to the test week as production would: the
+     kept share and articles it actually keeps, and the recall. Fixed now, before the test week is opened: v4_prod
+     **0.405** (v4_nogate's on the tune weeks, which kept 11.98% at recall 97.9%) and v2_mean **0.620** (its own,
+     full retention: kept 11.96% at recall 94.5%).
+  2. **Fixed budget**: each set's threshold that keeps 12% on the test week; recall compared, paired. This is the
+     acceptance test. The same difference at the other budgets of the working-point table is reported, not tested.
 - Which questions answer the test week (user, 2026-10-31): v4_prod's if the subset check below passes, else v4's, and
   production keeps goods_flow too. The calls and their cost are shown to the user before the test week is run.
+- Frozen for the test week before any set is run there (2026-11-01): layer 1's pass set, 58,955 articles (54,166
+  coarse-hit, 4,789 coarse-miss), and the retention sample, 10,600 rows (an SRS of 10,000 coarse-hit and 600
+  coarse-miss rows, seed 215; standard error 0.38 pt at a 25% share). The week has no Jev design, so nothing is
+  cached: each set is asked on 12,822 rows (the labelled layer-1-pass rows and the sample), v2_mean about $1.18 and
+  v4_prod about $1.72.
+
+### Test-week result (2026-11-01)
+
+Run with the user's go-ahead at the 12% budget: v2_mean and v4_prod, 12,822 calls each, 0 errors, 82.9M tokens,
+$2.90. `results/final_report_v4_prod_vs_v2_mean.md`; `results/<set>.final.md`. The test week's labels: 2,726 labelled
+English layer-1-pass rows, 161 relevant (97 policy, 64 disruption).
+
+**Acceptance (fixed 12% budget): recall v4_prod − v2_mean = −2.3 pt [−6.1, +1.6] (94.3% vs 96.7%). The upper bound is
+≥ 0: passed. By the rule, v4_nogate's scoring (as v4_prod) stays.**
+
+| view | v2_mean | v4_prod | v4_prod − v2_mean |
+|---|---|---|---|
+| fixed threshold (tune: 0.620 / 0.405): kept share | 10.4% [9.8, 11.0], 6,118 articles | 10.8% [10.2, 11.5], 6,388 | +0.5 pt [0.0, +0.9] |
+| fixed threshold: recall (policy / disruption) | 94.7% (97.9 / 89.4) | 93.7% (98.9 / 85.0) | −1.0 pt [−4.9, +3.0] |
+| fixed budget 12% (test thresholds 0.565 / 0.360): recall (policy / disruption) | 96.7% (97.9 / 94.7) | 94.3% (98.9 / 86.8) | −2.3 pt [−6.1, +1.6]; disruption −7.9 pt [−15.9, 0.0] |
+| kept share at recall 0.95 | 10.7% | 12.5% | (tune weeks: 12.5% vs 9.9%) |
+
+What the test week says beyond the pass:
+
+- **The tune-week gain did not hold.** On the tune weeks v4_nogate beat v2_mean by +3.4 pt [+0.8, +6.0] at 12%. On the
+  test week the point estimate is below v2_mean at every budget of the table (−0.3 to −2.3 pt; intervals include zero),
+  and at recall 0.95 v4_prod keeps more, not less. The rule tests only that v4_prod is not clearly worse; it is not
+  evidence that v4_prod is better.
+- **The loss is in disruption.** At 12% v4_prod drops 6 relevant disruption rows that v2_mean keeps (117 weighted) and
+  keeps 1 that v2_mean drops (21); policy is level or slightly ahead (+1.1 pt). With 64 disruption rows the interval is
+  wide.
+- **Thresholds carry over with less volume.** At the tune-week thresholds both sets keep 10.4-10.8% of the test week,
+  not 12%, and recall is 94-95%; the budget-matched test-week thresholds are lower (0.565, 0.360).
+- **Cost:** v4_prod 3,843 tokens per call, $7.93 for the test week's volume; v2_mean 2,623, $5.41.
 
 ### Production set: v4_prod and the subset check
 
@@ -217,3 +259,51 @@ the two weeks (58,783 and 56,881 layer-1 passes).
 Jev's cost does not depend on the budget, because it answers every article layer 1 passes before the threshold is
 applied: 4,326 tokens per article with v4's questions, about $8.8 a week ($8.90 and $8.61); with v4_prod's, about $7.8.
 The provisional working point is the 12% budget (threshold about 0.405 on the tune weeks).
+
+## Step 5: production set and threshold (user, 2026-11-01)
+
+**Layer 2 in production is v2_mean**: v2_scope's questions and inputs, the ones layer 2 had before this work
+(fingerprint `5dcdcfe96ff5`), scored as the mean of 1 − P(none) and P(trade_effect) instead of their maximum. The
+choices of steps 3 and 4 (v4's questions, v4_nogate's scoring, v4_prod) are not adopted. Reasons:
+
+- v4_prod passed the test-week acceptance, but the test week did not show it better than v2_mean, the set in place:
+  at the 12% budget its recall was 2.3 pt lower [−6.1, +1.6], it was lower at every budget of the table, and at
+  recall 0.95 it kept more (12.5% vs 10.7%).
+- v2_mean is cheaper: 2,622 tokens per call against 3,843, about $5.4 a week against $7.9 at layer 1's volume.
+- v2_mean is simpler: the questions layer 2 already had, with one change to the score.
+- v2_mean's disruption recall is higher on the test week: 94.7% against 86.8% at 12%.
+
+Kept for later work, in `jev_lab/questions/v4.py` and the results above:
+
+- v4's structured `trade_effect` criteria (true / false kinds of story). On 10/05 they cut trade_effect ≥ 0.5 among the
+  none from 15.8% to 1.4%.
+- The `background` option of v4's four-way `category`: analysis, statistics and forecasts with no named measure or
+  current event behind them.
+
+Both are starting points for a later iteration. Such an iteration needs a new labelled week to be tested on, because
+20261019 has been used.
+
+### Production threshold
+
+`layer2-eval working-point v2_mean --include-test`, in
+`results/working_point_v2_mean.w20260921_20260928_20261019.md`. The 12% budget is computed on the three labelled
+weeks pooled: the tune weeks (full retention) and the test week (retention sample), now that v2_mean's test-week
+result is in.
+
+**Threshold 0.605** [0.600, 0.610]. At this threshold:
+
+- **Pooled over the three weeks:** kept share 12.0%, 6,982 articles a week. Recall 96.2% [93.2, 97.6]: policy 98.0%
+  [94.6, 99.2], disruption 93.5% [89.0, 96.2]. Kept articles are relevant / borderline / none 47 / 34 / 20%.
+- **Per week:**
+
+| week | kept | recall |
+|---|---|---|
+| 20260921 | 13.2% (7,751) | 96.1% |
+| 20260928 | 11.9% (6,741) | 97.0% |
+| 20261019 | 10.9% (6,453) | 95.3% |
+
+**A fixed threshold does not keep a fixed share.** The test week showed the retention a threshold gives moving by
+about 1.5 pt between weeks: the tune weeks' 12% threshold (0.620) kept 10.4% of the test week. At 0.605 the three
+weeks keep 10.9% to 13.2%. Production should therefore expect 12% ± about 1.5 pt, roughly ±900 articles a week. The
+threshold now rests on every labelled week, so no held-out week is left to check it. From here the check is the
+weekly record of what production actually keeps.

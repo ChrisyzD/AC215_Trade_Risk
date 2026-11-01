@@ -17,6 +17,12 @@ SHARE_TARGETS = (0.15, 0.20)               # retention budgets (share of the pas
 WORKING_BUDGETS = (0.08, 0.10, 0.12, 0.15, 0.20)   # budgets of the working-point table
 REPORT_T = (0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9)   # thresholds reported with intervals
 FINAL_MAX = 3                              # question sets that may ever reach the test week
+FINAL_BUDGET = 0.12                        # the test-week acceptance budget (QUESTION_SETS.md, step 4; provisional,
+                                           # may change only before the test week is opened)
+# subset-check rules, fixed before its first run (QUESTION_SETS.md, step 4): the subset's mean score difference from the
+# cache within +-max_shift (95% CI); keep-decision flips at most max_extra_flips above the repeat's; the score's
+# questions agreeing at most max_agree_drop below the repeat; another question more than tag_flag below is flagged
+SUBSET_RULES = {"max_shift": 0.02, "max_extra_flips": 0.03, "max_agree_drop": 0.03, "tag_flag": 0.05}
 SCOPES = ("labels", "sample", "full")      # which rows of a week a set was asked on
 TOKENS_PER_CALL_DEFAULT = 2615             # until a set has its own measured calls (layer1 pilot, v2_scope)
 CALLS_PER_S = 500                          # measured on the layer-1 pilot at concurrency 50

@@ -51,13 +51,21 @@ retention sample (a set scored on `full` is read on the sample's rows), so reten
 
 **Working points** (`working-point <set> --vs <baseline>`): at each retention budget (8, 10, 12, 15, 20% by default)
 the threshold, recall overall and per category, what is kept by label, articles per week, Jev's cost per week, and
-the paired recall difference against the baseline (`results/working_point_<set>.md`).
+the paired recall difference against the baseline (`results/working_point_<set>.md`). `--include-test` pools the
+test week with the tune weeks, only for sets whose test-week result is already in: that is how the production
+threshold is set.
 
 **Subset check** (`subset-check <set> --ref <ref> --thresholds ...`): whether a set that asks a subset of another's
 questions gets the same answers to them. It asks the set on rows the reference has answered, and the reference again
 on the same rows as the yardstick (Jev is not deterministic); it reports per-question agreement, the score difference
 and keep-decision flips at the thresholds (`subset_check_<set>_vs_<ref>_s<seed>.json`). Like `run`, it prints the
 calls and their cost and calls nothing without `--yes`.
+
+**Test-week report** (`final-report <set> --vs <baseline>`, after both sets ran with `run --final` and `eval --final`):
+at the acceptance budget (`config.FINAL_BUDGET`), (1) each set at its tune-week threshold for the budget (a stand-in's
+for a set that entered through a subset check), with what it actually keeps on the test week and its recall; and (2)
+each set at the threshold that keeps the budget on the test week, with the paired recall difference: the acceptance
+test (upper bound of its 95% interval ≥ 0). Written to `results/final_report_<set>_vs_<baseline>.md`.
 
 ## Weeks
 
@@ -66,7 +74,7 @@ calls and their cost and calls nothing without `--yes`.
 | 20260921, 20260928 | Tune weeks: select a question set. Their v2_scope answers exist for every design row, so the baseline needs no Jev call; a new set is asked on the labelled pass rows and the retention sample. |
 | 20261005 | Mining week: design question sets (look at what a set misses). `--week 20261005`; results are tagged with the week and never used for selection. 1,658 labelled pass rows, 168 relevant. |
 | 20261012 | Mining week with coarse-miss labels only (140 pass rows, 14 relevant): good for looking at misses, not for recall. |
-| 20261019 | Test week, sealed: `--final` only, at most 3 sets, once each, logged in `final_runs.jsonl`. |
+| 20261019 | Test week, sealed: `--final` only, at most 3 sets, once each, logged in `final_runs.jsonl`. A set enters after its own tune-week evaluation, or through a passed `subset-check` against the answers of an evaluated set with the same `score()` (its stand-in). |
 
 ## Frozen files
 
@@ -145,6 +153,8 @@ uv run layer2-eval baseline-report --set v2_mean    # -> BASELINE_REPORT.md
 uv run layer2-eval pin-check --week 20260921 --yes  # 300 calls: the pinned model vs the jev-latest cache
 uv run layer2-eval working-point v4_nogate --vs v2_mean   # threshold, recall, kept, cost at the budgets
 uv run layer2-eval subset-check v4_prod --ref v4 --thresholds 0.62 0.505 0.405 0.30 0.195   # 600 calls after --yes
+uv run layer2-eval run v4_prod --final --yes         # the test week, after the user has seen `plan v4_prod --final`
+uv run layer2-eval final-report v4_prod --vs v2_mean  # fixed threshold and fixed budget (acceptance)
 uv run layer2-eval list                             # sets and what is frozen for them
 ```
 

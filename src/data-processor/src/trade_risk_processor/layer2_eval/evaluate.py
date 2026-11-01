@@ -338,6 +338,35 @@ class Evaluator:
         return res
 
     # ----- paired comparison ---------------------------------------------------------------------------------------
+    def common_scopes(self, ma, mb) -> dict:
+        """Per week the retention scope both sets are read on: full only when both have it."""
+        scopes = {}
+        for w in self.weeks:
+            sa, sb = (self.retention_scope(x.NAME, questions.fingerprint(x), w) for x in (ma, mb))
+            scopes[w] = "full" if sa == sb == "full" else "sample"
+        return scopes
+
+    def at_own_thresholds(self, ma, mb, ta: float, tb: float) -> dict:
+        """Each set at its own fixed threshold (carried over from other weeks): what it keeps and its recall, and b
+        minus a, paired, both read on the same retention rows."""
+        P, m = self.P, self.m
+        scopes = self.common_scopes(ma, mb)
+        a, b = self.load_set(ma, scopes), self.load_set(mb, scopes)
+        N = sum(self.N.values())
+        ka, kb = metrics.kept_at(a.s_lab, ta), metrics.kept_at(b.s_lab, tb)
+        pa, pb = self.with_ci(a, ta), self.with_ci(b, tb)
+        ra = sum(self.retention(w, a.ret[w][0])[0].boot_kept(a.ret[w][1], ta) for w in self.weeks) / N
+        rb = sum(self.retention(w, b.ret[w][0])[0].boot_kept(b.ret[w][1], tb) for w in self.weeks) / N
+        return {"a": a.name, "b": b.name, "threshold_a": ta, "threshold_b": tb, "at_a": pa, "at_b": pb,
+                "recall_diff": pb["recall"] - pa["recall"],
+                "recall_diff_ci95": metrics.ci(metrics.boot_ratio(P, m["rel"], m["rel"], kb)
+                                               - metrics.boot_ratio(P, m["rel"], m["rel"], ka)),
+                "recall_diff_by_category": {c: {"diff": pb["recall_by_category"][c] - pa["recall_by_category"][c],
+                                                "ci95": metrics.ci(metrics.boot_ratio(P, self.cat[c], self.cat[c], kb)
+                                                                   - metrics.boot_ratio(P, self.cat[c], self.cat[c], ka))}
+                                            for c in CATEGORIES},
+                "kept_share_diff": pb["kept_share"] - pa["kept_share"], "kept_share_diff_ci95": metrics.ci(rb - ra)}
+
     def compare(self, ma, mb, targets=config.TARGETS, thresholds: tuple | None = None,
                 shares=config.SHARE_TARGETS) -> dict:
         """b minus a on the same draws: at matched recall (retention), at matched retention (recall), and at given
@@ -345,10 +374,7 @@ class Evaluator:
         drops at each matched point. Both sets are read on the same retention rows of a week (full only when both
         have it), so retention differences are paired too."""
         P, m = self.P, self.m
-        scopes = {}
-        for w in self.weeks:
-            sa, sb = (self.retention_scope(x.NAME, questions.fingerprint(x), w) for x in (ma, mb))
-            scopes[w] = "full" if sa == sb == "full" else "sample"
+        scopes = self.common_scopes(ma, mb)
         a, b = self.load_set(ma, scopes), self.load_set(mb, scopes)
         out = {"a": a.name, "b": b.name, "fingerprints": [a.fingerprint, b.fingerprint], "weeks": self.weeks,
                "retention_scope": {"a": {w: a.ret[w][0] for w in self.weeks}, "b": {w: b.ret[w][0] for w in self.weeks}},
