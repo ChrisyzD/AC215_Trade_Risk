@@ -1,0 +1,230 @@
+"""Layer 2 with its I/O: one UTC day of layer 1's output -> Jev's answer, score and keep decision for every article.
+
+processed/layer2/<YYYYMMDD>/ gets scores.parquet (one row per article layer 1 passed that day, kept or not: GKGRECORDID,
+dkey, scored, score, kept, the category probabilities, trade_effect, the tags, the call's tokens and model) and
+manifest.json (the layer-1 day it read, with hashes; the question set, its fingerprints and the model; the threshold
+and its version; counts; Jev calls and cost). Downstream takes the kept articles from layer 1's articles.parquet.
+
+Jev's answers are cached per calendar week, one file per day (processed/layer2/jev/<monday>/<day>.jsonl), and looked
+up across the week: a day processed again after layer 1 reran it pays only for articles the week has not seen. Failed
+calls are not cached and are asked again, up to JEV_PASSES passes. A day where some article still has no score gets no
+manifest and counts as not processed, unless allow_unscored: then those articles are kept, marked scored=false, and
+counted in the manifest.
+
+Each processed day rewrites its week's record, processed/layer2/weekly/<monday>.json: what was kept, the score
+distribution, cost and alerts, for monitoring. An article's decision depends only on its own fields, the pinned Jev
+model and the threshold version in config.
+"""
+
+import json
+import logging
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from trade_risk_processor import config, layer1, layer2
+from trade_risk_processor.jev_lab import client
+from trade_risk_processor.steps import _now, _sha256, _write_json
+
+log = logging.getLogger(__name__)
+
+
+def day_dir(day: str) -> Path:
+    return config.OUT2_DIR / day
+
+
+def week_dir(monday: str) -> Path:
+    return config.OUT2_DIR / "jev" / monday
+
+
+def weekly_path(monday: str) -> Path:
+    return config.OUT2_DIR / "weekly" / f"{monday}.json"
+
+
+def run(first_day: str, last_day: str, allow_unscored: bool = False, call=None) -> list[dict]:
+    """Every day from first_day to last_day, in order; stops at a day left unprocessed."""
+    return [run_day(d, allow_unscored, call) for d in pd.date_range(first_day, last_day, freq="D").strftime("%Y%m%d")]
+
+
+def articles(day: str) -> tuple[pd.DataFrame, dict]:
+    """Layer 1's articles of the day (layer2.COLUMNS) and what identifies them: its manifest's and file's hashes."""
+    src = config.OUT_DIR / day
+    mpath = src / "manifest.json"
+    if not mpath.exists():
+        raise SystemExit(f"layer 1 has not processed {day}: run `processor layer1` for it first")
+    m1 = json.loads(mpath.read_text())
+    sha = _sha256(src / "articles.parquet")
+    if sha != m1["outputs"]["articles.parquet"]["sha256"]:
+        raise SystemExit(f"{day}: layer 1's articles.parquet differs from its manifest; process layer 1's week again")
+    f = pd.read_parquet(src / "articles.parquet", columns=list(layer2.COLUMNS))
+    return f, {"day": day, "manifest_sha256": _sha256(mpath), "articles_sha256": sha, "articles": len(f)}
+
+
+def cached(monday: str, keys: set[str]) -> dict:
+    """Cache records (answers, tokens, model) of these keys, from every day file of the week."""
+    out = {}
+    for p in sorted(week_dir(monday).glob("*.jsonl")):
+        with p.open() as fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                if rec["key"] in keys and "answers" in rec:
+                    out[rec["key"]] = rec
+    return out
+
+
+def ask(sts: list[dict], monday: str, cache: Path, call=None) -> dict:
+    """Answers for every state: the week's cache first, then Jev, in passes over what is still missing. A chunk whose
+    every call fails ends its pass (no credits, a bad key or an outage would fail the rest too); the next pass, after
+    the wait, starts over, so an outage costs at most JEV_PASSES chunks of failed calls."""
+    keys = [client.key(s) for s in sts]
+    have = cached(monday, set(keys))
+    r = {"cached": len(set(keys) & have.keys()), "new_calls": 0, "failed_calls": 0, "new_tokens": 0, "passes": 0}
+    for p in range(config.JEV_PASSES):
+        todo = list({k: s for s, k in zip(sts, keys) if k not in have}.values())
+        if not todo:
+            break
+        if p:
+            time.sleep(config.JEV_RETRY_WAIT_S * 2 ** (p - 1))
+        r["passes"] += 1
+        for i in range(0, len(todo), config.JEV_CHUNK):
+            c = client.ask(todo[i:i + config.JEV_CHUNK], layer2.SET.QUESTIONS, cache, config.JEV_CONCURRENCY, call)
+            r["new_calls"] += c["new_calls"]
+            r["failed_calls"] += c["errors"]
+            r["new_tokens"] += c["tokens"]
+            if c["new_calls"] and c["errors"] == c["new_calls"]:
+                log.error("pass %d: every call of a chunk of %d failed; %d articles not sent in this pass", p + 1,
+                          c["new_calls"], max(len(todo) - i - config.JEV_CHUNK, 0))
+                break
+        have = cached(monday, set(keys))
+    return r | {"records": have}
+
+
+def plan(first_day: str, last_day: str) -> dict:
+    """Calls and cost a run of these days would need, from the cache as it is; nothing is called."""
+    days = {}
+    for day in pd.date_range(first_day, last_day, freq="D").strftime("%Y%m%d"):
+        f, _ = articles(day)
+        keys = {client.key(s) for s in layer2.states(f)}
+        have = cached(layer1.week_start(day), keys)
+        days[day] = {"articles": len(f), "cached": len(have), "to_call": len(keys) - len(have)}
+    n = sum(d["to_call"] for d in days.values())
+    return {"days": days, "to_call": n, "tokens_per_call": config.TOKENS_PER_CALL,
+            "tokens": n * config.TOKENS_PER_CALL, "usd": round(n * config.TOKENS_PER_CALL * config.COST_PER_TOKEN, 2)}
+
+
+def run_day(day: str, allow_unscored: bool = False, call=None) -> dict:
+    """Process one day. Re-running a day overwrites its folder."""
+    monday = layer1.week_start(day)
+    f, src = articles(day)
+    out = day_dir(day)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "manifest.json").unlink(missing_ok=True)  # a day without a manifest counts as not processed
+    (out / "scores.parquet").unlink(missing_ok=True)
+    cache = week_dir(monday) / f"{day}.jsonl"
+    r = ask(layer2.states(f), monday, cache, call)
+    S = layer2.table(f, r["records"], config.THRESHOLD, allow_unscored)
+    unscored = int((~S["scored"]).sum())
+    if unscored and not allow_unscored:
+        raise SystemExit(f"{day}: {unscored:,} of {len(S):,} articles have no Jev score after {r['passes']} passes "
+                         f"({r['failed_calls']:,} failed calls); the day is not processed. Run it again later (answers "
+                         "so far are cached), or pass --allow-unscored to keep those articles unscored")
+    tmp = out / "scores.tmp"
+    S.to_parquet(tmp, index=False)
+    tmp.replace(out / "scores.parquet")
+    tokens = int(S["tokens"].sum())
+    manifest = {
+        "day": day,
+        "week_start": monday,
+        "created_at": _now(),
+        "code_version": config.CODE_VERSION,
+        "layer1": src | {"path": str((config.OUT_DIR / day).relative_to(config.DATA_DIR))},
+        "question_set": {"name": config.LAYER2_SET, "fingerprint": layer2.fingerprint(),
+                         "score_source": layer2.score_source(), "model": client.MODEL},
+        "threshold": {"value": config.THRESHOLD, "version": config.THRESHOLD_VERSION, "budget": config.BUDGET},
+        "allow_unscored": allow_unscored,
+        "counts": {"articles": len(S), "scored": len(S) - unscored, "unscored": unscored, "kept": int(S["kept"].sum()),
+                   "kept_unscored": int((S["kept"] & ~S["scored"]).sum())},
+        "jev": {"cached": r["cached"], "new_calls": r["new_calls"], "failed_calls": r["failed_calls"],
+                "passes": r["passes"], "new_tokens": r["new_tokens"],
+                "new_usd": round(r["new_tokens"] * config.COST_PER_TOKEN, 4), "tokens": tokens,
+                "usd": round(tokens * config.COST_PER_TOKEN, 4),
+                "cache": str(cache.relative_to(config.DATA_DIR))},
+        "outputs": {"scores.parquet": {"rows": len(S), "sha256": _sha256(out / "scores.parquet")}},
+    }
+    _write_json(out / "manifest.json", manifest)
+    c = manifest["counts"]
+    log.info("%s: %d articles, %d new Jev calls (%d failed), %d kept (%.1f%%)%s", day, c["articles"],
+             r["new_calls"], r["failed_calls"], c["kept"], 100 * c["kept"] / max(c["articles"], 1),
+             f", {unscored} unscored and kept" if unscored else "")
+    week = write_week(monday)
+    for a in week["alerts"]:
+        log.warning("week of %s: %s", monday, a)
+    return manifest
+
+
+def write_week(monday: str) -> dict:
+    rec = week_record(monday)
+    path = weekly_path(monday)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_json(path, rec)
+    return rec
+
+
+def week_record(monday: str) -> dict:
+    """The week so far, from its processed days: what was kept (the share to monitor), the score distribution and the
+    threshold the week alone would have needed for the budget, categories, cost, and alerts."""
+    days = [(pd.Timestamp(monday) + pd.Timedelta(days=i)).strftime("%Y%m%d") for i in range(7)]
+    per_day, parts = {}, []
+    for d in days:
+        mpath = day_dir(d) / "manifest.json"
+        if not mpath.exists():
+            continue
+        m = json.loads(mpath.read_text())
+        S = pd.read_parquet(day_dir(d) / "scores.parquet", columns=["scored", "score", "kept", "category", "tokens", "model"])
+        l1 = config.OUT_DIR / d / "manifest.json"
+        per_day[d] = {"articles": len(S), "kept": int(S["kept"].sum()),
+                      "kept_share": float(S["kept"].mean()) if len(S) else None,
+                      "unscored": int((~S["scored"]).sum()), "threshold_version": m["threshold"]["version"],
+                      "new_calls": m["jev"]["new_calls"], "new_usd": m["jev"]["new_usd"],
+                      "stale": not l1.exists() or _sha256(l1) != m["layer1"]["manifest_sha256"]}
+        parts.append(S)
+    A = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(
+        {"scored": pd.Series(dtype=bool), "score": pd.Series(dtype=float), "kept": pd.Series(dtype=bool),
+         "category": pd.Series(dtype="string"), "tokens": pd.Series(dtype="Int64"), "model": pd.Series(dtype="string")})
+    sc = A.loc[A["scored"], "score"].to_numpy(dtype=float)
+    n, kept, unscored = len(A), int(A["kept"].sum()), int((~A["scored"]).sum())
+    tokens = int(A["tokens"].sum())
+    models = sorted(set(A["model"].dropna()))
+    rec = {"week_start": monday, "updated_at": _now(), "code_version": config.CODE_VERSION,
+           "days_processed": sorted(per_day), "complete": len(per_day) == 7,
+           "threshold": {"value": config.THRESHOLD, "version": config.THRESHOLD_VERSION, "budget": config.BUDGET},
+           "articles": n, "kept": kept, "kept_share": kept / n if n else None, "unscored": unscored,
+           "score_quantiles": {str(q): round(float(np.quantile(sc, q)), 4) for q in (0.5, 0.75, 0.88, 0.9, 0.95)}
+           if len(sc) else {},
+           "threshold_for_budget": round(layer2.threshold_for_share(sc, config.BUDGET), 4) if len(sc) else None,
+           "category_shares": {str(k): float(v) for k, v in
+                               A.loc[A["scored"], "category"].value_counts(normalize=True).items()},
+           "tokens": tokens, "usd": round(tokens * config.COST_PER_TOKEN, 4),
+           "new_calls": sum(d["new_calls"] for d in per_day.values()),
+           "new_usd": round(sum(d["new_usd"] for d in per_day.values()), 4),
+           "models": models, "days": per_day}
+    alerts = []
+    lo, hi = config.KEPT_SHARE_BAND
+    if rec["complete"] and n and not lo <= rec["kept_share"] <= hi:
+        alerts.append(f"kept {rec['kept_share']:.1%} of the week, outside {lo:.0%}-{hi:.0%}; the threshold the week "
+                      f"alone needed for {config.BUDGET:.0%} was {rec['threshold_for_budget']:.3f}")
+    if n and unscored / n > config.MAX_UNSCORED_SHARE:
+        alerts.append(f"{unscored:,} articles ({unscored / n:.1%}) kept without a Jev score")
+    if any(m != client.MODEL for m in models):
+        alerts.append(f"answers from {', '.join(m for m in models if m != client.MODEL)}, not the pinned {client.MODEL}")
+    stale = [d for d, x in per_day.items() if x["stale"]]
+    if stale:
+        alerts.append(f"layer 1 changed since layer 2 processed {', '.join(stale)}: process them again")
+    if len({x["threshold_version"] for x in per_day.values()}) > 1:
+        alerts.append("days of the week were decided with different threshold versions")
+    rec["alerts"] = alerts
+    return rec

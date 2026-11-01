@@ -1,9 +1,9 @@
 name: trade-risk
 
 # Pipeline (runs with `docker compose up` or `make run`):
-#   data-collector -> data-processor (layer 1)
+#   data-collector -> data-processor (layer 1) -> data-processor-layer2 (Jev; needs TYPESAFE_API_KEY in .env)
 # Each step is a one-shot container that starts only after the previous one exits 0.
-# Both steps use the same data window. The processor takes whole UTC days only, and dedupes each calendar week from its
+# Every step uses the same data window. The processor takes whole UTC days only, and dedupes each calendar week from its
 # Monday, so the window starts on a Monday (or that week's earlier days are already collected and processed).
 x-window:
   start: &start ${PIPELINE_START:-20260921000000}
@@ -85,6 +85,28 @@ services:
       data-collector:
         condition: service_completed_successfully
     mem_limit: 2g  # a Sunday dedupes the whole week: ~720 MB peak measured
+    networks:
+      - mlops-network
+
+  # 3. Layer 2: Jev's score and keep decision for every layer-1 article; writes data/processed/layer2/<YYYYMMDD>/ and
+  # the week's record in data/processed/layer2/weekly/. Calls Jev for articles its week's cache has not seen
+  # (~8,300 a day, ~$0.77); `docker compose run --rm data-processor-layer2 layer2 START END --plan` shows the count.
+  data-processor-layer2:
+    build:
+      context: ./src/data-processor
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/data-processor:local
+    container_name: trade-risk-data-processor-layer2
+    command: ["layer2", *start, *end]
+    environment:
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    depends_on:
+      data-processor:
+        condition: service_completed_successfully
+    mem_limit: 1g
     networks:
       - mlops-network
 

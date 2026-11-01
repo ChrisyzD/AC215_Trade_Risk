@@ -12,12 +12,13 @@ help:  ## list targets
 
 run:  ## build images and run the whole pipeline once; log saved to logs/
 	@mkdir -p $(LOG_DIR)
-	set -o pipefail; docker compose --ansi never up --build --attach-dependencies --exit-code-from data-processor data-processor 2>&1 \
+	set -o pipefail; docker compose --ansi never up --build --attach-dependencies --exit-code-from data-processor-layer2 data-processor-layer2 2>&1 \
 		| tee $(LOG_DIR)/pipeline-$$(date -u +%Y%m%dT%H%M%SZ).log
 
 status:  ## containers, exit codes, and the processed days on disk
 	docker compose ps -a
-	@ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer1 2>/dev/null || echo "no processed days yet"
+	@echo "layer 1:"; ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer1 2>/dev/null || echo "no processed days yet"
+	@echo "layer 2:"; ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer2 2>/dev/null | grep -E '^[0-9]{8}$$' || echo "no processed days yet"
 
 test:  ## unit tests for every service, in each service's own environment
 	cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py
