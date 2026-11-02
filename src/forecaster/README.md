@@ -38,3 +38,15 @@ tokens included). A version change for one model id logs `ALERT gemini model ver
 - The cutoff probe reads 2025–2026 executive orders under a declared exception (PLAN 3.4): trade
   titles are filtered before use and only per-block accuracy is reported. Raw answers go to
   `/tmp`, never into the repo.
+
+## H1: does news lead the Federal Register?
+
+```bash
+uv run forecaster h1 --dry-run          # bytes and cost per episode, nothing billed
+uv run forecaster h1 --cap-usd 5        # refuses to run if the dry-run estimate is above the cap
+```
+
+Reads `gdelt-bq.gdeltv2.gkg_partitioned` only, always with a partition filter, on development-period
+windows around the pre-registered episodes in `h1.py`. Needs gcloud ADC with BigQuery job rights on
+the project. Matches and `h1_summary.json` go to `data/h1/` (gitignored). Results are in
+`docs/ambition/LOG.md`.

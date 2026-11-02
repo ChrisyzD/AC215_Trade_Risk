@@ -22,6 +22,12 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument("--out", type=Path, default=Path("/tmp/trade-risk-cutoff-probe"),
                     help="raw answers go here; keep it outside the repo")
 
+    h1 = sub.add_parser("h1", help="does news lead the Federal Register? (PLAN 5, H1) on GDELT GKG in BigQuery")
+    h1.add_argument("--registry", type=Path, default=Path("../measure-registry/data/registry"))
+    h1.add_argument("--out", type=Path, default=Path("data/h1"))
+    h1.add_argument("--cap-usd", type=float, default=5.0, help="refuse to run if the dry-run estimate is above this")
+    h1.add_argument("--dry-run", action="store_true", help="estimate bytes and cost only")
+
     args = p.parse_args(argv)
     if args.cmd == "cutoff-probe":
         from trade_risk_forecaster import cutoff_probe
@@ -29,6 +35,13 @@ def main(argv: list[str] | None = None) -> int:
         summary = cutoff_probe.run(args.model, date.fromisoformat(args.start), date.fromisoformat(args.end),
                                    args.per_block, args.out)
         print(json.dumps(summary, indent=1))
+    elif args.cmd == "h1":
+        from trade_risk_forecaster import h1 as h1_mod
+
+        summary = h1_mod.run(args.registry, args.out, cap_usd=args.cap_usd, dry_run=args.dry_run)
+        print(json.dumps({k: v for k, v in summary.items() if k not in ("episodes", "episode_spec")}, indent=1))
+        if summary.get("ran"):
+            print(h1_mod.table(summary).to_string(index=False))
     return 0
 
 

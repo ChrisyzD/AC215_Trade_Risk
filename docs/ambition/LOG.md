@@ -2,6 +2,30 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-02: H1 pre-registered, then run
+
+- **Pre-registered before the first H1 query:** 10 development-period episodes and their match terms, fixed in `src/forecaster/src/trade_risk_forecaster/h1.py` (`EPISODES`): List 1, 2 and 3 proposals; EU large civil aircraft; List 3 to 25%; List 4 proposal; France DST; the August 2019 rate increase; the 2020 multi-country DST investigations; Vietnam. T0 = the first public-inspection time of the episode's registry candidate. Window [T0 − 120 d, T0 + 7 d]. A mention is a GKG record whose URL words or page title match all of the episode's terms (no full text, so paywalled outlets count). Markers: first mention, and coverage onset (first day from T0 − 60 d with ≥ max(5, 3 × the baseline daily median)). Reported for all matches and for title matches only.
+- **Dry run:** 225 GiB, estimated $1.37 against a $5 cap.
+- **Run:** billed $1.37 (225 GiB, one query per episode, each capped at its dry-run bytes + 20%).
+
+| Episode | T0 (first FR public inspection) | Matches | Coverage onset | Lead of onset | What the onset is |
+|---|---|---|---|---|---|
+| List 1 proposed ($50B) | 2018-04-05 | 1,062 | 2018-03-22 | 14 d | Presidential memorandum, 2018-03-22 |
+| List 2 proposed ($16B) | 2018-06-19 | 22 | 2018-06-15 | 4 d | USTR announcement of the lists, 2018-06-15; the matches that day are mostly China's same-day $34B retaliation |
+| List 3 proposed ($200B) | 2018-07-16 | 1,063 | 2018-06-19 | 27 d | Presidential threat of $200B, 2018-06-18 |
+| EU aircraft proposed | 2019-04-11 | 312 | 2019-04-09 | 2 d | USTR press release, 2019-04-08 |
+| List 3 to 25% | 2019-05-08 | 130 | 2019-05-05 | 3 d | Presidential tweet, 2019-05-05 |
+| List 4 proposed ($300B) | 2019-05-16 | 308 | 2019-05-10 | 6 d | USTR statement starting the process, 2019-05-10 |
+| France DST | 2019-07-15 | 120 | 2019-07-10 | 5 d | USTR announcement, 2019-07-10 |
+| Rate increase Aug 2019 | 2019-08-27 | 1 | none | – | Terms too narrow (needed both a rate and "raise"); a miss of the method, not evidence |
+| DST, 10 jurisdictions | 2020-06-04 | 159 | 2020-06-02 | 2 d | USTR announcement, 2020-06-02 |
+| Vietnam | 2020-10-07 | 44 | none | – | Too few matches to reach the onset threshold |
+
+- **Reading.** Coverage onset precedes the first Federal Register document in 8 of 10 episodes, by 2–27 days (median 4.5). But in every one of the 8 the onset is news *reporting an official announcement* (a presidential memorandum, statement or tweet, or a USTR press release) that came before the FR notice; checked on the onset-day URLs of each episode. Real pre-announcement rumor ("report: tariffs to be announced tomorrow", 2018-03-21) is thin and a day or so ahead. Only 2 of 10 give a lead of two weeks or more, so news alone would not meet the 4-week lead target here.
+- **"First mention" is not usable as a marker.** It fires on unrelated stories that share the terms (e.g. a May 2018 story on a "$200 billion" trade-surplus demand); leads of 56–119 days are false. Coverage onset is the marker to keep.
+- **Title-only matches don't exist before 2020.** GKG `Extras` has no `<PAGE_TITLE>` in 2018–2019 records in these windows, so only URL words count there; from 2020 titles are present (DST: 148 of 159 matches by title).
+- **Which H1 row (PLAN §3.3):** for Section 301 on development years, closest to **"Depends on the instrument"** with a twist: the earliest signal is official but *not* the Federal Register: White House and USTR announcements lead the FR by days to weeks. Consequence: add USTR press releases and presidential documents/statements as a dated official stream (cheap, point-in-time), and keep news for the threat stage (List 3: 27 days), non-US measures and evidence. Preliminary: 10 Section 301 episodes only; 232 and AD/CVD not yet run. Not re-run with changed terms; any term change will be reported as a declared post-hoc sensitivity.
+
 ## 2026-11-02: 2025 opened once for both paths; rare-event metrics; Vertex AI set up
 
 - **2025 opening (team decision):** 2025, and path (b)'s whole post-cutoff window, is opened once, for paths (a) and (b) together, after both are frozen and the freezes are committed. Nothing about 2025 outcomes is looked at before then. PLAN §3.4 and §7 updated; this replaces "Sealed B after Sealed A is reported" and "path (b)'s 2026 part once its prompt is frozen".
