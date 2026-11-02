@@ -2,6 +2,13 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-02: cutoff probe check on 3.8 Flash
+
+- `gemini-3.8-flash`, same 247 questions, one model version, thinking level LOW (its minimum). 2021–2023: 75–100%. 2025-01 to 2025-06: 13/16, 12/16, 10/16 (lower bounds 0.57, 0.51, 0.39). 2025-07: 8/16. From 2025-09: chance. **Measured cutoff August 2025**, against the published March 2026.
+- **The method works.** It separates the models where it matters: January–June 2025 gives 35/48 for 3.8 against 16/48 for Flash-Lite. This supports taking Flash-Lite's cutoff as January 2025.
+- **Cost signal for the pilot:** 3.8 used 131,788 thought tokens over 247 short questions (~530 per call) at LOW, billed as output. Flash-Lite used 0. On extraction this may roughly double 3.8's per-article cost over the earlier estimate; the pilot measures it.
+- If path (b) ever moves to 3.8, its window starts 2025-10-01.
+
 ## 2026-11-02: cutoff probe on Flash-Lite; path (b) window moved to March 2025
 
 - **Probe, `gemini-3.5-flash-lite`:** 247 questions, 2021-01 to 2026-09, one model version, 0 thought tokens, ~43k tokens (well under $0.05). 2021–2023: 60–100% per block (chance 25%). 2024: 1/5, 1/6. 2025-01: 7/16 (lower bound 0.23). From 2025-03: 13–44%. **The rule gives December 2023**; 2024 is underpowered (11 questions).
