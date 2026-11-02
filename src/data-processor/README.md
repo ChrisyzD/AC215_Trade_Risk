@@ -1,13 +1,16 @@
 # Data Processor
 
-Layer 1 of the news filter: from the collector's clean GKG Parquet, it keeps each day the articles worth sending to
-Jev. The rule is `mine_vocab_x`, selected and accepted on a sealed test week
-([experiments/layer1/FINAL.md](experiments/layer1/FINAL.md)): recall 96.0% against every relevant article, passing
-14.7% of a week's articles.
+The news filter's first two layers, one UTC day at a time.
 
-Layer 2 (Jev) and the steps after it are not built yet; this service will grow into them. The milestone-2 processor
-(V2Themes filter, chunks, embeddings, Chroma) is archived in
-[src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
+- **Layer 1** keeps, from the collector's clean GKG Parquet, the articles worth sending to Jev. The rule is
+  `mine_vocab_x`, selected and accepted on a sealed test week ([experiments/layer1/FINAL.md](experiments/layer1/FINAL.md)):
+  recall 96.0% against every relevant article, passing 14.7% of a week's articles.
+- **Layer 2** asks Jev about every article layer 1 passes and keeps those whose score reaches 0.605: question set
+  `v2_mean`, threshold set to keep 12% of layer 1's pass set ([experiments/layer2/QUESTION_SETS.md](experiments/layer2/QUESTION_SETS.md),
+  step 5): recall 96.2% against the relevant articles layer 1 passes, on three labelled weeks.
+
+The steps after layer 2 are not built yet. The milestone-2 processor (V2Themes filter, chunks, embeddings, Chroma) is
+archived in [src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
 
 ## Run
 
@@ -16,6 +19,8 @@ uv sync
 export PROCESSOR_DATA_DIR=../../data                       # the folder that holds the collector's clean/gkg/
 uv run processor layer1 20260921000000 20260921234500      # one day
 uv run processor layer1 20260921000000 20260927234500      # a whole week, day by day
+uv run processor layer2 20260921000000 20260921234500 --plan   # Jev calls and cost a run would need; calls nothing
+uv run processor layer2 20260921000000 20260921234500      # asks Jev (TYPESAFE_API_KEY, from the repo .env in compose)
 uv run pytest
 ```
 
@@ -59,13 +64,58 @@ before it and peaks at about 720 MB, so compose gives the container 2 GB. A day 
 
 ## Output
 
-`processed/layer1/<YYYYMMDD>/` under `PROCESSOR_DATA_DIR`. It is not `<data>/layer1/`, which is where `layer1-eval`
-keeps its frozen weeks.
+`processed/layer1/<YYYYMMDD>/` and `processed/layer2/` under `PROCESSOR_DATA_DIR`. It is not `<data>/layer1/`, which
+is where `layer1-eval` keeps its frozen weeks.
 
 | File | Contents |
 |---|---|
 | `articles.parquet` | Every passing article first seen that day, with all its GKG fields. `title` is cleaned (HTML entities unescaped, stripped), and `dkey` is the dedupe key. |
 | `manifest.json` | The data version record: `day`, `week_start`, `method` (name and the fingerprints below), `dedupe`, every input batch from Monday on (file, SHA-256, rows), `missing`, `stories` (first copies judged), the output's rows and SHA-256, `code_version` (the git commit, passed as build arg `GIT_SHA` by `make run`), `created_at`. A day without a manifest counts as not processed. |
+| `layer2/<YYYYMMDD>/scores.parquet` | One row per article layer 1 passed that day, kept or not: `GKGRECORDID`, `dkey`, `scored`, `score`, `kept`, `p_policy`, `p_disruption`, `p_none`, `trade_effect`, the tags (`category`, `sector`, `affected`, `instrument`, `stage`, `evidence`), the call's `tokens` and `model`. Downstream takes the kept articles from layer 1's `articles.parquet` by `GKGRECORDID`. |
+| `layer2/<YYYYMMDD>/manifest.json` | `layer1` (the day read, its manifest's and file's SHA-256), `question_set` (name, fingerprint, score source, model), `threshold` (value, version, budget), `allow_unscored`, `counts` (articles, scored, unscored, kept, kept unscored), `jev` (cached, new calls, failed calls, passes, tokens, cost, cache file), the output's rows and SHA-256, `code_version`, `created_at`. |
+| `layer2/jev/<monday>/<day>.jsonl` | Jev's answers, one line per call (key, answers, tokens, model): the week's cache. |
+| `layer2/weekly/<monday>.json` | The week's record for monitoring (above). |
+
+## Layer 2
+
+`processor layer2 START END` processes each day that layer 1 has processed, in order.
+
+1. **Read layer 1's day.** Its manifest must exist and its `articles.parquet` must match the hash the manifest records.
+2. **Ask Jev** about every article. Jev answers v2_scope's questions (a three-way category, trade_effect and five tags)
+   on the title, source, URL words, locations, organizations and date. The input is built exactly as the
+   evaluation built it, and a test compares the two. Answers are cached per calendar week, one file per day, in
+   `processed/layer2/jev/<monday>/<day>.jsonl`. A day processed again pays only for articles its week has not seen.
+3. **Score and decide.** The score is the mean of 1 − P(none) and P(trade_effect). An article is kept when its score
+   is at least `THRESHOLD` (0.605). The decision depends only on the article, the pinned Jev model (`jev-1.14.0`) and
+   the threshold version. A new threshold is a new version: days already processed keep theirs, and their stored
+   scores let them be recomputed.
+4. **Write** a row for every article, kept or not, the day's manifest, and the week's record.
+
+**Failures.** A failed call is not cached. It is asked again in up to three passes, 10 s and then 20 s apart. A chunk
+of 2,000 calls that fails whole (no credits, a bad key, an outage) ends its pass. If an article still has no score
+after the last pass, the day gets no manifest: it counts as not processed, and the run stops with an error. Run it
+again later; the answers so far are kept. `--allow-unscored` is the manual way out. Articles without a score are then
+kept and marked `scored=false`, and the manifest counts them.
+
+**Cost.** About 8,300 calls a day (58,000 a week), 2,622 tokens each: about $0.77 a day, $5.4 a week. At 50
+concurrent calls a day takes about a minute. `--plan` prints the calls and the cost a run would need.
+
+**Monitoring.** Every processed day rewrites `processed/layer2/weekly/<monday>.json` for its week so far. The record
+holds:
+
+- the articles, the kept count and kept share, and the unscored count;
+- score quantiles, and the threshold the week alone would have needed to keep 12%;
+- category shares;
+- tokens and cost, and the models that answered;
+- per day, those counts and whether layer 1 changed since.
+
+These conditions raise alerts, which are logged:
+
+- a full week keeps less than 10% or more than 14% (the three labelled weeks kept 10.9-13.2% at 0.605);
+- more than 0.5% of articles are unscored;
+- an answer came from a model other than the pinned one;
+- layer 1 reprocessed a day after layer 2 had processed it;
+- a week mixes threshold versions.
 
 ## The rule and its pins
 
@@ -82,6 +132,11 @@ Two pins in `config.py` tie the code to the accepted version:
 
 `tests/test_layer1.py` fails when either pin changes. To change the rule, evaluate the new version first
 ([experiments/layer1/README.md](experiments/layer1/README.md)), then update the pins.
+
+Layer 2 has pins of its own: `LAYER2_FINGERPRINT` (`5dcdcfe96ff5`, the questions, inputs and Jev model) and
+`LAYER2_SCORE_SOURCE` (`9dc0a629cbcc`, `score()`), plus `THRESHOLD`. `tests/test_layer2.py` fails when one changes. To
+change the questions or the score, evaluate the new version first
+([experiments/layer2/README.md](experiments/layer2/README.md)).
 
 ## Jev question lab
 
@@ -102,6 +157,8 @@ It reports exact pass counts and recall against every relevant article, and appl
 | `config.py` | Constants and env-driven settings, the method's pins |
 | `layer1.py` | Week start, dedupe keys, first copies, the rule (pure, no I/O) |
 | `steps.py` | One day with its I/O: checks, the two passes over the batches, output and manifest |
+| `layer2.py` | The Jev input, the score, the keep decision, the scores table (pure, no I/O) |
+| `steps_layer2.py` | Layer 2's day with its I/O: the week's cache, passes over failed calls, output, manifest, the week's record |
 | `cli.py` | CLI |
-| `jev_lab/`, `layer1_eval/` | The Jev question lab and the layer-1 evaluation |
+| `jev_lab/`, `layer1_eval/`, `layer2_eval/` | The Jev question lab and the layer-1 and layer-2 evaluations |
 | `legacy_rag/` | The archived milestone-2 processor |

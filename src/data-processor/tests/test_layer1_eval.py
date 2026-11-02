@@ -129,7 +129,7 @@ def fake_answers(st: dict, qs: dict) -> dict:
     p = 0.9 if hit else 0.05
     out = {}
     for name, q in qs.items():
-        crit = list(getattr(q, "criteria", None) or [])
+        crit = list(q.criteria) if getattr(q, "type", None) == "choice" else []   # a Noul's criteria are true/false
         if crit:
             probs = {c: (1 - p) / max(len(crit) - 1, 1) for c in crit}
             if "none" in probs:

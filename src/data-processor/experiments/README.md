@@ -2,7 +2,7 @@
 
 Find the Jev questions that classify trade news best. Everyone writes their own question set, runs it on the same two gold weeks, and the results land in one [leaderboard](LEADERBOARD.md).
 
-This is the layer-2 filter of the news cascade (keyword rule → **Jev** → LLM, see [docs/jev-preprocessing](../../../docs/jev-preprocessing/README.md)). The pipeline (`processor layer1`, layer 1 only) does not use it yet.
+This is the layer-2 filter of the news cascade (keyword rule → **Jev** → LLM, see [docs/jev-preprocessing](../../../docs/jev-preprocessing/README.md)). The pipeline (`processor layer1`, layer 1 only) does not use it yet. Question sets are also scored on layer 1's pass set, against the frozen relevance labels, by [layer2-eval](layer2/README.md).
 
 ## Setup (once)
 
