@@ -5,22 +5,19 @@ LOG_DIR := logs
 # bash for pipefail, so `make run` fails when a step fails
 SHELL := /bin/bash
 
-.PHONY: help run query status test down clean api web seed app
+.PHONY: help run status test down clean api web seed app
 
 help:  ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
 
 run:  ## build images and run the whole pipeline once; log saved to logs/
 	@mkdir -p $(LOG_DIR)
-	set -o pipefail; docker compose --ansi never up --build --attach-dependencies --exit-code-from rag-query rag-query 2>&1 \
+	set -o pipefail; docker compose --ansi never up --build --attach-dependencies --exit-code-from data-processor data-processor 2>&1 \
 		| tee $(LOG_DIR)/pipeline-$$(date -u +%Y%m%dT%H%M%SZ).log
 
-query:  ## ask the indexed snapshot a question: make query Q="tariffs on steel"
-	docker compose run --rm --no-deps rag-query "$(Q)"
-
-status:  ## containers, exit codes, and the snapshots on disk
+status:  ## containers, exit codes, and the processed days on disk
 	docker compose ps -a
-	@ls -1 $${PIPELINE_DATA_DIR:-data}/processed 2>/dev/null || echo "no snapshots yet"
+	@ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer1 2>/dev/null || echo "no processed days yet"
 
 test:  ## unit tests for every service, in each service's own environment
 	cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py

@@ -2,7 +2,7 @@
 
 import functools
 
-from trade_risk_processor import config
+from trade_risk_processor.legacy_rag import config
 
 
 @functools.cache

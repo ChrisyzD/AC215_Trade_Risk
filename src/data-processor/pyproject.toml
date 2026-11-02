@@ -1,15 +1,13 @@
 [project]
 name = "trade-risk-processor"
 version = "0.1.0"
-description = "Filters collected GDELT GKG batches to trade news, chunks and embeds them, and indexes them in ChromaDB."
+description = "Layer 1 of the news filter: keeps the collected GDELT GKG articles worth sending to Jev, one UTC day at a time."
 authors = [
     { name = "cqiao4", email = "chuqing.qiao@emory.edu" }
 ]
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "chromadb-client>=1.5.9",
-    "fastembed>=0.9.0",
     "pandas>=3.0.6",
     "pyarrow>=26.0.0",
 ]
@@ -17,6 +15,7 @@ dependencies = [
 [project.scripts]
 processor = "trade_risk_processor.cli:main"
 jev-lab = "trade_risk_processor.jev_lab.cli:main"
+layer1-eval = "trade_risk_processor.layer1_eval.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.10,<0.13.0"]
@@ -26,9 +25,10 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.1.1",
 ]
-# Jev question lab (uv sync --group jev). Not installed in the pipeline image.
+# Jev question lab and layer-1 evaluation (uv sync --group jev). Not installed in the pipeline image.
 jev = [
     "typesafe-sdk>=0.7.5",
 ]
 [tool.pytest.ini_options]
 pythonpath = ["tests"]
+testpaths = ["tests"]  # not the archived tests under src/trade_risk_processor/legacy_rag

@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from trade_risk_processor import process
+from trade_risk_processor.legacy_rag import process
 
 
 def _row(**kw):

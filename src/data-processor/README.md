@@ -1,47 +1,107 @@
 # Data Processor
 
-Turns the collector's clean GKG Parquet into a searchable ChromaDB collection: filters to trade news, builds one text document per article, chunks it, embeds the chunks, and indexes them. One image, three steps (`processor process | index | query`), each run as its own container in `docker-compose.yml`.
+Layer 1 of the news filter: from the collector's clean GKG Parquet, it keeps each day the articles worth sending to
+Jev. The rule is `mine_vocab_x`, selected and accepted on a sealed test week
+([experiments/layer1/FINAL.md](experiments/layer1/FINAL.md)): recall 96.0% against every relevant article, passing
+14.7% of a week's articles.
+
+Layer 2 (Jev) and the steps after it are not built yet; this service will grow into them. The milestone-2 processor
+(V2Themes filter, chunks, embeddings, Chroma) is archived in
+[src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
 
 ## Run
 
 ```bash
 uv sync
-export PROCESSOR_DATA_DIR=../../data CHROMA_PORT=8001        # repo data/ and the compose Chroma on the host
-uv run processor process 20260901000000 20260901014500      # clean Parquet -> docs + chunks
-uv run processor index   20260901000000 20260901014500      # chunks -> Chroma (needs `docker compose up -d chromadb`)
-uv run processor query   20260901000000 20260901014500 "tariffs on steel" -k 5
+export PROCESSOR_DATA_DIR=../../data                       # the folder that holds the collector's clean/gkg/
+uv run processor layer1 20260921000000 20260921234500      # one day
+uv run processor layer1 20260921000000 20260927234500      # a whole week, day by day
 uv run pytest
 ```
 
-The two timestamps are the window (UTC, inclusive). They name the snapshot `gkg-<start>-<end>`, so all three steps agree on which data they use. In compose, the window comes from `PIPELINE_START` / `PIPELINE_END`.
+START and END are whole UTC days, from the day's first batch (`…000000`) to its last (`…234500`). Each day gets its
+own output folder, and the command prints a summary for each day. In compose, the window comes from `PIPELINE_START`
+and `PIPELINE_END`.
+
+## What a day's run does
+
+The rule was measured on a deduplicated week, so a day is processed as part of its calendar week (Monday 00:00 to
+Sunday 23:45 UTC):
+
+1. **Check the week so far.** Every batch from the week's Monday to the end of the day must be collected. The day
+   before must already be processed, and on exactly the batches now on disk; its manifest records them.
+2. **Deduplicate the week so far.** Key each article by `dedupe_key(title)`, which strips the site suffix and tag
+   prefix, lower-cases the text and collapses punctuation. For each key keep the copy with the earliest
+   `crawl_time`, with its own fields.
+3. **Judge the day's first copies.** Run the rule only on stories whose first copy is in the day's batches. A story
+   first seen earlier in the week was judged on that day, so its later copies are skipped.
+4. **Write** the day's passing articles and a manifest.
+
+Together, the seven days of a week hold exactly what the rule passes on the whole deduplicated week, the data it was
+evaluated on. Each day uses only batches up to its own end. This was checked on two weeks against the frozen frames
+of `layer1-eval`, article for article (20261019: 58,955 of 400,224 kept; 20260928: 56,881 of 392,365).
+
+**Cadence and backfills:**
+
+- **When to run.** Process each day once its last batch (23:45) is collected.
+- **Weeks.** A week's days go in order, and a new week starts over on Monday: a story that is still running then is
+  judged again.
+- **Refusals.** The run refuses a day when a batch is missing, or when a batch up to the day before was added or
+  changed since that day was processed (a backfill). In the second case, process the week again from its Monday:
+  `processor layer1 <Monday>000000 <day>234500`.
+- **Batches GDELT never publishes.** `--allow-missing` processes the day without them and lists them in the
+  manifest. The collector records such batches as `missing` and keeps retrying them.
+- **Batch times.** Every row's `crawl_time` must equal its batch's timestamp, which is what makes the day split
+  exact. The run checks it.
+
+**Cost.** One day takes about 25 s and peaks at about 600 MB of memory. A Sunday also deduplicates the six days
+before it and peaks at about 720 MB, so compose gives the container 2 GB. A day keeps 3,900-10,500 articles (fewest at weekends).
+
+## Output
+
+`processed/layer1/<YYYYMMDD>/` under `PROCESSOR_DATA_DIR`. It is not `<data>/layer1/`, which is where `layer1-eval`
+keeps its frozen weeks.
+
+| File | Contents |
+|---|---|
+| `articles.parquet` | Every passing article first seen that day, with all its GKG fields. `title` is cleaned (HTML entities unescaped, stripped), and `dkey` is the dedupe key. |
+| `manifest.json` | The data version record: `day`, `week_start`, `method` (name and the fingerprints below), `dedupe`, every input batch from Monday on (file, SHA-256, rows), `missing`, `stories` (first copies judged), the output's rows and SHA-256, `code_version` (the git commit, passed as build arg `GIT_SHA` by `make run`), `created_at`. A day without a manifest counts as not processed. |
+
+## The rule and its pins
+
+`layer1.keep` calls `layer1_eval.mine_vocab.keep(frame, exclude=True)`. This is the same function the test week
+accepted, imported rather than copied. The processor imports only `mine_vocab`, `mine_rules`, `rules` and
+`jev_lab.inputs`. It never imports `layer1_eval.config`, which resolves repo paths that do not exist in the image; a
+test checks this.
+
+Two pins in `config.py` tie the code to the accepted version:
+
+- `FINGERPRINT` (`abb84651834f`) is `layer1-eval`'s method fingerprint.
+- `DISRUPTION_FINGERPRINT` covers the parts of `jev_lab/inputs.py` the rule uses (`DISRUPTION_KW`, `slug`), which
+  that fingerprint leaves out.
+
+`tests/test_layer1.py` fails when either pin changes. To change the rule, evaluate the new version first
+([experiments/layer1/README.md](experiments/layer1/README.md)), then update the pins.
 
 ## Jev question lab
 
-`jev-lab` compares sets of Jev questions for the layer-2 news filter on the gold weeks, with a shared leaderboard. It is not part of the three pipeline steps and needs `uv sync --group jev` plus `TYPESAFE_API_KEY`. See [experiments/README.md](experiments/README.md).
+`jev-lab` compares sets of Jev questions for the layer-2 news filter on the gold weeks, with a shared leaderboard. It
+is not part of the pipeline and needs `uv sync --group jev` plus `TYPESAFE_API_KEY`. See
+[experiments/README.md](experiments/README.md).
 
-## Steps
+## Layer-1 evaluation
 
-| Step | Reads | Writes |
-|---|---|---|
-| `process` | `clean/gkg/{ts}.parquet` for every batch in the window | `processed/<snapshot>/docs.parquet`, `chunks.parquet`, `manifest.json` |
-| `index` | `processed/<snapshot>/chunks.parquet` | Chroma collection `<snapshot>-all-minilm-l6-v2` (rebuilt each run), `processed/<snapshot>/index.json` |
-| `query` | that collection | top-k chunks as JSON on stdout |
-
-- **Filter**: an article is kept if its `V2Themes` contain one of `TRADE_THEMES` in `config.py` (e.g. `WB_698_TRADE`, `ECON_TRADE_DISPUTE`, `SANCTIONS`) and it has a title. Duplicates are dropped by URL, then by normalized title (syndicated stories run on many sites: about 40% of trade docs in the sample window).
-- **Document**: title + source and publish time + countries (one per country code) + organizations + trade themes. GKG has no article body, so documents are short and nearly all fit in one chunk.
-- **Chunking**: `chunk_text` splits by words, 200 per chunk with 40 overlap (`CHUNK_WORDS`, `CHUNK_OVERLAP`). Chunk ids are `<GKGRECORDID>-<n>`, stable across reruns.
-- **Embedding**: `sentence-transformers/all-MiniLM-L6-v2` (384 dims) through `fastembed` (ONNX runtime, no PyTorch), so indexing peaks around 650 MB. The model is downloaded at image build time into `/models`, so it is pinned with the image and runs need no download. Collections use cosine distance.
-
-## Data version record
-
-`manifest.json` lists every input file with its SHA-256 and row count, the filter and chunk settings, the outputs with their hashes, and `code_version` (the git commit the image was built from, passed as build arg `GIT_SHA` by `make run`; `dev` when built without make). `index.json` records the collection name, embedding model, chunk count, and the SHA-256 of the manifest it indexed. Together they say exactly which data, code, and model produced a collection.
+`layer1-eval` scores a layer-1 filter against frozen weekly frames and blind relevance labels on a stratified sample.
+It reports exact pass counts and recall against every relevant article, and applies the selection rules that chose
+`mine_vocab_x`. It is also outside the pipeline. See [experiments/layer1/README.md](experiments/layer1/README.md).
 
 ## Code
 
 | File | Role |
 |---|---|
-| `config.py` | Constants and env-driven settings |
-| `process.py` | GKG fields -> docs -> chunks (pure, no I/O) |
-| `embed.py` | Embedding model wrapper and collection naming |
-| `steps.py` | The three steps with their I/O and manifests |
+| `config.py` | Constants and env-driven settings, the method's pins |
+| `layer1.py` | Week start, dedupe keys, first copies, the rule (pure, no I/O) |
+| `steps.py` | One day with its I/O: checks, the two passes over the batches, output and manifest |
 | `cli.py` | CLI |
+| `jev_lab/`, `layer1_eval/` | The Jev question lab and the layer-1 evaluation |
+| `legacy_rag/` | The archived milestone-2 processor |

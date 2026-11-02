@@ -66,6 +66,8 @@ secrets/
 !package.json
 !package-lock.json
 !tsconfig.json
+# layer-1 eval manifest and results (no credentials)
+!src/data-processor/experiments/layer1/**/*.json
 *.pem
 *.key
 *.crt

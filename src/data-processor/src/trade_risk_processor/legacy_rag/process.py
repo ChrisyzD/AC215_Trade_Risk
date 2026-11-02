@@ -4,7 +4,7 @@ import html
 
 import pandas as pd
 
-from trade_risk_processor import config
+from trade_risk_processor.legacy_rag import config
 
 
 def snapshot_id(start: str, end: str) -> str:

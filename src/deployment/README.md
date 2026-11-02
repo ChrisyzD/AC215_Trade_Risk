@@ -11,7 +11,7 @@ src/deployment/vm/vm.sh create   # one time: enables Compute Engine, creates the
 src/deployment/vm/vm.sh deploy   # copy the committed tree (git archive HEAD) to ~/trade-risk, wait for Docker
 src/deployment/vm/vm.sh run      # make run on the VM; log in ~/trade-risk/logs/
 src/deployment/vm/vm.sh status   # VM state, external IP, containers and their exit codes
-src/deployment/vm/vm.sh ssh      # shell; then: cd trade-risk && sudo make query Q="..."
+src/deployment/vm/vm.sh ssh      # shell; then: cd trade-risk && sudo make status
 src/deployment/vm/vm.sh stop     # stop paying for compute when you are done (the disk is kept)
 src/deployment/vm/vm.sh delete   # remove the VM and its disk
 ```
