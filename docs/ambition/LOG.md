@@ -2,6 +2,12 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-02: 2025 opened once for both paths; rare-event metrics; Vertex AI set up
+
+- **2025 opening (team decision):** 2025, and path (b)'s whole post-cutoff window, is opened once, for paths (a) and (b) together, after both are frozen and the freezes are committed. Nothing about 2025 outcomes is looked at before then. PLAN §3.4 and §7 updated; this replaces "Sealed B after Sealed A is reported" and "path (b)'s 2026 part once its prompt is frozen".
+- **Evaluation (team decision):** at a ~1.7% weekly event rate, Brier alone favours "never happens". PLAN §7 now adds log loss (paired, bootstrapped), event-conditional recall at 1/2/4/8-week leads and median lead, and "never happens" and base-rate reference rows. A path that beats the baselines on Brier but not on log loss or event recall is reported as not passing.
+- **Vertex AI:** the user created `trade-risk-gemini` with `roles/aiplatform.user`; calls work on `gemini-3.8-flash`, and `gemini-3.5-flash-lite` is in the model list. Removed from the open items.
+
 ## 2026-11-02: cutoff probe check on 3.8 Flash
 
 - `gemini-3.8-flash`, same 247 questions, one model version, thinking level LOW (its minimum). 2021–2023: 75–100%. 2025-01 to 2025-06: 13/16, 12/16, 10/16 (lower bounds 0.57, 0.51, 0.39). 2025-07: 8/16. From 2025-09: chance. **Measured cutoff August 2025**, against the published March 2026.

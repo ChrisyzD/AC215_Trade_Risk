@@ -125,7 +125,7 @@ The team's collector, layer 1 (`mine_vocab_x`) and layer 2 (Jev `v2_mean`) are t
 
 **Access: Vertex AI, billed to the team's GCP credits.** Every Gemini call (the API's profile and search parsing, extraction, report writing, path b) builds `genai.Client(vertexai=True, project=..., location="global")`, configured by the SDK's own variables `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`. The Gemini API key stays as a fallback for teammates without GCP access, and is also used to retry a call that failed on Vertex AI. Authentication is Application Default Credentials only, with no key files: gcloud ADC on a laptop, and on GCP a dedicated service account (`trade-risk-gemini`) with `roles/aiplatform.user`. The api-service already does this (see its README). The new pipeline steps reuse the same client rule.
 
-**Not yet set up:** `aiplatform.googleapis.com` is not enabled in the project (checked 2026-11-01, read-only), and the service account doesn't exist. Both need someone with project IAM rights; the commands are in `src/api-service/README.md`.
+**Set up (2026-11-02):** `aiplatform.googleapis.com` is enabled, and the `trade-risk-gemini` service account exists with `roles/aiplatform.user`. Vertex AI calls work on `gemini-3.8-flash`, and the model list includes `gemini-3.5-flash-lite`. The commands are in `src/api-service/README.md`.
 
 **Model: `gemini-3.5-flash-lite` on Vertex AI, `locations/global`, for every Gemini call**: extraction, report writing and path (b). It is the team default (2026-11-01). `gemini-3.8-flash` is the challenger in the pilot (§6), with a selection rule written below before the pilot runs.
 
@@ -147,8 +147,8 @@ The team's collector, layer 1 (`mine_vocab_x`) and layer 2 (Jev `v2_mean`) are t
 
 **If the measured cutoff falls before 2026, path (b)'s window overlaps path (a)'s sealed 2025 periods.** Path (a) keeps 2025 as its sealed period, so the overlap is handled by timing, not by moving periods:
 
-1. Path (b)'s 2025 forecasts and their scores are computed only **when Sealed A (then B) is opened for path (a)**, after path (a) is frozen. 2025 outcomes are seen once, by everyone at the same time, for both paths.
-2. Path (b)'s 2026 portion (January–September 2026) can be opened once its prompt is frozen.
+1. **2025 is opened once, for both paths together, after path (a) and path (b) are both frozen.** Path (a) is frozen when its model, features and thresholds are fixed on development and validation data; path (b) is frozen when its prompt, model id and sampling are fixed. Both freezes are committed (commit hash and prompt hash in LOG.md) before the opening. Nothing about 2025 outcomes (no settlement, no score, no plot, no spot check of a 2025 forecast) is looked at before then, by anyone, for either path.
+2. Path (b)'s 2026 portion (January–September 2026) is opened at the same time as 2025, not earlier, so no look at path (b)'s results can feed back into path (a) before 2025 is opened.
 3. Path (b) is never tuned on any part of its window; its prompt is frozen on development-period examples, which are inside its training data, so they test only the format, not skill.
 
 | Use | What | Historical data (2018–2025) | Check |
@@ -217,7 +217,7 @@ For 2019, 33 of the 53 articles that failed live had a Wayback snapshot within 7
 - **News-derived features are flagged.** Every feature carries a `source` of `official`, `news_gkg` (GDELT-native counts, no LLM) or `news_llm` (Jev or Gemini extraction). The model is fitted and reported three ways: official features only, plus `news_gkg`, plus `news_llm`. Each layer is shown separately on the report card, so the value news adds, and the risk it carries, can be seen.
 - When a news reading disagrees with the official record on a candidate that has both (e.g. news says "in force", the FR says "proposed"), the official record wins, and the disagreement is logged as a measure of extraction error.
 
-**The comparison.** On the post-cutoff window and live, all three issue a forecast for the same candidates on the same weeks, so the scores pair up. Reported: Brier and log score per path; paired Brier differences, (a) − official, (b) − official and (a) − (b), with episode-bootstrap intervals; warning recall and lead for each; calibration for each. Path (b) is judged only from its measured cutoff + 1 month, and the report card says how many matured forecasts each number rests on.
+**The comparison.** On the post-cutoff window and live, all three issue a forecast for the same candidates on the same weeks, so the scores pair up. Reported: Brier and log loss per path, with the "never happens" and base-rate rows (§7); paired Brier differences, (a) − official, (b) − official and (a) − (b), with episode-bootstrap intervals; warning recall and lead for each; calibration for each. Path (b) is judged only from its measured cutoff + 1 month, and the report card says how many matured forecasts each number rests on.
 
 **News-only candidates.** The official-only baseline issues no forecast before a candidate has an official document. In the paired comparison it counts as P = base rate of "news-only candidates that became official and effective", measured on 2018–2024. That makes it a fair baseline for the rumor stage rather than an automatic loser.
 
@@ -331,18 +331,26 @@ The cap rose from draft 3's $15 because Gemini now reads every fetched article. 
 |---|---|---|
 | Development | 2018-01-01 – 2023-06-30 | Exploration (H1–H5), base rates, features, model. |
 | Validation | 2023-07-01 – 2024-12-31 | Model choice and thresholds; each look logged. |
-| Sealed A | 2025-01-01 – 2025-06-30 | Opened once, after the model is frozen. |
-| Sealed B | 2025-07-01 – 2025-12-31 | Opened once, after Sealed A is reported. |
-| **Post-cutoff (path b)** | forecasts issued 2025-03-01 – 2026-09-05, settled by 2026-10-31 | Where Gemini's direct judgment (path b, `gemini-3.5-flash-lite`) is scored, from its cutoff (January 2025, §3.4) plus one month. All three paths are scored on it, paired. **It overlaps Sealed A and B**, so its 2025 part is opened only together with Sealed A and B, after path (a) is frozen (§3.4); its 2026 part is opened once path (b)'s prompt is frozen. All US instruments with an official settlement source, not only Section 301. Results reported separately for 2025 and 2026, and with and without AD/CVD. If the extraction pilot switches the default to `gemini-3.8-flash`, path (b)'s window is re-derived from that model's measured cutoff. |
+| Sealed A | 2025-01-01 – 2025-06-30 | Opened once, together with Sealed B and path (b)'s whole window, after paths (a) and (b) are both frozen (§3.4). Reported as its own half. |
+| Sealed B | 2025-07-01 – 2025-12-31 | Opened in the same single opening as Sealed A; reported separately. |
+| **Post-cutoff (path b)** | forecasts issued 2025-03-01 – 2026-09-05, settled by 2026-10-31 | Where Gemini's direct judgment (path b, `gemini-3.5-flash-lite`) is scored, from its cutoff (January 2025, §3.4) plus one month. All three paths are scored on it, paired. **It overlaps Sealed A and B**, so the whole window (2025 and 2026) is opened in the single opening of 2025, after paths (a) and (b) are both frozen (§3.4). All US instruments with an official settlement source, not only Section 301. Results reported separately for 2025 and 2026, and with and without AD/CVD. If the extraction pilot switches the default to `gemini-3.8-flash`, path (b)'s window is re-derived from that model's measured cutoff. |
 | Live | 2026-11-09 onward | Frozen weekly forecasts from all three paths. 8-week outcomes from the first weeks mature only by early January, after the course ends: **live calibration will not be finished by 12/15**, and we will say so. |
 
 2025 is an unusual US tariff year; results are reported per regime, not pooled away. Training rows whose outcome windows reach into a later period are purged.
 
 Known contamination, recorded rather than hidden: layers 1 and 2 were tuned on relevance labels from weeks in September and October 2026, inside the post-cutoff window. Those labels say whether an article is about trade, not whether a measure took effect, so no outcome information entered. Path (a) and path (b) are not tuned on that window at all.
 
+**Rare events: Brier alone is not enough.** The weekly event rate on the development panel is about 1.7% (`forecaster` baselines, 2026-11-02). At that rate a forecaster that always says ~0 gets a Brier score near 0.017, which looks excellent and warns of nothing. So every score below is reported with three companions, and none of them alone decides a verdict:
+
+- **Log loss** (mean negative log-likelihood, probabilities clipped to [0.001, 0.999]), with the same paired differences and episode-bootstrap intervals as Brier. Log loss punishes a confident 0 on an event that happened, which Brier barely does at this base rate.
+- **Event-conditional recall and lead.** Over the actions that did take effect: the share warned (p ≥ 0.5) at each lead of 1, 2, 4 and 8 weeks before the effective date, and the median lead with missed actions at lead 0. Reported per path and for the baselines, so "never happens" shows up as recall 0.
+- **The "never happens" reference** (P = 0, clipped) and the constant base rate are added to every table as rows, so a reader can see how much of a Brier score is just the base rate.
+
+Brier skill stays the primary honesty number, because it is proper and decomposes into calibration and resolution, but a path whose Brier beats the baselines while its log loss or event recall does not is reported as **not passing**, with the reason.
+
 **Acceptance rule for Sealed A and B (path (a), Section 301 track; extraction fields only if they passed §3.4):**
 
-1. Brier skill > 0 against each of the three baselines, lower bound of the 95% episode-bootstrap interval > 0.
+1. Brier skill > 0 against each of the three baselines, lower bound of the 95% episode-bootstrap interval > 0, **and** log-loss skill > 0 against the same baselines (point estimate; interval reported).
 2. Calibration as in §0: bins with n ≥ 30 episodes within ±10 pts; smaller bins **inconclusive**. If fewer than two bins qualify, honesty is reported as inconclusive overall, not as passed.
 3. Warning recall ≥ 60% and median lead ≥ 4 weeks over all verified-effective actions, missed ones at lead 0; false alarms ≤ 40% at the stated horizon.
 4. Each final run goes into LOG.md with the commit, data snapshot and numbers, pass or fail. A failed period is reported, not re-run under a new model.
@@ -351,7 +359,7 @@ If Section 301 alone yields too few episodes for item 2 (likely), that is the ho
 
 **Acceptance rule for the post-cutoff window (paths a and b against the official-only baseline):**
 
-1. For each path, the paired Brier difference against the official-only baseline, with a 95% episode-bootstrap interval. Upper bound < 0: **beats the baseline**. Interval contains 0: **no evidence either way**. Lower bound > 0: **worse than the baseline**. All three verdicts are reported as they come out.
+1. For each path, the paired Brier difference and the paired log-loss difference against the official-only baseline, each with a 95% episode-bootstrap interval; the verdict below is taken on Brier and must not be contradicted by log loss (if they disagree, the verdict is **no evidence either way**). Upper bound < 0: **beats the baseline**. Interval contains 0: **no evidence either way**. Lower bound > 0: **worse than the baseline**. All three verdicts are reported as they come out.
 2. Headline choice: path (b) replaces path (a) as the headline probability only if the paired difference (b) − (a) has an upper bound < 0. Otherwise path (a) stays: it is simpler and backtested over more years.
 3. Calibration, warning recall, lead and false alarms for each path, with the same n ≥ 30 rule; underpowered results are **inconclusive**. With about 90–140 episodes, expect calibration to qualify in only 2–3 bins; the rest are inconclusive, and we say so.
 4. Live: the same rule, recomputed monthly after the course. The headline doesn't switch before 30 matured episodes.
@@ -410,7 +418,7 @@ Each line needs an owner; names come from the team. A checkpoint is done when it
 
 | | By | Demo piece it unlocks | Delivers | Done when |
 |---|---|---|---|---|
-| **C5** | 12/12 | All three screens live at a public URL | Sealed A and B opened once and reported (path a); app on GKE with manual scaling shown; deploy on merge to `main`; weekly retrain with a gate (deploy only if Brier skill on the latest settled window ≥ the current model's); live forecasts from all three paths since 11/09 | A stranger scans the QR code and gets a Gemini-written report; the report card shows sealed and post-cutoff results, pass or fail |
+| **C5** | 12/12 | All three screens live at a public URL | 2025 opened once, for paths (a) and (b) together after both are frozen, and reported (Sealed A, Sealed B, post-cutoff window); app on GKE with manual scaling shown; deploy on merge to `main`; weekly retrain with a gate (deploy only if Brier skill on the latest settled window ≥ the current model's); live forecasts from all three paths since 11/09 | A stranger scans the QR code and gets a Gemini-written report; the report card shows sealed and post-cutoff results, pass or fail |
 | **C4** | 11/30 | All three screens on real data, locally, one command; path (b) on the card | Post-cutoff window opened once and scored, all three paths (after the cutoff probe); Gemini report writing with the editor check and the numbers test; report and event page from the registry and the paths (seed retired for real events); official-only side panel; Playwright screenshots; design doc | `make app` on a clean machine shows the three screens on real data; post-cutoff results in LOG.md |
 | **C3** | 11/24 | The event page's news timeline and extracted fields; the report's citations | Layer 1 as SQL on GKG history (verified equal on the frozen weeks); Jev on stories around candidates; **full-text fetch** (Wayback first for history) with measured success; **Gemini extraction** (measure, stage, HS, countries, dates, link to candidate); human leakage spot-check (§3.4); path (a) retrained with the extracted fields that passed; replay of a past week end to end; path (b) prompt frozen | A replayed 2024 week gives the same candidates and probabilities twice; fetch success and spot-check results in LOG.md |
 | **C2** | 11/11 | P(effective by date) and the frozen-forecast history | Path (a) v0 on official stage features and non-LLM GKG features; the official-only baseline; both scored on validation, tracked in W&B; the pipeline (registry → features → train → evaluate) as Vertex AI Pipelines or a documented Cloud Run equivalent; API on Cloud Run serving registry candidates with forecasts; monitoring | A tracked run reproduces from its commit and data snapshot; `curl` against the Cloud Run URL returns a candidate with a probability |
@@ -490,4 +498,4 @@ Still open:
 2. **Keys**: a free api.data.gov key (regulations.gov), and a GTA demo key. A person registers each.
 3. **Section 301 first**, other jurisdictions labelled "not backtested": agreed?
 4. **Owners**: one name per C1–C5 line, and two people for the human validation in §4.1 and the leakage spot-check in §3.4.
-5. **Vertex AI setup** (someone with project IAM rights): enable `aiplatform.googleapis.com`, create the `trade-risk-gemini` service account with `roles/aiplatform.user`, and grant `roles/aiplatform.user` to each teammate who runs Gemini locally. Then confirm the versioned 3.8 Flash id to pin (§3.4). Commands in `src/api-service/README.md`.
+5. **Vertex AI access for teammates**: the API and the `trade-risk-gemini` service account are set up (2026-11-02). Each teammate who runs Gemini locally still needs `roles/aiplatform.user` on their own account, or uses the API-key fallback.

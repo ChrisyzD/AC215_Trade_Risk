@@ -97,6 +97,13 @@ def brier(p: pd.Series, y: pd.Series) -> float:
     return float(((p - y) ** 2).mean())
 
 
+def log_loss(p: pd.Series, y: pd.Series, eps: float = 1e-3) -> float:
+    """Mean negative log-likelihood, probabilities clipped to [eps, 1 - eps] (PLAN section 7)."""
+    q = np.clip(np.asarray(p, dtype=float), eps, 1 - eps)
+    t = np.asarray(y, dtype=float)
+    return float(-(t * np.log(q) + (1 - t) * np.log(1 - q)).mean())
+
+
 def run(registry_dir: Path, dev_end: str = "2023-07-01") -> dict:
     """Fit and score the baselines in-sample on development rows (a description, not a test)."""
     cands = pd.read_parquet(registry_dir / "candidates.parquet")
@@ -110,6 +117,11 @@ def run(registry_dir: Path, dev_end: str = "2023-07-01") -> dict:
         "stage_rates": {k: round(v, 3) for k, v in b.by_stage.items()},
         "announced_rate": None if b.announced_rate is None else round(b.announced_rate, 3),
         "brier_in_sample": {k: round(brier(preds[k], panel["y"]), 4) for k in preds},
+        "log_loss_in_sample": {k: round(log_loss(preds[k], panel["y"]), 4) for k in preds},
+        # reference rows (PLAN 7): at a ~1.7% event rate Brier alone flatters "never happens"
         "brier_constant": round(brier(pd.Series(b.overall, index=panel.index), panel["y"]), 4),
+        "brier_never": round(brier(pd.Series(0.0, index=panel.index), panel["y"]), 4),
+        "log_loss_constant": round(log_loss(pd.Series(b.overall, index=panel.index), panel["y"]), 4),
+        "log_loss_never": round(log_loss(pd.Series(0.0, index=panel.index), panel["y"]), 4),
         "settlement": "provisional (scheduled dates, not HTS-verified)",
     }

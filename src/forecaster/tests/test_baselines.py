@@ -47,3 +47,15 @@ def test_baselines_fit_and_fall_back():
     assert p.loc[1, "announced"] == 1.0
     assert p.loc[2, "stage"] == b.overall  # unseen stage falls back to the overall rate
     assert bl.brier(pd.Series([0.5, 0.5]), pd.Series([0, 1])) == 0.25
+
+
+def test_log_loss_punishes_confident_never_more_than_brier():
+    import pandas as pd
+
+    from trade_risk_forecaster.baselines import brier, log_loss
+
+    y = pd.Series([0] * 98 + [1] * 2)
+    never, base = pd.Series([0.0] * 100), pd.Series([0.02] * 100)
+    assert brier(never, y) - brier(base, y) < 0.001  # Brier barely separates them
+    assert log_loss(never, y) > log_loss(base, y) + 0.03  # log loss does
+    assert abs(log_loss(pd.Series([0.5, 0.5]), pd.Series([0, 1])) - 0.6931) < 1e-3
