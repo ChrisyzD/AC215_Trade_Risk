@@ -113,7 +113,8 @@ def create_app(store: Store | None = None, profiles: ProfileStore | None = None)
             "status": "ok",
             "version": __version__,
             "seed": {"file": store.seed, **store.counts(), "loaded_at": store.loaded_at.isoformat()},
-            "llm": "gemini" if config.GEMINI_API_KEY else "rules",
+            "llm": "gemini" if config.gemini_backend() else "rules",
+            "llm_backend": config.gemini_backend(),
             "database": "unused",
         }
 

@@ -123,7 +123,11 @@ The team's collector, layer 1 (`mine_vocab_x`) and layer 2 (Jev `v2_mean`) are t
 
 ### 3.4 What Gemini (and Jev) do, and where leakage applies
 
-Pinned model: **Gemini 3.8 Flash** via a versioned id, never the bare alias. The id is **not yet confirmed with the team's key**: no Gemini key is in the local `.env`, and the Vertex AI model lookup returned PERMISSION_DENIED for this account. Confirm by listing models with the team's key (`GET https://generativelanguage.googleapis.com/v1beta/models`) and picking the versioned 3.8 Flash entry; the team's tests assume `gemini-3.8-flash-001`. Why not the alias: Google routed `gemini-3.7-flash` traffic to 3.8 on 2026-10-08, so an alias can change models, and its cutoff, under us. Search grounding and all tools are **off** for every call, so a historical call can't look up what happened. Each call records the returned model version; a different version raises an alert, as layer 2 already does for Jev.
+**Access: Vertex AI, billed to the team's GCP credits.** Every Gemini call (the API's profile and search parsing, extraction, report writing, path b) builds `genai.Client(vertexai=True, project=..., location="global")`, configured by the SDK's own variables `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`. The Gemini API key stays as a fallback for teammates without GCP access, and is also used to retry a call that failed on Vertex AI. Authentication is Application Default Credentials only, with no key files: gcloud ADC on a laptop, and on GCP a dedicated service account (`trade-risk-gemini`) with `roles/aiplatform.user`. The api-service already does this (see its README). The new pipeline steps reuse the same client rule.
+
+**Not yet set up:** `aiplatform.googleapis.com` is not enabled in the project (checked 2026-11-01, read-only), and the service account doesn't exist. Both need someone with project IAM rights; the commands are in `src/api-service/README.md`.
+
+Pinned model: **Gemini 3.8 Flash** via a versioned id, never the bare alias. The id is **not yet confirmed**: no Gemini key is in the local `.env`, and the Vertex AI lookup fails until the API is enabled. Once it is, confirm with `GET https://aiplatform.googleapis.com/v1beta1/publishers/google/models/gemini-3.8-flash-001`, or list models with the team's key. The team's tests assume `gemini-3.8-flash-001`. Why not the alias: Google routed `gemini-3.7-flash` traffic to 3.8 on 2026-10-08, so an alias can change models, and its cutoff, under us. Search grounding and all tools are **off** for every call, so a historical call can't look up what happened. Each call records the returned model version; a different version raises an alert, as layer 2 already does for Jev.
 
 **Training cutoff.** Google's model card: *"The knowledge cutoff date for Gemini 3.8 Flash is March 2026"*, with the caveat that in some domains knowledge is limited to January 2025. For leakage we use the later date, **2026-03-31**, so nothing after it can be in the model. Before the post-cutoff window is opened, a **cutoff probe** checks it: ask the pinned model about 20 trade actions announced April–September 2026 with no context. If it knows outcomes it shouldn't, the window starts later.
 
@@ -256,7 +260,9 @@ Gemini 3.8 Flash prices, **verified on Google's pricing page** (ai.google.dev/ge
 | Input / output, batch | $0.375 / $1.875 | $0.75 / $3.75 |
 | Cached input | $0.075 | $0.15 |
 
-Output includes thinking tokens, so extraction calls run with the lowest thinking budget that passes the spot-check. Batch fits: the weekly brief tolerates a turnaround of up to a day, and same-day alerts come from the official stream, which needs no Gemini.
+**Vertex AI on the `global` endpoint charges the same rates** (Agent Platform pricing page). Regional endpoints cost about 10% more, so every call uses `location="global"`. Output includes thinking tokens, so extraction calls run with the lowest thinking budget that passes the spot-check.
+
+**Backfill runs on Vertex AI batch prediction.** Requests go in as a JSONL file in `gs://trade-risk-data/batch/<run>/input.jsonl` and are submitted with `client.batches.create` on the Vertex AI client. Results land under `gs://trade-risk-data/batch/<run>/output/`. Each request carries its article id, so the output joins back. Batch works on the global endpoint for base Gemini models. A run's manifest records the job id, input and output URIs, model version and the billed cost from the Cloud Billing export. Batch fits: the weekly brief tolerates a turnaround of up to a day, and same-day alerts come from the official stream, which needs no Gemini.
 
 | Item (weekly, live) | Assumption | Weekly |
 |---|---|---|
@@ -453,4 +459,4 @@ Still open:
 2. **Keys**: a free api.data.gov key (regulations.gov), and a GTA demo key. A person registers each.
 3. **Section 301 first**, other jurisdictions labelled "not backtested": agreed?
 4. **Owners**: one name per C1–C5 line, and two people for the human validation in §4.1 and the leakage spot-check in §3.4.
-5. **Gemini model id**: someone with the team's key lists the models and confirms the versioned 3.8 Flash id to pin (§3.4).
+5. **Vertex AI setup** (someone with project IAM rights): enable `aiplatform.googleapis.com`, create the `trade-risk-gemini` service account with `roles/aiplatform.user`, and grant `roles/aiplatform.user` to each teammate who runs Gemini locally. Then confirm the versioned 3.8 Flash id to pin (§3.4). Commands in `src/api-service/README.md`.

@@ -199,10 +199,13 @@ services:
       - API_HOST=0.0.0.0
       - API_PORT=8000
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:8000}
+      # Gemini on Vertex AI uses ADC from the mounted gcloud config, never a key file
+      - GOOGLE_APPLICATION_CREDENTIALS=
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./src/api-service:/app  # live code; the venv lives in /opt/venv so the mount does not hide it
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m
     networks:
       - mlops-network

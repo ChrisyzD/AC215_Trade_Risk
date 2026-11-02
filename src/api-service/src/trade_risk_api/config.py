@@ -52,9 +52,39 @@ _AS_OF = os.environ.get("API_AS_OF", "").strip()
 DEFAULT_AS_OF: date | None = date.fromisoformat(_AS_OF) if _AS_OF else None
 
 # --- LLM: Gemini for profile parsing and natural-language search ------------------
+# Two ways to reach Gemini, chosen per process:
+# - Vertex AI (preferred: bills to the team's GCP credits). GOOGLE_GENAI_USE_VERTEXAI=true plus
+#   GOOGLE_CLOUD_PROJECT; auth is Application Default Credentials (gcloud ADC on a laptop, the
+#   attached service account with roles/aiplatform.user on GCP). No key files.
+# - Gemini API key (fallback for teammates without GCP access): GEMINI_API_KEY.
+# The env names are the google-genai SDK's own, so the SDK and this config agree.
+GEMINI_USE_VERTEX = os.environ.get("GOOGLE_GENAI_USE_VERTEXAI", "").strip().lower() in {"1", "true", "yes"}
+GOOGLE_CLOUD_PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT") or None
+GOOGLE_CLOUD_LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION") or "global"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or None
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 GEMINI_TIMEOUT_S = float(os.environ.get("API_GEMINI_TIMEOUT_S", "20"))
+
+
+def gemini_backends() -> list[str]:
+    """Configured Gemini backends in the order to try them: "vertex" first, then "api_key".
+
+    A call that fails on Vertex AI (no ADC, no IAM role) is retried with the API key when one is
+    set, so a teammate without GCP access still gets Gemini. Read at call time, so tests can switch
+    it by setting the module attributes.
+    """
+    out = []
+    if GEMINI_USE_VERTEX and GOOGLE_CLOUD_PROJECT:
+        out.append("vertex")
+    if GEMINI_API_KEY:
+        out.append("api_key")
+    return out
+
+
+def gemini_backend() -> str | None:
+    """The first backend tried, or None when only the rule-based parser is available."""
+    backends = gemini_backends()
+    return backends[0] if backends else None
 
 # --- Product rules ---------------------------------------------------------------
 HORIZON_DAYS = 56  # "takes effect within 8 weeks"

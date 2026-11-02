@@ -1,3 +1,4 @@
+import os
 from types import SimpleNamespace
 
 from trade_risk_api import config, hs, nl
@@ -56,7 +57,7 @@ class FakeModels:
 
 def _fake_client(monkeypatch, models):
     monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr(nl, "_client", lambda: SimpleNamespace(models=models))
+    monkeypatch.setattr(nl, "_client", lambda backend=None: SimpleNamespace(models=models))
 
 
 def test_gemini_profile_is_validated(monkeypatch):
@@ -91,3 +92,88 @@ def test_gemini_query_and_fallback(monkeypatch):
     assert method == "gemini" and f.implementer == "EU" and f.hs is None  # invalid hs dropped
     _fake_client(monkeypatch, FakeModels(exc=TimeoutError()))
     assert nl.parse_query("steel in the EU")[1] == "rules_fallback"
+
+
+# --- Gemini backend: Vertex AI first, API key as fallback ----------------------------------
+
+
+def _capture_client(monkeypatch):
+    from google import genai
+
+    seen = {}
+
+    def fake_client(**kwargs):
+        seen.update(kwargs)
+        return SimpleNamespace(models=None)
+
+    monkeypatch.setattr(genai, "Client", fake_client)
+    return seen
+
+
+def _set_backend(monkeypatch, *, vertex=False, project=None, key=None, location="global"):
+    monkeypatch.setattr(config, "GEMINI_USE_VERTEX", vertex)
+    monkeypatch.setattr(config, "GOOGLE_CLOUD_PROJECT", project)
+    monkeypatch.setattr(config, "GOOGLE_CLOUD_LOCATION", location)
+    monkeypatch.setattr(config, "GEMINI_API_KEY", key)
+
+
+def test_backend_prefers_vertex_over_key(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project="proj", key="k")
+    assert config.gemini_backend() == "vertex"
+    seen = _capture_client(monkeypatch)
+    nl._client()
+    assert seen["vertexai"] is True and seen["project"] == "proj" and seen["location"] == "global"
+    assert "api_key" not in seen
+
+
+def test_backend_falls_back_to_key(monkeypatch):
+    _set_backend(monkeypatch, vertex=False, key="k")
+    assert config.gemini_backend() == "api_key"
+    seen = _capture_client(monkeypatch)
+    nl._client()
+    assert seen["vertexai"] is False and seen["api_key"] == "k"
+
+
+def test_vertex_without_project_uses_key_or_rules(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project=None, key="k")
+    assert config.gemini_backend() == "api_key"
+    _set_backend(monkeypatch, vertex=True, project=None, key=None)
+    assert config.gemini_backend() is None
+    assert nl.parse_query("steel tariffs from the EU")[1] == "rules"
+
+
+def test_missing_key_file_is_ignored_for_vertex(monkeypatch, tmp_path):
+    _set_backend(monkeypatch, vertex=True, project="proj")
+    _capture_client(monkeypatch)
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", "/path/to/service-account-key.json")
+    nl._client()
+    assert "GOOGLE_APPLICATION_CREDENTIALS" not in os.environ
+
+    real = tmp_path / "adc.json"
+    real.write_text("{}")
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(real))
+    nl._client()
+    assert os.environ["GOOGLE_APPLICATION_CREDENTIALS"] == str(real)
+
+
+def test_vertex_failure_retries_with_key(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project="proj", key="k")
+    assert config.gemini_backends() == ["vertex", "api_key"]
+    used = []
+
+    def fake_client(backend=None):
+        used.append(backend)
+        if backend == "vertex":
+            return SimpleNamespace(models=FakeModels(exc=PermissionError("no ADC")))
+        return SimpleNamespace(models=FakeModels(EventFilter(implementer="EU", hs="steel")))
+
+    monkeypatch.setattr(nl, "_client", fake_client)
+    f, method = nl.parse_query("EU steel")
+    assert used == ["vertex", "api_key"] and method == "gemini" and f.implementer == "EU"
+
+
+def test_all_backends_fail_falls_back_to_rules(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project="proj", key="k")
+    monkeypatch.setattr(nl, "_client",
+                        lambda backend=None: SimpleNamespace(models=FakeModels(exc=TimeoutError())))
+    assert nl.parse_query("steel tariffs from the EU")[1] == "rules_fallback"

@@ -21,7 +21,8 @@ def main() -> int:
         print(json.dumps({
             "seed_path": str(config.SEED_PATH),
             **store.counts(),
-            "llm": "gemini" if config.GEMINI_API_KEY else "rules",
+            "llm": "gemini" if config.gemini_backend() else "rules",
+            "llm_backend": config.gemini_backend(),
             "allowed_origins": config.ALLOWED_ORIGINS,
         }, indent=2))
         return 0

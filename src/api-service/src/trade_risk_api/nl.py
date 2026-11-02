@@ -1,12 +1,13 @@
 """Plain language in, structured fields out: profile descriptions and explorer searches.
 
-Gemini (structured output, the same ``google-genai`` call as rag-baseline) when GEMINI_API_KEY is
-set; otherwise, or when the call fails, a small rule-based parser. The response always says which
-one ran (``parse_method`` / ``method``), so the UI can show it and nothing depends on the network.
+Gemini (structured output, the same ``google-genai`` call as rag-baseline) through Vertex AI or an
+API key (see ``config.gemini_backend``); otherwise, or when the call fails, a small rule-based parser.
+The response always says which one ran (``parse_method`` / ``method``), so the UI can show it and nothing depends on the network.
 """
 
 import json
 import logging
+import os
 import re
 
 from trade_risk_api import config, hs
@@ -120,23 +121,60 @@ Description:
 """
 
 
-def _client():
+def _ignore_missing_key_file() -> None:
+    """Drop a GOOGLE_APPLICATION_CREDENTIALS that points at no file (e.g. the .env.example placeholder).
+
+    google-auth would otherwise fail on it instead of falling through to gcloud ADC or the
+    metadata server. We use no key files, so a missing path is always a leftover.
+    """
+    path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    if path and not os.path.isfile(path):
+        log.warning("GOOGLE_APPLICATION_CREDENTIALS=%s is not a file; ignoring it and using ADC", path)
+        del os.environ["GOOGLE_APPLICATION_CREDENTIALS"]
+
+
+def _client(backend: str | None = None):
     from google import genai
     from google.genai import types
 
-    if not config.GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY is not set")
-    return genai.Client(
-        api_key=config.GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=int(config.GEMINI_TIMEOUT_S * 1000)),
-    )
+    http = types.HttpOptions(timeout=int(config.GEMINI_TIMEOUT_S * 1000))
+    backend = backend or config.gemini_backend()
+    if backend == "vertex":
+        _ignore_missing_key_file()
+        return genai.Client(
+            vertexai=True, project=config.GOOGLE_CLOUD_PROJECT, location=config.GOOGLE_CLOUD_LOCATION,
+            http_options=http,
+        )
+    if backend == "api_key":
+        # vertexai=False explicitly, so a stray GOOGLE_GENAI_USE_VERTEXAI can't redirect the key path.
+        return genai.Client(vertexai=False, api_key=config.GEMINI_API_KEY, http_options=http)
+    raise RuntimeError("Gemini is not configured: set GOOGLE_GENAI_USE_VERTEXAI + GOOGLE_CLOUD_PROJECT, "
+                       "or GEMINI_API_KEY")
 
 
 def _generate(prompt: str, schema: type):
-    """One structured Gemini call. Returns an instance of ``schema``."""
+    """One structured Gemini call. Returns an instance of ``schema``.
+
+    Tries each configured backend in order (Vertex AI, then the API key) and raises the last error
+    if all fail; callers fall back to the rule-based parser.
+    """
+    backends = config.gemini_backends()
+    if not backends:
+        raise RuntimeError("Gemini is not configured")
+    for i, backend in enumerate(backends):
+        try:
+            return _generate_with(backend, prompt, schema)
+        except Exception as exc:
+            if i == len(backends) - 1:
+                raise
+            log.warning("Gemini via %s failed (%s); trying %s", backend, type(exc).__name__, backends[i + 1])
+    raise AssertionError("unreachable")
+
+
+def _generate_with(backend: str, prompt: str, schema: type):
     from google.genai import types
 
-    client = _client()  # keep a reference: the SDK closes its HTTP client when this is collected
+    client = _client(backend)  # keep a reference: the SDK closes its HTTP client when this is collected
     resp = client.models.generate_content(
         model=config.GEMINI_MODEL,
         contents=prompt,
@@ -178,7 +216,7 @@ def from_llm_profile(text: str, out: LLMProfile) -> ProfileDraft:
 
 def parse_profile(text: str) -> ProfileDraft:
     text = text.strip()
-    if not config.GEMINI_API_KEY:
+    if config.gemini_backend() is None:
         return parse_profile_rules(text)
     try:
         prompt = PROFILE_PROMPT.format(markets=", ".join(config.MARKETS), text=text)
@@ -265,7 +303,7 @@ Search: \"\"\"{query}\"\"\"
 
 def parse_query(query: str) -> tuple[EventFilter, str]:
     query = query.strip()
-    if not config.GEMINI_API_KEY:
+    if config.gemini_backend() is None:
         return parse_query_rules(query), "rules"
     try:
         f = _generate(QUERY_PROMPT.format(query=query), EventFilter)

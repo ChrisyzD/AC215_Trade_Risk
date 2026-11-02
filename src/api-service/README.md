@@ -22,11 +22,39 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 |---|---|---|
 | `API_PORT`, `API_HOST` | `8000`, `0.0.0.0` | Where the server listens |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173,http://localhost:8000` | CORS origins for the frontend |
-| `GEMINI_API_KEY` | unset | Turns on Gemini for profile parsing and natural-language search. Unset means a keyword parser. |
+| `GOOGLE_GENAI_USE_VERTEXAI` | unset | `true` sends Gemini calls to Vertex AI, billed to the team's GCP credits. Needs `GOOGLE_CLOUD_PROJECT` and Application Default Credentials. |
+| `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | unset, `global` | The Vertex AI project and location. |
+| `GEMINI_API_KEY` | unset | Fallback for teammates without GCP access. Used on its own, or after a failed Vertex AI call. With neither set, a keyword parser runs. |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Model for both calls |
 | `API_SEED_PATH` | `seed/events.jsonl` | Events to serve |
 | `API_AS_OF` | unset | Default as-of date. Unset means the Monday after the newest real data in the seed. |
 | `DATABASE_URL` | set by compose | Accepted but unused. Postgres replaces the in-memory stores later. |
+
+## Gemini: Vertex AI first, API key as fallback
+
+Every Gemini call goes through `nl._client`, which builds `genai.Client(vertexai=True, project=..., location="global")` when `GOOGLE_GENAI_USE_VERTEXAI=true` and `GOOGLE_CLOUD_PROJECT` are set, and `genai.Client(api_key=...)` otherwise. If a Vertex AI call fails and `GEMINI_API_KEY` is set, the same call is retried with the key. If every backend fails, the keyword parser answers (`parse_method = rules_fallback`). `/health` reports `llm_backend` (`vertex`, `api_key` or null).
+
+**No key files.** Authentication is Application Default Credentials:
+
+- **Laptop:** `gcloud auth application-default login`. Your account needs `roles/aiplatform.user` on the project. In Docker, compose mounts `~/.config/gcloud` read-only and blanks `GOOGLE_APPLICATION_CREDENTIALS`.
+- **GCP (Cloud Run, GKE):** the service runs as its own service account with `roles/aiplatform.user` and gets tokens from the metadata server.
+
+A `GOOGLE_APPLICATION_CREDENTIALS` that points at no file (the old `.env.example` placeholder) is ignored with a warning instead of breaking ADC.
+
+One-time project setup. **Not done yet**; it needs someone with project IAM rights:
+
+```bash
+PROJECT=dulcet-record-511903-t2
+gcloud services enable aiplatform.googleapis.com --project=$PROJECT
+gcloud iam service-accounts create trade-risk-gemini --project=$PROJECT \
+  --display-name="Trade Risk: Gemini on Vertex AI (api-service, pipeline)"
+gcloud projects add-iam-policy-binding $PROJECT \
+  --member=serviceAccount:trade-risk-gemini@$PROJECT.iam.gserviceaccount.com --role=roles/aiplatform.user
+# each teammate who runs it locally:
+gcloud projects add-iam-policy-binding $PROJECT --member=user:<email> --role=roles/aiplatform.user
+```
+
+Deploy with `--service-account=trade-risk-gemini@$PROJECT.iam.gserviceaccount.com` (Cloud Run) or Workload Identity (GKE). Never create a key for it.
 
 ## Endpoints
 

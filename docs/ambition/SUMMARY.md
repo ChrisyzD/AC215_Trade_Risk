@@ -49,11 +49,11 @@ If we fall behind, PLAN §9.4 lists what to cut and in what order. The **minimum
 
 - **CI** on every push: tests, lint and coverage for every service. Coverage today: collector 96%, processor 74%, api 94%, rag-baseline 71%, registry 87%.
 - **`src/measure-registry/`**: 430 USTR documents → 74 Section 301 candidates, 2018–2024. 69 cases are queued for human adjudication.
-- **Nothing in anyone's existing service was changed.**
+- **Gemini moved to Vertex AI** in api-service, with the API key as fallback and no key files. That is the only change to an existing service, made at the team's request.
 
 ## What we need from you
 
 1. An owner for each checkpoint, and two people for human validation: the adjudication queue and the leakage spot-check.
-2. Someone with the Gemini key confirms the versioned model id to pin.
+2. Someone with project IAM rights runs the Vertex AI setup in `src/api-service/README.md`: enable the API, create the `trade-risk-gemini` service account, and grant `roles/aiplatform.user`. Then confirm the pinned model id. Gemini then bills to our GCP credits, and the API key stays as a fallback.
 3. A free api.data.gov key and a GTA demo key.
 4. Views on disruption: test it against measurable delay or price outcomes before deciding whether it stays.

@@ -2,6 +2,18 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-01: Gemini moved to Vertex AI
+
+**What changed** (team request)
+- api-service: Gemini calls go to Vertex AI (`genai.Client(vertexai=True, project, location="global")`), configured by `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`. The API key is the fallback. A Vertex AI failure is retried with the key, and the rule parser answers if both fail. `/health` shows `llm_backend`. Files: `config.py`, `nl.py`, `api.py`, `cli.py`. Seven tests added (backend choice, fallback order, a missing key-file path is ignored). The suite has 232 tests, coverage 94%.
+- Authentication is ADC only, with no key files. A `GOOGLE_APPLICATION_CREDENTIALS` pointing at no file (the `.env.example` placeholder, also in the local `.env`) would have broken ADC. It is now ignored with a warning; compose blanks it and mounts `~/.config/gcloud` read-only. `.env.example` turns on Vertex AI by default and comments the key-file line out.
+- PLAN: Vertex AI access and batch prediction for the backfill (§3.4, §6).
+
+**Evidence**
+- Vertex AI (Agent Platform pricing) on the global endpoint has the same rates as the Gemini API: $0.75 / $3.75 standard, $0.375 / $1.875 batch through 2026-12-31, then double. Regional endpoints are about 10% more. Batch supports the global endpoint for base models. Cost estimates are unchanged.
+- `aiplatform.googleapis.com` is **not enabled** in `dulcet-record-511903-t2` (read-only check), which explains the earlier PERMISSION_DENIED. No service account for Gemini yet. Setup commands are in the api-service README; not run, because it changes the shared project.
+- Not changed: `rag-baseline` still calls Gemini with the key. It is archived and superseded by path (b).
+
 ## 2026-11-01: team decisions; plan draft 5; first commit
 
 **Decisions (the team)**
