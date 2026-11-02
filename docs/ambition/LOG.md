@@ -1,0 +1,111 @@
+# Ambition log
+
+Decisions, evidence, what was tried and dropped. Newest first.
+
+## 2026-11-01: team decisions; plan draft 5; first commit
+
+**Decisions (the team)**
+- Weekly cap $20: approved.
+- One-time backfill: a pilot capped at $20 first, to measure tokens per article and the billed price. If it lands within ±20% of the estimate, the rest is approved, up to $175 in total. Batch mode, finished before 2026-12-31.
+- Path (a) takes stage and dates from Federal Register documents first; news-derived features are flagged (`official`, `news_gkg`, `news_llm`) and reported as layers.
+- H1 counts a news mention from its GKG title and timestamp when the full text can't be fetched, so paywalled early reporters stay in the test.
+- Post-cutoff window starts May 2026; April is reported separately.
+- A cut list and a minimum demoable version were added (PLAN §9.4).
+
+**Evidence**
+- Gemini 3.8 Flash price verified on Google's pricing page (last updated 2026-10-30): $0.75 / $3.75 per million input / output tokens through 2026-12-31, then $1.50 / $7.50. Batch is half. Output includes thinking tokens. This matches the third-party figures used in draft 4.
+- Model id **not confirmed**: no Gemini key in the local `.env`, and the Vertex AI publisher-model lookup returned PERMISSION_DENIED for this account. No GCP settings were changed to get around it. Needs someone with the team's key.
+- Expected path (b) sample, from Federal Register counts of opening documents only (no outcomes), May 1 to Sep 5, 2026: Section 301 initiations or proposals 7, tariff proclamations 18, tariff executive orders 5, AD/CVD initiations 28, Section 232 3. That gives about 45–70 candidates and 25–40 independent episodes, so path (b)'s calibration will be inconclusive on this window.
+
+**Committed** on `feat/ambition-plan` (no PR): PLAN, LOG, SUMMARY, CI workflow, `src/measure-registry/`.
+
+## 2026-11-01: C1, Section 301 registry built
+
+**What changed**
+- New service `src/measure-registry/` (CLI `registry fetch-fr`, `registry build`), from the Federal Register API, 2018-01-01 to 2024-12-31. Added to the CI matrix. No other service touched.
+- Quarantine: a guard raises on any document published on or after 2025-01-01: at the CLI window, on each API page before it is written, before any body fetch, and on every raw file the build reads. Tested, including a real record re-dated to 2025. Scheduled dates in 2025 from 2024 notices are allowed, because they were knowable in 2024.
+
+**Evidence (run 2026-11-02 UTC)**
+- 430 USTR documents; 198 in scope for Section 301 (15 Special 301, 6 paperwork, 3 procurement waivers under the 1979 Act excluded).
+- The API's `docket_ids` is empty for 236 of 430 documents, so dockets are recovered from document bodies. 53 dockets; 74 candidates (49 actions, 24 exclusion processes, 1 review).
+- Scheduled effective dates found for 24 of 36 final or modified notices. `available_at` from the public-inspection filing time, up to 3 days before publication.
+- 69 rows queued for human adjudication (28 without a docket, 12 final without a date, 8 tranche splits, 7 with several dates...). The rules do not settle these; people do (PLAN §4.1).
+- Non-China actions are a large share: EU large civil aircraft, digital services taxes in 10 countries plus the EU (all suspended, then terminated in 2021), Vietnam currency and timber, Nicaragua, China shipbuilding and legacy chips.
+- Checks: 65 tests offline, coverage 84%, lint clean, security scan clean. A quality scan flagged `build()` (146 lines, complexity 57). Refactored into named steps and three pure modules; `build()` is now 20 lines. Rebuilt from the same raw data: every manifest field but `created_at` is equal, including the SHA-256 of each output, so outputs are byte-identical. Tests 65 pass, coverage 87%.
+
+**Open**
+- Proclamations are not fetched yet (agency filter); they matter for 232, not 301.
+- The module scan wants a DESIGN.md; no team service has one, so the README carries the design notes. Not added, to keep the team's convention.
+
+## 2026-11-01: plan draft 4, Gemini as a core stage
+
+**Plan changes (requested before any PR)**
+- Gemini is layer 3: layer 2 → full-text fetch → Gemini reads the article. It extracts the measure, stage, HS codes, countries, dates and the story's candidate, and writes the user-facing report. Both run on historical data with a human leakage spot-check (PLAN §3.4).
+- Gemini's outcome prediction is kept as path (b) and evaluated only after the pinned model's cutoff, plus live. Path (a), Gemini-extracted features into a hazard model, is backtested on 2018–2024 and the sealed 2025 periods. Both are paired against the official-only baseline (§3.6); the acceptance rule for the post-cutoff window is written before it is opened (§7).
+- Full-text fetch step specified: which articles, Wayback first for history, fallback to the card, cost, failure handling (§3.5).
+- Weekly cap raised from $15 to $20, because Gemini now reads ~3k articles a week. One-time runs total ~$175, over the $100 line, so they wait for approval.
+
+**Evidence**
+- Gemini 3.8 Flash cutoff, from Google's model card: "March 2026", with some domains limited to January 2025. We use 2026-03-31, and a cutoff probe runs before the window opens. Google routed `gemini-3.7-flash` to 3.8 on 2026-10-08, so the model is pinned by its versioned id with grounding off.
+- Gemini 3.8 Flash price: $0.75 / $3.75 per million input / output tokens until 2026-12-31, then double; batch is half. Third-party listings agree with each other; to confirm on Google's page.
+- Full-text fetch probe, 100 random trade-related articles per sample, success = 500+ characters extracted. GKG 2026-09-01: 89% live, 98% with Wayback. GKG 2019-05-10: 47% live, 57% with Wayback (404 18, paywall 12, 429 11). Wayback extraction is not tuned yet (text from 10 of 33 snapshots), so 57% is a floor. One BigQuery query for the 2019 URL sample: 612 MB scanned, ~$0.004.
+- Fetch failure is not random: paywalled financial outlets are often first. The backtest is reported for all candidates and for the full-text subset.
+
+## 2026-11-01: plan draft 3; C1 started
+
+**Plan changes (requested before any PR)**
+- §3.3: the GDELT → layer 1 → layer 2 pipeline's role. It has six jobs whatever H1 finds (rumor stage, non-US, evidence, non-LLM features, coverage cross-check, live detection), and a defined path for each of four H1 outcomes. Its evaluation moves from article recall against AI labels to candidate-level warning recall against the official record. New risk found while writing it: layer 1's vocabulary was mined on 2026 weeks, so it gets a look-ahead check before it runs on history.
+- §3.4: LLM uses split into prediction features (excluded from the historical backtest) and extraction features (allowed, each with a three-part spot-check: outcome-blind accuracy, masking, after-cutoff comparison).
+- §9: the 12/15 demo (query → report with an official-only side panel, event page, report card), checkpoints worked back from it, a cut list, and a requirement-by-requirement map to MS3–MS5.
+
+**C1: CI**
+- Added `.github/workflows/ci.yml`: per Python service (collector, processor, api, rag-baseline) a locked `uv sync`, a blocking lint for syntax errors and undefined names only, a report-only lint for unused code, and tests with coverage; frontend typecheck, tests and build. No teammate's code or lockfile changed: `pytest-cov` is added at run time with `uv run --with`.
+- Why the lint is split: the full pyflakes set flags 18 existing issues (16 unused imports) in teammates' code. Failing CI on them would force edits to their components; they are reported for each owner to clean in their own PR.
+- Checked locally: all suites pass (collector 94 + 16 skipped, processor 67, api 226, rag-baseline 148, frontend 6); `actionlint` clean. Coverage: collector 96%, processor 74%, api 94%, rag-baseline 71%. Not yet run on GitHub (needs a push).
+
+**C1: Section 301 registry**: in progress in a new service, `src/measure-registry/`.
+
+## 2026-11-01: plan draft 2, after an independent review
+
+Draft 1 was reviewed by GPT-6 Astra (codex CLI, xhigh effort, read-only), asked to attack it. Its objections, ranked by severity, and what changed:
+
+| # | Objection | Accepted? | Change in draft 2 |
+|---|---|---|---|
+| 1 | Sealed 2025 periods would be looked at during exploration (H1, C1 pulled 2018–2025); `available_at` alone misses hindsight in links, revisions, HS mappings | Yes | Exploration limited to 2018–2024, 2025 quarantined; links, revisions and mappings versioned by when knowable; purging (PLAN §3.1, §5, §7) |
+| 2 | Survivorship: testing recovery of measures that happened; a 100-rumor quota doesn't recover prevalence | Yes | Every candidate registered at first sighting, official id never required; all matured forecasts scored; rumor review is exhaustive over two quarters, not a quota |
+| 3 | HTS release date ≠ effective date; documents, dockets and lines aren't one identity; phased actions | Yes | Three dates (published, scheduled, verified); tranche-level outcomes; written settlement rules (§4.2); start with one adjudicated instrument family |
+| 4 | Acceptance rules flattering: bin rule tautological, lead time only over flagged, horizon + 4 weeks | Yes | Calibration: ±10 pts with n ≥ 30 per bin, otherwise inconclusive; warning recall over all effective actions, misses at lead 0; false alarms at the stated horizon; first flag only |
+| 5 | Schedule not credible for 4 people in 44 days; forward outcomes can't mature | Yes | MS3 = one-instrument slice; CI first; EU/ePing/China deferred; forward calibration stated as unfinished at 12/15 |
+| 6 | Forecast metrics replace the PO outcome; official-only alerts may give most of the value; disruption judged by the wrong outcome | Mostly | Official-only baseline and dollar-scored PO scenarios added; disruption tested on measurable delay or price outcomes. Not accepted: dropping "lead over first official document" entirely; it stays as a reported number, not a target |
+| 7 | Common stage ladder pools unlike processes; withdrawal is competing risk; episodes not independent; stage-only baseline too weak | Yes | Instrument-specific models, competing outcomes, partial pooling; episode bootstrap; three baselines |
+| 8 | A subagent "broker" is not validation; balanced pairs can't estimate recall; sample sizes not derived | Yes | Named human reviewers with adjudication; sizes derived from error bounds; samples from outside the linker's output |
+
+## 2026-11-01: checkpoint 0, plan written
+
+**What changed**
+- Branch `feat/ambition-plan` from `milestone2` at `936dba3`.
+- Read the repo docs: README, data-processor, the cascade doc, layer-2 final report, human audit report, API and app mock-up, RAG baseline, collector.
+- Probed external data sources (results in PLAN §2) and read the AC215 milestone pages (MS3 11/12, MS4 12/1, MS5 12/15).
+- Wrote [PLAN.md](PLAN.md).
+
+**Evidence that shaped the plan**
+- Layer-1's "96% recall" is against AI labels. The human audit (`src/data-collector/dev/gold/human_audit/human_audit_report.md` §5) bounds layer-1 recall only to 0.12–1.0, because the dropped-and-AI-none cell has 25 audited articles standing for ~569k.
+- AI labels over-call disruption: of 27 AI-disruption articles, the human called 13 none.
+- No settlement exists yet: the report card's 9 settled events are synthetic (`src/api-service/seed/README.md`).
+- No CI in the repo (no `.github/`), while MS4 requires it.
+- Federal Register `effective_on` is empty for USTR 301 notices and proclamations; HTS releases (185 since 2015) give a clean, dated settlement source for US tariffs.
+- GTA API needs a key and is CC BY-NC 4.0; regulations.gov DEMO_KEY is limited to 10 requests/hour.
+- GKG history in BigQuery is cheap if the partitioned table is used (~$1 per year of daily features; dry runs only, nothing scanned).
+
+**Decisions**
+- Unit = measure with an official identity; news is evidence. Why: every target is measure-level.
+- US track first, because it is the only one with a free, dated, complete outside judge (FR + HTS).
+- Sealed periods and the acceptance rule fixed in PLAN §7 before any data is pulled.
+- No Jev on full history (would exceed the $100 cap); Jev only on articles linked to registry measures.
+- Ignore rule for the brief file put in `.git/info/exclude`, not `.gitignore`, so no tracked file changes.
+
+**Against targets**: nothing measured yet.
+
+**Outside judge**: not yet run.
+
+**Next**: C1, the US measure registry from FR + HTS, then H1 (does news lead the docket?) and H5 (time to entry into force by instrument).

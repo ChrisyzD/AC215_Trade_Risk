@@ -1,0 +1,102 @@
+# CI: tests, lint and coverage for every service, on every push and pull request.
+# Each Python service runs in its own locked uv environment, as `make test` does locally.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [data-collector, data-processor, api-service, rag-baseline, measure-registry]
+    defaults:
+      run:
+        working-directory: src/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: src/${{ matrix.service }}/uv.lock
+
+      - name: Install (locked)
+        run: uv sync --frozen
+
+      # Blocking: syntax errors and undefined names only, so CI never fails on style in existing code.
+      - name: Lint (errors)
+        run: uvx ruff check --isolated --select E9,F63,F7,F82 .
+
+      # Report only: unused imports and variables, for cleanup in each owner's own PR.
+      - name: Lint (report)
+        continue-on-error: true
+        run: uvx ruff check --isolated --select F --exclude '**/legacy_rag/**' --output-format github .
+
+      # pytest-cov is added for the run only, so no service's lockfile changes.
+      # The GCS integration test needs a real bucket and is skipped here.
+      - name: Test with coverage
+        run: |
+          uv run --frozen --with pytest-cov pytest -q \
+            --ignore=tests/test_gcs_integration.py \
+            --cov=src --cov-report=term --cov-report=xml:coverage.xml \
+            --junitxml=junit.xml
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import os, xml.etree.ElementTree as ET
+          svc = os.environ["SERVICE"]
+          try:
+              rate = float(ET.parse("coverage.xml").getroot().get("line-rate", 0))
+              print(f"**{svc}**: line coverage {rate:.1%}")
+          except FileNotFoundError:
+              print(f"**{svc}**: no coverage report (tests did not run)")
+          EOF
+        env:
+          SERVICE: ${{ matrix.service }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.service }}
+          path: |
+            src/${{ matrix.service }}/coverage.xml
+            src/${{ matrix.service }}/junit.xml
+          if-no-files-found: ignore
+
+  frontend:
+    name: frontend-app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/frontend-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/frontend-app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test -- --run
+      - name: Build
+        run: npx vite build

@@ -1,0 +1,156 @@
+{
+ "request_url": "https://www.federalregister.gov/api/v1/documents.json?per_page=1000&page=1&order=oldest&conditions%5Bagencies%5D%5B%5D=trade-representative-office-of-united-states&conditions%5Bpublication_date%5D%5Bgte%5D=2021-01-01&conditions%5Bpublication_date%5D%5Blte%5D=2021-12-31&fields%5B%5D=document_number&fields%5B%5D=citation&fields%5B%5D=type&fields%5B%5D=subtype&fields%5B%5D=action&fields%5B%5D=title&fields%5B%5D=abstract&fields%5B%5D=dates&fields%5B%5D=effective_on&fields%5B%5D=comments_close_on&fields%5B%5D=publication_date&fields%5B%5D=signing_date&fields%5B%5D=docket_ids&fields%5B%5D=regulation_id_numbers&fields%5B%5D=html_url&fields%5B%5D=pdf_url&fields%5B%5D=raw_text_url&fields%5B%5D=full_text_xml_url&fields%5B%5D=public_inspection_pdf_url&fields%5B%5D=correction_of&fields%5B%5D=corrections&fields%5B%5D=agencies",
+ "fetched_at": "2026-11-02T02:17:03+00:00",
+ "window": [
+  "2021-01-01",
+  "2021-12-31"
+ ],
+ "term": null,
+ "page": 1,
+ "response": {
+  "description": "Documents published from 01/01/2021 to 12/31/2021 and from Trade Representative, Office of United States",
+  "count": 65,
+  "total_pages": 1,
+  "results": [
+   {
+    "document_number": "2021-01173",
+    "citation": "86 FR 6406",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice.",
+    "title": "Notice of Determination Pursuant to Section 301: Austria's Digital Services Tax",
+    "abstract": "The U.S. Trade Representative has determined that Austria's Digital Services Tax (DST) is unreasonable or discriminatory and burdens or restricts U.S. commerce and thus is actionable under Section 301.",
+    "dates": null,
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2021-01-21",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2021/01/21/2021-01173/notice-of-determination-pursuant-to-section-301-austrias-digital-services-tax",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2021-01-21/pdf/2021-01173.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2021/01/21/2021-01173.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2021/01/21/2021-01173.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2021-01173.pdf?1611063929",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2021-11856",
+    "citation": "86 FR 30361",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice.",
+    "title": "Notice of Action in the Section 301 Investigation of Austria's Digital Services Tax",
+    "abstract": "On January 14, 2021, the U.S. Trade Representative announced a determination that Austria's Digital Services Tax (DST) is unreasonable or discriminatory and burdens or restricts U.S. commerce. This notice announces the U.S. Trade Representative's determination to take action in the form of additional duties of 25 percent on the products of Austria specified in Annex A to this notice. The U.S. Trade Representative has further determined to suspend application of the additional duties for a period of up to 180 days.",
+    "dates": "June 2, 2021: The U.S. Trade Representative determined to take action in the form of additional duties of 25 percent on products of Austria specified in Annex A.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2021-06-07",
+    "signing_date": null,
+    "docket_ids": [
+     "Docket Number USTR-2021-0002"
+    ],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2021/06/07/2021-11856/notice-of-action-in-the-section-301-investigation-of-austrias-digital-services-tax",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2021-06-07/pdf/2021-11856.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2021/06/07/2021-11856.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2021/06/07/2021-11856.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2021-11856.pdf?1622810743",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2021-14550",
+    "citation": "86 FR 36313",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Enforcement of U.S. WTO Rights in the Large Civil Aircraft Dispute",
+    "title": "Suspension of Action: Enforcement of U.S. WTO Rights in the Large Civil Aircraft Dispute",
+    "abstract": "On June 15 and June 17, 2021, the United States reached understandings on cooperative frameworks with, respectively, the European Union (EU) and the United Kingdom (UK) regarding the World Trade Organization (WTO) disputes involving large civil aircraft (LCA). In accordance with the understandings reached with the EU and the UK, the U.S. Trade Representative has determined to suspend for a period of five years the action being taken in the Section 301 investigation involving the enforcement of U.S. WTO rights in the LCA dispute.",
+    "dates": "The beginning of the five-year suspension period is July 4, 2021, with respect to tariffs on goods of the UK, and July 11, 2021, with respect to tariffs on goods of EU member States.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2021-07-09",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2021/07/09/2021-14550/suspension-of-action-enforcement-of-us-wto-rights-in-the-large-civil-aircraft-dispute",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2021-07-09/pdf/2021-14550.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2021/07/09/2021-14550.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2021/07/09/2021-14550.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2021-14550.pdf?1625748320",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2021-26116",
+    "citation": "86 FR 68295",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice.",
+    "title": "Termination of Action in the Section 301 Digital Services Tax Investigation of Turkey and Further Monitoring",
+    "abstract": "On October 8, 2021, Turkey joined the United States and 134 other jurisdictions participating in the OECD/G20 Inclusive Framework on Base Erosion and Profit Shifting in reaching a political agreement on a two-pillar solution to address tax challenges arising from the digitalization of the world economy. As part of Pillar 1, all parties agreed to remove existing digital services taxes and other relevant similar measures, and to coordinate the withdrawal of these taxes. On November 22, 2021, the U.S. Department of the Treasury (Treasury) issued a joint statement with Turkey regarding a transitional approach to Turkey's Digital Service Tax (DST) prior to entry into force of Pillar 1. The joint statement reflects a political agreement that DST liabilities accrued during the transitional period will be creditable in defined circumstances against future taxes due under Pillar 1. Based on the commitment of Turkey to remove its DST pursuant to Pillar 1 and on Turkey's political agreement to the transitional approach prior to Pillar 1's entry into force, the U.S. Trade Representative has determined to terminate the section 301 action taken in the investigation of Turkey's DST. In coordination with Treasury, USTR will monitor implementation of the removal of Turkey's DST as provided for under Pillar 1 and the transitional approach as provided in the joint statement.",
+    "dates": "The additional duties on products of Turkey are terminated as of November 28, 2021.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2021-12-01",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2021/12/01/2021-26116/termination-of-action-in-the-section-301-digital-services-tax-investigation-of-turkey-and-further",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2021-12-01/pdf/2021-26116.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2021/12/01/2021-26116.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2021/12/01/2021-26116.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2021-26116.pdf?1638279929",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   }
+  ]
+ },
+ "fixture_note": "real response recorded by `registry fetch-fr`; results trimmed to a subset for tests"
+}
