@@ -42,7 +42,7 @@ def test_run_query_produces_alerts_and_a_complete_trace(offline, index, isolated
                 "model", "model_version", "embed_model", "temperature", "retrieved", "prompt",
                 "raw_output", "parsed_alerts", "dropped_alerts", "usage", "latency_ms"):
         assert key in rec, f"trace line is missing {key}"
-    assert rec["model_version"] == "gemini-3.8-flash-001"
+    assert rec["model_version"] == "gemini-3.8-flash"
     assert rec["error"] is None
 
 

@@ -62,7 +62,9 @@ GEMINI_USE_VERTEX = os.environ.get("GOOGLE_GENAI_USE_VERTEXAI", "").strip().lowe
 GOOGLE_CLOUD_PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT") or None
 GOOGLE_CLOUD_LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION") or "global"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or None
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+# Vertex AI lists only unversioned ids (no -001), so the id can change models under us: every call
+# records the response's model_version, and a change raises an alert (nl._record_model_version).
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_TIMEOUT_S = float(os.environ.get("API_GEMINI_TIMEOUT_S", "20"))
 
 

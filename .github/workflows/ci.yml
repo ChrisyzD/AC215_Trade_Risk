@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [data-collector, data-processor, api-service, rag-baseline, measure-registry]
+        service: [data-collector, data-processor, api-service, rag-baseline, measure-registry, forecaster]
     defaults:
       run:
         working-directory: src/${{ matrix.service }}

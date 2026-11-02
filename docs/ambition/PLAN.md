@@ -13,9 +13,9 @@ What changes from the original brief, and why:
 3. **Official records are both a judge and a signal.** Dockets, comment periods and public-inspection filings are dated and public. Whether news leads them is tested (H1), not assumed.
 4. **The forecast is instrument-specific, with competing outcomes.** `P(verified effective by date d | instrument, stage, time in stage, evidence)`, with *withdrawn* as a competing outcome, not censoring. Baselines to beat: base rate by stage; base rate by stage and duration; and "trust the announced date".
 5. **The value claim is tested against an official-only alert service.** A filtered Federal Register feed matched to the user's HS codes may deliver most of the value. That is our product baseline: if we do not beat it on purchase-order scenarios, the forecasting layer is not earning its keep.
-6. **Gemini is a core stage, and its uses are split by what can leak (§3.4).** The pipeline is layer 1 → layer 2 (Jev) → full-text fetch → **Gemini reads the article**. Gemini does **extraction** (the measure, stage, HS codes, countries, dates, which candidate a story belongs to) and **writes the user-facing report**. Both run on historical data, with a human spot-check for leakage. **Gemini predicting an outcome** is the only use that can leak the answer, because the model has read what happened. It is kept, and evaluated only on data after the pinned model's training cutoff (March 2026 for Gemini 3.8 Flash) and on the live run from November.
+6. **Gemini is a core stage, and its uses are split by what can leak (§3.4).** The pipeline is layer 1 → layer 2 (Jev) → full-text fetch → **Gemini reads the article**. Gemini does **extraction** (the measure, stage, HS codes, countries, dates, which candidate a story belongs to) and **writes the user-facing report**. Both run on historical data, with a human spot-check for leakage. **Gemini predicting an outcome** is the only use that can leak the answer, because the model has read what happened. It is kept, and evaluated only on data after the model's **measured** training cutoff plus one month (§3.4) and on the live run from November. The model for every Gemini call is `gemini-3.5-flash-lite` on Vertex AI.
 7. **The news pipeline stays central.** GDELT → layer 1 → layer 2 → fetch → Gemini is the only source for the rumor stage, for non-US measures and for the evidence a user reads. What it triggers depends on the H1 result, and every outcome of H1 has a defined role for it (§3.3).
-8. **Two probability paths, compared head to head (§3.6).** (a) Gemini-extracted features → a statistical hazard model, backtested on 2018–2024 and the sealed 2025 periods. (b) Gemini's direct judgment of P(effective by date), evaluated after its cutoff. Both are scored against the **official-announcements-only baseline** and against each other, on the same candidates and windows.
+8. **Two probability paths, compared head to head (§3.6).** (a) Gemini-extracted features → a statistical hazard model, backtested on 2018–2024 and the sealed 2025 periods. (b) Gemini's direct judgment of P(effective by date), evaluated after its measured cutoff. Both are scored against the **official-announcements-only baseline** and against each other, on the same candidates and windows.
 
 Targets, sharpened (originals in the brief, §2):
 
@@ -127,16 +127,36 @@ The team's collector, layer 1 (`mine_vocab_x`) and layer 2 (Jev `v2_mean`) are t
 
 **Not yet set up:** `aiplatform.googleapis.com` is not enabled in the project (checked 2026-11-01, read-only), and the service account doesn't exist. Both need someone with project IAM rights; the commands are in `src/api-service/README.md`.
 
-Pinned model: **Gemini 3.8 Flash** via a versioned id, never the bare alias. The id is **not yet confirmed**: no Gemini key is in the local `.env`, and the Vertex AI lookup fails until the API is enabled. Once it is, confirm with `GET https://aiplatform.googleapis.com/v1beta1/publishers/google/models/gemini-3.8-flash-001`, or list models with the team's key. The team's tests assume `gemini-3.8-flash-001`. Why not the alias: Google routed `gemini-3.7-flash` traffic to 3.8 on 2026-10-08, so an alias can change models, and its cutoff, under us. Search grounding and all tools are **off** for every call, so a historical call can't look up what happened. Each call records the returned model version; a different version raises an alert, as layer 2 already does for Jev.
+**Model: `gemini-3.5-flash-lite` on Vertex AI, `locations/global`, for every Gemini call**: extraction, report writing and path (b). It is the team default (2026-11-01). `gemini-3.8-flash` is the challenger in the pilot (§6), with a selection rule written below before the pilot runs.
 
-**Training cutoff.** Google's model card: *"The knowledge cutoff date for Gemini 3.8 Flash is March 2026"*, with the caveat that in some domains knowledge is limited to January 2025. For leakage we use the later date, **2026-03-31**, so nothing after it can be in the model. Before the post-cutoff window is opened, a **cutoff probe** checks it: ask the pinned model about 20 trade actions announced April–September 2026 with no context. If it knows outcomes it shouldn't, the window starts later.
+**No versioned ids.** Vertex AI lists only unversioned ids (`gemini-3.5-flash-lite`, `gemini-3.8-flash`, …; no `-001`), checked by the team 2026-11-01. Google can therefore change the model behind an id, as it routed `gemini-3.7-flash` traffic to 3.8 on 2026-10-08. So every call records the response's `modelVersion` (and its token counts, thought tokens included), and a change of version for the same id logs `ALERT gemini model version changed`. The api-service does this now. For path (b), a version change also invalidates the measured cutoff: the cutoff probe is re-run, and forecasts from the new version are scored as a separate model. Search grounding and all tools are **off** for every call, so a historical call can't look up what happened.
+
+**Training cutoff: measured, not assumed.** Flash-Lite's cutoff isn't published; 3.5 Flash's is January 2025. Path (b)'s window is set from the **measured** cutoff of the model it uses (protocol below), not from a model card.
+
+**Cutoff probe** (written before it runs):
+
+- **Questions.** Multiple choice on US executive orders, month by month from 2024-01 to 2026-09: "Executive Order <number>, signed <date>, is titled: A, B, C or D", with the true title and three other titles **from the same month**, so the date doesn't give the answer away. Up to 8 per month; chance is 25%. Ground truth is the Federal Register.
+- **Quarantine exception, declared in advance.** This reads presidential documents from 2025–2026. To keep trade outcomes out of anyone's sight: orders whose title mentions trade terms (tariff, duty, import, export, trade, sanction, customs, Section 232/301, reciprocal, de minimis) are filtered out **by the script before any title is printed**. Only per-month accuracy is reported. The raw file stays outside the registry and the repo.
+- **Calls.** Temperature 0, no tools, no grounding, the minimum thinking budget, the same prompt for both models. `gemini-3.8-flash` runs too, as a check of the probe against its published cutoff.
+- **Measured cutoff.** Months are pooled in pairs for stability. The cutoff is the last two-month block whose accuracy has a Wilson 95% lower bound above 25%, provided no later block also clears it. A later block that clears it means the model knows some later months, and the later block is used.
+- **Window.** Path (b)'s post-cutoff window starts on the first day of the month after **cutoff + 1 month** (e.g. cutoff January 2025 → window from 2025-03-01).
+
+**Result for `gemini-3.5-flash-lite` (run 2026-11-02, 247 questions, one `modelVersion` throughout, no thought tokens):** accuracy is 60–100% in every two-month block of 2021–2023, near chance in 2024 (1 of 5 and 1 of 6), 44% in January–February 2025 (Wilson lower bound 0.23, not significant), and 13–44% from March 2025 on. **By the written rule the measured cutoff is December 2023.** But 2024 has only 11 usable questions (few non-trade executive orders that year), so the probe can't tell "doesn't know 2024" from "too few questions"; and its sibling 3.5 Flash has a published cutoff of January 2025.
+
+**Decision: use January 2025 as Flash-Lite's cutoff, so path (b)'s window starts on 2025-03-01.** This departs from the mechanical rule, in the safe direction. Starting too early would score path (b) on outcomes it may have read, which is leakage. Starting too late only costs sample. The rule's own result, December 2023, is recorded beside it. The probe was also run on `gemini-3.8-flash` as a check of the method against its published cutoff (result in LOG.md).
+
+**If the measured cutoff falls before 2026, path (b)'s window overlaps path (a)'s sealed 2025 periods.** Path (a) keeps 2025 as its sealed period, so the overlap is handled by timing, not by moving periods:
+
+1. Path (b)'s 2025 forecasts and their scores are computed only **when Sealed A (then B) is opened for path (a)**, after path (a) is frozen. 2025 outcomes are seen once, by everyone at the same time, for both paths.
+2. Path (b)'s 2026 portion (January–September 2026) can be opened once its prompt is frozen.
+3. Path (b) is never tuned on any part of its window; its prompt is frozen on development-period examples, which are inside its training data, so they test only the format, not skill.
 
 | Use | What | Historical data (2018–2025) | Check |
 |---|---|---|---|
 | **Extraction** (Gemini, on the fetched text) | The measure (implementer, target countries, instrument), its stage as the article reports it, HS codes and products, dates mentioned (announced, scheduled, comment deadline), and which registry candidate the story belongs to, or "new candidate" | **Allowed** | Human leakage spot-check (below) |
 | **Extraction** (Jev, on title and metadata) | Layer 2's relevance score and its tags (category, instrument, stage, sector) | **Allowed** | Same spot-check, smaller sample |
 | **Report writing** (Gemini) | The user-facing report: plain-language summary of each matched measure, written from registry facts, the model's probabilities and the cited sources | **Allowed** (replayed reports) | Editor check: every number comes from the registry or a probability path, never from Gemini's text; every sentence cites a source; a test fails if a number in the report doesn't match its source field |
-| **Outcome prediction** (Gemini) | Gemini's own P(effective by date) for a candidate, path (b) | **Not evaluated on it**: the model has read the outcome | Evaluated only on the post-cutoff window and live (§3.6, §7) |
+| **Outcome prediction** (Gemini) | Gemini's own P(effective by date) for a candidate, path (b) | **Not evaluated on data before the measured cutoff + 1 month**: the model may have read the outcome | Evaluated only on the post-cutoff window and live (§3.6, §7) |
 
 Jev's training cutoff is not published. Its uses here are extraction only, so the spot-check covers it; it is never asked for an outcome.
 
@@ -197,7 +217,7 @@ For 2019, 33 of the 53 articles that failed live had a Wayback snapshot within 7
 - **News-derived features are flagged.** Every feature carries a `source` of `official`, `news_gkg` (GDELT-native counts, no LLM) or `news_llm` (Jev or Gemini extraction). The model is fitted and reported three ways: official features only, plus `news_gkg`, plus `news_llm`. Each layer is shown separately on the report card, so the value news adds, and the risk it carries, can be seen.
 - When a news reading disagrees with the official record on a candidate that has both (e.g. news says "in force", the FR says "proposed"), the official record wins, and the disagreement is logged as a measure of extraction error.
 
-**The comparison.** On the post-cutoff window and live, all three issue a forecast for the same candidates on the same weeks, so the scores pair up. Reported: Brier and log score per path; paired Brier differences, (a) − official, (b) − official and (a) − (b), with episode-bootstrap intervals; warning recall and lead for each; calibration for each. Path (b) is the only path that can't be judged on the 2025 sealed periods, so its evidence is thinner, and the report card says how many matured forecasts each number rests on.
+**The comparison.** On the post-cutoff window and live, all three issue a forecast for the same candidates on the same weeks, so the scores pair up. Reported: Brier and log score per path; paired Brier differences, (a) − official, (b) − official and (a) − (b), with episode-bootstrap intervals; warning recall and lead for each; calibration for each. Path (b) is judged only from its measured cutoff + 1 month, and the report card says how many matured forecasts each number rests on.
 
 **News-only candidates.** The official-only baseline issues no forecast before a candidate has an official document. In the paired comparison it counts as P = base rate of "news-only candidates that became official and effective", measured on 2018–2024. That makes it a fair baseline for the rumor stage rather than an automatic loser.
 
@@ -209,7 +229,7 @@ For 2019, 33 of the 53 articles that failed live had a Wayback snapshot within 7
 |---|---|---|
 | An action took effect, and when | Adjudicated case set first (§4.1), then FR scheduled dates verified by HTS release diffs or later FR notices; GTA as a cross-check | Any LLM; the model that assigned a stage |
 | Stage history | Official document type and date | Gemini's or Jev's stage reading (used for news-only candidates, audited by the spot-check) |
-| Gemini's direct probabilities (path b) | Settlement of post-cutoff and live forecasts by the same outside sources | Any evaluation on data before 2026-03-31 |
+| Gemini's direct probabilities (path b) | Settlement of post-cutoff and live forecasts by the same outside sources | Any evaluation on data before the measured cutoff + 1 month |
 | Report text | Editor check against registry fields and sources; a test on numbers | Gemini reviewing its own report |
 | Story ↔ candidate links | Human labels, including a sample of stories **outside** the linker's output | The linker |
 | HS mapping and duty owed | Annex HTS lines; a human reviewer | Keyword HS mapping (today's seed); a subagent playing a broker |
@@ -252,7 +272,9 @@ All exploration uses **development and validation years only (2018–2024)**. 20
 
 ## 6. Cost and budget
 
-Gemini 3.8 Flash prices, **verified on Google's pricing page** (ai.google.dev/gemini-api/docs/pricing, last updated 2026-10-30), per million tokens:
+**Default model price, `gemini-3.5-flash-lite`** (Google's pricing page, checked 2026-11-02): $0.30 / $2.50 per million input / output tokens; batch **$0.15 / $1.25**; thinking tokens billed as output; **no date-limited rate**, so the 2027 increase below doesn't apply to it. Extraction at ~2.5k input and ~0.4k output tokens costs about **$0.88 per 1,000 articles in batch**, against ~$1.69 for 3.8 Flash. The weekly estimates in the table were made at 3.8 prices, so they are now upper bounds.
+
+Gemini 3.8 Flash prices (the pilot's challenger), **verified on Google's pricing page** (ai.google.dev/gemini-api/docs/pricing, last updated 2026-10-30), per million tokens:
 
 | | Through 2026-12-31 | From 2027-01-01 |
 |---|---|---|
@@ -285,16 +307,23 @@ The cap rose from draft 3's $15 because Gemini now reads every fetched article. 
 | GKG history in BigQuery for layer 1 as SQL, 2018–2024 | ~$7 |
 | Jev on layer-1 articles in windows around Section 301 candidates, 2018–2024 | ~$15 |
 | Gemini extraction on ~20k fetched articles or cards, 2018–2024, batch | ~$35 |
-| Post-cutoff window (forecasts issued May–September 2026, plus April separately, ~22 weeks): Jev, fetch, extraction and path (b) on US-trade articles, ~$4.5/week | ~$100 |
-| **Total** | **~$157** |
+| Post-cutoff window (2025-03 to 2026-09, ~78 weeks), restricted as for history to stories around official candidates plus a random sample of weeks: Jev ~$0.4/week, extraction ~$0.5/week (Flash-Lite batch) | ~$70 |
+| Path (b) on the window: ~200 open candidates, forecasts every two weeks for the backfill (weekly live), one sample, Flash-Lite batch | ~$20 |
+| **Total** | **~$130** |
 
 **Approved by the team (2026-11-01), with a pilot gate:**
 
 1. **Pilot first, capped at $20.** About 2,000 articles across the years (2019, 2021, 2023 and May 2026), through fetch → Gemini extraction in batch mode, plus path (b) on 30 post-cutoff candidates. It measures what the estimate assumed: input and output tokens per article (thinking included), the share of card-only fallbacks, batch turnaround, and the billed price per article from the Cloud billing export.
-2. **Gate.** If the measured cost per article and per path-(b) call are within **±20%** of the estimate above, the rest is approved, up to **$175 in total** including the pilot. If not, the estimate is redone with the measured numbers and goes back to the team before anything else runs.
-3. **Batch mode** for every backfill call.
-4. **Finish before 2026-12-31**, while the lower price applies. Runs still pending on 2026-12-24 are re-estimated at the 2027 price and need a new yes.
-5. Every run is split into chunks under $25, each estimated with a dry token count first, and logged with its billed cost in LOG.md. **No Jev or Gemini on full history**, only on windows around candidates and a random sample of other weeks.
+2. **Model comparison in the same pilot** (rule fixed now, before the pilot runs). The same articles go through extraction with `gemini-3.5-flash-lite` (default) and `gemini-3.8-flash`:
+   - **Hand-checked sample:** 120 articles, stratified by year and by `text_source` (full text vs card). Two people label four fields from the text, blind to which model said what: the measure (implementer, target, instrument), stage, HS codes, and dates (announced, scheduled effective, comment deadline). A field counts as correct when it matches the label exactly; for HS codes, when the set matches at HS-4.
+   - **Cost per article** for each model from the response token counts, **thought tokens included**, at the Vertex AI batch price, checked against the billing export.
+   - **Reports side by side:** 6 replayed reports written by each model from the same registry facts. The numbers test (every number in the report equals a registry or probability field) runs on all 12, and two people read them for unsupported claims.
+   - **The rule. Keep Flash-Lite** unless 3.8 is clearly better on extraction accuracy. "Clearly better" means either: (i) 3.8's accuracy averaged over the four fields is at least **5 points** higher, with the lower bound of a paired 95% bootstrap interval (resampling articles) above 0; or (ii) on any single field 3.8 is at least **10 points** higher, with the lower bound above 0. Cost does not override the rule; it is reported. If either model's report fails the numbers test, that is fixed in the report-writing step (prompt or template) whichever model is kept; it is not a reason to switch by itself.
+   - Path (b) and report writing use whichever model wins extraction; the team default is Flash-Lite for all three.
+3. **Gate.** If the measured cost per article and per path-(b) call are within **±20%** of the estimate above, the rest is approved, up to **$175 in total** including the pilot. If not, the estimate is redone with the measured numbers and goes back to the team before anything else runs.
+4. **Batch mode** for every backfill call.
+5. **Finish before 2026-12-31**, while the lower price applies. Runs still pending on 2026-12-24 are re-estimated at the 2027 price and need a new yes.
+6. Every run is split into chunks under $25, each estimated with a dry token count first, and logged with its billed cost in LOG.md. **No Jev or Gemini on full history**, only on windows around candidates and a random sample of other weeks.
 
 ## 7. Periods and acceptance rules (written before any period is opened)
 
@@ -304,8 +333,7 @@ The cap rose from draft 3's $15 because Gemini now reads every fetched article. 
 | Validation | 2023-07-01 – 2024-12-31 | Model choice and thresholds; each look logged. |
 | Sealed A | 2025-01-01 – 2025-06-30 | Opened once, after the model is frozen. |
 | Sealed B | 2025-07-01 – 2025-12-31 | Opened once, after Sealed A is reported. |
-| **Post-cutoff** | forecasts issued 2026-05-01 – 2026-09-05, settled by 2026-10-31 | The only historical window where Gemini's direct judgment (path b) can be scored. All three paths are scored on it, paired. Starts in May, a month after the stated cutoff, because the cutoff applies "in some domains" only and March-dated knowledge can trail into April. Opened once, after path (a) is frozen, path (b)'s prompt is frozen and the cutoff probe passes (§3.4). All US instruments with an official settlement source, not only Section 301, so path (b) has enough candidates. |
-| April 2026 | forecasts issued 2026-04-01 – 2026-04-30 | Scored the same way but **reported separately** and excluded from the acceptance rule. If path (b) does much better in April than in May–September, that is a sign the cutoff is later than stated. |
+| **Post-cutoff (path b)** | forecasts issued 2025-03-01 – 2026-09-05, settled by 2026-10-31 | Where Gemini's direct judgment (path b, `gemini-3.5-flash-lite`) is scored, from its cutoff (January 2025, §3.4) plus one month. All three paths are scored on it, paired. **It overlaps Sealed A and B**, so its 2025 part is opened only together with Sealed A and B, after path (a) is frozen (§3.4); its 2026 part is opened once path (b)'s prompt is frozen. All US instruments with an official settlement source, not only Section 301. Results reported separately for 2025 and 2026, and with and without AD/CVD. If the extraction pilot switches the default to `gemini-3.8-flash`, path (b)'s window is re-derived from that model's measured cutoff. |
 | Live | 2026-11-09 onward | Frozen weekly forecasts from all three paths. 8-week outcomes from the first weeks mature only by early January, after the course ends: **live calibration will not be finished by 12/15**, and we will say so. |
 
 2025 is an unusual US tariff year; results are reported per regime, not pooled away. Training rows whose outcome windows reach into a later period are purged.
@@ -325,27 +353,30 @@ If Section 301 alone yields too few episodes for item 2 (likely), that is the ho
 
 1. For each path, the paired Brier difference against the official-only baseline, with a 95% episode-bootstrap interval. Upper bound < 0: **beats the baseline**. Interval contains 0: **no evidence either way**. Lower bound > 0: **worse than the baseline**. All three verdicts are reported as they come out.
 2. Headline choice: path (b) replaces path (a) as the headline probability only if the paired difference (b) − (a) has an upper bound < 0. Otherwise path (a) stays: it is simpler and backtested over more years.
-3. Calibration, warning recall, lead and false alarms for each path, with the same n ≥ 30 rule; underpowered results are **inconclusive**. With about seven months of US candidates, expect calibration to be inconclusive for path (b), and say so.
+3. Calibration, warning recall, lead and false alarms for each path, with the same n ≥ 30 rule; underpowered results are **inconclusive**. With about 90–140 episodes, expect calibration to qualify in only 2–3 bins; the rest are inconclusive, and we say so.
 4. Live: the same rule, recomputed monthly after the course. The headline doesn't switch before 30 matured episodes.
 5. The run goes into LOG.md with the commit, the prompt hash, the pinned model version and the numbers, pass or fail.
 
-**Expected sample size for path (b) in the post-cutoff window.** Counted on 2026-11-01 from the Federal Register API, using only documents that **open** a candidate (initiations, proposals, proclamations), never outcomes, so counting doesn't peek at the window's results. Publication dates 2026-05-01 to 2026-09-05, with the same months of 2024 for comparison:
+**Expected sample size for path (b) in the post-cutoff window (2025-03-01 to 2026-09-05).** Counted on 2026-11-02 from the Federal Register API, using only documents that **open** a candidate (initiations, proposals, proclamations, executive orders), never outcomes. Counting these doesn't reveal the window's results.
 
-| Opening documents | May–Sep 2026 | May–Sep 2024 | Likely candidates (2026) |
+| Opening documents | Mar–Dec 2025 | Jan–Sep 2026 | Likely candidates |
 |---|---:|---:|---|
-| USTR Section 301 initiation or proposed action | 7 | 2 | 4–6 |
-| Proclamations mentioning tariffs or duties | 18 | 14 | 8–12 (many take effect on signing, leaving nothing to forecast) |
-| Executive orders mentioning tariffs or duties | 5 | 0 | 2–4 |
-| ITA AD/CVD investigation initiations | 28 | 23 | 12–16 cases (AD and CVD often pair on one product) |
-| BIS Section 232 | 3 | 2 | 1–3 |
-| News-only candidates (no official document yet) | not counted | | 15–30 (estimate, from the rumor review in §4.1) |
-| **Total** | | | **about 45–70 candidates, about 25–40 independent episodes** |
+| USTR Section 301 initiation or proposed action | 11 | 9 | 12–16 |
+| Proclamations mentioning tariffs or duties | 24 | 31 | 25–35 (many take effect on signing) |
+| Executive orders mentioning tariffs or duties | 49 | 14 | 25–35 (many modify one package) |
+| ITA AD/CVD investigation initiations | 58 | 48 | 45–60 cases |
+| BIS Section 232 | 22 | 4 | 10–14 investigations |
+| News-only candidates | not counted | | 60–100 (estimate) |
+| **Total** | | | **about 180–270 candidates, about 90–140 independent episodes** |
 
-With weekly forecasts over ~18 weeks that is several hundred candidate-weeks, but they are strongly correlated within a candidate, so the effective sample is the **25–40 episodes**. What that allows:
+2025's tariff actions cluster into a few large packages (for example, one reciprocal-tariff package with many country modifications), so episodes are far fewer than candidates. What this allows:
 
-- **Paired Brier differences** between paths: detectable only if large (roughly ≥ 0.05). Smaller differences will come out as "no evidence either way".
-- **Calibration** with the n ≥ 30 per bin rule: no bin qualifies, so path (b)'s calibration will be **inconclusive** on this window. It accrues from the live run.
-- **AD/CVD dominates the count** and is highly predictable from base rates (most initiations reach an affirmative preliminary determination). Results are reported with and without AD/CVD so it can't flatter either path.
+- **Paired Brier differences:** detectable down to roughly 0.02–0.03.
+- **Calibration** with the n ≥ 30 episodes per bin rule: probably 2–3 of 5 bins qualify. Expect a partial result, not "inconclusive" throughout.
+- **Regime:** 10 of the 18 months are 2025, an unusual tariff year, so results are reported separately for 2025 and 2026.
+- **AD/CVD** is a large, highly predictable share (most initiations reach an affirmative preliminary determination), so results are also reported without it.
+
+(The previous estimate, for a May–September 2026 window, was 45–70 candidates and 25–40 episodes.)
 
 ## 8. The crew
 

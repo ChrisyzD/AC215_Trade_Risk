@@ -23,6 +23,7 @@ def main() -> int:
             **store.counts(),
             "llm": "gemini" if config.gemini_backend() else "rules",
             "llm_backend": config.gemini_backend(),
+            "llm_model": config.GEMINI_MODEL,
             "allowed_origins": config.ALLOWED_ORIGINS,
         }, indent=2))
         return 0

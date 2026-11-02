@@ -177,3 +177,24 @@ def test_all_backends_fail_falls_back_to_rules(monkeypatch):
     monkeypatch.setattr(nl, "_client",
                         lambda backend=None: SimpleNamespace(models=FakeModels(exc=TimeoutError())))
     assert nl.parse_query("steel tariffs from the EU")[1] == "rules_fallback"
+
+
+def test_model_version_recorded_and_change_alerts(monkeypatch, caplog):
+    monkeypatch.setattr(nl, "MODEL_VERSIONS", {})
+    usage = SimpleNamespace(prompt_token_count=10, candidates_token_count=5, thoughts_token_count=3)
+    first = SimpleNamespace(model_version="gemini-3.5-flash-lite-a", usage_metadata=usage)
+    later = SimpleNamespace(model_version="gemini-3.5-flash-lite-b", usage_metadata=usage)
+    with caplog.at_level("INFO", logger="trade_risk_api.nl"):
+        nl._record_model_version("gemini-3.5-flash-lite", "vertex", first)
+        nl._record_model_version("gemini-3.5-flash-lite", "vertex", first)
+        assert not [r for r in caplog.records if r.message.startswith("ALERT")]
+        nl._record_model_version("gemini-3.5-flash-lite", "vertex", later)
+    alerts = [r for r in caplog.records if r.message.startswith("ALERT gemini model version changed")]
+    assert len(alerts) == 1 and "flash-lite-a -> gemini-3.5-flash-lite-b" in alerts[0].message
+    assert nl.MODEL_VERSIONS == {"gemini-3.5-flash-lite": "gemini-3.5-flash-lite-b"}
+    assert "thoughts=3" in caplog.records[0].message
+
+
+def test_default_model_is_flash_lite():
+    if "GEMINI_MODEL" not in os.environ:
+        assert config.GEMINI_MODEL == "gemini-3.5-flash-lite"

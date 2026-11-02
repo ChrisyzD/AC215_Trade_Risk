@@ -13,14 +13,14 @@ A small importer who uses this makes better purchase-order decisions than one wh
 - **Our news pipeline stays central.** GDELT → layer 1 → layer 2 (Jev) → full-text fetch → **Gemini** reads the article. Gemini extracts the measure, stage, HS codes, countries, dates and which candidate a story belongs to, and writes the user's report. The news stream is the only source for the rumor stage, non-US measures and the evidence users read.
 - **Two probability paths, compared head to head**, both against an "official announcements only" baseline:
   - **(a)** official features first, news features flagged, into a statistical hazard model. Backtested on 2018–2024 and on sealed 2025.
-  - **(b)** Gemini's own probability. Scored only after its training cutoff (March 2026): forecasts issued May–September 2026, plus the live run from November.
+  - **(b)** Gemini's own probability (`gemini-3.5-flash-lite`, the default for all Gemini calls). Scored only after its measured training cutoff (January 2025): forecasts issued March 2025–September 2026, plus the live run from November. The 2025 part opens together with the sealed periods.
 - **Section 301 first.** It is the only track with a free, dated, complete outside judge. Other measures are labelled "not backtested" until they have one.
 
 ## Rules that keep the numbers honest
 
 - **2025 is sealed.** No query touches it until the model is frozen. Acceptance rules are written in PLAN §7 before any window is opened, and every final run is logged, pass or fail.
 - **Gemini predicting outcomes is only scored on data it can't have seen.** Its extraction and report writing run on history, with a human leakage spot-check.
-- **Underpowered results say "inconclusive", not "pass".** Path (b) has an expected 25–40 independent episodes, so its calibration will be inconclusive until the live run builds up.
+- **Underpowered results say "inconclusive", not "pass".** Path (b) has an expected 90–140 independent episodes, so only 2–3 calibration bins will have enough data.
 
 ## The 12/15 demo
 

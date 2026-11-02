@@ -182,10 +182,32 @@ def _generate_with(backend: str, prompt: str, schema: type):
             response_mime_type="application/json", response_schema=schema, temperature=0.0,
         ),
     )
+    _record_model_version(config.GEMINI_MODEL, backend, resp)
     parsed = getattr(resp, "parsed", None)
     if isinstance(parsed, schema):
         return parsed
     return schema.model_validate(json.loads(resp.text))
+
+
+# model id -> the model_version its responses last reported. In memory: the API runs one worker.
+MODEL_VERSIONS: dict[str, str] = {}
+
+
+def _record_model_version(model: str, backend: str, resp) -> None:
+    """Log the served model version and token use of every call; alert when the version changes.
+
+    Vertex AI exposes only unversioned ids such as ``gemini-3.5-flash-lite``, so Google can swap the
+    model behind an id. The alert is a WARNING with a fixed prefix, so a log-based metric can count it.
+    """
+    version = getattr(resp, "model_version", None) or "unknown"
+    usage = getattr(resp, "usage_metadata", None)
+    log.info("gemini call model=%s version=%s backend=%s prompt=%s output=%s thoughts=%s", model, version,
+             backend, getattr(usage, "prompt_token_count", None), getattr(usage, "candidates_token_count", None),
+             getattr(usage, "thoughts_token_count", None))
+    previous = MODEL_VERSIONS.get(model)
+    if previous is not None and previous != version:
+        log.warning("ALERT gemini model version changed: model=%s %s -> %s", model, previous, version)
+    MODEL_VERSIONS[model] = version
 
 
 def from_llm_profile(text: str, out: LLMProfile) -> ProfileDraft:

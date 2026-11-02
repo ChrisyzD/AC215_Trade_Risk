@@ -2,6 +2,22 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-02: cutoff probe on Flash-Lite; path (b) window moved to March 2025
+
+- **Probe, `gemini-3.5-flash-lite`:** 247 questions, 2021-01 to 2026-09, one model version, 0 thought tokens, ~43k tokens (well under $0.05). 2021–2023: 60–100% per block (chance 25%). 2024: 1/5, 1/6. 2025-01: 7/16 (lower bound 0.23). From 2025-03: 13–44%. **The rule gives December 2023**; 2024 is underpowered (11 questions).
+- **Decision:** cutoff taken as January 2025 (3.5 Flash's published cutoff; 2025-01 mildly above chance), window from 2025-03-01. This is the safe direction: an early window leaks, a late one only loses sample. Recorded as a departure from the mechanical rule.
+- **Consequence:** path (b)'s window now overlaps Sealed A/B. Its 2025 part opens only with them, after path (a) is frozen. The expected sample rises to ~180–270 candidates and ~90–140 episodes (Federal Register counts of opening documents only).
+- **Cost:** Flash-Lite batch is $0.15 / $1.25 per million tokens, with no 2027 increase listed. The longer window is kept inside the approved $175 by restricting news processing to stories around candidates plus a random sample of weeks, and by biweekly path (b) backfill forecasts with one sample. New total estimate ~$130 plus the pilot.
+
+## 2026-11-01: Flash-Lite as default; selection rule and cutoff probe written before running
+
+- Team decision: `gemini-3.5-flash-lite` on Vertex AI `locations/global` is the default for every Gemini call (extraction, report writing, path b). The api-service default changed; every call logs `model_version` and token counts (thought tokens included), and a version change logs `ALERT gemini model version changed`. `-001` was dropped from the tests (Vertex AI has no versioned ids).
+- **For the PR (Haolin):** `GEMINI_MODEL` default in `src/api-service` is now `gemini-3.5-flash-lite` (was `gemini-3.8-flash`); Gemini goes through Vertex AI with the key as fallback; `/health` adds `llm_backend`, `llm_model`, `llm_model_versions`.
+- PLAN §6 now holds the pilot's model-comparison rule (keep Flash-Lite unless 3.8 is clearly better: +5 pts averaged over four fields, or +10 on one, paired interval above 0), written before the pilot.
+- PLAN §3.4 now holds the cutoff probe protocol, written before the probe runs.
+- **Declared quarantine exception (before running):** the cutoff probe reads US executive order titles from 2024-01 to 2026-09 from the Federal Register. Orders whose titles contain trade terms are dropped by the script before any title is printed; only per-month accuracy is reported; raw files stay in `/tmp`, outside the registry and the repo.
+- **Protocol amendments before any result was seen:** (1) 2024 has too few non-trade executive orders per two-month block for four same-block options (most 2024 blocks have 1–6), so the probe starts in 2021-01, giving known pre-cutoff years as a positive control. (2) `gemini-3.8-flash` rejects the MINIMAL thinking level; it runs at LOW, the lowest it accepts, recorded per call.
+
 ## 2026-11-01: Gemini moved to Vertex AI
 
 **What changed** (team request)
