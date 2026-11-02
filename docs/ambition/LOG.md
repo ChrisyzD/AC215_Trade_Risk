@@ -2,6 +2,12 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-02: adjudication queue prefilled; 10 rows set aside for blind review
+
+- All 69 rows of `src/measure-registry/data/registry/adjudication_queue.csv` are prefilled in `src/measure-registry/adjudication/queue_prefilled.csv`: a suggested resolution, the verbatim source passage and its offset, confidence (58 high, 11 medium) and a note. `resolution`, `resolved_by` and `resolved_at` stay blank for the human reviewer. Suggestions are marked `claude prefill (unverified)`. `check_passages.py` confirms every quote is in the cached FR text (97 pieces, 0 errors). Only the 44 cached 2018–2024 texts were read.
+- **Blind second review:** 10 rows chosen by `select_blind.py` (seed 215, stratified by reason) **before** any suggestion was written. `blind_review_10.csv` holds them without suggestions; the second reviewer fills it without opening the prefilled file. Agreement is reported as raw agreement and Cohen's kappa.
+- **Systemic findings for the registry:** candidates should be split by tranche, not by API docket (the List 1 final sits under the List 2 docket); the 28 `no_docket` rows mostly link to the docket of the tranche they modify; one DST termination links to five dockets, so links must be one-to-many; 2 of 3 `date_without_year` rows are citations, not schedules; the 7 DST actions were suspended at adoption and settle as never effective. Six rows need outside material (graphic annexes, an HTS check, two inferred dockets, two scope calls), listed in the file's `note` column.
+
 ## 2026-11-02: H1 pre-registered, then run
 
 - **Pre-registered before the first H1 query:** 10 development-period episodes and their match terms, fixed in `src/forecaster/src/trade_risk_forecaster/h1.py` (`EPISODES`): List 1, 2 and 3 proposals; EU large civil aircraft; List 3 to 25%; List 4 proposal; France DST; the August 2019 rate increase; the 2020 multi-country DST investigations; Vietnam. T0 = the first public-inspection time of the episode's registry candidate. Window [T0 − 120 d, T0 + 7 d]. A mention is a GKG record whose URL words or page title match all of the episode's terms (no full text, so paywalled outlets count). Markers: first mention, and coverage onset (first day from T0 − 60 d with ≥ max(5, 3 × the baseline daily median)). Reported for all matches and for title matches only.
