@@ -25,8 +25,8 @@ uv run pytest
 ```
 
 START and END are whole UTC days, from the day's first batch (`…000000`) to its last (`…234500`). Each day gets its
-own output folder, and the command prints a summary for each day. In compose, the window comes from `PIPELINE_START`
-and `PIPELINE_END`.
+own run (see [Runs](#runs)), and the command prints a summary for each day. In compose, the window comes from
+`PIPELINE_START` and `PIPELINE_END`.
 
 ## What a day's run does
 
@@ -34,13 +34,15 @@ The rule was measured on a deduplicated week, so a day is processed as part of i
 Sunday 23:45 UTC):
 
 1. **Check the week so far.** Every batch from the week's Monday to the end of the day must be collected. The day
-   before must already be processed, and on exactly the batches now on disk; its manifest records them.
+   before must already be processed, with the same rule, and on exactly the batches now on disk; its manifest
+   records them.
 2. **Deduplicate the week so far.** Key each article by `dedupe_key(title)`, which strips the site suffix and tag
    prefix, lower-cases the text and collapses punctuation. For each key keep the copy with the earliest
    `crawl_time`, with its own fields.
 3. **Judge the day's first copies.** Run the rule only on stories whose first copy is in the day's batches. A story
    first seen earlier in the week was judged on that day, so its later copies are skipped.
-4. **Write** the day's passing articles and a manifest.
+4. **Write** the day's passing articles and a manifest into a new run, and select it (see [Runs](#runs)). When the
+   selected run was made on the same batches and rule, it is kept and nothing is written.
 
 Together, the seven days of a week hold exactly what the rule passes on the whole deduplicated week, the data it was
 evaluated on. Each day uses only batches up to its own end. This was checked on two weeks against the frozen frames
@@ -51,9 +53,12 @@ of `layer1-eval`, article for article (20261019: 58,955 of 400,224 kept; 2026092
 - **When to run.** Process each day once its last batch (23:45) is collected.
 - **Weeks.** A week's days go in order, and a new week starts over on Monday: a story that is still running then is
   judged again.
-- **Refusals.** The run refuses a day when a batch is missing, or when a batch up to the day before was added or
-  changed since that day was processed (a backfill). In the second case, process the week again from its Monday:
-  `processor layer1 <Monday>000000 <day>234500`.
+- **Refusals.** The run refuses a day when a batch is missing, when a batch up to the day before was added or
+  changed since that day was processed (a backfill), or when the day before was processed with another rule. In the
+  last two cases, process the week again from its Monday: `processor layer1 <Monday>000000 <day>234500`. Days that
+  are unchanged keep their runs, so this only recomputes the days whose batches or rule changed.
+- **Reprocessing an earlier day.** A new run of a day logs the later days of its week that no longer agree with it.
+  Layer 2 refuses such a day until layer 1's week is processed again from Monday.
 - **Batches GDELT never publishes.** `--allow-missing` processes the day without them and lists them in the
   manifest. The collector records such batches as `missing` and keeps retrying them.
 - **Batch times.** Every row's `crawl_time` must equal its batch's timestamp, which is what makes the day split
@@ -64,15 +69,44 @@ before it and peaks at about 720 MB, so compose gives the container 2 GB. A day 
 
 ## Output
 
-`processed/layer1/<YYYYMMDD>/` and `processed/layer2/` under `PROCESSOR_DATA_DIR`. It is not `<data>/layer1/`, which
-is where `layer1-eval` keeps its frozen weeks.
+`processed/layer1/` and `processed/layer2/` under `PROCESSOR_DATA_DIR`. It is not `<data>/layer1/`, which is where
+`layer1-eval` keeps its frozen weeks.
 
-| File | Contents |
+### Runs
+
+Every processing of a day writes a new, immutable run. Read a day through its `CURRENT.json`:
+
+```
+processed/layer1/<YYYYMMDD>/CURRENT.json              {"run_id", "manifest_sha256", "updated_at"}: the selected run
+processed/layer1/<YYYYMMDD>/runs/<run_id>/            articles.parquet, manifest.json
+processed/layer2/<YYYYMMDD>/CURRENT.json
+processed/layer2/<YYYYMMDD>/runs/<run_id>/            scores.parquet, manifest.json
+```
+
+- **A run is never changed or deleted.** It is written into `runs/.<run_id>.partial/`, checked (each output's rows
+  and SHA-256 against the manifest), renamed to `runs/<run_id>/`, and only then selected by replacing `CURRENT.json`
+  atomically. A run that fails leaves the selected run as it was. Earlier runs stay on disk for comparison.
+- **Run IDs** sort by start time: `20261104T211808123456Z-3f9a1c`.
+- **Unchanged inputs make no new run.** Each manifest has an `input_fingerprint`: for layer 1, the input batches'
+  hashes, the missing batches and the rule; for layer 2, the layer-1 articles' hash, the question set, model, score
+  and threshold. When the selected run has the same one (and, for layer 2, scored every article), it stays selected.
+  A new commit that changes none of these reuses the run.
+- **Lineage.** A layer-2 manifest names the layer-1 run it read (`layer1.run_id`, its `path`, the manifest's and the
+  articles' SHA-256). A layer-1 manifest lists every input batch with its SHA-256, and the run of the day before it
+  was checked against (`checked_against`).
+- **A week is one dataset.** `steps.week_problems(day)` compares a day's selected run with those of its week's
+  earlier days: the same rule, and the same batch hashes up to each day. Layer 2 reads a day only when this holds.
+  Layer 2's runs count as stale when layer 1's selected articles have other content than the ones they read, so a
+  new layer-1 run with the same articles changes nothing downstream.
+- **Earlier layout.** Output written before runs (`<YYYYMMDD>/manifest.json` next to the data) is not read and is left
+  on disk; a warning names it. Process those weeks again from Monday.
+
+| File (in a run) | Contents |
 |---|---|
 | `articles.parquet` | Every passing article first seen that day, with all its GKG fields. `title` is cleaned (HTML entities unescaped, stripped), and `dkey` is the dedupe key. |
-| `manifest.json` | The data version record: `day`, `week_start`, `method` (name and the fingerprints below), `dedupe`, every input batch from Monday on (file, SHA-256, rows), `missing`, `stories` (first copies judged), the output's rows and SHA-256, `code_version` (the git commit, passed as build arg `GIT_SHA` by `make run`), `created_at`. A day without a manifest counts as not processed. |
-| `layer2/<YYYYMMDD>/scores.parquet` | One row per article layer 1 passed that day, kept or not: `GKGRECORDID`, `dkey`, `scored`, `score`, `kept`, `p_policy`, `p_disruption`, `p_none`, `trade_effect`, the tags (`category`, `sector`, `affected`, `instrument`, `stage`, `evidence`), the call's `tokens` and `model`. Downstream takes the kept articles from layer 1's `articles.parquet` by `GKGRECORDID`. |
-| `layer2/<YYYYMMDD>/manifest.json` | `layer1` (the day read, its manifest's and file's SHA-256), `question_set` (name, fingerprint, score source, model), `threshold` (value, version, budget), `allow_unscored`, `counts` (articles, scored, unscored, kept, kept unscored), `jev` (cached, new calls, failed calls, passes, tokens, cost, cache file), the output's rows and SHA-256, `code_version`, `created_at`. |
+| `manifest.json` | The data version record: `day`, `week_start`, `method` (name and the fingerprints below), `dedupe`, every input batch from Monday on (file, SHA-256, rows), `missing`, `stories` (first copies judged), the output's rows and SHA-256, `code_version` (the git commit, passed as build arg `GIT_SHA` by `make run`), `created_at`, `run_id`, `input_fingerprint`, `checked_against`. A day without `CURRENT.json` counts as not processed. |
+| `layer2/<YYYYMMDD>/runs/<run_id>/scores.parquet` | One row per article layer 1 passed that day, kept or not: `GKGRECORDID`, `dkey`, `scored`, `score`, `kept`, `p_policy`, `p_disruption`, `p_none`, `trade_effect`, the tags (`category`, `sector`, `affected`, `instrument`, `stage`, `evidence`), the call's `tokens` and `model`. Downstream takes the kept articles from the layer-1 run named in the manifest, by `GKGRECORDID`. |
+| `layer2/<YYYYMMDD>/runs/<run_id>/manifest.json` | `layer1` (the day, `run_id` and path of the layer-1 run read, its manifest's and articles' SHA-256), `question_set` (name, fingerprint, score source, model), `threshold` (value, version, budget), `allow_unscored`, `counts` (articles, scored, unscored, kept, kept unscored), `jev` (cached, new calls, failed calls, passes, tokens, cost, cache file), the output's rows and SHA-256, `code_version`, `created_at`, `run_id`, `input_fingerprint`. |
 | `layer2/jev/<fingerprint>-<model>/<monday>/<day>.jsonl` | Jev's answers, one line per call (key, answers, tokens, model, question set, fingerprint): the week's cache for one question-set fingerprint and Jev model. |
 | `layer2/weekly/<monday>.json` | The week's record for monitoring (above). |
 
@@ -80,7 +114,8 @@ is where `layer1-eval` keeps its frozen weeks.
 
 `processor layer2 START END` processes each day that layer 1 has processed, in order.
 
-1. **Read layer 1's day.** Its manifest must exist and its `articles.parquet` must match the hash the manifest records.
+1. **Read layer 1's day.** Its selected run must exist, its `articles.parquet` must match the hash the manifest
+   records, and its week must be consistent (`week_problems`).
 2. **Ask Jev** about every article. Jev answers v2_scope's questions (a three-way category, trade_effect and five tags)
    on the title, source, URL words, locations, organizations and date. The input is built exactly as the
    evaluation built it, and a test compares the two. Answers are cached per question-set fingerprint and model, then
@@ -93,15 +128,16 @@ is where `layer1-eval` keeps its frozen weeks.
    counted by `--plan` (`legacy_cache_files`) and logged, and are never reused.
 3. **Score and decide.** The score is the mean of 1 − P(none) and P(trade_effect). An article is kept when its score
    is at least `THRESHOLD` (0.605). The decision depends only on the article, the pinned Jev model (`jev-1.14.0`) and
-   the threshold version. A new threshold is a new version: days already processed keep theirs, and their stored
-   scores let them be recomputed.
-4. **Write** a row for every article, kept or not, the day's manifest, and the week's record.
+   the threshold version. A new threshold is a new version: processing a day again with it makes a new run, and the
+   runs made with the earlier one stay on disk.
+4. **Write** a row for every article, kept or not, and the manifest into a new run, select it, and rewrite the week's
+   record.
 
 **Failures.** A failed call is not cached. It is asked again in up to three passes, 10 s and then 20 s apart. A chunk
 of 2,000 calls that fails whole (no credits, a bad key, an outage) ends its pass. If an article still has no score
-after the last pass, the day gets no manifest: it counts as not processed, and the run stops with an error. Run it
-again later; the answers so far are kept. `--allow-unscored` is the manual way out. Articles without a score are then
-kept and marked `scored=false`, and the manifest counts them.
+after the last pass, no run is published: the day's selected run (if any) stays as it was, and the command stops
+with an error. Run it again later; the answers so far are kept. `--allow-unscored` is the manual way out. Articles
+without a score are then kept and marked `scored=false`, and the manifest counts them.
 
 **Cost.** About 8,300 calls a day (58,000 a week), 2,622 tokens each: about $0.77 a day, $5.4 a week. At 50
 concurrent calls a day takes about a minute. `--plan` prints the calls and the cost a run would need.
@@ -113,14 +149,14 @@ holds:
 - score quantiles, and the threshold the week alone would have needed to keep 12%;
 - category shares;
 - tokens and cost, and the models that answered;
-- per day, those counts and whether layer 1 changed since.
+- per day, those counts, the layer-2 and layer-1 run IDs, and whether layer 1 changed since.
 
 These conditions raise alerts, which are logged:
 
 - a full week keeps less than 10% or more than 14% (the three labelled weeks kept 10.9-13.2% at 0.605);
 - more than 0.5% of articles are unscored;
 - an answer came from a model other than the pinned one;
-- layer 1 reprocessed a day after layer 2 had processed it;
+- layer 1's selected articles of a day differ from the ones layer 2 read, or layer 1's week is inconsistent;
 - a week mixes threshold versions.
 
 ## The rule and its pins

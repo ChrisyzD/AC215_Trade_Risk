@@ -37,7 +37,7 @@ def _day(clean, day, morning=(), noon=()):
 
 
 def _out(day):
-    return pd.read_parquet(steps.day_dir(day) / "articles.parquet")
+    return pd.read_parquet(steps.current(day)[0] / "articles.parquet")
 
 
 @pytest.fixture
@@ -129,7 +129,7 @@ def test_manifest_records_inputs_method_and_output(clean):
     _day(clean, TUE, [(TRADE + " - Site B", "", "c.com")], [("Grain exports halted", "", "d.com")])
     steps.run_day(MON)
     m = steps.run_day(TUE)
-    assert json.loads((steps.day_dir(TUE) / "manifest.json").read_text()) == m
+    assert json.loads((steps.current(TUE)[0] / "manifest.json").read_text()) == m
     assert [i["batch"] for i in m["inputs"]] == [f"{MON}000000", f"{MON}120000", f"{TUE}000000", f"{TUE}120000"]
     assert [i["rows"] for i in m["inputs"]] == [2, 0, 1, 1]
     assert m["inputs"][0]["file"] == f"clean/gkg/{MON}000000.parquet"

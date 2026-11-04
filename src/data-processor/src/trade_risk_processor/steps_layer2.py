@@ -1,9 +1,13 @@
 """Layer 2 with its I/O: one UTC day of layer 1's output -> Jev's answer, score and keep decision for every article.
 
-processed/layer2/<YYYYMMDD>/ gets scores.parquet (one row per article layer 1 passed that day, kept or not: GKGRECORDID,
-dkey, scored, score, kept, the category probabilities, trade_effect, the tags, the call's tokens and model) and
-manifest.json (the layer-1 day it read, with hashes; the question set, its fingerprints and the model; the threshold
-and its version; counts; Jev calls and cost). Downstream takes the kept articles from layer 1's articles.parquet.
+Each run of a day is immutable (runs.py): processed/layer2/<YYYYMMDD>/runs/<run_id>/ gets scores.parquet (one row per
+article layer 1 passed that day, kept or not: GKGRECORDID, dkey, scored, score, kept, the category probabilities,
+trade_effect, the tags, the call's tokens and model) and manifest.json (the layer-1 run it read, with hashes; the
+question set, its fingerprints and the model; the threshold and its version; counts; Jev calls and cost);
+<YYYYMMDD>/CURRENT.json selects the run downstream reads. Downstream takes the kept articles from that layer-1 run's
+articles.parquet. Layer 1 is read through its CURRENT.json, and only when its week is consistent
+(steps.week_problems). Running a day again on the same layer-1 articles, questions, model and threshold keeps the
+selected run instead of writing an identical one.
 
 Jev's answers are cached per question-set fingerprint and model, then per calendar week, one file per day
 (processed/layer2/jev/<fingerprint>-<model>/<monday>/<day>.jsonl), and looked up across the week: a day processed again
@@ -11,8 +15,9 @@ after layer 1 reran it pays only for articles the week has not seen. Each line r
 and model it was answered under, and only lines matching the current ones are reused, so changing the questions,
 inputs or model asks again instead of reusing old answers. Files of the earlier layout (jev/<monday>/<day>.jsonl)
 record no fingerprint: they are left on disk, logged, and never reused. Failed calls are not cached and are asked
-again, up to JEV_PASSES passes. A day where some article still has no score gets no manifest and counts as not
-processed, unless allow_unscored: then those articles are kept, marked scored=false, and counted in the manifest.
+again, up to JEV_PASSES passes. A run where some article still has no score is not published, and the selected run
+stays as it was, unless allow_unscored: then those articles are kept, marked scored=false, and counted in the
+manifest.
 
 Each processed day rewrites its week's record, processed/layer2/weekly/<monday>.json: what was kept, the score
 distribution, cost and alerts, for monitoring. An article's decision depends only on its own fields, the pinned Jev
@@ -27,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from trade_risk_processor import config, layer1, layer2
+from trade_risk_processor import config, layer1, layer2, runs, steps
 from trade_risk_processor.jev_lab import client
 from trade_risk_processor.steps import _now, _sha256, _write_json
 
@@ -71,18 +76,29 @@ def run(first_day: str, last_day: str, allow_unscored: bool = False, call=None) 
     return [run_day(d, allow_unscored, call) for d in pd.date_range(first_day, last_day, freq="D").strftime("%Y%m%d")]
 
 
+def current(day: str) -> tuple[Path, dict] | None:
+    """Layer 2's selected run of the day (its folder and manifest), or None."""
+    return runs.current(day_dir(day))
+
+
 def articles(day: str) -> tuple[pd.DataFrame, dict]:
-    """Layer 1's articles of the day (layer2.COLUMNS) and what identifies them: its manifest's and file's hashes."""
-    src = config.OUT_DIR / day
-    mpath = src / "manifest.json"
-    if not mpath.exists():
-        raise SystemExit(f"layer 1 has not processed {day}: run `processor layer1` for it first")
-    m1 = json.loads(mpath.read_text())
-    sha = _sha256(src / "articles.parquet")
+    """Layer 1's selected articles of the day (layer2.COLUMNS) and what identifies them: the run, its manifest's and
+    file's hashes. Refuses a day whose week layer 1 left inconsistent."""
+    cur = steps.current(day)
+    if cur is None:
+        hint = " (its output is in the layout before runs)" if runs.legacy(steps.day_dir(day)) else ""
+        raise SystemExit(f"layer 1 has not processed {day}{hint}: run `processor layer1` for it first")
+    d, m1 = cur
+    sha = _sha256(d / "articles.parquet")
     if sha != m1["outputs"]["articles.parquet"]["sha256"]:
         raise SystemExit(f"{day}: layer 1's articles.parquet differs from its manifest; process layer 1's week again")
-    f = pd.read_parquet(src / "articles.parquet", columns=list(layer2.COLUMNS))
-    return f, {"day": day, "manifest_sha256": _sha256(mpath), "articles_sha256": sha, "articles": len(f)}
+    problems = steps.week_problems(day)
+    if problems:
+        raise SystemExit(f"{day}: layer 1's week is inconsistent ({'; '.join(problems)}); process layer 1 again from "
+                         f"Monday: processor layer1 {layer1.week_start(day)}000000 {steps.day_batches(day)[-1]}")
+    f = pd.read_parquet(d / "articles.parquet", columns=list(layer2.COLUMNS))
+    return f, {"day": day, "run_id": m1["run_id"], "path": str(d.relative_to(config.DATA_DIR)),
+               "manifest_sha256": _sha256(d / runs.MANIFEST), "articles_sha256": sha, "articles": len(f)}
 
 
 def cached(monday: str, keys: set[str], identity: dict | None = None) -> dict:
@@ -156,54 +172,72 @@ def plan(first_day: str, last_day: str) -> dict:
 
 
 def run_day(day: str, allow_unscored: bool = False, call=None) -> dict:
-    """Process one day. Re-running a day overwrites its folder."""
+    """Process one day into a new run and select it; or, when the selected run was made on the same layer-1 articles
+    and settings and scored every article, keep it. A failed run leaves the selected one as it was."""
     monday = layer1.week_start(day)
     identity = layer2.cache_identity()   # once per day: the cache, the answers and the manifest all name the same one
     f, src = articles(day)
-    out = day_dir(day)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "manifest.json").unlink(missing_ok=True)  # a day without a manifest counts as not processed
-    (out / "scores.parquet").unlink(missing_ok=True)
+    question_set = {"name": config.LAYER2_SET, "fingerprint": identity["fingerprint"],
+                    "score_source": layer2.score_source(), "model": identity["model"]}
+    threshold = {"value": config.THRESHOLD, "version": config.THRESHOLD_VERSION, "budget": config.BUDGET}
+    # What the output depends on. The layer-1 run is named by its content, so a new layer-1 run with the same articles
+    # does not make this one stale
+    input_fp = runs.fingerprint({"layer1_articles_sha256": src["articles_sha256"], "question_set": question_set,
+                                 "threshold": threshold, "allow_unscored": allow_unscored})
+    cur = current(day)
+    if (cur and cur[1].get("input_fingerprint") == input_fp and cur[1]["counts"]["unscored"] == 0
+            and runs.valid(*cur)):
+        log.info("%s: same layer-1 articles and settings as run %s; it stays selected", day, cur[1]["run_id"])
+        write_week(monday)
+        return cur[1]
+
     _warn_legacy(monday)
+    if runs.legacy(day_dir(day)):
+        log.warning("%s: output of the layout before runs (%s/manifest.json) is not used and is left on disk", day,
+                    day_dir(day).relative_to(config.DATA_DIR))
     cache = week_dir(monday, identity) / f"{day}.jsonl"
     r = ask(layer2.states(f), monday, cache, call, identity)
     S = layer2.table(f, r["records"], config.THRESHOLD, allow_unscored)
     unscored = int((~S["scored"]).sum())
     if unscored and not allow_unscored:
+        kept = f"; run {cur[1]['run_id']} stays selected" if cur else ""
         raise SystemExit(f"{day}: {unscored:,} of {len(S):,} articles have no Jev score after {r['passes']} passes "
-                         f"({r['failed_calls']:,} failed calls); the day is not processed. Run it again later (answers "
-                         "so far are cached), or pass --allow-unscored to keep those articles unscored")
-    tmp = out / "scores.tmp"
-    S.to_parquet(tmp, index=False)
-    tmp.replace(out / "scores.parquet")
-    tokens = int(S["tokens"].sum())
-    manifest = {
-        "day": day,
-        "week_start": monday,
-        "created_at": _now(),
-        "code_version": config.CODE_VERSION,
-        "layer1": src | {"path": str((config.OUT_DIR / day).relative_to(config.DATA_DIR))},
-        "question_set": {"name": config.LAYER2_SET, "fingerprint": identity["fingerprint"],
-                         "score_source": layer2.score_source(), "model": identity["model"]},
-        "threshold": {"value": config.THRESHOLD, "version": config.THRESHOLD_VERSION, "budget": config.BUDGET},
-        "allow_unscored": allow_unscored,
-        "counts": {"articles": len(S), "scored": len(S) - unscored, "unscored": unscored, "kept": int(S["kept"].sum()),
-                   "kept_unscored": int((S["kept"] & ~S["scored"]).sum())},
-        "jev": {"cached": r["cached"], "new_calls": r["new_calls"], "failed_calls": r["failed_calls"],
-                "passes": r["passes"], "new_tokens": r["new_tokens"],
-                "new_usd": round(r["new_tokens"] * config.COST_PER_TOKEN, 4), "tokens": tokens,
-                "usd": round(tokens * config.COST_PER_TOKEN, 4),
-                "cache": str(cache.relative_to(config.DATA_DIR))},
-        "outputs": {"scores.parquet": {"rows": len(S), "sha256": _sha256(out / "scores.parquet")}},
-    }
-    _write_json(out / "manifest.json", manifest)
+                         f"({r['failed_calls']:,} failed calls); no run is published{kept}. Run it again later "
+                         "(answers so far are cached), or pass --allow-unscored to keep those articles unscored")
+    run_id = runs.new_run_id()
+    tmp = runs.begin(day_dir(day), run_id)
+    try:
+        S.to_parquet(tmp / "scores.parquet", index=False)
+        tokens = int(S["tokens"].sum())
+        manifest = {
+            "day": day,
+            "week_start": monday,
+            "run_id": run_id,
+            "created_at": _now(),
+            "code_version": config.CODE_VERSION,
+            "layer1": src,
+            "question_set": question_set,
+            "threshold": threshold,
+            "allow_unscored": allow_unscored,
+            "input_fingerprint": input_fp,
+            "counts": {"articles": len(S), "scored": len(S) - unscored, "unscored": unscored,
+                       "kept": int(S["kept"].sum()), "kept_unscored": int((S["kept"] & ~S["scored"]).sum())},
+            "jev": {"cached": r["cached"], "new_calls": r["new_calls"], "failed_calls": r["failed_calls"],
+                    "passes": r["passes"], "new_tokens": r["new_tokens"],
+                    "new_usd": round(r["new_tokens"] * config.COST_PER_TOKEN, 4), "tokens": tokens,
+                    "usd": round(tokens * config.COST_PER_TOKEN, 4),
+                    "cache": str(cache.relative_to(config.DATA_DIR))},
+            "outputs": {"scores.parquet": {"rows": len(S), "sha256": _sha256(tmp / "scores.parquet")}},
+        }
+        runs.publish(day_dir(day), tmp, manifest)
+    except BaseException:
+        runs.discard(tmp)
+        raise
     c = manifest["counts"]
-    log.info("%s: %d articles, %d new Jev calls (%d failed), %d kept (%.1f%%)%s", day, c["articles"],
-             r["new_calls"], r["failed_calls"], c["kept"], 100 * c["kept"] / max(c["articles"], 1),
-             f", {unscored} unscored and kept" if unscored else "")
-    week = write_week(monday)
-    for a in week["alerts"]:
-        log.warning("week of %s: %s", monday, a)
+    log.info("%s: run %s on layer-1 run %s, %d articles, %d new Jev calls (%d failed), %d kept (%.1f%%)%s", day,
+             run_id, src["run_id"], c["articles"], r["new_calls"], r["failed_calls"], c["kept"],
+             100 * c["kept"] / max(c["articles"], 1), f", {unscored} unscored and kept" if unscored else "")
+    write_week(monday)
     return manifest
 
 
@@ -212,7 +246,18 @@ def write_week(monday: str) -> dict:
     path = weekly_path(monday)
     path.parent.mkdir(parents=True, exist_ok=True)
     _write_json(path, rec)
+    for a in rec["alerts"]:
+        log.warning("week of %s: %s", monday, a)
     return rec
+
+
+def _stale(day: str, m: dict) -> bool:
+    """Whether the layer-1 output this run read is no longer layer 1's selected one: other articles (by content, not
+    by run or timestamp), or a layer-1 week left inconsistent."""
+    l1 = steps.current(day)
+    if l1 is None or _sha256(l1[0] / "articles.parquet") != m["layer1"]["articles_sha256"]:
+        return True
+    return bool(steps.week_problems(day))
 
 
 def week_record(monday: str) -> dict:
@@ -221,17 +266,17 @@ def week_record(monday: str) -> dict:
     days = [(pd.Timestamp(monday) + pd.Timedelta(days=i)).strftime("%Y%m%d") for i in range(7)]
     per_day, parts = {}, []
     for d in days:
-        mpath = day_dir(d) / "manifest.json"
-        if not mpath.exists():
+        cur = current(d)
+        if cur is None:
             continue
-        m = json.loads(mpath.read_text())
-        S = pd.read_parquet(day_dir(d) / "scores.parquet", columns=["scored", "score", "kept", "category", "tokens", "model"])
-        l1 = config.OUT_DIR / d / "manifest.json"
-        per_day[d] = {"articles": len(S), "kept": int(S["kept"].sum()),
+        rd, m = cur
+        S = pd.read_parquet(rd / "scores.parquet", columns=["scored", "score", "kept", "category", "tokens", "model"])
+        per_day[d] = {"run_id": m["run_id"], "layer1_run_id": m["layer1"]["run_id"],
+                      "articles": len(S), "kept": int(S["kept"].sum()),
                       "kept_share": float(S["kept"].mean()) if len(S) else None,
                       "unscored": int((~S["scored"]).sum()), "threshold_version": m["threshold"]["version"],
                       "new_calls": m["jev"]["new_calls"], "new_usd": m["jev"]["new_usd"],
-                      "stale": not l1.exists() or _sha256(l1) != m["layer1"]["manifest_sha256"]}
+                      "stale": _stale(d, m)}
         parts.append(S)
     A = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(
         {"scored": pd.Series(dtype=bool), "score": pd.Series(dtype=float), "kept": pd.Series(dtype=bool),

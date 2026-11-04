@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trade_risk_processor import cli, config, layer2, steps, steps_layer2
+from trade_risk_processor import cli, config, layer2, runs, steps, steps_layer2
 from trade_risk_processor.jev_lab import client
 
 MON, TUE = "20261019", "20261020"
@@ -80,7 +80,7 @@ def _week(clean):
 
 
 def _scores(day):
-    return pd.read_parquet(steps_layer2.day_dir(day) / "scores.parquet")
+    return pd.read_parquet(steps_layer2.current(day)[0] / "scores.parquet")
 
 
 def test_pinned_to_the_chosen_set_and_threshold():
@@ -113,7 +113,7 @@ def test_every_article_gets_a_row_and_the_week_is_cached(clean):
     jev = FakeJev()
     ms = steps_layer2.run(MON, TUE, call=jev)
     for day, m in zip((MON, TUE), ms):
-        S, f = _scores(day), pd.read_parquet(config.OUT_DIR / day / "articles.parquet")
+        S, f = _scores(day), pd.read_parquet(steps.current(day)[0] / "articles.parquet")
         assert S["GKGRECORDID"].tolist() == f["GKGRECORDID"].tolist() and list(S.columns) == list(layer2.SCORES)
         assert S["scored"].all() and (S["kept"] == (S["score"] >= config.THRESHOLD)).all()
         assert S["score"].tolist() == pytest.approx([(1 - S.loc[i, "p_none"] + S.loc[i, "trade_effect"]) / 2
@@ -122,12 +122,12 @@ def test_every_article_gets_a_row_and_the_week_is_cached(clean):
         assert m["question_set"] == {"name": "v2_mean", "fingerprint": config.LAYER2_FINGERPRINT,
                                      "score_source": config.LAYER2_SCORE_SOURCE, "model": client.MODEL}
         assert m["threshold"] == {"value": 0.605, "version": config.THRESHOLD_VERSION, "budget": 0.12}
-        assert json.loads((steps_layer2.day_dir(day) / "manifest.json").read_text()) == m
+        assert json.loads((steps_layer2.current(day)[0] / "manifest.json").read_text()) == m
     assert ms[1]["jev"]["failed_calls"] == 1 and ms[1]["jev"]["passes"] == 2       # FLAKY failed once, then answered
     assert _scores(MON)["kept"].tolist() == [True, False, True, True]              # the bakery scores 0.1
     calls = sum(jev.calls.values())
-    again = steps_layer2.run_day(TUE, call=jev)                                    # the week's cache answers it
-    assert again["jev"]["new_calls"] == 0 and sum(jev.calls.values()) == calls
+    again = steps_layer2.run_day(TUE, call=jev)                                    # nothing changed: the run stays
+    assert again == ms[1] and sum(jev.calls.values()) == calls
     assert steps_layer2.plan(MON, TUE)["to_call"] == 0
 
 
@@ -142,12 +142,14 @@ def _lines(path):
     return [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
 
 
-def test_cache_hit_for_the_same_article_questions_and_model(clean):
+def test_cache_hit_for_the_same_article_questions_and_model(clean, monkeypatch):
     _monday(clean)
     jev = FakeJev()
     first = steps_layer2.run_day(MON, call=jev)
     S = _scores(MON)
+    monkeypatch.setattr(config, "THRESHOLD_VERSION", "test")   # a new run, but the same questions and model
     again = steps_layer2.run_day(MON, call=jev)
+    assert again["run_id"] != first["run_id"]
     assert first["jev"]["new_calls"] == 2 and again["jev"]["new_calls"] == 0 and again["jev"]["cached"] == 2
     assert jev.calls == {TRADE: 1, PORT: 1}
     assert _scores(MON).equals(S) and again["counts"] == first["counts"]
@@ -206,7 +208,7 @@ def test_changed_input_state_misses_the_cache(clean):
     assert m["jev"]["cached"] == 1 and m["jev"]["new_calls"] == 1 and jev.calls == {TRADE: 2, PORT: 1}
 
 
-def test_legacy_cache_lines_are_not_reused(clean, caplog):
+def test_legacy_cache_lines_are_not_reused(clean, caplog, monkeypatch):
     _monday(clean)
     f, _ = steps_layer2.articles(MON)
     sts = layer2.states(f)
@@ -236,7 +238,8 @@ def test_legacy_cache_lines_are_not_reused(clean, caplog):
     assert _scores(MON)["score"].tolist() == pytest.approx([0.8, 0.8])     # FakeJev's answers, not the legacy 1.0
     assert old.read_text() == before                                       # left on disk untouched
     assert "old layout" in caplog.text and "not reused" in caplog.text
-    assert steps_layer2.run_day(MON, call=jev)["jev"]["new_calls"] == 0      # the new answers are reused
+    monkeypatch.setattr(config, "THRESHOLD_VERSION", "test")               # a new run reuses the new answers
+    assert steps_layer2.run_day(MON, call=jev)["jev"]["new_calls"] == 0
 
 
 def test_client_identity_is_written_and_required(tmp_path):
@@ -266,8 +269,7 @@ def test_strict_by_default_and_allow_unscored(clean):
     with pytest.raises(SystemExit, match="1 of 2 articles have no Jev score after 3 passes"):
         steps_layer2.run_day(MON, call=jev)
     assert jev.calls[BROKEN] == config.JEV_PASSES and jev.calls[TRADE] == 1
-    assert not (steps_layer2.day_dir(MON) / "manifest.json").exists()
-    assert not (steps_layer2.day_dir(MON) / "scores.parquet").exists()
+    assert steps_layer2.current(MON) is None and runs.history(steps_layer2.day_dir(MON)) == []
     m = steps_layer2.run_day(MON, allow_unscored=True, call=jev)
     assert m["allow_unscored"] and m["counts"] | {} == {"articles": 2, "scored": 1, "unscored": 1, "kept": 2,
                                                          "kept_unscored": 1}
@@ -295,7 +297,7 @@ def test_needs_layer1_and_its_files_unchanged(clean):
         steps_layer2.run_day(MON, call=FakeJev())
     _day(clean, MON, [(TRADE, "a.com")])
     steps.run_day(MON, allow_missing=True)
-    p = config.OUT_DIR / MON / "articles.parquet"
+    p = steps.current(MON)[0] / "articles.parquet"
     pd.read_parquet(p).iloc[:0].to_parquet(p, index=False)
     with pytest.raises(SystemExit, match="differs from its manifest"):
         steps_layer2.run_day(MON, call=FakeJev())

@@ -2,7 +2,8 @@
              uv run processor layer2 START END [--allow-unscored] [--plan]
 
 START and END are whole UTC days in the collector's window format, YYYYMMDD000000 and YYYYMMDD234500. Every day in
-between is processed in order, one output folder per day. To process a week again after a backfill, start at its
+between is processed in order: each gets a new immutable run (<day>/runs/<run_id>/) selected by <day>/CURRENT.json,
+unless its selected run was made on the same inputs and settings. To process a week again after a backfill, start at its
 Monday. layer2 reads layer 1's days and asks Jev (TYPESAFE_API_KEY); --plan prints the calls and cost it would make."""
 
 import argparse
@@ -10,7 +11,7 @@ import json
 import logging
 import re
 
-from trade_risk_processor import steps, steps_layer2
+from trade_risk_processor import runs, steps, steps_layer2
 
 
 def _ts(s: str) -> str:
@@ -51,12 +52,15 @@ def main() -> None:
         manifests = steps_layer2.run(args.start[:8], args.end[:8], args.allow_unscored)
         print(json.dumps([{"day": m["day"], "week_start": m["week_start"], **m["counts"],
                            "new_calls": m["jev"]["new_calls"], "new_usd": m["jev"]["new_usd"],
-                           "out": str(steps_layer2.day_dir(m["day"]))} for m in manifests], indent=2))
+                           "run_id": m["run_id"], "layer1_run_id": m["layer1"]["run_id"],
+                           "out": str(runs.run_dir(steps_layer2.day_dir(m["day"]), m["run_id"]))}
+                          for m in manifests], indent=2))
         return
     manifests = steps.run(args.start[:8], args.end[:8], args.allow_missing)
     print(json.dumps([{"day": m["day"], "week_start": m["week_start"], "batches": len(m["inputs"]),
                        "missing": len(m["missing"]), "stories": m["stories"],
-                       "kept": m["outputs"]["articles.parquet"]["rows"], "out": str(steps.day_dir(m["day"]))}
+                       "kept": m["outputs"]["articles.parquet"]["rows"], "run_id": m["run_id"],
+                       "out": str(runs.run_dir(steps.day_dir(m["day"]), m["run_id"]))}
                       for m in manifests], indent=2))
 
 
