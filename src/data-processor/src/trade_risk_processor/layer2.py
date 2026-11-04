@@ -27,7 +27,15 @@ SCORES = {"GKGRECORDID": "string", "dkey": "string", "scored": "bool", "score": 
 
 
 def fingerprint() -> str:
-    return questions.fingerprint(SET)
+    """The set's questions and inputs, and the Jev model asked (client.MODEL, read now, not at import)."""
+    return questions.fingerprint(SET, client.MODEL)
+
+
+def cache_identity() -> dict:
+    """What a cached Jev answer must have been written under to be reused: the fingerprint and the model. The
+    fingerprint leaves the model out for client.LEGACY_MODEL, so the model is part of the identity on its own. The set's
+    name is recorded for tracing only: sets that share questions and inputs (v2_scope, v2_mean) share answers."""
+    return {"question_set": SET.NAME, "fingerprint": fingerprint(), "model": client.MODEL}
 
 
 def score_source() -> str:

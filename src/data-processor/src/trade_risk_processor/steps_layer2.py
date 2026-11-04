@@ -5,11 +5,14 @@ dkey, scored, score, kept, the category probabilities, trade_effect, the tags, t
 manifest.json (the layer-1 day it read, with hashes; the question set, its fingerprints and the model; the threshold
 and its version; counts; Jev calls and cost). Downstream takes the kept articles from layer 1's articles.parquet.
 
-Jev's answers are cached per calendar week, one file per day (processed/layer2/jev/<monday>/<day>.jsonl), and looked
-up across the week: a day processed again after layer 1 reran it pays only for articles the week has not seen. Failed
-calls are not cached and are asked again, up to JEV_PASSES passes. A day where some article still has no score gets no
-manifest and counts as not processed, unless allow_unscored: then those articles are kept, marked scored=false, and
-counted in the manifest.
+Jev's answers are cached per question-set fingerprint and model, then per calendar week, one file per day
+(processed/layer2/jev/<fingerprint>-<model>/<monday>/<day>.jsonl), and looked up across the week: a day processed again
+after layer 1 reran it pays only for articles the week has not seen. Each line records the question set, fingerprint
+and model it was answered under, and only lines matching the current ones are reused, so changing the questions,
+inputs or model asks again instead of reusing old answers. Files of the earlier layout (jev/<monday>/<day>.jsonl)
+record no fingerprint: they are left on disk, logged, and never reused. Failed calls are not cached and are asked
+again, up to JEV_PASSES passes. A day where some article still has no score gets no manifest and counts as not
+processed, unless allow_unscored: then those articles are kept, marked scored=false, and counted in the manifest.
 
 Each processed day rewrites its week's record, processed/layer2/weekly/<monday>.json: what was kept, the score
 distribution, cost and alerts, for monitoring. An article's decision depends only on its own fields, the pinned Jev
@@ -35,8 +38,28 @@ def day_dir(day: str) -> Path:
     return config.OUT2_DIR / day
 
 
-def week_dir(monday: str) -> Path:
-    return config.OUT2_DIR / "jev" / monday
+def cache_root(identity: dict) -> Path:
+    """The cache of one question-set fingerprint and model: processed/layer2/jev/<fingerprint>-<model>/."""
+    return config.OUT2_DIR / "jev" / f"{identity['fingerprint']}-{identity['model']}"
+
+
+def week_dir(monday: str, identity: dict | None = None) -> Path:
+    return cache_root(identity or layer2.cache_identity()) / monday
+
+
+def legacy_files(monday: str) -> list[Path]:
+    """The week's cache files of the layout before cache identities (jev/<monday>/<day>.jsonl): their lines record no
+    fingerprint, so which questions they answered cannot be shown, and they are never reused."""
+    return sorted((config.OUT2_DIR / "jev" / monday).glob("*.jsonl"))
+
+
+def _warn_legacy(monday: str) -> list[Path]:
+    old = legacy_files(monday)
+    if old:
+        log.warning("%d Jev cache files of week %s in the old layout (%s) record no question-set fingerprint and are "
+                    "not reused; their articles are asked again", len(old), monday,
+                    old[0].parent.relative_to(config.DATA_DIR))
+    return old
 
 
 def weekly_path(monday: str) -> Path:
@@ -62,26 +85,37 @@ def articles(day: str) -> tuple[pd.DataFrame, dict]:
     return f, {"day": day, "manifest_sha256": _sha256(mpath), "articles_sha256": sha, "articles": len(f)}
 
 
-def cached(monday: str, keys: set[str]) -> dict:
-    """Cache records (answers, tokens, model) of these keys, from every day file of the week."""
-    out = {}
-    for p in sorted(week_dir(monday).glob("*.jsonl")):
+def cached(monday: str, keys: set[str], identity: dict | None = None) -> dict:
+    """Cache records (answers, tokens, model, question_set, fingerprint) of these keys, from every day file of the
+    week, written under this identity (the current one by default). Lines of another fingerprint or model, or with
+    none recorded, are skipped and counted in a warning."""
+    identity = identity or layer2.cache_identity()
+    out, skipped = {}, 0
+    for p in sorted(week_dir(monday, identity).glob("*.jsonl")):
         with p.open() as fh:
             for line in fh:
                 if not line.strip():
                     continue
                 rec = json.loads(line)
-                if rec["key"] in keys and "answers" in rec:
+                if rec["key"] not in keys:
+                    continue
+                if client.compatible(rec, identity):
                     out[rec["key"]] = rec
+                elif "answers" in rec:
+                    skipped += 1
+    if skipped:
+        log.warning("week %s: %d cached Jev answers do not record fingerprint %s and model %s; not reused", monday,
+                    skipped, identity["fingerprint"], identity["model"])
     return out
 
 
-def ask(sts: list[dict], monday: str, cache: Path, call=None) -> dict:
+def ask(sts: list[dict], monday: str, cache: Path, call=None, identity: dict | None = None) -> dict:
     """Answers for every state: the week's cache first, then Jev, in passes over what is still missing. A chunk whose
     every call fails ends its pass (no credits, a bad key or an outage would fail the rest too); the next pass, after
     the wait, starts over, so an outage costs at most JEV_PASSES chunks of failed calls."""
+    identity = identity or layer2.cache_identity()
     keys = [client.key(s) for s in sts]
-    have = cached(monday, set(keys))
+    have = cached(monday, set(keys), identity)
     r = {"cached": len(set(keys) & have.keys()), "new_calls": 0, "failed_calls": 0, "new_tokens": 0, "passes": 0}
     for p in range(config.JEV_PASSES):
         todo = list({k: s for s, k in zip(sts, keys) if k not in have}.values())
@@ -91,7 +125,8 @@ def ask(sts: list[dict], monday: str, cache: Path, call=None) -> dict:
             time.sleep(config.JEV_RETRY_WAIT_S * 2 ** (p - 1))
         r["passes"] += 1
         for i in range(0, len(todo), config.JEV_CHUNK):
-            c = client.ask(todo[i:i + config.JEV_CHUNK], layer2.SET.QUESTIONS, cache, config.JEV_CONCURRENCY, call)
+            c = client.ask(todo[i:i + config.JEV_CHUNK], layer2.SET.QUESTIONS, cache, config.JEV_CONCURRENCY, call,
+                           identity)
             r["new_calls"] += c["new_calls"]
             r["failed_calls"] += c["errors"]
             r["new_tokens"] += c["tokens"]
@@ -99,33 +134,39 @@ def ask(sts: list[dict], monday: str, cache: Path, call=None) -> dict:
                 log.error("pass %d: every call of a chunk of %d failed; %d articles not sent in this pass", p + 1,
                           c["new_calls"], max(len(todo) - i - config.JEV_CHUNK, 0))
                 break
-        have = cached(monday, set(keys))
+        have = cached(monday, set(keys), identity)
     return r | {"records": have}
 
 
 def plan(first_day: str, last_day: str) -> dict:
     """Calls and cost a run of these days would need, from the cache as it is; nothing is called."""
-    days = {}
+    identity = layer2.cache_identity()
+    days, legacy = {}, set()
     for day in pd.date_range(first_day, last_day, freq="D").strftime("%Y%m%d"):
         f, _ = articles(day)
         keys = {client.key(s) for s in layer2.states(f)}
-        have = cached(layer1.week_start(day), keys)
+        monday = layer1.week_start(day)
+        have = cached(monday, keys, identity)
+        legacy.update(_warn_legacy(monday))
         days[day] = {"articles": len(f), "cached": len(have), "to_call": len(keys) - len(have)}
     n = sum(d["to_call"] for d in days.values())
     return {"days": days, "to_call": n, "tokens_per_call": config.TOKENS_PER_CALL,
-            "tokens": n * config.TOKENS_PER_CALL, "usd": round(n * config.TOKENS_PER_CALL * config.COST_PER_TOKEN, 2)}
+            "tokens": n * config.TOKENS_PER_CALL, "usd": round(n * config.TOKENS_PER_CALL * config.COST_PER_TOKEN, 2),
+            "cache": str(cache_root(identity).relative_to(config.DATA_DIR)), "legacy_cache_files": len(legacy)}
 
 
 def run_day(day: str, allow_unscored: bool = False, call=None) -> dict:
     """Process one day. Re-running a day overwrites its folder."""
     monday = layer1.week_start(day)
+    identity = layer2.cache_identity()   # once per day: the cache, the answers and the manifest all name the same one
     f, src = articles(day)
     out = day_dir(day)
     out.mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").unlink(missing_ok=True)  # a day without a manifest counts as not processed
     (out / "scores.parquet").unlink(missing_ok=True)
-    cache = week_dir(monday) / f"{day}.jsonl"
-    r = ask(layer2.states(f), monday, cache, call)
+    _warn_legacy(monday)
+    cache = week_dir(monday, identity) / f"{day}.jsonl"
+    r = ask(layer2.states(f), monday, cache, call, identity)
     S = layer2.table(f, r["records"], config.THRESHOLD, allow_unscored)
     unscored = int((~S["scored"]).sum())
     if unscored and not allow_unscored:
@@ -142,8 +183,8 @@ def run_day(day: str, allow_unscored: bool = False, call=None) -> dict:
         "created_at": _now(),
         "code_version": config.CODE_VERSION,
         "layer1": src | {"path": str((config.OUT_DIR / day).relative_to(config.DATA_DIR))},
-        "question_set": {"name": config.LAYER2_SET, "fingerprint": layer2.fingerprint(),
-                         "score_source": layer2.score_source(), "model": client.MODEL},
+        "question_set": {"name": config.LAYER2_SET, "fingerprint": identity["fingerprint"],
+                         "score_source": layer2.score_source(), "model": identity["model"]},
         "threshold": {"value": config.THRESHOLD, "version": config.THRESHOLD_VERSION, "budget": config.BUDGET},
         "allow_unscored": allow_unscored,
         "counts": {"articles": len(S), "scored": len(S) - unscored, "unscored": unscored, "kept": int(S["kept"].sum()),

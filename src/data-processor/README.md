@@ -73,7 +73,7 @@ is where `layer1-eval` keeps its frozen weeks.
 | `manifest.json` | The data version record: `day`, `week_start`, `method` (name and the fingerprints below), `dedupe`, every input batch from Monday on (file, SHA-256, rows), `missing`, `stories` (first copies judged), the output's rows and SHA-256, `code_version` (the git commit, passed as build arg `GIT_SHA` by `make run`), `created_at`. A day without a manifest counts as not processed. |
 | `layer2/<YYYYMMDD>/scores.parquet` | One row per article layer 1 passed that day, kept or not: `GKGRECORDID`, `dkey`, `scored`, `score`, `kept`, `p_policy`, `p_disruption`, `p_none`, `trade_effect`, the tags (`category`, `sector`, `affected`, `instrument`, `stage`, `evidence`), the call's `tokens` and `model`. Downstream takes the kept articles from layer 1's `articles.parquet` by `GKGRECORDID`. |
 | `layer2/<YYYYMMDD>/manifest.json` | `layer1` (the day read, its manifest's and file's SHA-256), `question_set` (name, fingerprint, score source, model), `threshold` (value, version, budget), `allow_unscored`, `counts` (articles, scored, unscored, kept, kept unscored), `jev` (cached, new calls, failed calls, passes, tokens, cost, cache file), the output's rows and SHA-256, `code_version`, `created_at`. |
-| `layer2/jev/<monday>/<day>.jsonl` | Jev's answers, one line per call (key, answers, tokens, model): the week's cache. |
+| `layer2/jev/<fingerprint>-<model>/<monday>/<day>.jsonl` | Jev's answers, one line per call (key, answers, tokens, model, question set, fingerprint): the week's cache for one question-set fingerprint and Jev model. |
 | `layer2/weekly/<monday>.json` | The week's record for monitoring (above). |
 
 ## Layer 2
@@ -83,8 +83,14 @@ is where `layer1-eval` keeps its frozen weeks.
 1. **Read layer 1's day.** Its manifest must exist and its `articles.parquet` must match the hash the manifest records.
 2. **Ask Jev** about every article. Jev answers v2_scope's questions (a three-way category, trade_effect and five tags)
    on the title, source, URL words, locations, organizations and date. The input is built exactly as the
-   evaluation built it, and a test compares the two. Answers are cached per calendar week, one file per day, in
-   `processed/layer2/jev/<monday>/<day>.jsonl`. A day processed again pays only for articles its week has not seen.
+   evaluation built it, and a test compares the two. Answers are cached per question-set fingerprint and model, then
+   per calendar week, one file per day, in `processed/layer2/jev/<fingerprint>-<model>/<monday>/<day>.jsonl`
+   (currently `5dcdcfe96ff5-jev-1.14.0`). A day processed again pays only for articles its week has not seen.
+   An answer is reused only for the same input, the same fingerprint (questions and inputs) and the same model: each
+   line records them, and a line that does not match, or records none, is asked again. Changing the questions or
+   the model therefore starts a new cache instead of reusing old answers. Files of the earlier layout
+   (`processed/layer2/jev/<monday>/<day>.jsonl`, before 2026-11-04) record no fingerprint: they stay on disk, are
+   counted by `--plan` (`legacy_cache_files`) and logged, and are never reused.
 3. **Score and decide.** The score is the mean of 1 − P(none) and P(trade_effect). An article is kept when its score
    is at least `THRESHOLD` (0.605). The decision depends only on the article, the pinned Jev model (`jev-1.14.0`) and
    the threshold version. A new threshold is a new version: days already processed keep theirs, and their stored
