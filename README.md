@@ -21,7 +21,7 @@ Each step is a one-shot container that starts only after the previous one exits 
 
 ## Quick start
 
-Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB of memory; 4 GB is comfortable), `make`, and [uv](https://docs.astral.sh/uv/) for local development.
+Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB of memory; 4 GB is comfortable), `make`, and [uv](https://docs.astral.sh/uv/) for `make test` and `make api`.
 
 ```bash
 make run                                   # build images, run the pipeline once, log saved to logs/
@@ -67,17 +67,16 @@ batch at a time, so its memory grows with the week so far, not with the window.
 
 ## Environments
 
-**Local development, one virtual environment per service.** Each service has its own `pyproject.toml` and committed `uv.lock`:
+**Local development of the pipeline services.** The collector and the processor each come with a development container; Docker is all you need:
 
 ```bash
-cd src/data-processor
-uv sync                 # creates .venv with the exact locked versions (Python >= 3.12)
-uv run pytest
+cd src/data-collector        # or src/data-processor
+./docker-shell.sh
 ```
 
-**Containers.** Each Dockerfile installs the same lockfile (`uv sync --frozen --no-dev`) into a `python:3.12-slim` image, so the container runs the same versions as your `.venv`. The uv cache is a BuildKit cache mount, so it stays out of the image.
+See [data-collector](src/data-collector/README.md#local-development) and [data-processor](src/data-processor/README.md#local-development) for the commands to run inside.
 
-**Development containers** (pipeline services). The collector's and the processor's Dockerfiles also have a `dev` target with the test dependencies baked in, and compose runs them with the source bind-mounted (profile `dev`), so code edits need no rebuild, a dependency change needs one, and the host needs only Docker: `docker compose run --rm dev-collector pytest -q`, `docker compose run --rm dev-processor pytest -q`. Neither gets credentials; `dev-collector-gcp` and `dev-processor-jev` opt in to GCS and Jev. Set `PIPELINE_DATA_DIR` (e.g. `./data/dev`) to keep development data apart from the pipeline's. See [data-collector](src/data-collector/README.md#development-container) and [data-processor](src/data-processor/README.md#development-container).
+**Dependencies.** Each Python service has its own `pyproject.toml` and committed `uv.lock`, and its Dockerfile installs exactly those versions (`uv sync --frozen`) into `python:3.12-slim`.
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
