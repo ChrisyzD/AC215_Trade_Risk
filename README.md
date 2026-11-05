@@ -77,7 +77,7 @@ uv run pytest
 
 **Containers.** Each Dockerfile installs the same lockfile (`uv sync --frozen --no-dev`) into a `python:3.12-slim` image, so the container runs the same versions as your `.venv`. The uv cache is a BuildKit cache mount, so it stays out of the image.
 
-**Development containers** (collector so far). The collector's Dockerfile also has a `dev` target with the test dependencies baked in, and compose runs it with the source bind-mounted, so code edits need no rebuild and the host needs only Docker: `docker compose run --rm dev-collector pytest -q`. See [src/data-collector/README.md](src/data-collector/README.md#development-container).
+**Development containers** (pipeline services). The collector's and the processor's Dockerfiles also have a `dev` target with the test dependencies baked in, and compose runs them with the source bind-mounted (profile `dev`), so code edits need no rebuild, a dependency change needs one, and the host needs only Docker: `docker compose run --rm dev-collector pytest -q`, `docker compose run --rm dev-processor pytest -q`. Neither gets credentials; `dev-collector-gcp` and `dev-processor-jev` opt in to GCS and Jev. Set `PIPELINE_DATA_DIR` (e.g. `./data/dev`) to keep development data apart from the pipeline's. See [data-collector](src/data-collector/README.md#development-container) and [data-processor](src/data-processor/README.md#development-container).
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 

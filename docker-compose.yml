@@ -108,6 +108,7 @@ services:
   data-processor:
     build:
       context: ./src/data-processor
+      target: prod
       args:
         GIT_SHA: ${GIT_SHA:-dev}
     image: trade-risk/data-processor:local
@@ -128,6 +129,7 @@ services:
   data-processor-layer2:
     build:
       context: ./src/data-processor
+      target: prod
       args:
         GIT_SHA: ${GIT_SHA:-dev}
     image: trade-risk/data-processor:local
@@ -143,6 +145,38 @@ services:
     mem_limit: 1g
     networks:
       - mlops-network
+
+  # Processor development container (profile "dev", like dev-collector): layer 1, layer 2 --plan and the tests, with
+  # the source bind-mounted at its repo path (/repo/src/data-processor) so code edits need no rebuild. The collector's
+  # dev/ folder is mounted read-only beside it: the tests and jev-lab read its scripts and gold weeks. No API key.
+  # Use your own PIPELINE_DATA_DIR (e.g. ./data/dev) so dev outputs never mix with the pipeline's data/processed.
+  # See src/data-processor/README.md
+  dev-processor:
+    profiles: ["dev"]
+    build:
+      context: ./src/data-processor
+      target: dev
+    image: trade-risk/data-processor:dev
+    volumes:
+      - ./src/data-processor:/repo/src/data-processor
+      - ./src/data-collector/dev:/repo/src/data-collector/dev:ro
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    mem_limit: 2g  # what data-processor gets
+    networks:
+      - mlops-network
+
+  # dev-processor plus TYPESAFE_API_KEY (opt-in, for real Jev calls; they cost money: run --plan first). Only that
+  # variable is passed, from the shell or .env; the container stops before running anything when it is empty
+  dev-processor-jev:
+    extends: dev-processor
+    environment:
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+    entrypoint:
+      - sh
+      - -c
+      - '[ -n "$$TYPESAFE_API_KEY" ] || { echo "dev-processor-jev: TYPESAFE_API_KEY is empty; set it in the shell or .env" >&2; exit 1; }; exec "$$@"'
+      - dev-processor-jev
+    command: ["bash"]  # an entrypoint set here drops the image's CMD
 
   # API Service (profile "app"): docker compose --profile app up api-service frontend-app
   # The skeleton serves a committed seed from memory, so it needs neither Postgres nor Chroma yet;

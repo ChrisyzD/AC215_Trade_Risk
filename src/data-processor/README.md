@@ -24,9 +24,72 @@ uv run processor layer2 20260921000000 20260921234500      # asks Jev (TYPESAFE_
 uv run pytest
 ```
 
+No uv or Python on the host? The same commands run in Docker: see [Development container](#development-container).
+
 START and END are whole UTC days, from the day's first batch (`…000000`) to its last (`…234500`). Each day gets its
 own output folder, and the command prints a summary for each day. In compose, the window comes from `PIPELINE_START`
 and `PIPELINE_END`.
+
+## Development container
+
+The same commands, in Docker, with nothing installed on the host but Docker. Run from the repo root, and point
+`PIPELINE_DATA_DIR` at a folder of your own first, so development outputs never land in the pipeline's `data/processed`:
+
+```bash
+export PIPELINE_DATA_DIR=./data/dev       # host folder mounted at /data, for this shell (gitignored)
+docker compose build dev-processor        # once, and after every dependency change
+
+# A little input: two batches of a Monday, collected by the collector's development container into the same folder
+docker compose run --rm dev-collector collect --backfill 20260921000000 20260921001500
+
+docker compose run --rm dev-processor processor layer1 20260921000000 20260921234500 --allow-missing
+docker compose run --rm dev-processor processor layer2 20260921000000 20260921234500 --plan   # calls and cost; no key
+docker compose run --rm dev-processor pytest -q     # the tests, on the mounted source
+docker compose run --rm dev-processor bash          # a shell; the venv is already on PATH
+
+# Real Jev calls (they cost money; run --plan first). Needs TYPESAFE_API_KEY in the shell or the repo .env
+docker compose run --rm dev-processor-jev processor layer2 20260921000000 20260921234500
+```
+
+`--allow-missing` is for such partial days only. A whole day needs its 96 batches (about 530 MB):
+`docker compose run --rm dev-collector collect --backfill 20260921000000 20260921234500`.
+
+The `Dockerfile` has two targets built from one base (same Python image, same uv, same `uv.lock`):
+
+| Target | Built by | Python environment | Code |
+|---|---|---|---|
+| `prod` | compose's `data-processor` and `data-processor-layer2` (`target: prod`), so `make run`, also on the VM | `/app/.venv`: runtime dependencies only | Copied into `/app`; `CODE_VERSION` is the build's `GIT_SHA` |
+| `dev` | `docker compose build dev-processor` | `/opt/venv`: runtime + the `dev` group (pytest) | `src/data-processor` bind-mounted over `/repo/src/data-processor`; `CODE_VERSION=dev` |
+
+- **The repo's own paths.** `layer1_eval` and `jev_lab` find the repo root by walking up from their files, and the
+  tests and `jev-lab` read `src/data-collector/dev` (the scripts the rule copies are checked against, the gold weeks).
+  So the dev container keeps the repo layout under `/repo`, with `src/data-collector/dev` mounted read-only beside the
+  processor. Nothing else is mounted: no repo-root `.env`, so the `.env` fallback of `jev_lab` and `layer1_eval`
+  finds nothing in the container.
+- **Dependencies are installed at build time.** The container never installs anything when it starts
+  (`UV_NO_SYNC=1`; the tests pass with `--network none`). The venv lives in `/opt/venv`, so the mount hides neither
+  the venv nor the editable install, which points at `/repo/src/data-processor/src`: code edits under `src/` and
+  `tests/` are live in the next `docker compose run`. A host `.venv` is never used.
+- **What needs a rebuild:** a change to `pyproject.toml` / `uv.lock` (dependencies, or a new `[project.scripts]`
+  entry point) or to the `Dockerfile`. Update the lock in the container, then rebuild:
+
+  ```bash
+  docker compose run --rm dev-processor uv add <package>   # or edit pyproject.toml, then: ... uv lock
+  docker compose build dev-processor
+  ```
+
+- **Data**: `/data` in the container is `${PIPELINE_DATA_DIR:-./data}` on the host. The processor reads
+  `clean/gkg/` there and writes `processed/layer1/<YYYYMMDD>/` and `processed/layer2/` (each day, the Jev answer
+  cache, the weekly record). `dev-collector` uses the same variable, so with the same `export` it collects into the
+  folder the processor reads. Without `PIPELINE_DATA_DIR` both use `./data`, the pipeline's own folder, and a
+  development run of a day the pipeline has processed overwrites that day's output; manifests a dev container writes
+  say `"code_version": "dev"`.
+- **Jev is off by default.** `dev-processor` gets no API key: layer 1, `--plan` and the tests (a fake Jev) need none,
+  and a layer-2 run stops with "set TYPESAFE_API_KEY" before calling anything. `dev-processor-jev` is the same
+  container plus `TYPESAFE_API_KEY` alone (from the shell or the repo `.env`; nothing else from `.env` is passed), and
+  it refuses to start while the key is empty.
+- `jev-lab`, `layer1-eval` and `layer2-eval` run in the same containers (`COLLECTOR_DATA_DIR=/data`); their commands
+  that call Jev need `dev-processor-jev`.
 
 ## What a day's run does
 
