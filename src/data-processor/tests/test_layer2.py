@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trade_risk_processor import cli, config, layer2, steps, steps_layer2
+from trade_risk_processor import cli, config, layer2, runs, steps, steps_layer2
 from trade_risk_processor.jev_lab import client
 
 MON, TUE = "20261019", "20261020"
@@ -80,7 +80,7 @@ def _week(clean):
 
 
 def _scores(day):
-    return pd.read_parquet(steps_layer2.day_dir(day) / "scores.parquet")
+    return pd.read_parquet(steps_layer2.current(day)[0] / "scores.parquet")
 
 
 def test_pinned_to_the_chosen_set_and_threshold():
@@ -113,7 +113,7 @@ def test_every_article_gets_a_row_and_the_week_is_cached(clean):
     jev = FakeJev()
     ms = steps_layer2.run(MON, TUE, call=jev)
     for day, m in zip((MON, TUE), ms):
-        S, f = _scores(day), pd.read_parquet(config.OUT_DIR / day / "articles.parquet")
+        S, f = _scores(day), pd.read_parquet(steps.current(day)[0] / "articles.parquet")
         assert S["GKGRECORDID"].tolist() == f["GKGRECORDID"].tolist() and list(S.columns) == list(layer2.SCORES)
         assert S["scored"].all() and (S["kept"] == (S["score"] >= config.THRESHOLD)).all()
         assert S["score"].tolist() == pytest.approx([(1 - S.loc[i, "p_none"] + S.loc[i, "trade_effect"]) / 2
@@ -122,13 +122,144 @@ def test_every_article_gets_a_row_and_the_week_is_cached(clean):
         assert m["question_set"] == {"name": "v2_mean", "fingerprint": config.LAYER2_FINGERPRINT,
                                      "score_source": config.LAYER2_SCORE_SOURCE, "model": client.MODEL}
         assert m["threshold"] == {"value": 0.605, "version": config.THRESHOLD_VERSION, "budget": 0.12}
-        assert json.loads((steps_layer2.day_dir(day) / "manifest.json").read_text()) == m
+        assert json.loads((steps_layer2.current(day)[0] / "manifest.json").read_text()) == m
     assert ms[1]["jev"]["failed_calls"] == 1 and ms[1]["jev"]["passes"] == 2       # FLAKY failed once, then answered
     assert _scores(MON)["kept"].tolist() == [True, False, True, True]              # the bakery scores 0.1
     calls = sum(jev.calls.values())
-    again = steps_layer2.run_day(TUE, call=jev)                                    # the week's cache answers it
-    assert again["jev"]["new_calls"] == 0 and sum(jev.calls.values()) == calls
+    again = steps_layer2.run_day(TUE, call=jev)                                    # nothing changed: the run stays
+    assert again == ms[1] and sum(jev.calls.values()) == calls
     assert steps_layer2.plan(MON, TUE)["to_call"] == 0
+
+
+# The cache's identity: an answer is reused only for the same state, questions (and inputs) and model.
+
+def _monday(clean, rows=((TRADE, "a.com"), (PORT, "c.com"))):
+    _day(clean, MON, list(rows))
+    steps.run_day(MON, allow_missing=True)
+
+
+def _lines(path):
+    return [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+
+
+def test_cache_hit_for_the_same_article_questions_and_model(clean, monkeypatch):
+    _monday(clean)
+    jev = FakeJev()
+    first = steps_layer2.run_day(MON, call=jev)
+    S = _scores(MON)
+    monkeypatch.setattr(config, "THRESHOLD_VERSION", "test")   # a new run, but the same questions and model
+    again = steps_layer2.run_day(MON, call=jev)
+    assert again["run_id"] != first["run_id"]
+    assert first["jev"]["new_calls"] == 2 and again["jev"]["new_calls"] == 0 and again["jev"]["cached"] == 2
+    assert jev.calls == {TRADE: 1, PORT: 1}
+    assert _scores(MON).equals(S) and again["counts"] == first["counts"]
+
+
+def test_cached_answers_are_traceable(clean):
+    _monday(clean)
+    m = steps_layer2.run_day(MON, call=FakeJev())
+    ident = layer2.cache_identity()
+    assert ident == {"question_set": "v2_mean", "fingerprint": config.LAYER2_FINGERPRINT, "model": client.MODEL}
+    cache = config.DATA_DIR / m["jev"]["cache"]
+    assert cache == config.OUT2_DIR / "jev" / f"{config.LAYER2_FINGERPRINT}-{client.MODEL}" / MON / f"{MON}.jsonl"
+    f, _ = steps_layer2.articles(MON)
+    lines = _lines(cache)
+    assert {x["key"] for x in lines} == {client.key(s) for s in layer2.states(f)}
+    # Every line names the questions and model it answered, and they are the ones the manifest names
+    assert all((x["question_set"], x["fingerprint"], x["model"]) == ("v2_mean", m["question_set"]["fingerprint"],
+                                                                       m["question_set"]["model"]) for x in lines)
+    assert _scores(MON)["model"].tolist() == [client.MODEL] * 2
+
+
+def test_changed_questions_miss_the_cache(clean, monkeypatch):
+    from typesafe_sdk import Noul
+    _monday(clean)
+    jev = FakeJev()
+    old = steps_layer2.run_day(MON, call=jev)
+    changed = {**layer2.SET.QUESTIONS, "trade_effect": Noul(instructions="A different trade_effect question.")}
+    monkeypatch.setattr(layer2.SET, "QUESTIONS", changed)
+    assert layer2.fingerprint() != config.LAYER2_FINGERPRINT
+    new = steps_layer2.run_day(MON, call=jev)
+    assert new["jev"]["cached"] == 0 and new["jev"]["new_calls"] == 2 and jev.calls == {TRADE: 2, PORT: 2}
+    assert new["question_set"]["fingerprint"] == layer2.fingerprint() != old["question_set"]["fingerprint"]
+    assert new["jev"]["cache"] != old["jev"]["cache"]
+    assert len(_lines(config.DATA_DIR / old["jev"]["cache"])) == 2          # the old answers are kept, not reused
+
+
+def test_changed_model_misses_the_cache(clean, monkeypatch):
+    _monday(clean)
+    jev = FakeJev()
+    old = steps_layer2.run_day(MON, call=jev)
+    monkeypatch.setattr(client, "MODEL", "jev-9.9.9")
+    new = steps_layer2.run_day(MON, call=jev)                               # FakeJev answers as client.MODEL
+    assert new["jev"]["cached"] == 0 and new["jev"]["new_calls"] == 2 and jev.calls == {TRADE: 2, PORT: 2}
+    assert new["question_set"]["model"] == "jev-9.9.9"
+    assert new["question_set"]["fingerprint"] != old["question_set"]["fingerprint"]
+    assert _scores(MON)["model"].tolist() == ["jev-9.9.9"] * 2
+    assert steps_layer2.week_record(MON)["alerts"] == []                    # every answer is the pinned model's
+
+
+def test_changed_input_state_misses_the_cache(clean):
+    _monday(clean)
+    jev = FakeJev()
+    steps_layer2.run_day(MON, call=jev)
+    _monday(clean, [(TRADE, "z.com"), (PORT, "c.com")])                   # same title, another source
+    m = steps_layer2.run_day(MON, call=jev)
+    assert m["jev"]["cached"] == 1 and m["jev"]["new_calls"] == 1 and jev.calls == {TRADE: 2, PORT: 1}
+
+
+def test_legacy_cache_lines_are_not_reused(clean, caplog, monkeypatch):
+    _monday(clean)
+    f, _ = steps_layer2.articles(MON)
+    sts = layer2.states(f)
+    answers = {"category": {"choice": "policy", "confidence": 1.0,
+                            "probabilities": {"policy": 1.0, "disruption": 0.0, "none": 0.0}},
+               "trade_effect": {"noul": 1.0},
+               **{t: {"choice": "other", "confidence": 1.0, "probabilities": {"other": 1.0}}
+                  for t in ("sector", "affected", "instrument", "stage", "evidence")}}
+    # The layout before cache identities: same keys, no fingerprint recorded
+    old = config.OUT2_DIR / "jev" / MON / f"{MON}.jsonl"
+    old.parent.mkdir(parents=True)
+    old.write_text("".join(json.dumps({"key": client.key(s), "answers": answers, "tokens": 1, "model": client.MODEL})
+                           + "\n" for s in sts))
+    # Lines in the current identity's folder that do not carry it: none recorded, or another model
+    new = steps_layer2.week_dir(MON) / f"{MON}.jsonl"
+    new.parent.mkdir(parents=True)
+    new.write_text(json.dumps({"key": client.key(sts[0]), "answers": answers, "tokens": 1, "model": client.MODEL})
+                   + "\n" + json.dumps({"key": client.key(sts[1]), "answers": answers, "tokens": 1, "model": "jev-0.1",
+                                        "fingerprint": config.LAYER2_FINGERPRINT}) + "\n")
+    before = old.read_text()
+    with caplog.at_level("WARNING"):
+        p = steps_layer2.plan(MON, MON)
+        assert p["to_call"] == 2 and p["legacy_cache_files"] == 1
+        jev = FakeJev()
+        m = steps_layer2.run_day(MON, call=jev)
+    assert m["jev"]["cached"] == 0 and m["jev"]["new_calls"] == 2 and jev.calls == {TRADE: 1, PORT: 1}
+    assert _scores(MON)["score"].tolist() == pytest.approx([0.8, 0.8])     # FakeJev's answers, not the legacy 1.0
+    assert old.read_text() == before                                       # left on disk untouched
+    assert "old layout" in caplog.text and "not reused" in caplog.text
+    monkeypatch.setattr(config, "THRESHOLD_VERSION", "test")               # a new run reuses the new answers
+    assert steps_layer2.run_day(MON, call=jev)["jev"]["new_calls"] == 0
+
+
+def test_client_identity_is_written_and_required(tmp_path):
+    qs = {"q": None}
+    ident = {"question_set": "s", "fingerprint": "f1", "model": "m1"}
+    calls = []
+
+    async def fake(st, q):
+        calls.append(st["title"])
+        return {"q": {"noul": 1.0}}, 5, "m1"
+
+    cache = tmp_path / "c.jsonl"
+    client.ask([{"title": "a"}], qs, cache, call=fake)                       # a lab line: no identity
+    r = client.ask([{"title": "a"}], qs, cache, call=fake, identity=ident)
+    assert r["new_calls"] == 1 and calls == ["a", "a"]
+    assert _lines(cache)[-1] == {"key": client.key({"title": "a"}), "answers": {"q": {"noul": 1.0}}, "tokens": 5,
+                                 "model": "m1", "question_set": "s", "fingerprint": "f1"}
+    assert client.ask([{"title": "a"}], qs, cache, call=fake, identity=ident)["new_calls"] == 0
+    assert client.ask([{"title": "a"}], qs, cache, call=fake, identity=ident | {"model": "m2"})["new_calls"] == 1
+    assert client.ask([{"title": "a"}], qs, cache, call=fake)["new_calls"] == 0  # without one, as before
 
 
 def test_strict_by_default_and_allow_unscored(clean):
@@ -138,8 +269,7 @@ def test_strict_by_default_and_allow_unscored(clean):
     with pytest.raises(SystemExit, match="1 of 2 articles have no Jev score after 3 passes"):
         steps_layer2.run_day(MON, call=jev)
     assert jev.calls[BROKEN] == config.JEV_PASSES and jev.calls[TRADE] == 1
-    assert not (steps_layer2.day_dir(MON) / "manifest.json").exists()
-    assert not (steps_layer2.day_dir(MON) / "scores.parquet").exists()
+    assert steps_layer2.current(MON) is None and runs.history(steps_layer2.day_dir(MON)) == []
     m = steps_layer2.run_day(MON, allow_unscored=True, call=jev)
     assert m["allow_unscored"] and m["counts"] | {} == {"articles": 2, "scored": 1, "unscored": 1, "kept": 2,
                                                          "kept_unscored": 1}
@@ -158,8 +288,8 @@ def test_a_chunk_that_fails_whole_stops_the_day(clean, monkeypatch):
         steps_layer2.run_day(MON, call=jev)
     assert sum(jev.calls.values()) == 2 * config.JEV_PASSES            # each pass stops after its first chunk
     assert jev.calls.get(GRAIN, 0) == 0
-    assert not list((config.OUT2_DIR / "jev" / MON).glob("*.jsonl")) or all(
-        not p.read_text().strip() for p in (config.OUT2_DIR / "jev" / MON).glob("*.jsonl"))
+    assert not list(steps_layer2.week_dir(MON).glob("*.jsonl")) or all(
+        not p.read_text().strip() for p in steps_layer2.week_dir(MON).glob("*.jsonl"))
 
 
 def test_needs_layer1_and_its_files_unchanged(clean):
@@ -167,7 +297,7 @@ def test_needs_layer1_and_its_files_unchanged(clean):
         steps_layer2.run_day(MON, call=FakeJev())
     _day(clean, MON, [(TRADE, "a.com")])
     steps.run_day(MON, allow_missing=True)
-    p = config.OUT_DIR / MON / "articles.parquet"
+    p = steps.current(MON)[0] / "articles.parquet"
     pd.read_parquet(p).iloc[:0].to_parquet(p, index=False)
     with pytest.raises(SystemExit, match="differs from its manifest"):
         steps_layer2.run_day(MON, call=FakeJev())

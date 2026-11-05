@@ -1,7 +1,9 @@
 """Layer 1 with its I/O: one UTC day of collected batches -> that day's articles that pass layer 1.
 
-processed/layer1/<YYYYMMDD>/ gets articles.parquet (every GKG field of each passing article, title cleaned, plus
-dkey) and manifest.json (inputs with hashes, the method and its fingerprints, counts), the data version record.
+Each run of a day is immutable (runs.py): processed/layer1/<YYYYMMDD>/runs/<run_id>/ gets articles.parquet (every GKG
+field of each passing article, title cleaned, plus dkey) and manifest.json (inputs with hashes, the method and its
+fingerprints, counts), the data version record; <YYYYMMDD>/CURRENT.json selects the run downstream reads. Running a day
+again on the same batches and rule keeps the selected run instead of writing an identical one.
 
 A day's articles are the stories first seen that day in its calendar week (from Monday 00:00 UTC). The week so far is
 deduplicated, the earliest copy of each story is kept with its own fields, and only the copies in the day's batches
@@ -10,21 +12,19 @@ exactly what the rule passes on the whole deduplicated week, the frame layer 1 w
 only batches up to its own end (point-in-time).
 
 Only complete days are processed (every batch from Monday to the day, unless allow_missing), and the week's earlier
-days must have been processed on the same batches. When a batch was added or changed since (a backfill), the week is
-processed again from Monday.
+days must have been processed on the same batches and the same rule. When a batch was added or changed since (a
+backfill), or the rule changed, the week is processed again from Monday. week_problems() tells whether a day's
+selected run still agrees with the selected runs of the days before it.
 """
 
-import hashlib
-import json
 import logging
-from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from trade_risk_processor import config, layer1
+from trade_risk_processor import config, layer1, runs
 
 log = logging.getLogger(__name__)
 
@@ -54,8 +54,19 @@ def run(first_day: str, last_day: str, allow_missing: bool = False) -> list[dict
     return [run_day(d, allow_missing) for d in pd.date_range(first_day, last_day, freq="D").strftime("%Y%m%d")]
 
 
+def current(day: str) -> tuple[Path, dict] | None:
+    """The selected run of the day (its folder and manifest), or None."""
+    return runs.current(day_dir(day))
+
+
+def method() -> dict:
+    return {"name": config.METHOD, "fingerprint": config.FINGERPRINT,
+            "disruption_fingerprint": config.DISRUPTION_FINGERPRINT}
+
+
 def run_day(day: str, allow_missing: bool = False) -> dict:
-    """Process one day. Re-running a day overwrites its folder."""
+    """Process one day into a new run and select it; or, when the selected run was made on the same batches and rule,
+    keep it. A failed run leaves the selected one as it was."""
     days = week_so_far(day)
     monday = days[0]
     files = {ts: config.CLEAN_DIR / f"{ts}.parquet" for d in days for ts in day_batches(d)}
@@ -69,39 +80,78 @@ def run_day(day: str, allow_missing: bool = False) -> dict:
     if not today:
         raise SystemExit(f"no batch of {day} in {config.CLEAN_DIR}; run the collector first")
     hashes = {ts: _sha256(p) for ts, p in inputs}
-    if day != monday:
-        _check_earlier_days(day, monday, hashes)
+    if runs.legacy(day_dir(day)):
+        log.warning("%s: output of the layout before runs (%s/manifest.json) is not used and is left on disk", day,
+                    day_dir(day).relative_to(config.DATA_DIR))
+    prev = _check_earlier_days(day, monday, hashes) if day != monday else None
+
+    # What the output depends on: the batches since Monday and the rule. The same again means the same output
+    input_fp = runs.fingerprint({"inputs": [[ts, hashes[ts]] for ts, _ in inputs], "missing": missing,
+                                 "method": method(), "dedupe": DEDUPE})
+    cur = current(day)
+    if cur and cur[1].get("input_fingerprint") == input_fp and runs.valid(*cur):
+        log.info("%s: same batches and rule as run %s; it stays selected", day, cur[1]["run_id"])
+        return cur[1]
 
     rows, counts = scan([p for _, p in inputs])
     first = layer1.first_copies(rows)
     first = first[first["file"].isin(today)]
 
-    out = day_dir(day)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "manifest.json").unlink(missing_ok=True)  # a day without a manifest counts as not processed
-    kept = judge({i: inputs[i][1] for i in today}, first, out / "articles.parquet")
-    manifest = {
-        "day": day,
-        "week_start": monday,
-        "created_at": _now(),
-        "code_version": config.CODE_VERSION,
-        "method": {"name": config.METHOD, "fingerprint": config.FINGERPRINT,
-                   "disruption_fingerprint": config.DISRUPTION_FINGERPRINT},
-        "dedupe": DEDUPE,
-        "inputs": [{"batch": ts, "file": str(p.relative_to(config.DATA_DIR)), "sha256": hashes[ts], "rows": n}
-                   for (ts, p), n in zip(inputs, counts)],
-        "missing": missing,
-        "stories": len(first),
-        "outputs": {"articles.parquet": {"rows": kept, "sha256": _sha256(out / "articles.parquet")}},
-    }
-    _write_json(out / "manifest.json", manifest)
-    log.info("%s: %d batches since %s, %d new stories, %d kept", day, len(inputs), monday, len(first), kept)
+    run_id = runs.new_run_id()
+    tmp = runs.begin(day_dir(day), run_id)
+    try:
+        kept = judge({i: inputs[i][1] for i in today}, first, tmp / "articles.parquet")
+        manifest = {
+            "day": day,
+            "week_start": monday,
+            "run_id": run_id,
+            "created_at": _now(),
+            "code_version": config.CODE_VERSION,
+            "method": method(),
+            "dedupe": DEDUPE,
+            "input_fingerprint": input_fp,
+            "inputs": [{"batch": ts, "file": str(p.relative_to(config.DATA_DIR)), "sha256": hashes[ts], "rows": n}
+                       for (ts, p), n in zip(inputs, counts)],
+            "missing": missing,
+            "checked_against": prev,
+            "stories": len(first),
+            "outputs": {"articles.parquet": {"rows": kept, "sha256": _sha256(tmp / "articles.parquet")}},
+        }
+        runs.publish(day_dir(day), tmp, manifest)
+    except BaseException:
+        runs.discard(tmp)
+        raise
+    log.info("%s: run %s, %d batches since %s, %d new stories, %d kept", day, run_id, len(inputs), monday, len(first),
+             kept)
     later = [d for d in pd.date_range(day, periods=7 - len(days) + 1, freq="D").strftime("%Y%m%d")[1:]
-             if (day_dir(d) / "manifest.json").exists()]
+             if current(d) is not None and week_problems(d)]
     if later:
-        log.warning("%s were processed before this run of %s; if a batch up to %s changed, process the week again "
-                    "from Monday", ", ".join(later), day, day)
+        log.warning("%s no longer agree with this run of %s; process the week again from Monday: processor layer1 "
+                    "%s000000 %s", ", ".join(later), day, monday, day_batches(later[-1])[-1])
     return manifest
+
+
+def week_problems(day: str) -> list[str]:
+    """Why the day's selected run disagrees with the selected runs of its week's earlier days: one not processed, a
+    different rule, or different batches up to that day. Empty when the week so far is consistent. Compares content
+    (batch hashes, fingerprints), never timestamps."""
+    cur = current(day)
+    if cur is None:
+        return [f"{day} is not processed"]
+    m = cur[1]
+    mine = {i["batch"]: i["sha256"] for i in m["inputs"]}
+    out = []
+    for e in week_so_far(day)[:-1]:
+        ce = current(e)
+        if ce is None:
+            out.append(f"{e} is not processed")
+            continue
+        me = ce[1]
+        if (me["method"], me["dedupe"]) != (m["method"], m["dedupe"]):
+            out.append(f"{e} was processed with another rule ({me['method']['fingerprint']})")
+        if {b: h for b, h in mine.items() if b[:8] <= e} != {i["batch"]: i["sha256"] for i in me["inputs"]}:
+            out.append(f"{e}'s selected run was made on other batches than {day}'s")
+    return out
 
 
 def scan(files: list[Path]) -> tuple[pd.DataFrame, list[int]]:
@@ -153,43 +203,33 @@ def judge(files: dict[int, Path], first: pd.DataFrame, path: Path) -> int:
     return kept
 
 
-def _check_earlier_days(day: str, monday: str, hashes: dict[str, str]) -> None:
-    """The day before must be processed, on exactly the batches up to it that are on disk now. Its manifest holds
-    every batch from Monday on, and it was checked against its own day before, so one manifest covers the week."""
+def _check_earlier_days(day: str, monday: str, hashes: dict[str, str]) -> dict:
+    """The day before must be processed, with the same rule, on exactly the batches up to it that are on disk now. Its
+    manifest holds every batch from Monday on, and it was checked against its own day before, so one manifest covers
+    the week. Returns the run checked against."""
     prev = (pd.Timestamp(day) - pd.Timedelta(days=1)).strftime("%Y%m%d")
     rerun = f"processor layer1 {monday}000000 {day_batches(day)[-1]}"
-    path = day_dir(prev) / "manifest.json"
-    if not path.exists():
-        raise SystemExit(f"{prev} is not processed; a week's days are processed in order: {rerun}")
-    seen = {i["batch"]: i["sha256"] for i in json.loads(path.read_text())["inputs"]}
+    cur = current(prev)
+    if cur is None:
+        hint = " (its output is in the layout before runs)" if runs.legacy(day_dir(prev)) else ""
+        raise SystemExit(f"{prev} is not processed{hint}; a week's days are processed in order: {rerun}")
+    m = cur[1]
+    if (m["method"], m["dedupe"]) != (method(), DEDUPE):
+        raise SystemExit(f"{prev} was processed with rule {m['method']['fingerprint']}, not {config.FINGERPRINT}; "
+                         f"process the week again from Monday: {rerun}")
+    seen = {i["batch"]: i["sha256"] for i in m["inputs"]}
     now = {ts: h for ts, h in hashes.items() if ts[:8] <= prev}
     if seen != now:
         changed = sorted(ts for ts in seen.keys() | now.keys() if seen.get(ts) != now.get(ts))
         raise SystemExit(f"batches up to {prev} were added or changed since it was processed ({_some(changed)}); "
                          f"process the week again from Monday: {rerun}")
+    return {"day": prev, "run_id": m["run_id"], "manifest_sha256": runs.sha256(cur[0] / runs.MANIFEST)}
 
 
 def _some(items: list[str], n: int = 5) -> str:
     return ", ".join(items[:n]) + (f" and {len(items) - n} more" if len(items) > n else "")
 
 
-_HASHES: dict[tuple, str] = {}
-
-
-def _sha256(p: Path) -> str:
-    """Cached per file version within a run: a range of days hashes the week's early batches once."""
-    st = p.stat()
-    key = (str(p), st.st_size, st.st_mtime_ns)
-    if key not in _HASHES:
-        _HASHES[key] = hashlib.sha256(p.read_bytes()).hexdigest()
-    return _HASHES[key]
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def _write_json(p: Path, obj: dict) -> None:
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(p)
+_sha256 = runs.sha256
+_now = runs.now
+_write_json = runs.write_json
