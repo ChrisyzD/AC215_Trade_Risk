@@ -59,6 +59,7 @@ services:
   data-collector:
     build:
       context: ./src/data-collector
+      target: prod
     image: trade-risk/data-collector:local
     container_name: trade-risk-data-collector
     command: ["--backfill", *start, *end]
@@ -70,10 +71,44 @@ services:
     networks:
       - mlops-network
 
+  # Collector development container (profile "dev": `docker compose run` starts it, `docker compose up` never does).
+  # The Dockerfile's dev target bakes in the runtime and test dependencies; the source is bind-mounted over /app, so
+  # code edits need no rebuild. Local disk only: no credentials, no bucket. See src/data-collector/README.md
+  dev-collector:
+    profiles: ["dev"]
+    build:
+      context: ./src/data-collector
+      target: dev
+    image: trade-risk/data-collector:dev
+    environment:
+      COLLECTOR_GCS_BUCKET: ""  # local disk; GCS only through dev-collector-gcp
+    volumes:
+      - ./src/data-collector:/app
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    mem_limit: 1g  # what the Cloud Run Job gets
+    networks:
+      - mlops-network
+
+  # dev-collector plus your Application Default Credentials, read-only (opt-in, for GCS). Run
+  # `gcloud auth application-default login` on the host first; a missing credentials file is an error, not created.
+  # The bucket still has to be named: -e COLLECTOR_GCS_BUCKET=<bucket>
+  dev-collector-gcp:
+    extends: dev-collector
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /gcp/adc.json
+    volumes:
+      - type: bind
+        source: ${GCP_ADC_FILE:-${HOME}/.config/gcloud/application_default_credentials.json}
+        target: /gcp/adc.json
+        read_only: true
+        bind:
+          create_host_path: false
+
   # 2. Layer 1: each day's articles worth sending to Jev; writes data/processed/layer1/<YYYYMMDD>/
   data-processor:
     build:
       context: ./src/data-processor
+      target: prod
       args:
         GIT_SHA: ${GIT_SHA:-dev}
     image: trade-risk/data-processor:local
@@ -94,6 +129,7 @@ services:
   data-processor-layer2:
     build:
       context: ./src/data-processor
+      target: prod
       args:
         GIT_SHA: ${GIT_SHA:-dev}
     image: trade-risk/data-processor:local
@@ -109,6 +145,38 @@ services:
     mem_limit: 1g
     networks:
       - mlops-network
+
+  # Processor development container (profile "dev", like dev-collector): layer 1, layer 2 --plan and the tests, with
+  # the source bind-mounted at its repo path (/repo/src/data-processor) so code edits need no rebuild. The collector's
+  # dev/ folder is mounted read-only beside it: the tests and jev-lab read its scripts and gold weeks. No API key.
+  # Use your own PIPELINE_DATA_DIR (e.g. ./data/dev) so dev outputs never mix with the pipeline's data/processed.
+  # See src/data-processor/README.md
+  dev-processor:
+    profiles: ["dev"]
+    build:
+      context: ./src/data-processor
+      target: dev
+    image: trade-risk/data-processor:dev
+    volumes:
+      - ./src/data-processor:/repo/src/data-processor
+      - ./src/data-collector/dev:/repo/src/data-collector/dev:ro
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    mem_limit: 2g  # what data-processor gets
+    networks:
+      - mlops-network
+
+  # dev-processor plus TYPESAFE_API_KEY (opt-in, for real Jev calls; they cost money: run --plan first). Only that
+  # variable is passed, from the shell or .env; the container stops before running anything when it is empty
+  dev-processor-jev:
+    extends: dev-processor
+    environment:
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+    entrypoint:
+      - sh
+      - -c
+      - '[ -n "$$TYPESAFE_API_KEY" ] || { echo "dev-processor-jev: TYPESAFE_API_KEY is empty; set it in the shell or .env" >&2; exit 1; }; exec "$$@"'
+      - dev-processor-jev
+    command: ["bash"]  # an entrypoint set here drops the image's CMD
 
   # API Service (profile "app"): docker compose --profile app up api-service frontend-app
   # The skeleton serves a committed seed from memory, so it needs neither Postgres nor Chroma yet;

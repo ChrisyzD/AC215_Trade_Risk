@@ -11,6 +11,8 @@ uv run collect --ts 20261016170000                    # one specific batch
 uv run collect --backfill 20261016170000 20261016180000   # every batch in range, inclusive
 ```
 
+No uv or Python on the host? The same commands run in Docker: see [Development container](#development-container).
+
 Re-running is safe: a batch whose Parquet already exists is skipped. An archived raw zip is reused only if it passes an integrity check (zip structure, decompression, CRC); a corrupt one is downloaded again, and a downloaded zip is checked before it is saved, so invalid bytes never replace an archived file. Timestamps must be on the 15-minute grid (`YYYYMMDDHHMMSS`, minutes 00/15/30/45); anything else is rejected before any download (exit 2).
 
 One failing batch does not stop the others: every run ends with a `summary` log line, and the `missing` / `errors` timestamps are listed. `missing` batches (GDELT 404) are retried by any later run that covers them, which the default 2h sweep does automatically. The run aborts early, logging `aborted: <reason>` and counting the rest as `not_attempted`, when:
@@ -20,6 +22,50 @@ One failing batch does not stop the others: every run ends with a `summary` log 
 - The run has used `RUN_BUDGET_S` (420 s, env `COLLECTOR_RUN_BUDGET_S`); no new batch starts after that, so the run ends before the 10 min Cloud Run task timeout.
 
 Re-running the same command resumes: finished batches are skipped. Exit code is 1 if any batch errored, any batch was not attempted, or every batch in the default sweep was `missing`; otherwise `missing` batches exit 0.
+
+## Development container
+
+The same commands, in Docker, with nothing installed on the host but Docker. Run from the repo root:
+
+```bash
+docker compose build dev-collector                                   # once, and after every dependency change
+docker compose run --rm dev-collector collect --ts 20260921000000    # any collect arguments
+docker compose run --rm dev-collector pytest -q                      # the tests, on the mounted source
+docker compose run --rm dev-collector bash                           # a shell; the venv is already on PATH
+```
+
+The `Dockerfile` has two targets built from one base (same Python image, same uv, same `uv.lock`):
+
+| Target | Built by | Python environment | Code |
+|---|---|---|---|
+| `prod` | `deploy/gcp.sh build` (`--target prod`), compose's `data-collector` (`target: prod`) | `/app/.venv`: runtime dependencies only | Copied into the image |
+| `dev` | `docker compose build dev-collector` | `/opt/venv`: runtime + the `dev` group (pytest) | `src/data-collector` bind-mounted over `/app` |
+
+- **Dependencies are installed at build time.** The dev container never installs anything when it starts (`UV_NO_SYNC=1`; the tests pass with `--network none`). The venv lives in `/opt/venv`, so the mount hides neither the venv nor the editable install of the collector, which points at `/app/src`: code edits under `src/` and `tests/` are live in the next `docker compose run`. A host `.venv` is never used.
+- **What needs a rebuild:** a change to `pyproject.toml` / `uv.lock` (dependencies, or a new `[project.scripts]` entry point) or to the `Dockerfile`. Update the lock in the container, then rebuild:
+
+  ```bash
+  docker compose run --rm dev-collector uv add <package>   # or edit pyproject.toml, then: ... uv lock
+  docker compose build dev-collector
+  ```
+
+- **Data**: written to `/data` in the container, which is `${PIPELINE_DATA_DIR:-./data}` on the host (the same folder as the compose pipeline). To keep development data apart, set it first, e.g. `export PIPELINE_DATA_DIR=./data/dev`; `dev-processor` reads the same folder.
+- **GCS is off by default**: `dev-collector` gets no credentials and an empty `COLLECTOR_GCS_BUCKET`. `dev-collector-gcp` is the same container with your Application Default Credentials mounted read-only (from `~/.config/gcloud/application_default_credentials.json`, or `GCP_ADC_FILE`). Name the bucket explicitly; without `-e COLLECTOR_GCS_BUCKET` it still writes to local disk:
+
+  ```bash
+  gcloud auth application-default login     # on the host, once
+  docker compose run --rm -e COLLECTOR_TEST_BUCKET=trade-risk-data dev-collector-gcp pytest -q tests/test_gcs_integration.py
+  ```
+
+- **PostgreSQL stays optional**: `docker compose up -d postgres`, then `-e COLLECTOR_DATABASE_URL=postgresql://<user>:<password>@postgres:5432/<db> -e COLLECTOR_DEV_DATABASE=1`. The PostgreSQL tests (`COLLECTOR_TEST_DATABASE_URL`) only accept a loopback host, so run them on the host as below.
+
+**Dependency groups**: `dev` (pytest, the default group) is all the tests need. `research` (sentence-transformers, trafilatura, typesafe-sdk) is opt-in, for the scripts under `dev/` only, and no image installs it: sentence-transformers pulls PyTorch and, on Linux, CUDA wheels. The scripts that call Jev or embed (those importing `typesafe_sdk` or `sentence_transformers`) need it on the host:
+
+```bash
+uv run --group research python dev/try_jev_all.py --limit 200   # or once: uv sync --group research
+```
+
+A plain `uv sync` installs only `dev`, so it removes the research packages from an existing `.venv`; `uv run` alone does not remove them.
 
 ## GCS and Cloud Run
 
