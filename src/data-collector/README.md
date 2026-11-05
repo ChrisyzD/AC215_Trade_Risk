@@ -35,6 +35,18 @@ exit
 The scripts under `dev/` (Jev experiments, embeddings) need the opt-in `research` dependency group, which no image
 installs because it pulls in PyTorch (see `pyproject.toml`).
 
+### Cleanup
+
+From `src/data-collector`, with no development shell running:
+
+```bash
+rm -rf ../../data/dev                              # development data (the processor's shell uses it too)
+docker volume rm trade-risk-dev-collector-venv     # the packages installed in the container
+docker image rm trade-risk/data-collector:dev      # the development image
+```
+
+`./docker-shell.sh` creates them again on the next run. `make clean` removes none of them.
+
 ## Re-runs and failures
 
 - Timestamps are UTC, `YYYYMMDDHHMMSS`, on the 15-minute grid (minutes 00/15/30/45); anything else exits 2 before
