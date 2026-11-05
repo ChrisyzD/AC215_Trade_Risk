@@ -11,6 +11,8 @@ uv run collect --ts 20261016170000                    # one specific batch
 uv run collect --backfill 20261016170000 20261016180000   # every batch in range, inclusive
 ```
 
+No uv or Python on the host? The same commands run in Docker: see [Development container](#development-container).
+
 Re-running is safe: a batch whose Parquet already exists is skipped. An archived raw zip is reused only if it passes an integrity check (zip structure, decompression, CRC); a corrupt one is downloaded again, and a downloaded zip is checked before it is saved, so invalid bytes never replace an archived file. Timestamps must be on the 15-minute grid (`YYYYMMDDHHMMSS`, minutes 00/15/30/45); anything else is rejected before any download (exit 2).
 
 One failing batch does not stop the others: every run ends with a `summary` log line, and the `missing` / `errors` timestamps are listed. `missing` batches (GDELT 404) are retried by any later run that covers them, which the default 2h sweep does automatically. The run aborts early, logging `aborted: <reason>` and counting the rest as `not_attempted`, when:
@@ -47,7 +49,7 @@ The `Dockerfile` has two targets built from one base (same Python image, same uv
   docker compose build dev-collector
   ```
 
-- **Data**: written to `/data` in the container, which is `${PIPELINE_DATA_DIR:-./data}` on the host (the same folder as the compose pipeline).
+- **Data**: written to `/data` in the container, which is `${PIPELINE_DATA_DIR:-./data}` on the host (the same folder as the compose pipeline). To keep development data apart, set it first, e.g. `export PIPELINE_DATA_DIR=./data/dev`; `dev-processor` reads the same folder.
 - **GCS is off by default**: `dev-collector` gets no credentials and an empty `COLLECTOR_GCS_BUCKET`. `dev-collector-gcp` is the same container with your Application Default Credentials mounted read-only (from `~/.config/gcloud/application_default_credentials.json`, or `GCP_ADC_FILE`). Name the bucket explicitly; without `-e COLLECTOR_GCS_BUCKET` it still writes to local disk:
 
   ```bash
