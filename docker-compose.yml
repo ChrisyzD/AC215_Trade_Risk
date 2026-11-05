@@ -162,6 +162,7 @@ services:
     volumes:
       - ./src/data-processor:/repo/src/data-processor
       - ./src/data-collector/dev:/repo/src/data-collector/dev:ro
+      - dev-processor-venv:/opt/venv  # keeps packages the entrypoint syncs across `run --rm` sessions
       - ${PIPELINE_DATA_DIR:-./data}:/data
     mem_limit: 2g  # what data-processor gets
     networks:
@@ -176,7 +177,7 @@ services:
     entrypoint:
       - sh
       - -c
-      - '[ -n "$$TYPESAFE_API_KEY" ] || { echo "dev-processor-jev: TYPESAFE_API_KEY is empty; set it in the shell or .env" >&2; exit 1; }; exec "$$@"'
+      - '[ -n "$$TYPESAFE_API_KEY" ] || { echo "dev-processor-jev: TYPESAFE_API_KEY is empty; set it in the shell or .env" >&2; exit 1; }; exec docker-entrypoint.dev.sh "$$@"'
       - dev-processor-jev
     command: ["bash"]  # an entrypoint set here drops the image's CMD
 
@@ -272,6 +273,8 @@ volumes:
   # The development containers' venvs (profile "dev"), one per service. docker-shell.sh --build recreates them
   dev-collector-venv:
     name: trade-risk-dev-collector-venv
+  dev-processor-venv:
+    name: trade-risk-dev-processor-venv
 
 networks:
   mlops-network:
