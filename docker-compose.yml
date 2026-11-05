@@ -72,8 +72,9 @@ services:
       - mlops-network
 
   # Collector development container (profile "dev": `docker compose run` starts it, `docker compose up` never does).
-  # The Dockerfile's dev target bakes in the runtime and test dependencies; the source is bind-mounted over /app, so
-  # code edits need no rebuild. Local disk only: no credentials, no bucket. See src/data-collector/README.md
+  # The Dockerfile's dev target bakes in the runtime and test dependencies, and its entrypoint syncs them with the
+  # mounted uv.lock at start; the source is bind-mounted over /app, so code edits need no rebuild. Local disk only: no
+  # credentials, no bucket. See src/data-collector/README.md
   dev-collector:
     profiles: ["dev"]
     build:
@@ -84,6 +85,7 @@ services:
       COLLECTOR_GCS_BUCKET: ""  # local disk; GCS only through dev-collector-gcp
     volumes:
       - ./src/data-collector:/app
+      - dev-collector-venv:/opt/venv  # keeps packages the entrypoint syncs across `run --rm` sessions
       - ${PIPELINE_DATA_DIR:-./data}:/data
     mem_limit: 1g  # what the Cloud Run Job gets
     networks:
@@ -267,6 +269,9 @@ volumes:
     driver: local
   chroma_data:
     driver: local
+  # The development containers' venvs (profile "dev"), one per service. docker-shell.sh --build recreates them
+  dev-collector-venv:
+    name: trade-risk-dev-collector-venv
 
 networks:
   mlops-network:
