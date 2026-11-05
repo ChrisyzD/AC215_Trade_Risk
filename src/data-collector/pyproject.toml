@@ -23,8 +23,14 @@ requires = ["uv_build>=0.12.9,<0.13.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
+# Tests (the default group; the dev image installs it)
 dev = [
     "pytest>=9.1.1",
+]
+# Opt-in: the research scripts under dev/ (Jev experiments, embeddings): uv run --group research python dev/<script>.py
+# The collector neither runs nor tests with them, and no image installs them: sentence-transformers pulls PyTorch, and
+# CUDA wheels on Linux
+research = [
     "sentence-transformers>=6.1.0",
     "trafilatura>=2.3.1",
     "typesafe-sdk>=0.7.5",

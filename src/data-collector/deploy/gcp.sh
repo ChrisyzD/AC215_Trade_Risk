@@ -47,8 +47,9 @@ build() {
   # The committed tree, not the working directory, so the image matches its tag
   ctx=$(mktemp -d)
   git archive HEAD . | tar -x -C "$ctx"
-  run docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
-    -t "$img" "$ctx"
+  # --target prod: the Cloud Run image, whatever the order of the Dockerfile's stages (dev would run bash and exit 0)
+  run docker build --platform linux/amd64 --target prod \
+    --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" -t "$img" "$ctx"
   rm -rf "$ctx"
   run docker push "$img"
 }

@@ -77,6 +77,8 @@ uv run pytest
 
 **Containers.** Each Dockerfile installs the same lockfile (`uv sync --frozen --no-dev`) into a `python:3.12-slim` image, so the container runs the same versions as your `.venv`. The uv cache is a BuildKit cache mount, so it stays out of the image.
 
+**Development containers** (collector so far). The collector's Dockerfile also has a `dev` target with the test dependencies baked in, and compose runs it with the source bind-mounted, so code edits need no rebuild and the host needs only Docker: `docker compose run --rm dev-collector pytest -q`. See [src/data-collector/README.md](src/data-collector/README.md#development-container).
+
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
 ## Data versioning
