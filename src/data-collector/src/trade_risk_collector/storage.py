@@ -51,10 +51,28 @@ def clean_uri(ts:str) -> str:
     return _uri(_clean_key(ts),clean_path(ts))
 
 def append_run(line:str) -> None:
-    """One JSON line per batch attempt, when no metadata database is configured (local disk is ephemeral on Cloud Run)"""
+    """One JSON line of a local-disk run's record (GCS runs use save_run_record)."""
     config.RUNS_LOG.parent.mkdir(parents=True,exist_ok=True)
     with config.RUNS_LOG.open("a",encoding="utf-8") as f:
         f.write(line + "\n")
+
+def save_run_record(day:str,run_id:str,data:bytes) -> str:
+    """Write one GCS run's JSONL record as a new object; an existing object is never replaced (if_generation_match=0).
+    On HTTP 412 the existing object is read back: the same bytes mean a retried upload of this record had already
+    succeeded; anything else raises FileExistsError. Raw and clean files keep _upload(), which overwrites."""
+    from google.api_core.exceptions import PreconditionFailed
+    from google.cloud.storage.retry import DEFAULT_RETRY
+    key = f"{config.RUN_RECORDS_PREFIX}/{day}/{run_id}.jsonl"
+    uri = f"gs://{config.GCS_BUCKET}/{key}"
+    blob = _blob(key)
+    try:
+        blob.upload_from_string(data,content_type="application/x-ndjson",if_generation_match=0,
+                                timeout=config.RUN_RECORD_UPLOAD_S,
+                                retry=DEFAULT_RETRY.with_timeout(config.RUN_RECORD_UPLOAD_S))
+    except PreconditionFailed:
+        if blob.download_as_bytes() != data:
+            raise FileExistsError(f"{uri} already exists with other content; not replaced")
+    return uri
 
 
 def _atomic_write(p:Path,data:bytes) -> Path:

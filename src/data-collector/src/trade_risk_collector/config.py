@@ -25,13 +25,9 @@ RAW_PREFIX = "raw/gkg"
 CLEAN_PREFIX = "clean/gkg"
 RAW_DIR = DATA_DIR / RAW_PREFIX
 CLEAN_DIR = DATA_DIR / CLEAN_PREFIX
-RUNS_LOG = DATA_DIR / "runs.jsonl"
-
-# Metadata
-DATABASE_URL = os.environ.get("COLLECTOR_DATABASE_URL") # unset -> runs.jsonl; any libpq URL (local, Cloud SQL socket)
-DB_TIMEOUT_S = 5 # connect and statement timeout; a down database costs at most one wait per run
-# Local-disk runs may only record into a database declared as development; production metadata must point at GCS
-DEV_DATABASE = os.environ.get("COLLECTOR_DEV_DATABASE") == "1"
+RUNS_LOG = DATA_DIR / "runs.jsonl" # run records of local-disk runs
+RUN_RECORDS_PREFIX = "ops/collector/runs" # run records of GCS runs: {prefix}/{YYYY-MM-DD}/{run_id}.jsonl
+RUN_RECORD_UPLOAD_S = 30 # per request and total retry time for one GCS run record, written after the run budget
 
 # Official GKG 2.0 column order
 GKG_COLUMNS = [
