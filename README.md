@@ -84,7 +84,7 @@ See [data-collector](src/data-collector/README.md#local-development) and [data-p
 
 **Implemented**
 
-- **Raw / Clean:** each GKG batch is named by its timestamp: `raw/gkg/{ts}.gkg.csv.zip` and `clean/gkg/{ts}.parquet`, on local disk or in `gs://trade-risk-data`. GDELT never changes a published batch, and the collector skips batches already collected. Attempt metadata goes to `runs.jsonl` (PostgreSQL support is in a separate PR, not merged yet); the scheduled Cloud Run Job keeps no structured run record, only Cloud Logging.
+- **Raw / Clean:** each GKG batch is named by its timestamp: `raw/gkg/{ts}.gkg.csv.zip` and `clean/gkg/{ts}.parquet`, on local disk or in `gs://trade-risk-data`. GDELT never changes a published batch, and the collector skips batches already collected. Each run's attempt records and summary go to `runs.jsonl` on local disk, or to one object per run under `gs://trade-risk-data/ops/collector/runs/` (operational records, not data lineage).
 - **Compose pipeline:** the processor writes one immutable run per processing of a UTC day, `data/processed/layer{1,2}/<YYYYMMDD>/runs/<run_id>/`, and selects it in `<YYYYMMDD>/CURRENT.json` only after checking it; earlier runs are kept. Each run's `manifest.json` records every input batch since the week's Monday (SHA-256 and row count), the layer-1 method and the fingerprints it was accepted with, the output's hash and `code_version` (git commit). A day is refused when an earlier day of its week saw different batches, so a backfill reprocesses the week. Dependencies are pinned by `uv.lock`.
 
 **Planned (not built yet)**

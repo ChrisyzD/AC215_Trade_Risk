@@ -67,8 +67,6 @@ docker image rm trade-risk/data-collector:dev      # the development image
 | `COLLECTOR_DATA_DIR` | `data` (`/data` in the containers) | Local output folder |
 | `COLLECTOR_GCS_BUCKET` | unset | Write to `gs://<bucket>/` instead of local disk |
 | `COLLECTOR_RUN_BUDGET_S` | `420` | No new batch starts after this many seconds |
-| `COLLECTOR_DATABASE_URL` | unset | Record attempts in PostgreSQL instead of `runs.jsonl` |
-| `COLLECTOR_DEV_DATABASE` | unset | `1` lets a local-disk run record into a development database |
 
 ### GCS access
 
@@ -87,29 +85,36 @@ COLLECTOR_TEST_BUCKET=trade-risk-data pytest -q tests/test_gcs_integration.py   
 COLLECTOR_GCS_BUCKET=trade-risk-data collect --ts 20260901001500                # the production bucket
 ```
 
-### PostgreSQL (optional)
+## Run records
 
-With `COLLECTOR_DATABASE_URL`, each attempt is recorded in `ops.collector_runs` (one row per attempt) and
-`ops.collector_batches` (each batch's latest state; a `complete` batch is never downgraded). The files decide what is
-collected, not the tables. If the database is unreachable, collection goes on and logs a warning.
+Each batch attempt becomes one JSON line when it finishes: `run_id` (shared by the invocation), `mode`, `ts`,
+`lookback`, `status` (`ok` collected now / `skipped` its Parquet already existed / `missing` GDELT 404 / `error`; an
+attempt cut short by SIGTERM is `error` with `"error": "interrupted"`), timestamps, and `n_articles` / URIs / sizes or
+`error`. When the invocation ends, one last line sums it up; batches it stopped before are only counted there:
 
-- **Safety**: with `COLLECTOR_DATABASE_URL` but no `COLLECTOR_GCS_BUCKET`, a run exits 2 unless
-  `COLLECTOR_DEV_DATABASE=1`, so local files never appear as collected in production metadata. Never set that flag
-  for the production database.
-- **Schema**: `sql/schema.sql` (safe to re-apply). Production also applies `sql/production.sql` (batches may only
-  reference `gs://trade-risk-data`), and the collector logs in with only the `collector_writer` role of
-  `sql/grants.sql`.
-- **Local database**: `docker compose up -d postgres` from the repo root (credentials come from `.env`), apply the
-  schema, then in the container run `collect` with
-  `COLLECTOR_DATABASE_URL=postgresql://<user>:<password>@postgres:5432/<db> COLLECTOR_DEV_DATABASE=1`. The
-  PostgreSQL tests (`COLLECTOR_TEST_DATABASE_URL`) only accept a server on a loopback host.
+```json
+{"record": "run_summary", "run_id": "…", "mode": "latest", "started_at": "…", "finished_at": "…", "duration_s": 14.8,
+ "exit_code": 0, "counts": {"ok": 1, "skipped": 7, "missing": 1}, "abort_reason": null, "error": null,
+ "cloud_run_execution_id": "…", "storage_backend": "gcs", "bucket": "trade-risk-data"}
+```
+
+`COLLECTOR_GCS_BUCKET` alone decides where a run's lines go, so the record lives with the data:
+
+- **Local disk**: appended to `$COLLECTOR_DATA_DIR/runs.jsonl` as each line is written.
+- **GCS**: one new object per invocation, written when it ends: `ops/collector/runs/<YYYY-MM-DD>/<run_id>.jsonl` (UTC
+  start date), created with `if_generation_match=0`, so an existing object is never replaced. No local file.
+
+Tracking is best effort: a failed write logs a warning and changes neither the data nor the exit code. Every line is
+also logged (`run {...}`, `run_summary {...}`), so Cloud Logging has the record when the GCS write fails, and the
+attempts written before a SIGKILL or OOM. The files decide what is collected, never the records. The collector uses
+no database.
 
 ## Cloud deployment
 
 Cloud Run Job `trade-risk-collector` (project `dulcet-record-511903-t2`, region `us-east4`) runs `collect --ts latest`,
 started every 15 minutes by Cloud Scheduler job `trade-risk-collector-every-15m`. It writes to `gs://trade-risk-data`
-as its own service account, which only has `roles/storage.objectUser` on the bucket. It does not use PostgreSQL yet,
-so its attempt records exist only in Cloud Logging.
+as its own service account, which only has `roles/storage.objectUser` on the bucket. Each execution writes its
+[run record](#run-records) under `gs://trade-risk-data/ops/collector/runs/`.
 
 `deploy/gcp.sh` makes every change. Prefix a command with `DRY_RUN=1` to print the commands that would change GCP
 instead of running them:
@@ -164,7 +169,8 @@ Under `COLLECTOR_DATA_DIR`, or `gs://$COLLECTOR_GCS_BUCKET/`:
 |---|---|
 | `raw/gkg/{ts}.gkg.csv.zip` | The original GDELT file |
 | `clean/gkg/{ts}.parquet` | One row per article: the 27 GKG columns (strings), `title`, `pub_time` (UTC, null for ~40%; fall back to `crawl_time`), `crawl_time` (UTC), `batch_ts` |
-| `runs.jsonl` | Without `COLLECTOR_DATABASE_URL` only, always on local disk: one line per batch attempt (`run_id`, `ts`, `status`: ok / skipped / missing / error, and its details) |
+| `runs.jsonl` | Local disk only: every local run's attempt and `run_summary` lines ([Run records](#run-records)) |
+| `ops/collector/runs/<YYYY-MM-DD>/<run_id>.jsonl` | GCS only: one object per run with the same lines |
 
 ## Code
 
@@ -174,5 +180,5 @@ Under `COLLECTOR_DATA_DIR`, or `gs://$COLLECTOR_GCS_BUCKET/`:
 | `gdelt.py` | Timestamps, the latest batch, downloading one batch with retries |
 | `parse.py` | Zip bytes to a DataFrame (no I/O) |
 | `storage.py` | All I/O: local disk or GCS |
-| `metadata.py` | Attempt records: PostgreSQL or `runs.jsonl` |
+| `metadata.py` | Run records: `runs.jsonl` or one GCS object per run |
 | `cli.py` | The `collect` command |
