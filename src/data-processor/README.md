@@ -196,6 +196,17 @@ processed/layer2/<YYYYMMDD>/runs/<run_id>/            scores.parquet, manifest.j
 4. **Write** a row for every article, kept or not, and the manifest into a new run, select it, and rewrite the week's
    record.
 
+**Policy, disruption and borderline** (working decision, [docs/policy-and-disruption.md](../../docs/policy-and-disruption.md)).
+
+- **What counts as relevant.** Both policy and disruption stories are relevant. Each row of `scores.parquet` carries
+  Jev's category (`p_policy`, `p_disruption`, `p_none`, `category`), so later steps can send the two kinds to their own
+  product lines.
+- **Threshold.** One threshold applies to both kinds. Thresholds by category are a possible later change, for example
+  to tighten disruption. It would change `config.py` and the keep rule in `layer2.py`, not the question set. It is not
+  built yet.
+- **Borderline stories.** These are price news with no named supply event, summits with no named measure, and
+  commentary. `v2_mean` does not single them out: they are about a third of what is kept at 0.605.
+
 **Failures.** A failed call is not cached. It is asked again in up to three passes, 10 s and then 20 s apart. A chunk
 of 2,000 calls that fails whole (no credits, a bad key, an outage) ends its pass. If an article still has no score
 after the last pass, no run is published: the day's selected run (if any) stays as it was, and the command stops
@@ -245,9 +256,11 @@ change the questions or the score, evaluate the new version first
 
 ## Jev question lab
 
-`jev-lab` compares sets of Jev questions for the layer-2 news filter on the gold weeks, with a shared leaderboard. It
-is not part of the pipeline and needs `uv sync --group jev` plus `TYPESAFE_API_KEY`. See
-[experiments/README.md](experiments/README.md).
+`jev_lab` holds what layer 2 runs on: the Jev client (`client.py`), the Jev input (`inputs.py`) and the question sets
+(`questions/`, one module each; `template.py` explains the contract). Its CLI, `jev-lab`, scores a set on the two small
+gold weeks and writes `experiments/results/<set>.json` and `experiments/LEADERBOARD.md`. It came before `layer2-eval`,
+which scores sets on layer 1's pass set against the frozen labels and is how layer 2 was chosen
+([experiments/layer2/README.md](experiments/layer2/README.md)).
 
 ## Layer-1 evaluation
 
