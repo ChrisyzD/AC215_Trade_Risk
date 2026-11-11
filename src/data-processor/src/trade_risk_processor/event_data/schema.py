@@ -166,6 +166,55 @@ CHUNKS = pa.schema([
     _f("chunk_config", pa.string(), False, "fingerprint of config.CHUNK"),
 ])
 
+# Module 3A: one LLM extraction run's result per selected article, and the event mentions of the valid answers
+LLM_ARTICLES = pa.schema([
+    _f("article_id", pa.string(), False, "joins the dataset run's articles"),
+    _f("status", pa.string(), False, "ok | no_events | invalid_output | api_error"),
+    _f("error", pa.string(), True, "the exception of an api_error"),
+    _f("model", pa.string(), False, "model asked (config.LLM)"),
+    _f("prompt_version", pa.string(), False, "extraction.PROMPT_VERSION"),
+    _f("text_sha256", pa.string(), False, "SHA-256 of the cleaned text sent (Module 2B text)"),
+    _f("n_chunks", pa.int32(), False, "chunks shown to the model"),
+    _f("request_keys", pa.list_(pa.string()), False, "cache keys of the requests, in order (a second one repeats "
+                                                       "the request with the validation errors)"),
+    _f("n_requests", pa.int32(), False, "requests answered"),
+    _f("cached_requests", pa.int32(), False, "of them, answered from the cache"),
+    _f("model_version", pa.string(), True, "model version the last response reported"),
+    _f("finish_reason", pa.string(), True, "finish reason of the last response"),
+    _f("prompt_tokens", pa.int32(), False, "reported input tokens, all requests"),
+    _f("output_tokens", pa.int32(), False, "reported answer tokens, all requests"),
+    _f("thinking_tokens", pa.int32(), False, "reported thinking tokens (billed as output), all requests"),
+    _f("cost_usd", pa.float64(), False, "USD of all requests at the run day's price, cached ones included"),
+    _f("cost_this_run_usd", pa.float64(), False, "USD of the requests this run made"),
+    _f("n_mentions", pa.int32(), False, "event mentions stored"),
+    _f("no_event_reason", pa.string(), True, "the model's reason when it found no event"),
+    _f("errors", pa.list_(pa.string()), False, "validation errors of the last answer (invalid_output)"),
+    _f("warnings", pa.list_(pa.string()), False, "validation warnings of the valid answer"),
+    _f("raw_output", pa.string(), True, "the last response's text, as returned"),
+])
+
+MENTIONS = pa.schema([
+    _f("event_mention_id", pa.string(), False, "<article_id>:m<NN>, NN in the canonical order (extraction.mentions)"),
+    _f("article_id", pa.string(), False, "joins LLM_ARTICLES and the dataset run's articles"),
+    _f("mention_index", pa.int32(), False, "NN"),
+    _f("description", pa.string(), False, "self-contained one-sentence description"),
+    _f("salience_score", pa.int32(), False, "1-3, importance within the article"),
+    _f("is_primary", pa.bool_(), False, "among the article's main events (top salience)"),
+    _f("evidence_confidence", pa.string(), False, "high | medium | low"),
+    _f("modality", pa.string(), False, "actual | announced | planned | speculative"),
+    _f("event_date", pa.string(), True, "YYYY-MM-DD or YYYY-MM: when it happened or was announced"),
+    _f("event_date_text", pa.string(), True, "event_date's wording in the article"),
+    _f("effective_date", pa.string(), True, "YYYY-MM-DD or YYYY-MM: when the measure takes or took effect"),
+    _f("effective_date_text", pa.string(), True, "effective_date's wording in the article"),
+    _f("supporting_chunk_ids", pa.list_(pa.string()), False, "chunk ids (Module 2B) stating the event"),
+    _f("content_sha256", pa.string(), False, "SHA-256 of the mention's fields and chunk ids"),
+    _f("warnings", pa.list_(pa.string()), False, "validation warnings of this mention"),
+    _f("model", pa.string(), False, "model asked"),
+    _f("prompt_version", pa.string(), False, "extraction.PROMPT_VERSION"),
+    _f("request_key", pa.string(), False, "cache key of the response the mention comes from"),
+])
+
+
 def table(df, schema: pa.Schema) -> pa.Table:
     """df as a table of exactly this schema: every column present, in order, no extra ones."""
     missing = [n for n in schema.names if n not in df.columns]

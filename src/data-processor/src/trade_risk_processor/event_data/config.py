@@ -121,3 +121,66 @@ DUP_SHINGLE = 5                          # word shingles for full-text duplicate
 DUP_JACCARD = 0.8
 DUP_CONTAINMENT = 0.8                     # or this share of the shorter text's shingles (copies with extra teasers)
 PILOT_SUBSET = 25                        # first bounded test: this many pilot articles (selection in textrun)
+
+
+# ---------------------------------------------------------------- LLM event extraction (Module 3A)
+# extractrun reads the selected dataset run (OUT_DIR) and extraction run (TEXT_OUT_DIR), asks the model for the event
+# mentions of each selected article, and writes runs/<run_id>/ under LLM_OUT_DIR. API responses are cached in
+# LLM_CACHE_DIR (local, gitignored); a run records the cache keys it used. No weak label reaches a prompt.
+LLM_OUT_DIR = proc.DATA_DIR / "events" / "llm_extraction"
+LLM_CACHE_DIR = proc.DATA_DIR / "events" / "llm_cache"
+LLM = {                                  # the prompt version is extraction.PROMPT_VERSION
+    "provider": "gemini",                # google-genai, as rag-baseline and api-service
+    "model": "gemini-3.8-flash",         # the repository's GEMINI_MODEL default
+    # no temperature: the request leaves it to the model's default (recommended for Gemini 3 models)
+    "seed": SEED,
+    "thinking_level": "LOW",             # types.ThinkingLevel; thinking tokens are billed as output
+    "max_output_tokens": 8192,
+    "api_attempts": 5,                   # per request, on 408/429/5xx and connection errors (rag-baseline's rule)
+    "backoff_s": 2.0,                    # 2, 4, 8, 16 s
+    "validation_retries": 1,             # one more request, with the validation errors, after an invalid answer
+    "sleep_s": 1.0,                      # between live requests
+}
+LLM_MAX_SELECTED = 40                    # articles per run without allow_large
+LLM_MAX_COST_USD = 1.00                  # a live run whose estimate exceeds this is refused without allow_cost
+
+# USD per 1M tokens, Gemini API paid tier, standard (not batch). Output includes thinking tokens. Checked
+# 2026-11-10 on https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing); several prices
+# change on the dates given. The free tier costs nothing but Google may use its prompts to improve its products.
+PRICING_SOURCE = {"url": "https://ai.google.dev/gemini-api/docs/pricing", "checked": "2026-11-10", "tier": "paid",
+                  "mode": "standard"}
+PRICING = {
+    "gemini-3.8-flash": [{"from": "2026-01-01", "input": 0.75, "output": 3.75},
+                         {"from": "2027-01-01", "input": 1.50, "output": 7.50}],
+    "gemini-3.6-flash": [{"from": "2026-01-01", "input": 0.75, "output": 3.75},
+                         {"from": "2027-01-01", "input": 1.50, "output": 7.50}],
+    "gemini-3.5-flash-lite": [{"from": "2026-01-01", "input": 0.30, "output": 2.50}],
+    "gemini-4-carbon": [{"from": "2026-01-01", "input": 2.00, "output": 10.00},
+                        {"from": "2026-12-01", "input": 4.00, "output": 20.00}],
+}
+# Offline estimate (no tokenizer call): ~4 characters per token for English, and an output allowance per call
+ESTIMATE = {"chars_per_token": 4.0, "output_base": 150, "output_per_event": 110, "words_per_event": 250,
+            "max_events": 8, "thinking": {"low": 0, "expected": 1000, "high": 4000}, "invalid_retry_rate": 0.1}
+
+# Articles of the initial pilot (8-10 of the eligible full-text pilot), with why each is there. Chosen with the weak
+# labels in view; the labels never reach the model.
+LLM_PILOT = {
+    "c5b5f5b6a4e48d5a": "single_event: China adds precursor chemicals to export controls (Xinhua brief)",
+    "251c547685ff29d8": "same_event_other_source: the precursor controls again, another outlet and wording",
+    "1f8c33214700129f": "multiple_developments: US-China tariff cuts on $30bn of goods, an AI dialogue and more",
+    "1d6725e24ff1d4d2": "same_event_short_brief: the $30bn tariff cuts in 103 words (short_text); its weak event "
+                        "differs from 1f8c's for the same deal",
+    "e9fb6c01366cbcbe": "follow_up: Chinese exporters' orders after the tariff cuts (effect report, background deal)",
+    "291fb819b696b064": "single_event: the US-Russia diesel import deal",
+    "d4d7fd908293efa6": "follow_up_multiple: backlash over the diesel deal, plus an energy ceasefire announcement",
+    "cda52cc53fc3e313": "same_topic_different_event: India's fuel export duty revision (diesel, not the US deal); "
+                        "several rates in one decision",
+    "452af2182f0c0383": "ambiguous: a proposed bill inside an opinion piece (planned modality, commentary framing)",
+    "d05935c1194f910e": "ambiguous_background: an explainer whose measures are background; zero events is plausible",
+}
+# boilerplate_suspected articles (Module 2B) enter only after review: True includes, False excludes
+BOILERPLATE_REVIEW = {
+    "ff6d57fe439ae976": (True, "residue is the press release's contact lines only; the body is intact"),
+    "ddc94be4f9629714": (False, "the 9 lines after the author bio are the site's other stories (false events)"),
+    "1a2c2200c150312f": (False, "partial_text: paywall preview"),
+}
