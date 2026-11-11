@@ -95,6 +95,77 @@ PREDICTIONS = pa.schema([
 ])
 
 
+REMOVED_LINE = pa.struct([pa.field("line", pa.int32(), nullable=False), pa.field("rule", pa.string(), nullable=False)])
+
+# Module 2B: one extraction run's article results (every dataset article; unselected ones not_attempted) and the
+# chunks of the articles extracted ok. The fields 2A's ARTICLES left null for text have the same names here. Raw and
+# cleaned text are both kept: text is rebuilt from raw_text and removed_lines (cleaning.restore).
+TEXT_ARTICLES = pa.schema([
+    _f("article_id", pa.string(), False, "joins the dataset run's articles"),
+    _f("selected", pa.bool_(), False, "selected for this run"),
+    _f("url", pa.string(), False, "the article URL requested"),
+    _f("split", pa.string(), False, "the dataset run's partition (read only)"),
+    _f("extraction_status", pa.string(), False,
+       "ok | content_mismatch | too_short | no_text | not_html | access_denied | not_found | http_error | "
+       "robots_disallowed | robots_unavailable | timeout | network_error | too_large | too_many_redirects | "
+       "invalid_url | not_attempted"),
+    _f("transient", pa.bool_(), True, "the failure may pass: retried by a later run under --retry transient"),
+    _f("http_status", pa.int16(), True, "HTTP status of the last response"),
+    _f("final_url", pa.string(), True, "URL after redirects"),
+    _f("content_type", pa.string(), True, "Content-Type of the last response"),
+    _f("robots", pa.string(), True, "allowed | disallowed | denied | unavailable"),
+    _f("attempts", pa.int16(), True, "attempts of the fetch that produced the record"),
+    _f("fetched_at", TS, True, "when the page was fetched (today, not as of crawl_time)"),
+    _f("from_cache", pa.bool_(), True, "the fetch record came from the cache, not from this run"),
+    _f("html_sha256", pa.string(), True, "SHA-256 of the page bytes"),
+    _f("html_bytes", pa.int32(), True, "page size"),
+    _f("extractor", pa.string(), True, "extractor and version"),
+    _f("extract_config", pa.string(), True, "fingerprint of the extraction settings"),
+    _f("page_title", pa.string(), True, "title the extractor found on the page"),
+    _f("page_date", pa.string(), True, "date the extractor found on the page"),
+    _f("title_overlap", pa.float64(), True, "share of the headline's content words found on the page"),
+    _f("title_check", pa.string(), True, "match | weak | mismatch"),
+    _f("raw_text", pa.string(), True, "the extractor's text, one paragraph per line, before cleaning"),
+    _f("raw_text_sha256", pa.string(), True, "SHA-256 of raw_text"),
+    _f("extracted_chars", pa.int32(), True, "characters of raw_text"),
+    _f("extracted_words", pa.int32(), True, "whitespace words of raw_text"),
+    _f("boilerplate_markers", pa.list_(pa.string()), True, "navigation, consent or paywall phrases in raw_text"),
+    _f("removed_lines", pa.list_(REMOVED_LINE), True,
+       "raw_text lines cleaning dropped, with the rule; the other lines, in order, are text"),
+    _f("clean_config", pa.string(), True, "fingerprint of config.CLEAN"),
+    _f("text", pa.string(), True, "cleaned text (what is judged and chunked); kept for every status it exists"),
+    _f("text_source", pa.string(), True, "html_extract when text exists"),
+    _f("text_sha256", pa.string(), True, "SHA-256 of text"),
+    _f("clean_chars", pa.int32(), True, "characters of text"),
+    _f("clean_words", pa.int32(), True, "whitespace words of text (min_words applies to these)"),
+    _f("n_paragraphs", pa.int32(), True, "lines of text"),
+    _f("residual_markers", pa.list_(pa.string()), True, "boilerplate phrases left on short lines of text"),
+    _f("short_text", pa.bool_(), True, "ok but shorter than QUALITY short_words (often a valid brief)"),
+    _f("partial_text", pa.bool_(), True, "probably only part of the article (paywall preview, excerpt page)"),
+    _f("boilerplate_suspected", pa.bool_(), True, "text probably still holds non-article content"),
+    _f("quality_notes", pa.list_(pa.string()), True, "reasons for the three flags above"),
+    _f("n_chunks", pa.int32(), True, "chunks made (status ok only)"),
+    _f("error", pa.string(), True, "short error message of a failed fetch"),
+])
+
+CHUNKS = pa.schema([
+    _f("chunk_id", pa.string(), False, "<article_id>:<chunk_index, 3 digits>"),
+    _f("article_id", pa.string(), False, "joins TEXT_ARTICLES and the dataset's articles (title and metadata)"),
+    _f("chunk_index", pa.int32(), False, "order in the article, from 0"),
+    _f("n_chunks", pa.int32(), False, "chunks of the article"),
+    _f("char_start", pa.int32(), False, "offset of the chunk in the article's text"),
+    _f("char_end", pa.int32(), False, "text[char_start:char_end] is the chunk"),
+    _f("token_start", pa.int32(), False, "first word index (whitespace words)"),
+    _f("token_end", pa.int32(), False, "end word index, exclusive"),
+    _f("n_tokens", pa.int32(), False, "words in the chunk"),
+    _f("overlap_tokens", pa.int32(), False, "words shared with the previous chunk"),
+    _f("paragraph_start", pa.int32(), False, "paragraph (line) of the first word"),
+    _f("paragraph_end", pa.int32(), False, "paragraph (line) of the last word"),
+    _f("text", pa.string(), False, "the chunk's text"),
+    _f("text_sha256", pa.string(), False, "SHA-256 of the chunk's text"),
+    _f("chunk_config", pa.string(), False, "fingerprint of config.CHUNK"),
+])
+
 def table(df, schema: pa.Schema) -> pa.Table:
     """df as a table of exactly this schema: every column present, in order, no extra ones."""
     missing = [n for n in schema.names if n not in df.columns]

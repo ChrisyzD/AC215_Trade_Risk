@@ -27,6 +27,12 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.1.1",
 ]
+# Offline event dataset: article HTML retrieval and extraction (uv sync --group fulltext), as rag-baseline's
+# fulltext.py. Neither the pipeline image nor the dev container installs it.
+fulltext = [
+    "httpx>=0.28.1",
+    "trafilatura>=2.0.0",
+]
 # Jev question lab and the layer-1/2 evaluations (uv sync --group jev). typesafe-sdk is a main dependency too since
 # layer 2 runs in the image; the group stays so `uv sync --group jev` keeps working.
 jev = [
