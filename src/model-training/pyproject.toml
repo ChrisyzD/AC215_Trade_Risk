@@ -1,0 +1,54 @@
+[project]
+name = "trade-risk-training"
+version = "0.1.0"
+description = "The Jev student: a small model that imitates layer 2 (Jev v2_mean), trained and evaluated locally or on Vertex AI."
+readme = "README.md"
+# Vertex AI's prebuilt training containers run Python 3.10 (pytorch-gpu.2-4.py310, sklearn-cpu.1-6.py310): this
+# package is installed there as a wheel, so it runs on 3.10. Locally it runs on the repo's 3.12.
+requires-python = ">=3.10"
+# Loose lower bounds on purpose: in a prebuilt container pip keeps what is installed when it satisfies them. torch is
+# not a dependency: the GPU container brings it (2.4), and locally it comes from the `gpu` group.
+dependencies = [
+    "google-cloud-secret-manager>=2.20",
+    "google-cloud-storage>=2.16",
+    "numpy>=1.24",
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+    "pandas>=2.0",
+    "pyarrow>=14",
+    "scikit-learn>=1.3",
+    "transformers>=4.50,<5",
+    "wandb>=0.31,<0.32",
+]
+
+[project.scripts]
+student = "trade_risk_training.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+# Local training on this machine's GPU (uv sync --group gpu). CUDA 12.8 wheels, which recent NVIDIA cards need.
+gpu = [
+    "torch>=2.8",
+]
+# Submitting Vertex AI jobs from a laptop (uv sync --group vertex); the jobs themselves do not need it.
+vertex = [
+    "google-cloud-aiplatform>=1.110",
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]

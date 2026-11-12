@@ -72,6 +72,10 @@ secrets/
 !src/data-processor/experiments/layer2/**/*.json
 # layer-3 eval results (numbers only: no credentials, no article text)
 !src/data-processor/experiments/layer3/**/*.json
+# Jev student: decision records, and test fixtures (public GDELT URLs, a tiny test model's metadata)
+!src/data-processor/experiments/student/**/*.json
+!src/model-training/tests/fixtures/**/*.json
+!src/model-deploy/tests/fixtures/**/*.json
 *.pem
 *.key
 *.crt
