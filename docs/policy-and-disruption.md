@@ -49,7 +49,9 @@ Borderline stories are:
 
 - oil, gas or commodity price news with no named supply event;
 - summits, visits and investment news with no named measure;
-- commentary, forecasts and statements of intent.
+- commentary, forecasts and statements of intent that name no specific measure. A statement or threat that names a
+  specific measure ("the president threatens a 50% tariff on European wine") is policy at stage rumor. *Added by
+  layer 3's guideline on 2026-11-11, to be confirmed by the team.*
 
 How they are handled:
 
@@ -60,4 +62,8 @@ How they are handled:
   stories are about a third of what layer 2 keeps: 34% on the three labelled weeks, against 47% relevant and 20%
   none (`src/data-processor/experiments/layer2/QUESTION_SETS.md`, step 5). v4's `background` option was built to
   separate them. It is kept as a starting point for a later iteration.
-- **In the product:** whether to show them is decided at the third layer (the LLM layer) or at the forecasting step.
+- **Layer 3** (the LLM layer) labels them as their own class: `label` borderline, with a `borderline_type`
+  (`price_no_event`, `summit_visit_investment_no_measure`, `commentary_no_measure`, `other`). On the dev week they were
+  about a quarter of what layer 2 keeps (Opus reference labels). *Built on branch `layer3`.*
+- **In the product:** whether to show them is still open. Layer 3 keeps them, so the forecasting step or the brief can
+  decide.
