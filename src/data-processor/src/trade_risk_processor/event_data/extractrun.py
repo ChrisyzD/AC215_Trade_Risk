@@ -151,7 +151,7 @@ def estimate(a: Article, req: dict) -> dict:
 
 def cost_range(ests: list[dict], model: str, day: str) -> dict | None:
     """USD for these requests under each thinking assumption, with the expected share of repeated requests."""
-    p = llm.price(model, day, config.PRICING)
+    p = llm.price(model, day, prices())
     if p is None:
         return None
     k = 1 + config.ESTIMATE["invalid_retry_rate"]
@@ -200,19 +200,39 @@ def dry_run(mode: str = "pilot", ids: list[str] | None = None, dataset_dir: Path
         "estimate": {
             "selection": {"input_tokens": sum(x["input_tokens"] for x in ests),
                           "output_tokens": sum(x["output_tokens"] for x in ests),
-                          "usd": {m: cost_range(ests, m, day) for m in config.PRICING}},
+                          "usd": {m: cost_range(ests, m, day) for m in prices()}},
             "all_eligible": {"articles": len(every), "input_tokens": sum(x["input_tokens"] for x in every_est),
-                             "usd": {m: cost_range(every_est, m, day) for m in config.PRICING}},
-            "assumptions": config.ESTIMATE, "pricing": config.PRICING_SOURCE, "day": day},
+                             "usd": {m: cost_range(every_est, m, day) for m in prices()}},
+            "assumptions": config.ESTIMATE, "pricing": config.PRICING_SOURCE[config.LLM['provider']], "day": day},
     }
 
 
 # ---------------------------------------------------------------- run
 
 
-def _extract(a: Article, client, cache: llm.Cache, sleep) -> dict:
-    """One article: request, validate, ask once more with the errors if invalid. Returns the article result."""
-    p = llm.price(config.LLM["model"], runs.now()[:10], config.PRICING)
+class Budget:
+    """The hard cap on what one run spends on new requests (config.LLM_MAX_COST_USD, LLM_BUDGET): a request is sent
+    only if the money already spent plus its worst case fits; what it actually cost is then charged."""
+
+    def __init__(self, limit: float, price: dict):
+        self.limit, self.price, self.spent, self.stopped = limit, price, 0.0, 0
+
+    def worst(self, req: dict) -> float:
+        chars = len(req["system"]) + len(req["prompt"]) + len(json.dumps(extraction.LLMExtraction.model_json_schema()))
+        inp = chars / config.ESTIMATE["chars_per_token"] * (1 + config.LLM_BUDGET["input_margin"])
+        return (inp * self.price["input"] + config.LLM_BUDGET["worst_output_tokens"] * self.price["output"]) / 1e6
+
+    def allows(self, req: dict) -> bool:
+        return self.spent + self.worst(req) <= self.limit
+
+    def charge(self, usd: float) -> None:
+        self.spent += usd
+
+
+def _extract(a: Article, client, cache: llm.Cache, sleep, budget: Budget | None = None) -> dict:
+    """One article: request, validate, ask once more with the errors if invalid. Returns the article result. A new
+    request the budget cannot cover is not sent: the article ends as budget_stopped."""
+    p = llm.price(config.LLM["model"], runs.now()[:10], prices())
     res = {"article_id": a.article_id, "request_keys": [], "n_requests": 0, "cached_requests": 0,
            "prompt_tokens": 0, "output_tokens": 0, "thinking_tokens": 0, "cost_usd": 0.0, "cost_this_run_usd": 0.0,
            "errors": [], "warnings": [], "mentions": [], "status": None, "error": None, "raw_output": None,
@@ -221,6 +241,13 @@ def _extract(a: Article, client, cache: llm.Cache, sleep) -> dict:
     for _ in range(config.LLM["validation_retries"] + 1):
         req = request(a, extra)
         res["request_keys"].append(llm.request_key(req))
+        if client is not None and cache.get(llm.request_key(req)) is None and not (budget and budget.allows(req)):
+            if budget:
+                budget.stopped += 1
+            res.update(status="budget_stopped", error=f"not sent: spent {budget and round(budget.spent, 6)} USD of "
+                                                      f"{config.LLM_MAX_COST_USD}, worst case of this request "
+                                                      f"{budget and round(budget.worst(req), 6)}")
+            return res
         try:
             rec, hit = llm.ask(client, req, extraction.LLMExtraction, cache, config.LLM, sleep)
         except Exception as e:  # noqa: BLE001  any failure of the call is the article's explicit api_error
@@ -234,6 +261,8 @@ def _extract(a: Article, client, cache: llm.Cache, sleep) -> dict:
         c = llm.cost(u, p) or 0.0
         res["cost_usd"] += c
         res["cost_this_run_usd"] += 0.0 if hit else c
+        if budget and not hit:
+            budget.charge(c)
         res.update(raw_output=rec.get("text"), model_version=rec.get("model_version"),
                    finish_reason=rec.get("finish_reason"))
         if not hit and client is not None:
@@ -254,17 +283,36 @@ def _extract(a: Article, client, cache: llm.Cache, sleep) -> dict:
     return res
 
 
-def _api_key() -> str:
-    """GEMINI_API_KEY from the environment, else from the repo-root .env (as jev_lab reads TYPESAFE_API_KEY)."""
-    if os.environ.get("GEMINI_API_KEY"):
-        return os.environ["GEMINI_API_KEY"]
+def prices() -> dict:
+    """The configured provider's price table (config.PRICING)."""
+    return config.PRICING[config.LLM["provider"]]
+
+
+def _setting(name: str) -> str | None:
+    """An environment variable, else its value in the repo-root .env (as jev_lab reads TYPESAFE_API_KEY)."""
+    if os.environ.get(name):
+        return os.environ[name]
     env = Path(__file__).resolve().parents[5] / ".env"
     if env.exists():
         for line in env.read_text().splitlines():
             k, _, v = line.partition("=")
-            if k.strip() == "GEMINI_API_KEY" and v.strip():
+            if k.strip().removeprefix("export ").strip() == name and v.strip():
                 return v.strip().strip('"').strip("'")
-    raise SystemExit("GEMINI_API_KEY is not set (environment or repo-root .env)")
+    return None
+
+
+def make_client() -> llm.GeminiClient:
+    """The configured provider's client: Vertex AI with application default credentials and GOOGLE_CLOUD_PROJECT, or
+    the Gemini API with GEMINI_API_KEY."""
+    if config.LLM["provider"] == "vertex":
+        project = _setting("GOOGLE_CLOUD_PROJECT")
+        if not project:
+            raise SystemExit("GOOGLE_CLOUD_PROJECT is not set (environment or repo-root .env)")
+        return llm.GeminiClient(vertex={"project": project, "location": config.LLM["location"]})
+    key = _setting("GEMINI_API_KEY")
+    if not key:
+        raise SystemExit("GEMINI_API_KEY is not set (environment or repo-root .env)")
+    return llm.GeminiClient(api_key=key)
 
 
 def run(mode: str = "pilot", ids: list[str] | None = None, allow_live: bool = False, allow_large: bool = False,
@@ -292,13 +340,20 @@ def run(mode: str = "pilot", ids: list[str] | None = None, allow_live: bool = Fa
     day = runs.now()[:10]
     client = None
     if todo:
+        p = llm.price(config.LLM["model"], day, prices())
+        if p is None:
+            raise SystemExit(f"no price for {config.LLM['model']} on {day}: the budget cannot be enforced")
         est = cost_range([estimate(a, request(a)) for a in todo], config.LLM["model"], day)
-        if (est is None or est["high"] > config.LLM_MAX_COST_USD) and not allow_cost:
-            raise SystemExit(f"{len(todo)} uncached requests, estimated cost {est and est['high']} USD (high) is "
-                             f"unknown or above {config.LLM_MAX_COST_USD}: pass allow_cost")
-        client = (client_factory or (lambda: llm.GeminiClient(_api_key())))()
-        log.info("%d requests to %s (%d cached)", len(todo), config.LLM["model"], len(arts) - len(todo))
-    results = [_extract(a, client, cache, sleep) for a in arts]
+        if est["high"] > config.LLM_MAX_COST_USD and not allow_cost:
+            raise SystemExit(f"{len(todo)} uncached requests, estimated cost {est['high']} USD (high) is above "
+                             f"{config.LLM_MAX_COST_USD}: pass allow_cost (the budget still stops the run)")
+        budget = Budget(config.LLM_MAX_COST_USD, p)
+        client = (client_factory or make_client)()
+        log.info("%d requests to %s (%d cached), budget %s USD", len(todo), config.LLM["model"],
+                 len(arts) - len(todo), config.LLM_MAX_COST_USD)
+    else:
+        budget = None
+    results = [_extract(a, client, cache, sleep, budget) for a in arts]
 
     R, M = _tables(results, arts)
     (dd, dm), (td, tm) = data["dataset"], data["text"]
@@ -332,8 +387,11 @@ def run(mode: str = "pilot", ids: list[str] | None = None, allow_live: bool = Fa
             "selection": {"mode": mode, "article_ids": chosen, "reasons": why},
             "boilerplate_review": {k: list(v) for k, v in config.BOILERPLATE_REVIEW.items()},
             "settings": settings, "live": client is not None,
-            "pricing": {"source": config.PRICING_SOURCE, "day": day,
-                        "price_per_1m": llm.price(config.LLM["model"], day, config.PRICING)},
+            "budget": {"limit_usd": config.LLM_MAX_COST_USD, "rule": config.LLM_BUDGET,
+                       "spent_usd": round(budget.spent, 6) if budget else 0.0,
+                       "requests_stopped": budget.stopped if budget else 0},
+            "pricing": {"source": config.PRICING_SOURCE[config.LLM['provider']], "day": day,
+                        "price_per_1m": llm.price(config.LLM["model"], day, prices())},
             "versions": {"python": platform.python_version(), "google_genai": _genai_version()},
             "input_fingerprint": fp, "stats": stats(R, M),
             "outputs": {n: {"rows": len(df), "sha256": runs.sha256(tmp / n)} for n, (df, _) in tables.items()},

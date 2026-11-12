@@ -150,6 +150,21 @@ def test_request_settings_and_prompt_rules():
     assert extraction.prompt_sha() != extraction.schema_sha()
 
 
+def test_client_settings_per_provider(monkeypatch):
+    monkeypatch.setitem(config.LLM, "provider", "vertex")
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    monkeypatch.setattr(extractrun, "_setting", lambda name: None)
+    with pytest.raises(SystemExit, match="GOOGLE_CLOUD_PROJECT"):            # before any SDK import or request
+        extractrun.make_client()
+    monkeypatch.setitem(config.LLM, "provider", "gemini")
+    with pytest.raises(SystemExit, match="GEMINI_API_KEY"):
+        extractrun.make_client()
+    a = article()
+    keys = {p: llm.request_key(extractrun.request(a)) for p in ("gemini", "vertex")
+            if not monkeypatch.setitem(config.LLM, "provider", p)}
+    assert keys["gemini"] != keys["vertex"]                                  # providers never share cached answers
+
+
 # ---------------------------------------------------------------- model call, cache, cost
 
 
@@ -178,9 +193,12 @@ class Err(Exception):
 
 
 def test_price_and_cost():
-    assert llm.price("gemini-3.8-flash", "2026-11-10", config.PRICING)["input"] == 0.75
-    assert llm.price("gemini-3.8-flash", "2027-01-01", config.PRICING)["output"] == 7.50
-    assert llm.price("unknown-model", "2026-11-10", config.PRICING) is None
+    assert llm.price("gemini-3.8-flash", "2026-11-10", config.PRICING["gemini"])["input"] == 0.75
+    assert llm.price("gemini-3.8-flash", "2027-01-01", config.PRICING["gemini"])["output"] == 7.50
+    assert llm.price("gemini-3.8-flash", "2026-11-11", config.PRICING["vertex"]) == {
+        "from": "2026-01-01", "input": 1.50, "output": 7.50}
+    assert llm.price("unknown-model", "2026-11-10", config.PRICING["gemini"]) is None
+    assert extractrun.prices() is config.PRICING[config.LLM["provider"]]
     usage = {"prompt_tokens": 1_000_000, "output_tokens": 100_000, "thinking_tokens": 100_000}
     assert llm.cost(usage, {"input": 0.75, "output": 3.75}) == 0.75 + 0.75   # thinking billed as output
     assert llm.cost(None, {"input": 1, "output": 1}) is None and llm.cost(usage, None) is None
@@ -325,10 +343,11 @@ def test_run_statuses_provenance_cache_and_immutability(runs_dirs, tmp_path):
     assert cur["text_run"]["run_id"] == runs.current(tx)[1]["run_id"] and cur["text_run"]["manifest_sha256"] == m2b
     assert cur["settings"]["prompt_version"] == extraction.PROMPT_VERSION and cur["live"]
     assert cur["settings"]["schema_sha256"] == extraction.schema_sha() and cur["settings"]["llm"] == config.LLM
-    assert cur["pricing"]["price_per_1m"]["input"] == 0.75
+    pp = llm.price(config.LLM["model"], runs.now()[:10], extractrun.prices())
+    assert cur["pricing"]["price_per_1m"] == pp
     requests = 1 + 1 + 2 + 2
     assert cur["stats"]["requests"] == requests and cur["stats"]["cost_usd"] == pytest.approx(
-        requests * (1000 * 0.75 + 500 * 3.75) / 1e6)
+        requests * (1000 * pp["input"] + 500 * pp["output"]) / 1e6)
     assert (runs.sha256(runs.current(ds)[0] / runs.MANIFEST), runs.sha256(runs.current(tx)[0] / runs.MANIFEST)) == \
         (m2a, m2b)                                                                          # inputs untouched
 
@@ -355,11 +374,31 @@ def test_refusals_before_any_request(runs_dirs, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "LLM_MAX_SELECTED", 1)
     with pytest.raises(SystemExit, match="allow_large"):
         go(runs_dirs, tmp_path, client, mode="ids", ids=ids(A, "g0001", "g0002"), allow_live=True, allow_cost=True)
-    monkeypatch.setitem(config.PRICING, config.LLM["model"], [])
+    monkeypatch.setitem(extractrun.prices(), config.LLM["model"], [])
     monkeypatch.setattr(config, "LLM_MAX_COST_USD", 100.0)
-    with pytest.raises(SystemExit, match="unknown"):                                    # no price: no live run
+    with pytest.raises(SystemExit, match="no price"):                                   # no price: no live run
         go(runs_dirs, tmp_path, client, mode="ids", ids=ids(A, "g0001"), allow_live=True)
     assert client.calls == [] and runs.current(tmp_path / "llm") is None
+
+
+def test_budget_stops_requests_before_the_limit(runs_dirs, tmp_path, monkeypatch):
+    ds, tx, A = runs_dirs
+    gs = ("g0001", "g0002", "g0005", "g0006")
+    client = FakeClient({A.loc[g, "title"]: [answer(reason="none")] for g in gs})
+    data = extractrun.load(ds, tx)
+    p = llm.price(config.LLM["model"], runs.now()[:10], extractrun.prices())
+    worst = max(extractrun.Budget(1, p).worst(extractrun.request(a)) for a in extractrun.articles(data, ids(A, *gs)))
+    per_call = (1000 * p["input"] + 500 * p["output"]) / 1e6         # what each fake response costs
+    # a request goes only if spent + its worst case fits: two fit (0 and 1 call spent), the third does not
+    limit = worst + 1.5 * per_call
+    monkeypatch.setattr(config, "LLM_MAX_COST_USD", limit)
+    m = go(runs_dirs, tmp_path, client, mode="ids", ids=ids(A, *gs), allow_live=True, allow_cost=True)
+    R = pd.read_parquet(runs.current(tmp_path / "llm")[0] / "article_results.parquet")
+    assert R["status"].tolist() == ["no_events", "no_events", "budget_stopped", "budget_stopped"]
+    assert len(client.calls) == 2 and R["error"].iloc[2].startswith("not sent: spent")
+    assert m["budget"]["spent_usd"] == pytest.approx(2 * per_call) and m["budget"]["spent_usd"] <= limit
+    assert m["budget"]["requests_stopped"] == 2
+    assert m["stats"]["cost_this_run_usd"] == pytest.approx(2 * per_call)
 
 
 def test_full_text_run_from_another_dataset_run_is_refused(runs_dirs):

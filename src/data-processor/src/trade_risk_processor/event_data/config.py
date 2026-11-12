@@ -130,7 +130,9 @@ PILOT_SUBSET = 25                        # first bounded test: this many pilot a
 LLM_OUT_DIR = proc.DATA_DIR / "events" / "llm_extraction"
 LLM_CACHE_DIR = proc.DATA_DIR / "events" / "llm_cache"
 LLM = {                                  # the prompt version is extraction.PROMPT_VERSION
-    "provider": "gemini",                # google-genai, as rag-baseline and api-service
+    "provider": "vertex",                # google-genai on Vertex AI (ADC, GOOGLE_CLOUD_PROJECT); "gemini" for the
+                                         # Gemini API with GEMINI_API_KEY, as rag-baseline and api-service
+    "location": "global",                # Vertex AI endpoint (gemini-3.8-flash: global, us, eu)
     "model": "gemini-3.8-flash",         # the repository's GEMINI_MODEL default
     # no temperature: the request leaves it to the model's default (recommended for Gemini 3 models)
     "seed": SEED,
@@ -142,21 +144,37 @@ LLM = {                                  # the prompt version is extraction.PROM
     "sleep_s": 1.0,                      # between live requests
 }
 LLM_MAX_SELECTED = 40                    # articles per run without allow_large
-LLM_MAX_COST_USD = 1.00                  # a live run whose estimate exceeds this is refused without allow_cost
+LLM_MAX_COST_USD = 1.00                  # a live run's hard budget, retries included (see LLM_BUDGET); a run whose
+                                         # estimate exceeds it is refused up front without allow_cost
+# Before each new request the run reserves its worst case, and sends it only if what was spent plus the reservation
+# stays within LLM_MAX_COST_USD: input estimated from characters plus a margin, and worst_output_tokens at the output
+# price (twice max_output_tokens, in case the cap does not include thinking tokens).
+LLM_BUDGET = {"input_margin": 0.25, "worst_output_tokens": 16384}
 
-# USD per 1M tokens, Gemini API paid tier, standard (not batch). Output includes thinking tokens. Checked
-# 2026-11-10 on https://ai.google.dev/gemini-api/docs/pricing (now aistudio.google.com/docs/pricing); several prices
-# change on the dates given. The free tier costs nothing but Google may use its prompts to improve its products.
-PRICING_SOURCE = {"url": "https://ai.google.dev/gemini-api/docs/pricing", "checked": "2026-11-10", "tier": "paid",
-                  "mode": "standard"}
+# USD per 1M tokens per provider, standard (online, not batch or off-peak). Output includes thinking tokens.
+# gemini: Gemini API paid tier, from https://ai.google.dev/gemini-api/docs/pricing (now
+#   aistudio.google.com/docs/pricing), checked 2026-11-10; several prices change on the dates given. Its free tier
+#   costs nothing but Google may use its prompts to improve its products.
+# vertex: Cloud Billing Catalog API, service C7E2-9256-1C43 (Vertex AI), SKUs "Gemini 3.8 Flash Global Text Input -
+#   Predictions" and "... Text Output - Predictions", checked 2026-11-11 (regional endpoints: 1.65 / 8.25).
+PRICING_SOURCE = {
+    "gemini": {"url": "https://ai.google.dev/gemini-api/docs/pricing", "checked": "2026-11-10", "tier": "paid"},
+    "vertex": {"url": "https://cloudbilling.googleapis.com/v1/services/C7E2-9256-1C43/skus", "checked": "2026-11-11",
+               "endpoint": "global"},
+}
 PRICING = {
-    "gemini-3.8-flash": [{"from": "2026-01-01", "input": 0.75, "output": 3.75},
-                         {"from": "2027-01-01", "input": 1.50, "output": 7.50}],
-    "gemini-3.6-flash": [{"from": "2026-01-01", "input": 0.75, "output": 3.75},
-                         {"from": "2027-01-01", "input": 1.50, "output": 7.50}],
-    "gemini-3.5-flash-lite": [{"from": "2026-01-01", "input": 0.30, "output": 2.50}],
-    "gemini-4-carbon": [{"from": "2026-01-01", "input": 2.00, "output": 10.00},
-                        {"from": "2026-12-01", "input": 4.00, "output": 20.00}],
+    "gemini": {
+        "gemini-3.8-flash": [{"from": "2026-01-01", "input": 0.75, "output": 3.75},
+                             {"from": "2027-01-01", "input": 1.50, "output": 7.50}],
+        "gemini-3.6-flash": [{"from": "2026-01-01", "input": 0.75, "output": 3.75},
+                             {"from": "2027-01-01", "input": 1.50, "output": 7.50}],
+        "gemini-3.5-flash-lite": [{"from": "2026-01-01", "input": 0.30, "output": 2.50}],
+        "gemini-4-carbon": [{"from": "2026-01-01", "input": 2.00, "output": 10.00},
+                            {"from": "2026-12-01", "input": 4.00, "output": 20.00}],
+    },
+    "vertex": {
+        "gemini-3.8-flash": [{"from": "2026-01-01", "input": 1.50, "output": 7.50}],
+    },
 }
 # Offline estimate (no tokenizer call): ~4 characters per token for English, and an output allowance per call
 ESTIMATE = {"chars_per_token": 4.0, "output_base": 150, "output_per_event": 110, "words_per_event": 250,

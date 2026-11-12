@@ -1,4 +1,5 @@
-"""Model calls for event extraction: a Gemini client (google-genai structured output, as rag-baseline's generate.py),
+"""Model calls for event extraction: a Gemini client (google-genai structured output, as rag-baseline's generate.py;
+the Gemini API or Vertex AI),
 its retry rule, a response cache, and token cost.
 
 google-genai is imported only by GeminiClient, so everything else (and the tests) runs without it. It is not a
@@ -75,13 +76,16 @@ def cost(usage: dict | None, p: dict | None) -> float | None:
 
 class GeminiClient:
     """generate(system, prompt, schema, settings) -> {text, usage, model_version, finish_reason}. One HTTP request;
-    retries are the caller's (ask)."""
+    retries are the caller's (ask). Gemini API with an api_key, or Vertex AI (vertex={project, location}) with
+    application default credentials."""
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str | None = None, vertex: dict | None = None):
         from google import genai  # the SDK, only for live runs
         from google.genai import types
 
-        self.types, self.client = types, genai.Client(api_key=api_key)
+        self.types = types
+        self.client = genai.Client(vertexai=True, project=vertex["project"], location=vertex["location"]) if vertex \
+            else genai.Client(api_key=api_key)
 
     def generate(self, system: str, prompt: str, schema, settings: dict) -> dict:
         t = self.types

@@ -169,7 +169,7 @@ CHUNKS = pa.schema([
 # Module 3A: one LLM extraction run's result per selected article, and the event mentions of the valid answers
 LLM_ARTICLES = pa.schema([
     _f("article_id", pa.string(), False, "joins the dataset run's articles"),
-    _f("status", pa.string(), False, "ok | no_events | invalid_output | api_error"),
+    _f("status", pa.string(), False, "ok | no_events | invalid_output | api_error | budget_stopped"),
     _f("error", pa.string(), True, "the exception of an api_error"),
     _f("model", pa.string(), False, "model asked (config.LLM)"),
     _f("prompt_version", pa.string(), False, "extraction.PROMPT_VERSION"),
