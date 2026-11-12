@@ -24,8 +24,9 @@ SERVICE=trade-risk-student-api
 REPO=$REGION-docker.pkg.dev/$PROJECT/trade-risk/student-api
 SA=trade-risk-student-api@$PROJECT.iam.gserviceaccount.com
 REGISTRY=gs://trade-risk-ml/models/student
-# What the Dockerfile copies (the model comes from the registry, not the tree)
-IMAGE_PATHS=(Dockerfile .dockerignore pyproject.toml uv.lock README.md src)
+# What the image is built from (the model comes from the registry, not the tree). The tag starts with the commit that
+# last changed these files, so a docs-only commit needs no new image.
+IMAGE_PATHS=(Dockerfile .dockerignore pyproject.toml uv.lock src)
 
 run() {
   if [[ -n ${DRY_RUN:-} ]]; then printf '+'; printf ' %q' "$@"; printf '\n'; else "$@"; fi
@@ -33,7 +34,7 @@ run() {
 
 die() { echo "$*" >&2; exit 1; }
 
-commit_tag() { git rev-parse --short=7 HEAD; }
+commit_tag() { git log -1 --format=%H -- "${IMAGE_PATHS[@]}" | cut -c1-7; }
 
 image_exists() { gcloud artifacts docker images describe "$1" --project="$PROJECT" >/dev/null 2>&1; }
 

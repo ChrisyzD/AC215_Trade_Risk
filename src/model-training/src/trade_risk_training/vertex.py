@@ -35,10 +35,16 @@ def git(*args) -> str:
     return subprocess.run(["git", *args], cwd=SERVICE, capture_output=True, text=True, check=True).stdout.strip()
 
 
+IMAGE_PATHS = ("Dockerfile", ".dockerignore", "pyproject.toml", "uv.lock", "src")   # what the image is built from
+
+
 def commit() -> str:
-    if git("status", "--porcelain", "--", "."):
-        raise SystemExit("src/model-training has uncommitted changes: commit first, so the job runs a known commit")
-    return git("rev-parse", "--short=7", "HEAD")
+    """The commit that last changed the image's files: the tag of the image a job runs (deploy/gcp.sh uses the same
+    rule, so a docs-only commit does not need a new image). Refuses uncommitted changes to those files."""
+    if git("status", "--porcelain", "--", *IMAGE_PATHS):
+        raise SystemExit("src/model-training has uncommitted changes to the image's files: commit first, so the job "
+                         "runs a known commit")
+    return git("log", "-1", "--format=%H", "--", *IMAGE_PATHS)[:7]
 
 
 def image(kind: str, sha: str) -> str:
