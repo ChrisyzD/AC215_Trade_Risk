@@ -81,7 +81,7 @@ uv run pytest
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
-**Cloud Run service (API).** The API runs as `trade-risk-api` in `us-east4`, private for now; `src/api-service/deploy/gcp.sh` builds, deploys and checks it. See [src/api-service/README.md](src/api-service/README.md#cloud-run).
+**Cloud Run service (API).** The API runs as `trade-risk-api` in `us-east4`, public; `src/api-service/deploy/gcp.sh` builds, deploys and checks it. See [src/api-service/README.md](src/api-service/README.md#cloud-run).
 
 ## Data versioning
 

@@ -4,7 +4,7 @@ FastAPI backend for Trade Risk Weekly. It serves the five product surfaces: prof
 
 This is the app skeleton for milestone 3. It serves a committed demo seed from memory. See [seed/README.md](seed/README.md) for which parts of the seed are real and which are synthetic.
 
-Deployed on Cloud Run at **https://trade-risk-api-462709302248.us-east4.run.app** (private for now): see [Cloud Run](#cloud-run).
+Deployed on Cloud Run at **https://trade-risk-api-462709302248.us-east4.run.app** (public): see [Cloud Run](#cloud-run).
 
 ## Run it
 
@@ -54,7 +54,7 @@ Bad enum values return 422. Unknown profiles and events return 404. Request and 
 
 The API runs as the Cloud Run service `trade-risk-api` in the team project `trade-risk` (`dulcet-record-511903-t2`), region `us-east4`, at **https://trade-risk-api-462709302248.us-east4.run.app**.
 
-It is **private**: a caller needs `roles/run.invoker` on the service (project owners have it) and sends an identity token. [Access](#access) shows how to let the course staff in.
+It is **public**, so the course staff can reach it: anyone may call it without signing in. [Access](#access) shows how to close it again.
 
 ### Configuration
 
@@ -92,19 +92,18 @@ The first deploy creates the runtime account. If it then fails with `Permission 
 | `deploy/gcp.sh public` | Anyone may call it (`allUsers` gets `roles/run.invoker`) |
 | `deploy/gcp.sh private` | Undoes `public`; accounts granted one by one keep their access |
 
-While the service is private, send an identity token. For a browser and `/docs`, `gcloud run services proxy trade-risk-api --region us-east4 --project dulcet-record-511903-t2` serves it on http://localhost:8080 with your credentials.
+While the service is private, send an identity token: `curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" <url>/health`. For a browser and `/docs`, `gcloud run services proxy trade-risk-api --region us-east4 --project dulcet-record-511903-t2` serves it on http://localhost:8080 with your credentials.
 
 ### Example requests
 
 ```bash
 URL=https://trade-risk-api-462709302248.us-east4.run.app
-AUTH="Authorization: Bearer $(gcloud auth print-identity-token)"   # not needed once the service is public
 ```
 
 Health:
 
 ```bash
-curl -H "$AUTH" $URL/health
+curl $URL/health
 ```
 
 ```json
@@ -117,7 +116,7 @@ curl -H "$AUTH" $URL/health
 A plain-language description to a draft profile:
 
 ```bash
-curl -X POST -H "$AUTH" -H 'Content-Type: application/json' \
+curl -X POST -H 'Content-Type: application/json' \
   -d '{"text": "We import flat-rolled steel from China, HS 7208"}' $URL/profiles/parse
 ```
 
@@ -131,10 +130,10 @@ curl -X POST -H "$AUTH" -H 'Content-Type: application/json' \
 Confirm the profile (201, with its `profile_id`), then read its weekly brief:
 
 ```bash
-curl -X POST -H "$AUTH" -H 'Content-Type: application/json' \
+curl -X POST -H 'Content-Type: application/json' \
   -d '{"role": "importer", "home_market": "US", "counterpart_countries": ["CN"], "hs_codes": [{"code": "7208"}], "confirmed": true}' \
   $URL/profiles
-curl -H "$AUTH" $URL/profiles/pf-6393f244957a/brief
+curl $URL/profiles/pf-6393f244957a/brief
 ```
 
 ```json
@@ -150,7 +149,7 @@ curl -H "$AUTH" $URL/profiles/pf-6393f244957a/brief
 Profile ids last until the instance stops; after a cold start, create the profile again. Explorer list, filtered:
 
 ```bash
-curl -H "$AUTH" "$URL/events?implementer=GB&limit=1"
+curl "$URL/events?implementer=GB&limit=1"
 ```
 
 ```json
@@ -163,7 +162,7 @@ curl -H "$AUTH" "$URL/events?implementer=GB&limit=1"
 
 Cloud Run sends two kinds of entries to Cloud Logging, kept 30 days:
 
-- **One request log per call**: method, URL, status, latency and size. 2xx are `INFO`, 4xx `WARNING` (a call without a valid token is a 403), 5xx `ERROR`.
+- **One request log per call**: method, URL, status, latency and size. 2xx are `INFO`, 4xx `WARNING` (e.g. 404 for an unknown profile), 5xx `ERROR`.
 - **The container's output**: uvicorn's start-up and access lines, and the API's own warnings, e.g. `Gemini profile parse failed, using rules`.
 
 ```bash
@@ -175,7 +174,7 @@ In the Logs Explorer the same entries are `resource.type="cloud_run_revision" AN
 
 ### Cost
 
-Billed only while it handles a request, on at most one instance, so idle costs nothing and a burst of traffic is capped. The images in Artifact Registry cost cents a month. To remove the service: `gcloud run services delete trade-risk-api --region us-east4 --project dulcet-record-511903-t2`.
+Billed only while it handles a request, on at most one instance, so idle costs nothing and a burst of traffic is capped. Public means anyone can send requests: the one-instance cap bounds what that can cost, and `deploy/gcp.sh private` closes the service. The images in Artifact Registry cost cents a month. To remove the service: `gcloud run services delete trade-risk-api --region us-east4 --project dulcet-record-511903-t2`.
 
 ## Data model
 
