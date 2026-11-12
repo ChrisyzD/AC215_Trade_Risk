@@ -12,6 +12,7 @@
     uv run layer2-eval pin-check --week 20260921        # the pinned model vs the answers cached under jev-latest
     uv run layer2-eval subset-check v4_prod --ref v4 --thresholds ...   # fewer questions: do the other answers hold?
     uv run layer2-eval final-report v4_prod --vs v2_mean   # test week: fixed threshold and fixed budget (acceptance)
+    uv run layer2-eval student-snapshot                 # the Jev student's training data (experiments/student)
     uv run layer2-eval list
 Weeks default to the tune weeks; --week picks others (a mining week for design); the sealed test week needs --final.
 """
@@ -450,6 +451,13 @@ def cmd_subset_check(a) -> None:
     print(json.dumps(res, indent=1))
 
 
+def cmd_student_snapshot(a) -> None:
+    from trade_risk_processor.layer2_eval import student
+    man = student.build(final=a.final)
+    print(json.dumps({k: man[k] for k in ("snapshot_id", "splits", "pass_set", "counts", "outputs")}, indent=1))
+    print(f"\nlocal: {student.root() / man['snapshot_id']}")
+
+
 def cmd_list(a) -> None:
     frozen = manifest._read()
     for name in questions.available():
@@ -552,6 +560,10 @@ def main() -> None:
     s.add_argument("--yes", action="store_true")
     s.add_argument("--concurrency", type=int, default=50)
     s.set_defaults(fn=cmd_subset_check)
+    s = sub.add_parser("student-snapshot", help="freeze the Jev student's data: pass rows with Jev's fields, the "
+                                                "cached v2_mean answers, labels and retention samples")
+    s.add_argument("--final", action="store_true", help="the sealed test week alone, after the final student is chosen")
+    s.set_defaults(fn=cmd_student_snapshot)
     s = sub.add_parser("list", help="question sets and what is frozen for them")
     s.set_defaults(fn=cmd_list)
     a = p.parse_args()
