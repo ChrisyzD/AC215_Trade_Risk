@@ -321,6 +321,10 @@ location. The `us` multi-region endpoint serves both models and ran batch jobs, 
 (batch is half price, and non-global endpoints cost 10% more): about $12 a week instead of $22 with `quality`. The
 probe and what building it would take are in `experiments/layer3/PROMPTS.md`.
 
+**The ambition plan.** Where layer 3 differs from the draft plan on `feat/ambition-plan` (model, budget, validation,
+point in time, and the fields the plan needs) is listed in
+[docs/layer3-and-ambition-plan.md](../../docs/layer3-and-ambition-plan.md).
+
 **Failures.** If an article still has no answer after the last pass, no run is published, and the selected run stays
 as it was. `--allow-unjudged` publishes the day anyway, with those rows at `judge_status` failed and no label. A day
 needing more than 4,000 new calls is refused: that is about three times a normal day, which means something upstream
