@@ -3,11 +3,9 @@ name = "trade-risk-training"
 version = "0.1.0"
 description = "The Jev student: a small model that imitates layer 2 (Jev v2_mean), trained and evaluated locally or on Vertex AI."
 readme = "README.md"
-# Vertex AI's prebuilt training containers run Python 3.10 (pytorch-gpu.2-4.py310, sklearn-cpu.1-6.py310): this
-# package is installed there as a wheel, so it runs on 3.10. Locally it runs on the repo's 3.12.
-requires-python = ">=3.10"
-# Loose lower bounds on purpose: in a prebuilt container pip keeps what is installed when it satisfies them. torch is
-# not a dependency: the GPU container brings it (2.4), and locally it comes from the `gpu` group.
+requires-python = ">=3.12"
+# torch is not a main dependency: it comes from the `gpu` group (CUDA 12.8 wheels), in the image's gpu target and on
+# a machine with a GPU; the cpu target and the tests do without it.
 dependencies = [
     "google-cloud-secret-manager>=2.20",
     "google-cloud-storage>=2.16",
@@ -36,7 +34,7 @@ dev = [
 gpu = [
     "torch>=2.8",
 ]
-# Submitting Vertex AI jobs from a laptop (uv sync --group vertex); the jobs themselves do not need it.
+# Submitting Vertex AI jobs and pipelines (uv sync --group vertex; also in the image's cpu target).
 vertex = [
     "google-cloud-aiplatform>=1.110",
 ]
