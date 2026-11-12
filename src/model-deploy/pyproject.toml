@@ -1,0 +1,31 @@
+[project]
+name = "trade-risk-student-api"
+version = "0.1.0"
+description = "The Jev student behind an HTTP API: scores an article as layer 2 would (Cloud Run, ONNX Runtime on CPU)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "numpy>=2.0",
+    "onnxruntime>=1.20",
+    "pydantic>=2.9.0",
+    "tokenizers>=0.20",
+    "uvicorn>=0.30.0",
+]
+
+[project.scripts]
+student-api = "trade_risk_student_api.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]

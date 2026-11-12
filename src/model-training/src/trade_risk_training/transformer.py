@@ -243,7 +243,10 @@ class TransformerStudent:
                  "Brussels, Belgium, China, Germany | European Commission, World Trade Organization",
                  "Drought cuts Panama Canal transits | example.com | panama canal drought | Panama |",
                  "x | y | z | |", " ".join(["shipping"] * 80)]     # other lengths and batch size than the export's
-        self.onnx_check = check_onnx(bundle, net, self._encode(other))
+        chk = check_onnx(bundle, net, self._encode(other))
+        # what the bundle must give back wherever it is loaded: the serving API checks itself against it at start
+        (bundle / "check.json").write_text(json.dumps({"texts": other, **chk.pop("onnx_outputs")}) + "\n")
+        self.onnx_check = chk
         (bundle / "student.json").write_text(json.dumps(
             {"max_len": int(self.params["max_len"]), "pooling": "mean", "inputs": names, "output": "logits",
              "logits": [*config.CATEGORIES, "trade_effect"], "base": self.params["base"],
@@ -264,4 +267,4 @@ def check_onnx(bundle: Path, net, enc: dict, tol: float = 1e-4) -> dict:
     diff = max(float(np.abs(a[k] - b[k]).max()) for k in a)
     if diff > tol:
         raise SystemExit(f"ONNX export differs from torch by {diff:.2e} (> {tol})")
-    return {"rows": len(idx), "max_abs_diff": diff}
+    return {"rows": len(idx), "max_abs_diff": diff, "onnx_outputs": {k: v.tolist() for k, v in b.items()}}
