@@ -2,7 +2,7 @@
 
 Detects trade-risk signals in global news. The data pipeline collects GDELT GKG 2.0 batches (every 15 min) and runs layer 1 of the news filter: each UTC day it keeps the articles worth sending to Jev, about 15% of them. Jev, the LLM layer and the steps after them are not built yet. Every step runs in its own container, and the whole pipeline runs with one command.
 
-The app (milestone 3 skeleton) is a FastAPI service and a React web app: profile setup, the weekly brief, alerts, the event explorer and the report card. Wireframes and the API contract are in [docs/app-mockup/](docs/app-mockup/).
+The app (milestone 3 skeleton) is a FastAPI service and a React web app: profile setup, the weekly brief, alerts, the event explorer and the report card. Wireframes and the API contract are in [docs/app-mockup/](docs/app-mockup/). The API is deployed on Cloud Run: see [src/api-service](src/api-service/README.md#cloud-run).
 
 ## Pipeline
 
@@ -49,7 +49,7 @@ Settings come from environment variables; `cp .env.example .env` to change them.
 | `PIPELINE_START`, `PIPELINE_END` | `20260921000000`, `20260921234500` | Window of GKG batches (UTC). The processor needs whole days, and the batches since the Monday of each day's week |
 | `PIPELINE_DATA_DIR` | `./data` | Host folder for raw, clean and processed data (gitignored) |
 
-Sample outputs from the milestone-2 pipeline (with the archived Chroma indexer) are in [docs/milestone2/](docs/milestone2/).
+Sample outputs from the milestone-2 pipeline (with the archived Chroma indexer) are in [docs/milestone2/](docs/milestone2/). Milestone-3 evidence (the deployed API answering `curl`) is in [docs/milestone3/](docs/milestone3/).
 
 ## Memory
 
@@ -81,6 +81,8 @@ uv run pytest
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
+**Cloud Run service (API).** The API runs as `trade-risk-api` in `us-east4`, public; `src/api-service/deploy/gcp.sh` builds, deploys and checks it. See [src/api-service/README.md](src/api-service/README.md#cloud-run).
+
 ## Data versioning
 
 **Implemented**
@@ -99,7 +101,7 @@ uv run pytest
 No credentials are needed for the default pipeline: GDELT is public and data stays on local disk. Where GCP is used, nothing relies on key files:
 
 - **Laptop**: `gcloud auth application-default login`; client libraries read those Application Default Credentials.
-- **Cloud Run Job** (collector) and **VM**: each runs as its own service account and gets short-lived tokens from the metadata server. The collector's account only has `roles/storage.objectUser` on `gs://trade-risk-data`; the VM's account has no roles.
+- **Cloud Run Job** (collector), **Cloud Run service** (API) and **VM**: each runs as its own service account and gets short-lived tokens from the metadata server. The collector's account only has `roles/storage.objectUser` on `gs://trade-risk-data`; the VM's and the API's accounts have no roles.
 
 Never commit `.env` or service account keys (both are gitignored).
 
@@ -111,13 +113,14 @@ Never commit `.env` or service account keys (both are gitignored).
 ├── docker-compose.yml        # Pipeline + ChromaDB + PostgreSQL (neither used by it yet); app services under profile "app"
 ├── .env.example              # Environment variables template
 ├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
+├── docs/milestone3/          # Evidence: screenshots of the deployed API
 ├── docs/app-mockup/          # Wireframes, user flows and API contract for the app
 └── src/
     ├── data-collector/       # GDELT GKG ingestion (also a Cloud Run Job)
     ├── data-processor/       # Layer 1 of the news filter; the Jev lab and layer-1 evaluation
     ├── deployment/           # GCP: pipeline VM
     ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
-    ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, report card
+    ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, report card (also a Cloud Run service)
     ├── mcp-service/          # MCP server (not built yet)
     ├── frontend-app/         # React web app (Vite + TypeScript)
     ├── model-training/       # (placeholder)
