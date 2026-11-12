@@ -251,13 +251,16 @@ def write_week(monday: str) -> dict:
     return rec
 
 
-def _stale(day: str, m: dict) -> bool:
+def stale(day: str, m: dict) -> bool:
     """Whether the layer-1 output this run read is no longer layer 1's selected one: other articles (by content, not
-    by run or timestamp), or a layer-1 week left inconsistent."""
+    by run or timestamp), or a layer-1 week left inconsistent. Layer 3 refuses a day whose layer-2 run is stale."""
     l1 = steps.current(day)
     if l1 is None or _sha256(l1[0] / "articles.parquet") != m["layer1"]["articles_sha256"]:
         return True
     return bool(steps.week_problems(day))
+
+
+_stale = stale
 
 
 def week_record(monday: str) -> dict:
@@ -276,7 +279,7 @@ def week_record(monday: str) -> dict:
                       "kept_share": float(S["kept"].mean()) if len(S) else None,
                       "unscored": int((~S["scored"]).sum()), "threshold_version": m["threshold"]["version"],
                       "new_calls": m["jev"]["new_calls"], "new_usd": m["jev"]["new_usd"],
-                      "stale": _stale(d, m)}
+                      "stale": stale(d, m)}
         parts.append(S)
     A = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(
         {"scored": pd.Series(dtype=bool), "score": pd.Series(dtype=float), "kept": pd.Series(dtype=bool),
@@ -307,9 +310,9 @@ def week_record(monday: str) -> dict:
         alerts.append(f"{unscored:,} articles ({unscored / n:.1%}) kept without a Jev score")
     if any(m != client.MODEL for m in models):
         alerts.append(f"answers from {', '.join(m for m in models if m != client.MODEL)}, not the pinned {client.MODEL}")
-    stale = [d for d, x in per_day.items() if x["stale"]]
-    if stale:
-        alerts.append(f"layer 1 changed since layer 2 processed {', '.join(stale)}: process them again")
+    stale_days = [d for d, x in per_day.items() if x["stale"]]
+    if stale_days:
+        alerts.append(f"layer 1 changed since layer 2 processed {', '.join(stale_days)}: process them again")
     if len({x["threshold_version"] for x in per_day.values()}) > 1:
         alerts.append("days of the week were decided with different threshold versions")
     rec["alerts"] = alerts

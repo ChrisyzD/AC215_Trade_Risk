@@ -1,0 +1,250 @@
+{
+ "variant": "v3,model=gemini-3.8-flash,thinking=LOW",
+ "identity": {
+  "prompt": "v3",
+  "fingerprint": "2bcba5264deb",
+  "model": "gemini-3.8-flash",
+  "thinking": "LOW"
+ },
+ "week": "20260921",
+ "rows": {
+  "srs": 200,
+  "srs_not_asked": 100,
+  "all_labelled": 330,
+  "judged": 200,
+  "not_judged": {
+   "failed": 130
+  }
+ },
+ "reference": {
+  "labeller": [
+   "claude-opus-5-5 (medium)"
+  ],
+  "classes": {
+   "policy": 59,
+   "borderline": 57,
+   "disruption": 45,
+   "none": 39
+  }
+ },
+ "layer3_classes": {
+  "none": 56,
+  "policy": 51,
+  "borderline": 49,
+  "disruption": 44
+ },
+ "rates": {
+  "relevant_precision": [
+   0.9368,
+   0.8854,
+   0.9794
+  ],
+  "relevant_recall": [
+   0.8558,
+   0.789,
+   0.9184
+  ],
+  "kept_share": [
+   0.475,
+   0.4099,
+   0.545
+  ],
+  "accuracy": [
+   0.805,
+   0.75,
+   0.86
+  ],
+  "relevant_f1": [
+   0.8945,
+   0.8476,
+   0.9364
+  ],
+  "policy_precision": [
+   0.9412,
+   0.8679,
+   1.0
+  ],
+  "policy_recall": [
+   0.8136,
+   0.7059,
+   0.902
+  ],
+  "disruption_precision": [
+   0.8636,
+   0.7619,
+   0.9535
+  ],
+  "disruption_recall": [
+   0.8444,
+   0.7292,
+   0.9488
+  ],
+  "borderline_precision": [
+   0.7755,
+   0.6522,
+   0.8853
+  ],
+  "borderline_recall": [
+   0.6667,
+   0.5397,
+   0.7857
+  ],
+  "none_precision": [
+   0.6607,
+   0.5238,
+   0.7759
+  ],
+  "none_recall": [
+   0.9487,
+   0.8684,
+   1.0
+  ],
+  "relevant_lost_to_borderline": [
+   0.0962,
+   0.0446,
+   0.1545
+  ],
+  "relevant_lost_to_none": [
+   0.0481,
+   0.0101,
+   0.0917
+  ],
+  "borderline_kept_as_relevant": [
+   0.0877,
+   0.0182,
+   0.1731
+  ],
+  "none_kept_as_relevant": [
+   0.0256,
+   0.0,
+   0.0811
+  ]
+ },
+ "confusion": {
+  "policy": {
+   "policy": 48,
+   "disruption": 1,
+   "borderline": 6,
+   "none": 4,
+   "unjudged": 0
+  },
+  "disruption": {
+   "policy": 2,
+   "disruption": 38,
+   "borderline": 4,
+   "none": 1,
+   "unjudged": 0
+  },
+  "borderline": {
+   "policy": 1,
+   "disruption": 4,
+   "borderline": 38,
+   "none": 14,
+   "unjudged": 0
+  },
+  "none": {
+   "policy": 0,
+   "disruption": 1,
+   "borderline": 1,
+   "none": 37,
+   "unjudged": 0
+  }
+ },
+ "fields": {
+  "policy": {
+   "rows": 48,
+   "implementers_same": 0.9167,
+   "implementers_overlap": 1.0,
+   "affected_same": 0.875,
+   "instrument": 0.8958,
+   "direction": 0.9375,
+   "stage": 0.8542,
+   "evidence": 0.75,
+   "more_measures": 0.8333,
+   "effective_date": 0.9792,
+   "hs_both_given": 21,
+   "hs_neither_given": 14,
+   "hs2_overlap": 1.0,
+   "hs4_same": 0.9048,
+   "stage_confusion": {
+    "in_force": {
+     "in_force": 8,
+     "passed": 1,
+     "proposal": 0,
+     "rumor": 0,
+     "suspended_or_lifted": 0
+    },
+    "passed": {
+     "in_force": 1,
+     "passed": 14,
+     "proposal": 0,
+     "rumor": 0,
+     "suspended_or_lifted": 2
+    },
+    "proposal": {
+     "in_force": 0,
+     "passed": 0,
+     "proposal": 10,
+     "rumor": 3,
+     "suspended_or_lifted": 0
+    },
+    "rumor": {
+     "in_force": 0,
+     "passed": 0,
+     "proposal": 0,
+     "rumor": 9,
+     "suspended_or_lifted": 0
+    }
+   }
+  },
+  "disruption": {
+   "rows": 38,
+   "disruption_type": 0.6579,
+   "chokepoint": 0.9211,
+   "disruption_status": 0.8421,
+   "countries_same": 0.5526
+  },
+  "borderline": {
+   "rows": 38,
+   "type": 0.8947,
+   "category": 1.0
+  },
+  "sectors_jaccard": 0.767
+ },
+ "by_text_source": {
+  "full_text": {
+   "rows": 183,
+   "relevant_precision": 0.9432,
+   "relevant_recall": 0.8557,
+   "accuracy": 0.8197
+  },
+  "gkg_card": {
+   "rows": 17,
+   "relevant_precision": 0.8571,
+   "relevant_recall": 0.8571,
+   "accuracy": 0.6471
+  }
+ },
+ "repairs_share": 0.01,
+ "cost": {
+  "tokens_per_call": {
+   "tokens_in": 3981,
+   "tokens_cached": 0,
+   "tokens_out": 153,
+   "tokens_thought": 0
+  },
+  "usd_per_call": 0.0036,
+  "usd_per_week": 24.9241,
+  "model_versions": [
+   "gemini-3.8-flash"
+  ]
+ },
+ "human_audit": {
+  "rows": 30,
+  "human_relevant": 23,
+  "reference_agrees": 0.7667,
+  "layer3_agrees": 0.2333,
+  "layer3_relevant_of_human_relevant": 0.0,
+  "layer3_relevant_of_human_none": 0.0
+ }
+}

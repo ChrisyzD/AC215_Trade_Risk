@@ -1,0 +1,248 @@
+{
+ "variant": "v2",
+ "identity": {
+  "prompt": "v2",
+  "fingerprint": "a00e2202a943",
+  "model": "gemini-3.5-flash-lite",
+  "thinking": "MINIMAL"
+ },
+ "week": "20260921",
+ "rows": {
+  "srs": 300,
+  "srs_not_asked": 0,
+  "all_labelled": 330,
+  "judged": 330,
+  "not_judged": {}
+ },
+ "reference": {
+  "labeller": [
+   "claude-opus-5-5 (medium)"
+  ],
+  "classes": {
+   "policy": 95,
+   "borderline": 78,
+   "disruption": 67,
+   "none": 60
+  }
+ },
+ "layer3_classes": {
+  "policy": 126,
+  "borderline": 71,
+  "disruption": 59,
+  "none": 44
+ },
+ "rates": {
+  "relevant_precision": [
+   0.7784,
+   0.7166,
+   0.8353
+  ],
+  "relevant_recall": [
+   0.8889,
+   0.8402,
+   0.9353
+  ],
+  "kept_share": [
+   0.6167,
+   0.5633,
+   0.6667
+  ],
+  "accuracy": [
+   0.73,
+   0.6833,
+   0.78
+  ],
+  "relevant_f1": [
+   0.83,
+   0.7873,
+   0.8715
+  ],
+  "policy_precision": [
+   0.6984,
+   0.6194,
+   0.7778
+  ],
+  "policy_recall": [
+   0.9263,
+   0.8695,
+   0.9775
+  ],
+  "disruption_precision": [
+   0.8136,
+   0.7069,
+   0.9074
+  ],
+  "disruption_recall": [
+   0.7164,
+   0.6078,
+   0.8219
+  ],
+  "borderline_precision": [
+   0.6901,
+   0.5833,
+   0.7945
+  ],
+  "borderline_recall": [
+   0.6282,
+   0.5125,
+   0.7397
+  ],
+  "none_precision": [
+   0.7727,
+   0.641,
+   0.8937
+  ],
+  "none_recall": [
+   0.5667,
+   0.4374,
+   0.6936
+  ],
+  "relevant_lost_to_borderline": [
+   0.0864,
+   0.0454,
+   0.131
+  ],
+  "relevant_lost_to_none": [
+   0.0247,
+   0.0057,
+   0.0513
+  ],
+  "borderline_kept_as_relevant": [
+   0.2949,
+   0.1969,
+   0.4
+  ],
+  "none_kept_as_relevant": [
+   0.3,
+   0.1864,
+   0.4182
+  ]
+ },
+ "confusion": {
+  "policy": {
+   "policy": 88,
+   "disruption": 0,
+   "borderline": 7,
+   "none": 0,
+   "unjudged": 0
+  },
+  "disruption": {
+   "policy": 8,
+   "disruption": 48,
+   "borderline": 7,
+   "none": 4,
+   "unjudged": 0
+  },
+  "borderline": {
+   "policy": 18,
+   "disruption": 5,
+   "borderline": 49,
+   "none": 6,
+   "unjudged": 0
+  },
+  "none": {
+   "policy": 12,
+   "disruption": 6,
+   "borderline": 8,
+   "none": 34,
+   "unjudged": 0
+  }
+ },
+ "fields": {
+  "policy": {
+   "rows": 88,
+   "implementers_same": 0.875,
+   "implementers_overlap": 1.0,
+   "affected_same": 0.6023,
+   "instrument": 0.7727,
+   "direction": 0.8864,
+   "stage": 0.8068,
+   "evidence": 0.8068,
+   "more_measures": 0.7841,
+   "effective_date": 0.8636,
+   "hs_both_given": 29,
+   "hs_neither_given": 48,
+   "hs2_overlap": 1.0,
+   "hs4_same": 0.1379,
+   "stage_confusion": {
+    "in_force": {
+     "in_force": 16,
+     "passed": 6,
+     "proposal": 0,
+     "rumor": 0,
+     "suspended_or_lifted": 3
+    },
+    "passed": {
+     "in_force": 0,
+     "passed": 20,
+     "proposal": 1,
+     "rumor": 0,
+     "suspended_or_lifted": 1
+    },
+    "proposal": {
+     "in_force": 0,
+     "passed": 1,
+     "proposal": 15,
+     "rumor": 1,
+     "suspended_or_lifted": 0
+    },
+    "rumor": {
+     "in_force": 0,
+     "passed": 1,
+     "proposal": 3,
+     "rumor": 20,
+     "suspended_or_lifted": 0
+    }
+   }
+  },
+  "disruption": {
+   "rows": 48,
+   "disruption_type": 0.6875,
+   "chokepoint": 0.9792,
+   "disruption_status": 0.875,
+   "countries_same": 0.5417
+  },
+  "borderline": {
+   "rows": 49,
+   "type": 0.8776,
+   "category": 0.9388
+  },
+  "sectors_jaccard": 0.7163
+ },
+ "by_text_source": {
+  "full_text": {
+   "rows": 271,
+   "relevant_precision": 0.7853,
+   "relevant_recall": 0.9145,
+   "accuracy": 0.7454
+  },
+  "gkg_card": {
+   "rows": 29,
+   "relevant_precision": 0.625,
+   "relevant_recall": 0.5,
+   "accuracy": 0.5862
+  }
+ },
+ "repairs_share": 0.0303,
+ "cost": {
+  "tokens_per_call": {
+   "tokens_in": 3813,
+   "tokens_cached": 0,
+   "tokens_out": 186,
+   "tokens_thought": 0
+  },
+  "usd_per_call": 0.0016,
+  "usd_per_week": 11.264,
+  "model_versions": [
+   "gemini-3.5-flash-lite"
+  ]
+ },
+ "human_audit": {
+  "rows": 30,
+  "human_relevant": 23,
+  "reference_agrees": 0.7667,
+  "layer3_agrees": 0.7333,
+  "layer3_relevant_of_human_relevant": 0.8696,
+  "layer3_relevant_of_human_none": 0.7143
+ }
+}

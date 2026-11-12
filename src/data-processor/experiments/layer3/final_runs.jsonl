@@ -1,0 +1,3 @@
+{"variant": "v1,model=gemini-3.8-flash,thinking=LOW", "week": "20260928", "at": "2026-11-11T20:37:17+00:00", "fingerprint": "32016019b11d", "new_calls": 317}
+{"variant": "v2", "week": "20260928", "at": "2026-11-11T20:37:42+00:00", "fingerprint": "a00e2202a943", "new_calls": 317}
+{"variant": "v4,model=gemini-3.8-flash,thinking=LOW", "week": "20260928", "at": "2026-11-11T20:44:07+00:00", "fingerprint": "f1aa3ac997aa", "new_calls": 317, "post_hoc": true}

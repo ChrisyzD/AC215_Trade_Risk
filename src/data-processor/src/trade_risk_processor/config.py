@@ -45,3 +45,82 @@ COST_PER_TOKEN = 4.4454 / 127_020_172   # USD, the team's TypeSafe usage page (a
 # alert. A fixed threshold kept 10.9-13.2% on the three labelled weeks.
 KEPT_SHARE_BAND = (0.10, 0.14)
 MAX_UNSCORED_SHARE = 0.005
+
+# Layer 3 (experiments/layer3/PROMPTS.md): every article layer 2 keeps is fetched, and Gemini reads its text (or its
+# GKG card when the fetch fails), labels it relevant / borderline / none with a category, and tags it. One folder per
+# day, plus text/ (the fetch log), llm/ (the answer cache) and weekly/ (monitoring).
+#
+# Two evaluated profiles; LAYER3_PROFILE picks one:
+#   quality (default): gemini-3.8-flash with prompt v1. Passed the test week: precision 88.4%, recall 88.4% against
+#                      the reference. ~$22 for 7,000 articles a week at the 2026 price, ~$45 from 2027-01-01
+#   economy:           gemini-3.5-flash-lite with prompt v2. Half the cost (~$11 a week); on the test week precision
+#                      79.7%, recall 90.8% (it marks a quarter of the reference's none articles relevant)
+# A profile's fingerprint covers its prompt, the answer schema and the call settings; the normalise source covers
+# layer3's post-processing. tests/test_layer3.py fails when one changes. Switching profiles changes the fingerprint:
+# days processed after the switch are new runs with new answers, and the weekly record flags a week that mixes them.
+OUT3_DIR = DATA_DIR / "processed/layer3"
+LAYER3_PROFILES = {
+    "quality": {"prompt": "v1", "model": "gemini-3.8-flash", "thinking": "LOW", "fingerprint": "32016019b11d",
+                "tokens_in": 3450, "tokens_out": 165},      # tokens: measured on 647 calls (dev and test weeks)
+    "economy": {"prompt": "v2", "model": "gemini-3.5-flash-lite", "thinking": "MINIMAL", "fingerprint": "a00e2202a943",
+                "tokens_in": 3790, "tokens_out": 185},      # measured on 647 calls; MINIMAL is flash-lite's lowest
+}
+LAYER3_PROFILE = os.environ.get("LAYER3_PROFILE", "quality")
+if LAYER3_PROFILE not in LAYER3_PROFILES:
+    raise SystemExit(f"LAYER3_PROFILE={LAYER3_PROFILE!r}: one of {', '.join(LAYER3_PROFILES)}")
+_PROFILE = LAYER3_PROFILES[LAYER3_PROFILE]
+LAYER3_PROMPT = _PROFILE["prompt"]
+LAYER3_FINGERPRINT = _PROFILE["fingerprint"]
+LAYER3_NORMALISE_SOURCE = "1cf12397b406"
+LLM_MODEL = _PROFILE["model"]
+LLM_THINKING = _PROFILE["thinking"]
+LLM_TEMPERATURE = 0.0
+LLM_MAX_OUTPUT_TOKENS = 1024       # an answer is ~150 tokens; a cut-off answer is cached as invalid, not retried
+TEXT_CAP = 8000                    # characters of article text sent: 1 of 35 sampled articles was longer
+MIN_TEXT_CHARS = 500               # an extraction shorter than this is not an article body: the card is sent
+STORE_MAX_CHARS = 50_000           # what the fetch log keeps of a body, so a new TEXT_CAP needs no new fetch
+
+# Gemini on Vertex AI with Application Default Credentials, billed to GCP_PROJECT (also the ADC quota project); the
+# Gemini API key is the fallback when no project is set or no credentials are found. Read from the environment.
+GCP_PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT", "")
+GCP_LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "global")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+LLM_CONCURRENCY = 16
+LLM_CHUNK = 200                    # a chunk whose every call fails (outage, quota) ends its pass, as in layer 2
+LLM_PASSES = 3
+LLM_RETRY_WAIT_S = 10.0            # before pass 2; doubled before each later pass
+LLM_CALL_ATTEMPTS = 4              # per call on 429, 5xx and timeouts, with exponential backoff and jitter
+LLM_TIMEOUT_S = 60.0
+LLM_MAX_NEW_CALLS_PER_DAY = 4000   # about three times a normal day: more means something upstream changed
+# USD per million tokens, from feat/ambition-plan's docs/ambition/PLAN.md (checked 2026-11-02). Thinking tokens are
+# billed as output. gemini-3.8-flash's prices double from 2027-01-01
+PRICES = {"gemini-3.5-flash-lite": {"in": 0.30, "cached_in": 0.03, "out": 2.50},
+          "gemini-3.8-flash": {"in": 0.75, "cached_in": 0.075, "out": 3.75}}
+PRICE_VERSION = "2026-11-02"
+TOKENS_IN_PER_CALL = _PROFILE["tokens_in"]     # for --plan
+TOKENS_OUT_PER_CALL = _PROFILE["tokens_out"]
+# Explicit context caching (gemini.py): the system instruction (v1: 1,667 tokens; v2: 1,982) is cached once per chunk
+# of calls and billed at the cached price; the answer schema and the article are not cacheable. Off: on this project
+# (2026-11-11) creating a cache in the global location is refused by an org policy (constraints/gcp.resourceLocations).
+# Of the other locations only the "us" multi-region endpoint serves the models, at 10% more per call; caching there is
+# untested (experiments/layer3/PROMPTS.md, which also records batch prediction as a later option). When a cache cannot
+# be made the calls send the instruction, so turning it on is safe
+LLM_EXPLICIT_CACHE = os.environ.get("LAYER3_EXPLICIT_CACHE", "0") == "1"
+LLM_CACHE_TTL_S = 3600
+
+# Full text: an honest user agent, robots.txt honoured, a few requests per host at a time, no paywall workarounds
+FETCH_UA = "Mozilla/5.0 (compatible; TradeRiskWeekly/0.1; AC215 academic research)"
+FETCH_ROBOTS_AGENT = "TradeRiskWeekly"
+FETCH_CONCURRENCY = 32
+FETCH_PER_HOST = 2
+FETCH_TIMEOUT_S = 15.0
+FETCH_MAX_BYTES = 5_000_000
+FETCH_RETRY_AFTER_CAP_S = 30.0     # a longer Retry-After counts as a failed attempt
+FETCH_MAX_ATTEMPTS = 3             # per URL, over the runs of its day
+FETCH_RETRY_WINDOW_H = 72          # from the URL's first attempt: later runs of the day do not fetch it again
+
+# Layer 3 weekly monitoring (bands to be reset after two production weeks)
+FETCH_OK_MIN_SHARE = 0.75          # 35 of 40 sampled kept articles gave a body (95% interval ~74-95%)
+MAX_UNJUDGED_SHARE = 0.005
+MAX_TERMINAL_SHARE = 0.01          # blocked and invalid answers
+WEEK_BUDGET_USD = 30.0            # quality at the 2026 price is ~$22 a week; raise it when 2027 prices apply
