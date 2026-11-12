@@ -2,6 +2,7 @@ name: trade-risk
 
 # Pipeline (runs with `docker compose up` or `make run`):
 #   data-collector -> data-processor (layer 1) -> data-processor-layer2 (Jev; needs TYPESAFE_API_KEY in .env)
+#   -> data-processor-layer3 (Gemini; needs GOOGLE_CLOUD_PROJECT in .env and gcloud Application Default Credentials)
 # Each step is a one-shot container that starts only after the previous one exits 0.
 # Every step uses the same data window. The processor takes whole UTC days only, and dedupes each calendar week from its
 # Monday, so the window starts on a Monday (or that week's earlier days are already collected and processed).
@@ -146,6 +147,38 @@ services:
     networks:
       - mlops-network
 
+  # 4. Layer 3: each layer-2 kept article's full text, and Gemini's label (relevant / borderline / none) and tags; writes
+  # data/processed/layer3/<YYYYMMDD>/ and the week's record in data/processed/layer3/weekly/. Fetches the articles'
+  # pages, then calls Gemini on Vertex AI (GOOGLE_CLOUD_PROJECT, location global) for articles its week's cache has not
+  # seen: ~1,000 a day, ~$3 a day with the quality profile (LAYER3_PROFILE=economy halves it). Credentials: your
+  # Application Default Credentials, read-only from ~/.config/gcloud (run `gcloud auth application-default login`
+  # first); GEMINI_API_KEY is the fallback. `docker compose run --rm data-processor-layer3 layer3 START END --plan`
+  # shows the calls and cost
+  data-processor-layer3:
+    build:
+      context: ./src/data-processor
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/data-processor:local
+    container_name: trade-risk-data-processor-layer3
+    command: ["layer3", *start, *end]
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LAYER3_PROFILE: ${LAYER3_PROFILE:-quality}
+      LAYER3_EXPLICIT_CACHE: ${LAYER3_EXPLICIT_CACHE:-0}
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    depends_on:
+      data-processor-layer2:
+        condition: service_completed_successfully
+    mem_limit: 1g
+    networks:
+      - mlops-network
+
   # Processor development container (profile "dev", like dev-collector): layer 1, layer 2 --plan and the tests, with
   # the source bind-mounted at its repo path (/repo/src/data-processor) so code edits need no rebuild. The collector's
   # dev/ folder is mounted read-only beside it: the tests and jev-lab read its scripts and gold weeks. No API key.
@@ -177,6 +210,27 @@ services:
       - '[ -n "$$TYPESAFE_API_KEY" ] || { echo "dev-processor-jev: TYPESAFE_API_KEY is empty; set it in the shell or .env" >&2; exit 1; }; exec "$$@"'
       - dev-processor-jev
     command: ["bash"]  # an entrypoint set here drops the image's CMD
+
+  # dev-processor plus Gemini credentials (opt-in, for real layer-3 calls; they cost money: run --plan first). Your
+  # Application Default Credentials are mounted read-only from ~/.config/gcloud (`gcloud auth application-default
+  # login` on the host first), and only the Gemini variables are passed, from the shell or .env. The container stops
+  # before running anything when neither GOOGLE_CLOUD_PROJECT nor GEMINI_API_KEY is set
+  dev-processor-gemini:
+    extends: dev-processor
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LAYER3_PROFILE: ${LAYER3_PROFILE:-quality}
+      LAYER3_EXPLICIT_CACHE: ${LAYER3_EXPLICIT_CACHE:-0}
+    volumes:
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    entrypoint:
+      - sh
+      - -c
+      - '[ -n "$$GOOGLE_CLOUD_PROJECT$$GEMINI_API_KEY" ] || { echo "dev-processor-gemini: set GOOGLE_CLOUD_PROJECT (with gcloud Application Default Credentials) or GEMINI_API_KEY, in the shell or .env" >&2; exit 1; }; exec "$$@"'
+      - dev-processor-gemini
+    command: ["bash"]
 
   # API Service (profile "app"): docker compose --profile app up api-service frontend-app
   # The skeleton serves a committed seed from memory, so it needs neither Postgres nor Chroma yet;
