@@ -80,7 +80,7 @@ def run_batches(timestamps: list[str], client: httpx.Client, lookback_from_end: 
     """collect() every timestamp in order. A failing batch does not stop the others, except that the run aborts on
     HTTP 403, after BREAKER_THRESHOLD consecutive network/429/5xx failures, or once time.monotonic() passes deadline.
     Batches left over are counted as "not_attempted"; a later run resumes them (done batches are skipped).
-    Returns status counts; each attempt is recorded by metadata.record_attempt."""
+    Returns status counts; each attempt is recorded by metadata.record_attempt, and the early stop by metadata."""
     counts: Counter = Counter()
     missing, errors, rest = [], [], []
     outages = 0  # consecutive outage failures; only an "ok" proves GDELT works again ("skipped" never contacts it)
@@ -113,12 +113,14 @@ def run_batches(timestamps: list[str], client: httpx.Client, lookback_from_end: 
             errors.append(ts)
     if rest:
         counts["not_attempted"] = len(rest)
+        metadata.not_attempted = len(rest)
     log.info("summary: %s", dict(counts))
     if missing:
         log.warning("missing (not published by GDELT yet): %s", " ".join(missing))
     if errors:
         log.error("errors: %s", " ".join(errors))
     if stop:
+        metadata.abort_reason = stop
         log.error("aborted: %s; %d batches not attempted%s", stop, len(rest),
                   f": {rest[0]}..{rest[-1]}" if rest else "")
     return counts
@@ -127,6 +129,7 @@ def run_batches(timestamps: list[str], client: httpx.Client, lookback_from_end: 
 def _on_sigterm(signum, frame) -> None:
     """Cloud Run / docker stop: exit 143 via SystemExit, so collect()'s finally still records the attempt."""
     log.error("SIGTERM received, stopping")
+    metadata.abort_reason = "SIGTERM received"
     raise SystemExit(128 + signum)
 
 
@@ -150,22 +153,37 @@ def main() -> None:
     p.add_argument("--backfill", nargs=2, metavar=("START", "END"), type=_ts_arg,
                    help="collect every batch in [START, END]")
     args = p.parse_args()
-    if config.DATABASE_URL and not config.GCS_BUCKET and not config.DEV_DATABASE:
-        p.error("COLLECTOR_DATABASE_URL with local-disk storage would record local files as collected; "
-                "set COLLECTOR_GCS_BUCKET, or COLLECTOR_DEV_DATABASE=1 for a development database")
+    if args.backfill and args.backfill[0] > args.backfill[1]:
+        p.error(f"START {args.backfill[0]} is after END {args.backfill[1]}")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     signal.signal(signal.SIGTERM, _on_sigterm)
     metadata.start_run("backfill" if args.backfill else "latest" if args.ts == "latest" else "ts")
+    # From here on every invocation ends with a run_summary, whatever the outcome; storing it never changes the exit
+    exit_code, error = 0, None
+    try:
+        _run(args, window_min)
+    except SystemExit as e:
+        exit_code = 0 if e.code is None else e.code if isinstance(e.code, int) else 1
+        error = e.code if isinstance(e.code, str) else None
+        raise
+    except KeyboardInterrupt:
+        exit_code, error = 130, "interrupted"
+        raise
+    except Exception as e:
+        exit_code, error = 1, repr(e)
+        raise
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)  # a second SIGTERM must not cut the record short
+        metadata.finish_run(exit_code, error)
 
+
+def _run(args: argparse.Namespace, window_min: int) -> None:
     deadline = time.monotonic() + config.RUN_BUDGET_S
     with httpx.Client(follow_redirects=True) as client:
         if args.backfill:
-            start, end = args.backfill
-            if start > end:
-                p.error(f"START {start} is after END {end}")
-            counts = run_batches(backfill_range(start, end), client, deadline=deadline)
+            counts = run_batches(backfill_range(*args.backfill), client, deadline=deadline)
         elif args.ts == "latest":
             latest = gdelt.latest_ts(client)
             window = lookback_window(latest)

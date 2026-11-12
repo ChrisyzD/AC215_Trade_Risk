@@ -21,7 +21,7 @@ Each step is a one-shot container that starts only after the previous one exits 
 
 ## Quick start
 
-Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB of memory; 4 GB is comfortable), `make`, and [uv](https://docs.astral.sh/uv/) for local development.
+Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB of memory; 4 GB is comfortable), `make`, and [uv](https://docs.astral.sh/uv/) for `make test` and `make api`.
 
 ```bash
 make run                                   # build images, run the pipeline once, log saved to logs/
@@ -67,17 +67,16 @@ batch at a time, so its memory grows with the week so far, not with the window.
 
 ## Environments
 
-**Local development, one virtual environment per service.** Each service has its own `pyproject.toml` and committed `uv.lock`:
+**Local development of the pipeline services.** The collector and the processor each come with a development container; Docker is all you need:
 
 ```bash
-cd src/data-processor
-uv sync                 # creates .venv with the exact locked versions (Python >= 3.12)
-uv run pytest
+cd src/data-collector        # or src/data-processor
+./docker-shell.sh
 ```
 
-**Containers.** Each Dockerfile installs the same lockfile (`uv sync --frozen --no-dev`) into a `python:3.12-slim` image, so the container runs the same versions as your `.venv`. The uv cache is a BuildKit cache mount, so it stays out of the image.
+See [data-collector](src/data-collector/README.md#local-development) and [data-processor](src/data-processor/README.md#local-development) for the commands to run inside.
 
-**Development containers** (pipeline services). The collector's and the processor's Dockerfiles also have a `dev` target with the test dependencies baked in, and compose runs them with the source bind-mounted (profile `dev`), so code edits need no rebuild, a dependency change needs one, and the host needs only Docker: `docker compose run --rm dev-collector pytest -q`, `docker compose run --rm dev-processor pytest -q`. Neither gets credentials; `dev-collector-gcp` and `dev-processor-jev` opt in to GCS and Jev. Set `PIPELINE_DATA_DIR` (e.g. `./data/dev`) to keep development data apart from the pipeline's. See [data-collector](src/data-collector/README.md#development-container) and [data-processor](src/data-processor/README.md#development-container).
+**Dependencies.** Each Python service has its own `pyproject.toml` and committed `uv.lock`, and its Dockerfile installs exactly those versions (`uv sync --frozen`) into `python:3.12-slim`.
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) runs the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
@@ -87,7 +86,7 @@ uv run pytest
 
 **Implemented**
 
-- **Raw / Clean:** each GKG batch is named by its timestamp: `raw/gkg/{ts}.gkg.csv.zip` and `clean/gkg/{ts}.parquet`, on local disk or in `gs://trade-risk-data`. GDELT never changes a published batch, and the collector skips batches already collected. Attempt metadata goes to `runs.jsonl` (PostgreSQL support is in a separate PR, not merged yet); the scheduled Cloud Run Job keeps no structured run record, only Cloud Logging.
+- **Raw / Clean:** each GKG batch is named by its timestamp: `raw/gkg/{ts}.gkg.csv.zip` and `clean/gkg/{ts}.parquet`, on local disk or in `gs://trade-risk-data`. GDELT never changes a published batch, and the collector skips batches already collected. Each run's attempt records and summary go to `runs.jsonl` on local disk, or to one object per run under `gs://trade-risk-data/ops/collector/runs/` (operational records, not data lineage).
 - **Compose pipeline:** the processor writes one immutable run per processing of a UTC day, `data/processed/layer{1,2}/<YYYYMMDD>/runs/<run_id>/`, and selects it in `<YYYYMMDD>/CURRENT.json` only after checking it; earlier runs are kept. Each run's `manifest.json` records every input batch since the week's Monday (SHA-256 and row count), the layer-1 method and the fingerprints it was accepted with, the output's hash and `code_version` (git commit). A day is refused when an earlier day of its week saw different batches, so a backfill reprocesses the week. Dependencies are pinned by `uv.lock`.
 
 **Planned (not built yet)**

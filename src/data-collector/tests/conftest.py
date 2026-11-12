@@ -3,14 +3,23 @@ import signal
 import zipfile
 
 import pytest
+from google.api_core.exceptions import PreconditionFailed
 
 from trade_risk_collector import config, metadata, storage
 
 
-class FakeBlob:
-    """Dict-backed stand-in for google.cloud.storage.Blob."""
+class FakeStore(dict):
+    """Object key -> bytes, plus every upload's (key, keyword arguments) in order."""
 
-    def __init__(self, store: dict, key: str):
+    def __init__(self):
+        super().__init__()
+        self.uploads: list[tuple[str, dict]] = []
+
+
+class FakeBlob:
+    """Dict-backed stand-in for google.cloud.storage.Blob, honouring if_generation_match=0 (create only)."""
+
+    def __init__(self, store: FakeStore, key: str):
         self.store, self.key = store, key
 
     def exists(self) -> bool:
@@ -20,6 +29,9 @@ class FakeBlob:
         return self.store[self.key]
 
     def upload_from_string(self, data: bytes, **kwargs) -> None:
+        self.store.uploads.append((self.key, kwargs))
+        if kwargs.get("if_generation_match") == 0 and self.key in self.store:
+            raise PreconditionFailed(f"412 {self.key} exists")
         self.store[self.key] = data
 
 
@@ -30,19 +42,16 @@ def local_dirs(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CLEAN_DIR", tmp_path / "clean" / "gkg")
     monkeypatch.setattr(config, "RUNS_LOG", tmp_path / "runs.jsonl")
     monkeypatch.setattr(config, "GCS_BUCKET", None)
-    monkeypatch.setattr(config, "DATABASE_URL", None)
-    monkeypatch.setattr(config, "DEV_DATABASE", False)
     monkeypatch.delenv("CLOUD_RUN_EXECUTION", raising=False)
     metadata.start_run("ts")
     sigterm = signal.getsignal(signal.SIGTERM)  # main() installs its own handler
     yield tmp_path
     signal.signal(signal.SIGTERM, sigterm)
-    metadata.start_run("ts")  # closes a test database connection
 
 
 @pytest.fixture
-def gcs(monkeypatch) -> dict:
-    store = {}
+def gcs(monkeypatch) -> FakeStore:
+    store = FakeStore()
     monkeypatch.setattr(config, "GCS_BUCKET", "test-bucket")
     monkeypatch.setattr(storage, "_blob", lambda key: FakeBlob(store, key))
     return store
