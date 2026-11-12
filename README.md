@@ -49,7 +49,7 @@ Settings come from environment variables; `cp .env.example .env` to change them.
 | `PIPELINE_START`, `PIPELINE_END` | `20260921000000`, `20260921234500` | Window of GKG batches (UTC). The processor needs whole days, and the batches since the Monday of each day's week |
 | `PIPELINE_DATA_DIR` | `./data` | Host folder for raw, clean and processed data (gitignored) |
 
-Sample outputs from the milestone-2 pipeline (with the archived Chroma indexer) are in [docs/milestone2/](docs/milestone2/).
+Sample outputs from the milestone-2 pipeline (with the archived Chroma indexer) are in [docs/milestone2/](docs/milestone2/). Milestone-3 evidence (the deployed API answering `curl`) is in [docs/milestone3/](docs/milestone3/).
 
 ## Memory
 
@@ -113,6 +113,7 @@ Never commit `.env` or service account keys (both are gitignored).
 ├── docker-compose.yml        # Pipeline + ChromaDB + PostgreSQL (neither used by it yet); app services under profile "app"
 ├── .env.example              # Environment variables template
 ├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
+├── docs/milestone3/          # Evidence: screenshots of the deployed API
 ├── docs/app-mockup/          # Wireframes, user flows and API contract for the app
 └── src/
     ├── data-collector/       # GDELT GKG ingestion (also a Cloud Run Job)
