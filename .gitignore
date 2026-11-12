@@ -70,6 +70,8 @@ secrets/
 !src/data-processor/experiments/layer1/**/*.json
 # layer-2 eval results and checks (no credentials)
 !src/data-processor/experiments/layer2/**/*.json
+# layer-3 eval results (numbers only: no credentials, no article text)
+!src/data-processor/experiments/layer3/**/*.json
 *.pem
 *.key
 *.crt

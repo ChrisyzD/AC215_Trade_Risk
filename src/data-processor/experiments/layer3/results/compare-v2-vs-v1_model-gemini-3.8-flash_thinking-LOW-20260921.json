@@ -1,0 +1,95 @@
+{
+ "a": "v2",
+ "b": "v1,model=gemini-3.8-flash,thinking=LOW",
+ "week": "20260921",
+ "rows": 300,
+ "b_minus_a": {
+  "relevant_precision": [
+   0.1341,
+   0.083,
+   0.1892
+  ],
+  "relevant_recall": [
+   0.0123,
+   -0.0385,
+   0.0645
+  ],
+  "kept_share": [
+   -0.0833,
+   -0.1333,
+   -0.04
+  ],
+  "accuracy": [
+   0.11,
+   0.0533,
+   0.1633
+  ],
+  "relevant_f1": [
+   0.0769,
+   0.0356,
+   0.118
+  ],
+  "policy_precision": [
+   0.2211,
+   0.1468,
+   0.2876
+  ],
+  "policy_recall": [
+   -0.0842,
+   -0.1528,
+   -0.0182
+  ],
+  "disruption_precision": [
+   0.0358,
+   -0.0484,
+   0.1177
+  ],
+  "disruption_recall": [
+   0.209,
+   0.1211,
+   0.3099
+  ],
+  "borderline_precision": [
+   0.0907,
+   -0.0075,
+   0.1967
+  ],
+  "borderline_recall": [
+   0.1026,
+   0.0,
+   0.2083
+  ],
+  "none_precision": [
+   0.0183,
+   -0.1034,
+   0.1405
+  ],
+  "none_recall": [
+   0.3167,
+   0.1636,
+   0.4706
+  ],
+  "relevant_lost_to_borderline": [
+   -0.0062,
+   -0.0527,
+   0.0382
+  ],
+  "relevant_lost_to_none": [
+   -0.0062,
+   -0.0385,
+   0.0255
+  ],
+  "borderline_kept_as_relevant": [
+   -0.1667,
+   -0.2656,
+   -0.075
+  ],
+  "none_kept_as_relevant": [
+   -0.2333,
+   -0.3572,
+   -0.106
+  ]
+ },
+ "agreement_a_b": 0.7467,
+ "relevant_agreement_a_b": 0.8233
+}

@@ -1,0 +1,95 @@
+{
+ "a": "v1",
+ "b": "v1,card",
+ "week": "20260921",
+ "rows": 300,
+ "b_minus_a": {
+  "relevant_precision": [
+   -0.0248,
+   -0.0732,
+   0.0282
+  ],
+  "relevant_recall": [
+   -0.3642,
+   -0.4452,
+   -0.296
+  ],
+  "kept_share": [
+   -0.2633,
+   -0.32,
+   -0.21
+  ],
+  "accuracy": [
+   -0.12,
+   -0.1767,
+   -0.0633
+  ],
+  "relevant_f1": [
+   -0.193,
+   -0.2516,
+   -0.1356
+  ],
+  "policy_precision": [
+   0.0728,
+   -0.0053,
+   0.1424
+  ],
+  "policy_recall": [
+   -0.2737,
+   -0.3674,
+   -0.1919
+  ],
+  "disruption_precision": [
+   -0.1391,
+   -0.2425,
+   -0.041
+  ],
+  "disruption_recall": [
+   -0.4179,
+   -0.5432,
+   -0.3
+  ],
+  "borderline_precision": [
+   -0.1877,
+   -0.2717,
+   -0.1114
+  ],
+  "borderline_recall": [
+   0.1154,
+   0.0128,
+   0.2195
+  ],
+  "none_precision": [
+   -0.2357,
+   -0.5038,
+   0.0402
+  ],
+  "none_recall": [
+   0.15,
+   0.0666,
+   0.2465
+  ],
+  "relevant_lost_to_borderline": [
+   0.3025,
+   0.2312,
+   0.3765
+  ],
+  "relevant_lost_to_none": [
+   0.0617,
+   0.0204,
+   0.1053
+  ],
+  "borderline_kept_as_relevant": [
+   -0.1667,
+   -0.2572,
+   -0.0769
+  ],
+  "none_kept_as_relevant": [
+   -0.1167,
+   -0.2222,
+   -0.0154
+  ]
+ },
+ "agreement_a_b": 0.6567,
+ "relevant_agreement_a_b": 0.7033
+}

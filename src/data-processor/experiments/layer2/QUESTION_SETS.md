@@ -283,6 +283,14 @@ Kept for later work, in `jev_lab/questions/v4.py` and the results above:
 Both are starting points for a later iteration. Such an iteration needs a new labelled week to be tested on, because
 20261019 has been used.
 
+**Disruption and borderline** (working decision, 2026-11-10, [docs/policy-and-disruption.md](../../../../docs/policy-and-disruption.md)):
+
+- Relevant stays policy + disruption, and these evaluations and the production set do not change.
+- Metrics stay split by category.
+- Production uses one threshold for both kinds. Thresholds by category are kept open as a configuration change; they
+  would leave the question set unchanged.
+- Borderline stays outside relevant and is reported on its own. At 0.605 it is 34% of what is kept.
+
 ### Production threshold
 
 `layer2-eval working-point v2_mean --include-test`, in
