@@ -1,21 +1,32 @@
 # Trade Risk
 
-Detects trade-risk signals in global news. The data pipeline collects GDELT GKG 2.0 batches (every 15 min) and runs layer 1 of the news filter: each UTC day it keeps the articles worth sending to Jev, about 15% of them. Jev, the LLM layer and the steps after them are not built yet. Every step runs in its own container, and the whole pipeline runs with one command.
+Detects trade-risk signals in global news. The product has two lines (a working decision, [docs/policy-and-disruption.md](docs/policy-and-disruption.md)):
+
+- **Policy line, the main line:** forecasts trade-policy measures, checked against Global Trade Alert.
+- **Disruption line, a lighter add-on:** detects and summarises supply and transport disruptions.
+
+The data pipeline collects GDELT GKG 2.0 batches every 15 min and runs the first two layers of the news filter, one UTC day at a time:
+
+- **Layer 1** keeps the articles worth sending to Jev, about 15% of them.
+- **Layer 2** asks Jev about each of those articles. It keeps about 12% of them, and stores every article's score and category (policy, disruption or none).
+
+The LLM layer and the steps after it are not built yet. Every step runs in its own container, and the whole pipeline runs with one command.
 
 The app (milestone 3 skeleton) is a FastAPI service and a React web app: profile setup, the weekly brief, alerts, the event explorer and the report card. Wireframes and the API contract are in [docs/app-mockup/](docs/app-mockup/). The API is deployed on Cloud Run: see [src/api-service](src/api-service/README.md#cloud-run).
 
 ## Pipeline
 
 ```
-data-collector ──> data-processor
-GDELT → raw zip     layer 1: dedupe the week so far,
-+ clean Parquet     keep each day's articles for Jev
+data-collector ──> data-processor ──────────────> data-processor-layer2
+GDELT → raw zip     layer 1: dedupe the week so far,  layer 2: Jev scores every layer-1 article,
++ clean Parquet     keep each day's articles for Jev   keeps score >= 0.605
 ```
 
 | Container | Image | Reads | Writes |
 |---|---|---|---|
 | `data-collector` | `trade-risk/data-collector:local` | GDELT, every batch in the window | `data/raw/gkg/{ts}.gkg.csv.zip`, `data/clean/gkg/{ts}.parquet` |
 | `data-processor` | `trade-risk/data-processor:local` | clean Parquet from the Monday of each day's week to the day | `data/processed/layer1/<YYYYMMDD>/runs/<run_id>/{articles.parquet,manifest.json}`, selected by `CURRENT.json` |
+| `data-processor-layer2` | `trade-risk/data-processor:local` | layer 1's selected run of each day; Jev (`TYPESAFE_API_KEY`) | `data/processed/layer2/<YYYYMMDD>/runs/<run_id>/{scores.parquet,manifest.json}`, selected by `CURRENT.json`; `data/processed/layer2/weekly/<monday>.json` |
 
 Each step is a one-shot container that starts only after the previous one exits 0 (`depends_on: service_completed_successfully`), so a failed step stops the pipeline instead of feeding bad data forward. Details per service: [data-collector](src/data-collector/README.md), [data-processor](src/data-processor/README.md).
 

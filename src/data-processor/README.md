@@ -1,6 +1,6 @@
 # Data Processor
 
-The news filter's first two layers, one UTC day at a time, on the collector's clean GKG Parquet.
+The news filter's three layers, one UTC day at a time, on the collector's clean GKG Parquet.
 
 - **Layer 1** keeps the articles worth sending to Jev, with the rule `mine_vocab_x`: recall 96.0% against every
   relevant article, passing 14.7% of a week's articles, on a sealed test week
@@ -8,8 +8,12 @@ The news filter's first two layers, one UTC day at a time, on the collector's cl
 - **Layer 2** asks Jev about every article layer 1 passes and keeps those scoring at least 0.605 (question set
   `v2_mean`, set to keep 12% of layer 1's pass set): recall 96.2% on three labelled weeks
   ([experiments/layer2/QUESTION_SETS.md](experiments/layer2/QUESTION_SETS.md), step 5).
+- **Layer 3** fetches the full text of every article layer 2 keeps, and Gemini labels it relevant, borderline or none,
+  with a category (policy / disruption) and tags. The default profile `quality` (gemini-3.8-flash, prompt v1) reached
+  precision 88.4% and recall 88.4% against the reference labels on a sealed test week
+  ([experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md)).
 
-The steps after layer 2 are not built yet. The milestone-2 processor is archived in
+The steps after layer 3 (events, probabilities, ranking) are not built yet. The milestone-2 processor is archived in
 [src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
 
 ## Local development
@@ -40,8 +44,8 @@ exit
   the container starts. To add one, run `uv add <package>` (`uv add --dev` for tests) inside the container, then
   commit `pyproject.toml` and `uv.lock`.
 - **Rebuild** with `./docker-shell.sh --build` after a change to the `Dockerfile`, or to reset a broken environment.
-- `./docker-shell.sh pytest -q` runs one command instead of opening a shell. `jev-lab`, `layer1-eval` and
-  `layer2-eval` are on the PATH too.
+- `./docker-shell.sh pytest -q` runs one command instead of opening a shell. `jev-lab`, `layer1-eval`, `layer2-eval`
+  and `layer3-eval` are on the PATH too.
 
 `--allow-missing` is for partial days like this one. A whole day needs its 96 batches (about 530 MB):
 `../data-collector/docker-shell.sh collect --backfill 20260921000000 20260921234500`.
@@ -89,6 +93,11 @@ Each day layer 1 has processed, in order:
 4. **Write** a row for every article, kept or not, and a manifest into a new run, select it, and update the week's
    record.
 
+- **Policy, disruption and borderline** (working decision, [docs/policy-and-disruption.md](../../docs/policy-and-disruption.md)):
+  both policy and disruption stories are relevant, and each row keeps Jev's category (`p_policy`, `p_disruption`,
+  `p_none`, `category`) so later steps can route them. One threshold applies to both; thresholds by category are not
+  built. `v2_mean` does not single out borderline stories (price news, summits, commentary with no named measure):
+  they are about a third of what is kept.
 - **Cost**: about 8,300 calls a day, about $0.77 a day ($5.4 a week); about a minute a day at 50 concurrent calls.
 - **Failures**: a failed call is retried in up to three passes. If an article still has no score, no run is published,
   the day keeps its selected run, and the command exits with an error; run it again later, and the answers so far are
@@ -98,25 +107,87 @@ Each day layer 1 has processed, in order:
   articles are unscored, an answer came from another model, layer 1 changed under layer 2, or a week mixes threshold
   versions.
 
-## Configuration and Jev credentials
+## Layer 3
+
+```bash
+processor layer3 START END --plan              # pages to fetch, Gemini calls and cost; fetches and calls nothing
+processor layer3 START END [--allow-unjudged]  # fetches the texts and asks Gemini; needs credentials (see below)
+```
+
+Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has not processed):
+
+1. **Read layer 2's selected run.** Its `scores.parquet` must match its manifest and must not be stale against layer 1.
+   The articles are those layer 2 kept, read from the layer-1 run its manifest names.
+2. **Fetch the texts** (`fulltext.py`): httpx and trafilatura, an honest user agent, robots.txt honoured, at most 2
+   requests at a time per host, no paywall workarounds. A body of at least 500 characters is the article's text;
+   otherwise the article is judged on its GKG card. Every attempt is appended to the week's fetch log; a URL that
+   worked is never fetched again, and a transient failure is retried by later runs of the day (at most 3 attempts
+   within 72 h).
+3. **Ask Gemini** (`gemini.py`) on Vertex AI: one call per article (text capped at 8,000 characters), temperature 0,
+   a JSON answer constrained by the prompt's schema. Answers are cached per week, per prompt fingerprint and model.
+   Blocked, cut-off and twice-invalid answers are cached as terminal; transient failures are retried, then asked
+   again in up to 3 passes; a request the API rejects (400/401/403/404) stops the day at once.
+4. **Normalise** each answer (`layer3.normalise`): fields that do not belong to the label are dropped, country and HS
+   codes are checked, dates are parsed, and every repair is recorded.
+5. **Write** a row for every article, the texts it was sent and a manifest into a new run, select it, and update the
+   week's record. The same kept articles, texts and prompt keep the selected run.
+
+- **Labels**: `label` is relevant, borderline or none; `category` is policy, disruption or none (for a borderline
+  article, the category it would have if counted); `borderline_type` says why it is borderline. Borderline is kept as
+  its own class. Policy fields are filled only for relevant policy articles, disruption fields only for relevant
+  disruption ones. Definitions: [experiments/layer3/GUIDELINE.md](experiments/layer3/GUIDELINE.md); a threat that
+  names a specific measure is policy at stage rumor.
+- **Point in time**: `available_at` is the latest of the crawl, fetch and answer times; work as of a date uses only
+  rows available before it.
+- **Profiles**: `LAYER3_PROFILE` picks `quality` (default: gemini-3.8-flash, prompt v1; test week precision 88.4%,
+  recall 88.4%; ~$22 a week, ~$45 from 2027-01-01) or `economy` (gemini-3.5-flash-lite, prompt v2; precision 79.7%,
+  recall 90.8%; ~$11 a week). Switching changes the fingerprint, so later days are new runs with new answers.
+- **Explicit caching** (`LAYER3_EXPLICIT_CACHE=1`) is built but off: our project's org policy refuses cache resources
+  in the global location. **Batch prediction** is not built; the probe is in
+  [experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md).
+- **The ambition plan**: where layer 3 differs from the draft plan is listed in
+  [docs/layer3-and-ambition-plan.md](../../docs/layer3-and-ambition-plan.md).
+- **Cost**: about 1,000 calls a day, about $3 a day with `quality` ($1.6 with `economy`). A day needing more than
+  4,000 new calls is refused: that means something upstream changed.
+- **Failures**: if an article still has no answer after the last pass, no run is published and the selected run
+  stays. `--allow-unjudged` publishes anyway, with those rows at `judge_status` failed and no label.
+- **Monitoring**: each day rewrites `processed/layer3/weekly/<monday>.json` (full-text share and fetch statuses,
+  labels, categories, borderline types, cost, model versions, fingerprints, per-day counts). It logs an alert on full
+  text for under 75% of articles, a median text under 1,000 characters, over 0.5% unjudged or over 1% blocked or
+  invalid, a week above `WEEK_BUDGET_USD` ($30), several model versions or prompts in a week, or layer 2 changed since
+  a day was processed.
+
+## Configuration and credentials
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PROCESSOR_DATA_DIR` | `data` (`/data` in the containers) | Holds the collector's `clean/gkg/` and the processor's `processed/` |
 | `TYPESAFE_API_KEY` | unset | Jev API key; needed only by layer 2 without `--plan`, and the Jev lab |
+| `GOOGLE_CLOUD_PROJECT` | unset | Layer 3: the project Gemini on Vertex AI is billed to, with Application Default Credentials |
+| `GOOGLE_CLOUD_LOCATION` | `global` | Layer 3: the Vertex AI location |
+| `GEMINI_API_KEY` | unset | Layer 3: the fallback when no project or credentials are set |
+| `LAYER3_PROFILE` | `quality` | Layer 3: `quality` or `economy` |
+| `LAYER3_EXPLICIT_CACHE` | `0` | Layer 3: `1` turns on explicit caching of the prompt |
 | `CODE_VERSION` | `dev` | Recorded in every manifest; the pipeline image sets the git commit |
 
-The default shell has no API key: layer 1, `--plan` and the tests (which use a fake Jev) need none. Real Jev calls
-cost money, so run `--plan` first, then open a shell with `--jev`, which passes `TYPESAFE_API_KEY` alone from your
-shell or the repo `.env` and refuses to start when it is empty:
+The default shell has no credentials: layer 1, `--plan` and the tests (which use a fake Jev, a fake web and a fake
+Gemini) need none. Real Jev and Gemini calls cost money, so run `--plan` first, then open a shell with the opt-in
+credentials:
 
 ```bash
-./docker-shell.sh --jev
+./docker-shell.sh --jev       # passes TYPESAFE_API_KEY alone; refuses to start when it is empty
 processor layer2 20260921000000 20260921234500    # inside the container
+
+./docker-shell.sh --gemini    # passes the layer-3 variables and mounts ~/.config/gcloud read-only
+processor layer3 20260921000000 20260921234500    # inside the container
 ```
 
-In the pipeline (`make run`, see the [root README](../../README.md)), compose runs layer 1 and then layer 2 over
-`PIPELINE_START` to `PIPELINE_END`.
+`--gemini` refuses to start when neither `GOOGLE_CLOUD_PROJECT` nor `GEMINI_API_KEY` is set (in the shell or the repo
+`.env`). Run `gcloud auth application-default login` on the host first; without `~/.config/gcloud`, only
+`GEMINI_API_KEY` can work. Fetching the pages needs the network, which the container has.
+
+In the pipeline (`make run`, see the [root README](../../README.md)), compose runs layer 1, layer 2 and then layer 3
+over `PIPELINE_START` to `PIPELINE_END`.
 
 ## Output
 
@@ -130,16 +201,23 @@ processed/layer2/<YYYYMMDD>/CURRENT.json
 processed/layer2/<YYYYMMDD>/runs/<run_id>/            scores.parquet, manifest.json
 processed/layer2/jev/<fingerprint>-<model>/<monday>/<day>.jsonl   the Jev answer cache
 processed/layer2/weekly/<monday>.json                 the week's monitoring record
+processed/layer3/<YYYYMMDD>/CURRENT.json
+processed/layer3/<YYYYMMDD>/runs/<run_id>/            judgments.parquet, texts.parquet, manifest.json
+processed/layer3/text/<monday>/<day>.jsonl            the fetch log
+processed/layer3/llm/<fingerprint>-<model>/<monday>/<day>.jsonl   the Gemini answer cache
+processed/layer3/weekly/<monday>.json                 the week's monitoring record
 ```
 
 - **Runs are never changed or deleted.** A run is written to `runs/.<run_id>.partial/`, checked against its manifest,
   renamed, and only then selected by replacing `CURRENT.json` atomically, so a failed run leaves the selected one as
   it was. A day without `CURRENT.json` counts as not processed.
 - **Unchanged inputs make no new run.** Each manifest has an `input_fingerprint` (layer 1: the batches' hashes, the
-  missing batches and the rule; layer 2: the layer-1 articles' hash, the question set, model, score and threshold).
-  When the selected run has the same one, it stays selected.
+  missing batches and the rule; layer 2: the layer-1 articles' hash, the question set, model, score and threshold;
+  layer 3: the kept set, what each call is sent, the prompt and its settings). When the selected run has the same one,
+  it stays selected.
 - **Lineage.** A layer-1 manifest lists every input batch since Monday with its SHA-256, and the run of the day before
-  it was checked against. A layer-2 manifest names the layer-1 run it read and its hashes.
+  it was checked against. A layer-2 manifest names the layer-1 run it read and its hashes; a layer-3 manifest names
+  the layer-2 run it read and the layer-1 run behind it.
 - **Earlier layouts** (`<YYYYMMDD>/manifest.json` next to the data, and Jev caches under `layer2/jev/<monday>/`) are
   left on disk but never read or reused; process those weeks again from Monday.
 
@@ -149,18 +227,25 @@ processed/layer2/weekly/<monday>.json                 the week's monitoring reco
 | `layer1/…/manifest.json` | `day`, `week_start`, `method` and its fingerprints, the input batches (file, SHA-256, rows), `missing`, `stories`, the output's rows and SHA-256, `code_version`, `created_at`, `run_id`, `input_fingerprint`, `checked_against` |
 | `layer2/…/scores.parquet` | One row per layer-1 article, kept or not: `GKGRECORDID`, `dkey`, `scored`, `score`, `kept`, the probabilities, `trade_effect`, the tags, `tokens`, `model`. Join the kept rows to the layer-1 run named in the manifest by `GKGRECORDID` |
 | `layer2/…/manifest.json` | The layer-1 run read and its hashes, `question_set`, `threshold`, `allow_unscored`, `counts`, `jev` (calls, tokens, cost), the output's rows and SHA-256, `code_version`, `created_at`, `run_id`, `input_fingerprint` |
+| `layer3/…/judgments.parquet` | One row per article layer 2 kept, relevant or not: `GKGRECORDID`, `dkey`, the times (`crawl_time`, `pub_date`, `fetched_at`, `judged_at`, `available_at`), what was read (`text_source` full_text or gkg_card, `fetch_status`, `text_chars`, `text_sha256`), the judgment (`judge_status`, `relevant`, `label`, `category`, `borderline_type`, `summary`, …), the policy fields (`implementers`, `instrument`, `stage`, `hs_codes`, `effective_date`, …), the disruption fields (`disruption_type`, `place`, `chokepoint`, …), `repairs`, `model`, `model_version`, tokens |
+| `layer3/…/texts.parquet` | The text each article's call was sent (capped at 8,000 characters; empty for a card), with its URL, fetch status and time |
+| `layer3/…/manifest.json` | The layer-2 run read (hashes, kept set) and the layer-1 run behind it, `prompt` (profile, fingerprint, model, settings), `fetch` counts, `counts` (labels, categories, text sources), `llm` (cached, new and failed calls, tokens, cost, model versions), `allow_unjudged`, the outputs' rows and SHA-256, `code_version`, `created_at`, `run_id`, `input_fingerprint` |
 
-## Changing the rule or the questions
+## Changing the rule, the questions or the prompt
 
 Pins in `config.py` tie the code to the evaluated versions: `FINGERPRINT` (`abb84651834f`) and
 `DISRUPTION_FINGERPRINT` for layer 1; `LAYER2_FINGERPRINT` (`5dcdcfe96ff5`), `LAYER2_SCORE_SOURCE` (`9dc0a629cbcc`)
-and `THRESHOLD` for layer 2. `tests/test_layer1.py` and `tests/test_layer2.py` fail when one changes. Evaluate a new
-version first ([layer 1](experiments/layer1/README.md), [layer 2](experiments/layer2/README.md)), then update the
-pins. Layer 1 imports the evaluated rule from `layer1_eval` rather than copying it.
+and `THRESHOLD` for layer 2; each profile's fingerprint in `LAYER3_PROFILES` (`quality` `32016019b11d`, `economy`
+`a00e2202a943`) and `LAYER3_NORMALISE_SOURCE` (`1cf12397b406`) for layer 3. `tests/test_layer1.py`,
+`tests/test_layer2.py` and `tests/test_layer3.py` fail when one changes. Evaluate a new version first
+([layer 1](experiments/layer1/README.md), [layer 2](experiments/layer2/README.md),
+[layer 3](experiments/layer3/README.md)), then update the pins. Layer 1 imports the evaluated rule from `layer1_eval`
+rather than copying it.
 
-The evaluation tools run outside the pipeline: `jev-lab` compares Jev question sets on the gold weeks, and
-`layer1-eval` scores layer-1 filters against frozen weeks and blind labels. See
-[experiments/README.md](experiments/README.md).
+The evaluation tools run outside the pipeline: `jev-lab` compares Jev question sets on the gold weeks (`jev_lab` also
+holds the Jev client, input and question sets layer 2 runs on), `layer1-eval` scores layer-1 filters against frozen
+weeks and blind labels, `layer2-eval` scores question sets on layer 1's pass set, and `layer3-eval` compares layer-3
+prompts and models against blind reference labels.
 
 ## Code
 
@@ -172,6 +257,11 @@ The evaluation tools run outside the pipeline: `jev-lab` compares Jev question s
 | `runs.py` | Immutable runs and `CURRENT.json` |
 | `layer2.py` | The Jev input, the score, the keep decision (no I/O) |
 | `steps_layer2.py` | Layer 2's day with its I/O: the cache, retries, output, manifest, the week's record |
+| `layer3.py` | Layer 3's input, normalisation of an answer, the judgments and texts tables, cost (no I/O) |
+| `layer3_vocab.py`, `layer3_prompts/` | Layer 3's controlled vocabulary, and its prompts (one module per version) |
+| `fulltext.py` | Fetching and extracting article text, the fetch log |
+| `gemini.py` | The Gemini client (Vertex AI, API-key fallback), retries, explicit caching, the answer cache |
+| `steps_layer3.py` | Layer 3's day with its I/O: texts, the cache, passes, output, manifest, the week's record |
 | `cli.py` | The `processor` command |
-| `jev_lab/`, `layer1_eval/`, `layer2_eval/` | The Jev question lab and the layer-1 and layer-2 evaluations |
+| `jev_lab/`, `layer1_eval/`, `layer2_eval/`, `layer3_eval/` | The Jev question lab and the layer-1, layer-2 and layer-3 evaluations |
 | `legacy_rag/` | The archived milestone-2 processor |
