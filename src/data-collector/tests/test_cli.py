@@ -7,7 +7,7 @@ import httpx
 import pandas as pd
 import pytest
 
-from trade_risk_collector import cli, config, gdelt, parse, storage
+from trade_risk_collector import cli, config, gdelt, metadata, parse, storage
 
 TS = "20261016170000"
 
@@ -26,7 +26,10 @@ def fetch(monkeypatch, gkg_zip) -> list:
 
 
 def runs() -> list[dict]:
-    return [json.loads(line) for line in config.RUNS_LOG.read_text().splitlines()]
+    """This run's attempt lines: runs.jsonl on local disk, or, on GCS, the lines kept for the run's object
+    (run_summary lines are tested in test_metadata.py)."""
+    lines = metadata._lines if config.GCS_BUCKET else config.RUNS_LOG.read_text().splitlines()
+    return [r for r in map(json.loads, lines) if r.get("record") != "run_summary"]
 
 
 VOLATILE = ("attempt_id", "run_id", "started_at", "finished_at", "duration_s")
@@ -52,13 +55,13 @@ def test_rerun_is_skipped(fetch):
     assert runs()[-1]["status"] == "skipped" and runs()[-1]["clean_uri"] == storage.clean_uri(TS)
 
 
-def test_jsonl_failure_keeps_the_attempt_result(gcs, fetch, monkeypatch, caplog):
+def test_jsonl_failure_keeps_the_attempt_result(fetch, monkeypatch, caplog):
     def disk_full(line):
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(storage, "append_run", disk_full)
     assert cli.collect(TS, None) == "ok"  # still ok, so the run never counts it as an error or redoes it
-    assert f"clean/gkg/{TS}.parquet" in gcs and fetch == [TS]
+    assert storage.clean_exists(TS) and fetch == [TS]
     assert "could not append" in caplog.text
     monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: CORRUPT_ZIP)
     with pytest.raises(ValueError, match="corrupt GKG zip"):  # the original exception, not the OSError

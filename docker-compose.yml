@@ -73,8 +73,9 @@ services:
       - mlops-network
 
   # Collector development container (profile "dev": `docker compose run` starts it, `docker compose up` never does).
-  # The Dockerfile's dev target bakes in the runtime and test dependencies; the source is bind-mounted over /app, so
-  # code edits need no rebuild. Local disk only: no credentials, no bucket. See src/data-collector/README.md
+  # The Dockerfile's dev target bakes in the runtime and test dependencies, and its entrypoint syncs them with the
+  # mounted uv.lock at start; the source is bind-mounted over /app, so code edits need no rebuild. Local disk only: no
+  # credentials, no bucket. See src/data-collector/README.md
   dev-collector:
     profiles: ["dev"]
     build:
@@ -85,6 +86,7 @@ services:
       COLLECTOR_GCS_BUCKET: ""  # local disk; GCS only through dev-collector-gcp
     volumes:
       - ./src/data-collector:/app
+      - dev-collector-venv:/opt/venv  # keeps packages the entrypoint syncs across `run --rm` sessions
       - ${PIPELINE_DATA_DIR:-./data}:/data
     mem_limit: 1g  # what the Cloud Run Job gets
     networks:
@@ -193,6 +195,7 @@ services:
     volumes:
       - ./src/data-processor:/repo/src/data-processor
       - ./src/data-collector/dev:/repo/src/data-collector/dev:ro
+      - dev-processor-venv:/opt/venv  # keeps packages the entrypoint syncs across `run --rm` sessions
       - ${PIPELINE_DATA_DIR:-./data}:/data
     mem_limit: 2g  # what data-processor gets
     networks:
@@ -207,7 +210,7 @@ services:
     entrypoint:
       - sh
       - -c
-      - '[ -n "$$TYPESAFE_API_KEY" ] || { echo "dev-processor-jev: TYPESAFE_API_KEY is empty; set it in the shell or .env" >&2; exit 1; }; exec "$$@"'
+      - '[ -n "$$TYPESAFE_API_KEY" ] || { echo "dev-processor-jev: TYPESAFE_API_KEY is empty; set it in the shell or .env" >&2; exit 1; }; exec docker-entrypoint.dev.sh "$$@"'
       - dev-processor-jev
     command: ["bash"]  # an entrypoint set here drops the image's CMD
 
@@ -228,7 +231,7 @@ services:
     entrypoint:
       - sh
       - -c
-      - '[ -n "$$GOOGLE_CLOUD_PROJECT$$GEMINI_API_KEY" ] || { echo "dev-processor-gemini: set GOOGLE_CLOUD_PROJECT (with gcloud Application Default Credentials) or GEMINI_API_KEY, in the shell or .env" >&2; exit 1; }; exec "$$@"'
+      - '[ -n "$$GOOGLE_CLOUD_PROJECT$$GEMINI_API_KEY" ] || { echo "dev-processor-gemini: set GOOGLE_CLOUD_PROJECT (with gcloud Application Default Credentials) or GEMINI_API_KEY, in the shell or .env" >&2; exit 1; }; exec docker-entrypoint.dev.sh "$$@"'
       - dev-processor-gemini
     command: ["bash"]
 
@@ -321,6 +324,11 @@ volumes:
     driver: local
   chroma_data:
     driver: local
+  # The development containers' venvs (profile "dev"), one per service. docker-shell.sh --build recreates them
+  dev-collector-venv:
+    name: trade-risk-dev-collector-venv
+  dev-processor-venv:
+    name: trade-risk-dev-processor-venv
 
 networks:
   mlops-network:
