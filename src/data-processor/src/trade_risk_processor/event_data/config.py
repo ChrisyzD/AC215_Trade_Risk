@@ -16,7 +16,7 @@ EVENT_MAP = "event_map_20261012_20260921.jsonl"
 ALT_EVENT_MAP = "event_map_20260928.jsonl"
 GUIDELINE = "GUIDELINES_impact.md"              # the labelling instructions of measure_name, impact and evidence
 LABEL_SET = "impact_labels+event_map_20261012_20260921"
-ANNOTATOR_TYPE = "ai"                           # the gold is AI-annotated (experiments/README.md, Caveats)
+ANNOTATOR_TYPE = "ai"                           # the gold is AI-annotated: weak labels, not independent ground truth
 
 
 def week_file(week: str) -> str:

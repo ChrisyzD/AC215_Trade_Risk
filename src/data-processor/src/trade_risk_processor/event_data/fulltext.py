@@ -11,7 +11,7 @@ cached per article on disk, failures cached too), with these differences:
   least min_words words and the page still carries the article's headline (title_overlap), else no_text, too_short
   or content_mismatch.
 
-httpx and trafilatura come from the optional `fulltext` dependency group and are imported only where used.
+httpx and trafilatura are main dependencies (layer 3 fetches with them too) and are imported only where used.
 """
 
 import gzip

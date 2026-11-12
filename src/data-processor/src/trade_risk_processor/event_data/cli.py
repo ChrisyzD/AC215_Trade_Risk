@@ -8,13 +8,13 @@ build: the offline event dataset from the committed gold files, into <out-dir>/r
 <out-dir>/CURRENT.json (default: $PROCESSOR_DATA_DIR/events/event_gold). Local files only.
 
 fulltext: fetch, extract, clean and chunk the selected articles of the selected dataset run into
-$PROCESSOR_DATA_DIR/events/fulltext/runs/<run_id>/ (needs `uv sync --group fulltext`). Reads public web pages,
+$PROCESSOR_DATA_DIR/events/fulltext/runs/<run_id>/. Reads public web pages,
 politely (robots.txt, per-host delay); never more than config.MAX_SELECTED articles without --allow-large.
 
 extract: LLM event mentions of the selected eligible articles (the full-text run's cleaned text) into
 $PROCESSOR_DATA_DIR/events/llm_extraction/runs/<run_id>/. --dry-run builds and checks every prompt and estimates
 tokens and cost without any request. Without --live only cached responses are used; --live sends paid requests to
-config.LLM["model"] (GEMINI_API_KEY, and `uv run --with google-genai`), within config.LLM_MAX_COST_USD unless
+config.LLM["model"] (Vertex AI: ADC and GOOGLE_CLOUD_PROJECT), within the config.LLM_MAX_COST_USD budget unless
 --allow-cost.
 """
 

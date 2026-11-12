@@ -1,6 +1,6 @@
 """Full text of the event dataset (Module 2B), offline: extraction and judging on local HTML; the polite fetcher on a
 mock transport; and a whole extraction run over a synthetic dataset run (cache reuse, retry policy, offline mode,
-failed articles kept, raw and cleaned text, schemas, manifest). Needs the fulltext group; chunking and cleaning are
+failed articles kept, raw and cleaned text, schemas, manifest). Needs httpx and trafilatura; chunking and cleaning are
 tested in test_event_chunking.py and test_event_cleaning.py."""
 
 import json
@@ -16,8 +16,8 @@ from trade_risk_processor.event_data import build, cleaning, config, schema
 
 # ---------------------------------------------------------------- extraction
 
-trafilatura = pytest.importorskip("trafilatura", reason="fulltext group not installed (uv sync --group fulltext)")
-httpx = pytest.importorskip("httpx", reason="fulltext group not installed (uv sync --group fulltext)")
+trafilatura = pytest.importorskip("trafilatura", reason="not installed")
+httpx = pytest.importorskip("httpx", reason="not installed")
 from trade_risk_processor.event_data import fulltext, textrun
 
 

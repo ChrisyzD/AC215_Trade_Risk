@@ -2,8 +2,8 @@
 the Gemini API or Vertex AI),
 its retry rule, a response cache, and token cost.
 
-google-genai is imported only by GeminiClient, so everything else (and the tests) runs without it. It is not a
-dependency of this project: its tenacity<9.2 pin would downgrade typesafe-sdk's tenacity in the pipeline image.
+google-genai (a main dependency, as for layer 3) is imported only by GeminiClient, so everything else (and the tests)
+runs without a model SDK call.
 
 Cache: responses/<key>.json per request, where the key hashes everything sent (provider, model, generation settings,
 system instruction, prompt, response schema). Only answered requests are cached, valid or not (validation runs on

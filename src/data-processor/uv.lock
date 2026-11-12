@@ -1239,10 +1239,6 @@ dependencies = [
 dev = [
     { name = "pytest" },
 ]
-fulltext = [
-    { name = "httpx" },
-    { name = "trafilatura" },
-]
 jev = [
     { name = "typesafe-sdk" },
 ]
@@ -1259,10 +1255,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.1.1" }]
-fulltext = [
-    { name = "httpx", specifier = ">=0.28.1" },
-    { name = "trafilatura", specifier = ">=2.0.0" },
-]
 jev = [{ name = "typesafe-sdk", specifier = ">=0.7.5" }]
 
 [[package]]
