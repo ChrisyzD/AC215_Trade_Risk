@@ -131,6 +131,90 @@ def _check_teacher(week: str, fp: str, T: pd.DataFrame) -> None:
         raise SystemExit(f"{week}: no frozen {SET} scores to check the teacher against")
 
 
+def external(ev, scores: dict, name: str, scope: str = "sample"):
+    """A score per row from outside layer2_eval (the student's predictions: week -> Series by row_id) as the
+    SetScores every statistic of evaluate.Evaluator takes. Every labelled pass row and every retention row must have
+    a score: layer2_eval would silently count a missing one as dropped."""
+    from trade_risk_processor.layer2_eval.evaluate import SetScores
+    R = ev.P.P
+    s_lab = np.full(len(R), np.nan)
+    ss = SetScores(name, "-", "-", s_lab)
+    for w in ev.weeks:
+        ext = scores[w]
+        rows = ev.wk[w] & R["l1"].to_numpy(bool)
+        got = ext.reindex(R.loc[rows, "row_id"].to_numpy())
+        _, ids = ev.retention(w, scope)
+        ret = ext.reindex(ids)
+        if got.isna().any() or ret.isna().any():
+            raise SystemExit(f"{name}: {int(got.isna().sum())} labelled pass rows and {int(ret.isna().sum())} "
+                             f"retention rows of {w} have no score")
+        s_lab[np.flatnonzero(rows)] = got.to_numpy()
+        ss.ret[w] = (scope, ret.to_numpy())
+    return ss
+
+
+AT_SHARE_KEYS = ("threshold", "kept_share", "recall", "recall_ci95_at_share", "recall_by_category",
+                 "recall_by_category_ci95_at_share", "kept_share_by_label", "borderline_share", "recall_cp_lower")
+
+
+def evaluate_predictions(pred: pd.DataFrame, weeks, name: str, shares=(0.12, 0.15, 0.20), n_boot: int = 1000) -> dict:
+    """The student against v2_mean on the same labels, retention rows and bootstrap draws: each at the retention
+    budgets with intervals, and the paired recall difference student - v2_mean (as Evaluator.compare's at_share)."""
+    from trade_risk_processor.layer2_eval import metrics
+    from trade_risk_processor.layer2_eval.evaluate import CATEGORIES, Evaluator
+    weeks = [str(w) for w in weeks]
+    ev = Evaluator(weeks, n_boot)
+    pred = pred.assign(week=pred["week"].astype(str))
+    b = external(ev, {w: pred[pred["week"] == w].set_index("row_id")["score"] for w in weeks}, name)
+    a = ev.load_set(questions.load(SET), {w: "sample" for w in weeks})
+    P, m = ev.P, ev.m
+    out = {"student": name, "baseline": SET, "weeks": weeks, "retention_scope": "sample", "n_boot": n_boot,
+           "labels": ev.labels_summary(), "at_share": {}}
+    for s in shares:
+        xa, xb = ev.at_share(a, s), ev.at_share(b, s)
+        da, db = ev.boot_share_thresholds(a, s), ev.boot_share_thresholds(b, s)
+        ra = metrics.boot_ratio_at(P, m["rel"], m["rel"], a.s_lab, da)
+        rb = metrics.boot_ratio_at(P, m["rel"], m["rel"], b.s_lab, db)
+        out["at_share"][str(s)] = {
+            "student": {k: xb[k] for k in AT_SHARE_KEYS}, SET: {k: xa[k] for k in AT_SHARE_KEYS},
+            "recall_diff": xb["recall"] - xa["recall"], "recall_diff_ci95": metrics.ci(rb - ra),
+            "recall_diff_by_category": {
+                c: {"diff": xb["recall_by_category"][c] - xa["recall_by_category"][c],
+                    "ci95": metrics.ci(metrics.boot_ratio_at(P, ev.cat[c], ev.cat[c], b.s_lab, db)
+                                       - metrics.boot_ratio_at(P, ev.cat[c], ev.cat[c], a.s_lab, da))}
+                for c in CATEGORIES}}
+    out["at_recall_0.95"] = {"student": ev.at_target(b, 0.95)["kept_share"], SET: ev.at_target(a, 0.95)["kept_share"]}
+    return out
+
+
+def final_log() -> list[dict]:
+    p = EXP / "final_runs.jsonl"
+    return [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
+
+
+def check_final(name: str) -> None:
+    """The test week scores one student, once: the final candidate chosen on the validation week."""
+    if final_log():
+        raise SystemExit(f"a student was already scored on the test week ({final_log()[0]['student']}); "
+                         "it is scored once")
+    if not final_candidate().exists():
+        raise SystemExit(f"choose the final student on the validation week first ({final_candidate()})")
+    chosen = json.loads(final_candidate().read_text())["run_id"]
+    if chosen != name:
+        raise SystemExit(f"the final candidate is {chosen}, not {name}")
+
+
+def log_final(name: str, res: dict) -> None:
+    x = res["at_share"]["0.12"]
+    line = {"student": name, "week": config.TEST_WEEK, "git_commit": manifest.git_sha(),
+            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "recall_12": x["student"]["recall"], "v2_mean_recall_12": x[SET]["recall"],
+            "recall_diff_ci95": x["recall_diff_ci95"]}
+    EXP.mkdir(parents=True, exist_ok=True)
+    with (EXP / "final_runs.jsonl").open("a") as f:
+        f.write(json.dumps(line) + "\n")
+
+
 def build(splits: dict | None = None, final: bool = False) -> dict:
     """Freeze a snapshot of the weeks in `splits` (default: the training snapshot). Building the same snapshot again
     changes nothing and returns its manifest."""

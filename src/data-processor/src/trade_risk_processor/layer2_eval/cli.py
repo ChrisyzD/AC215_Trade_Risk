@@ -13,6 +13,7 @@
     uv run layer2-eval subset-check v4_prod --ref v4 --thresholds ...   # fewer questions: do the other answers hold?
     uv run layer2-eval final-report v4_prod --vs v2_mean   # test week: fixed threshold and fixed budget (acceptance)
     uv run layer2-eval student-snapshot                 # the Jev student's training data (experiments/student)
+    uv run layer2-eval student-eval --predictions p.parquet --name <run>   # the student vs v2_mean, paired
     uv run layer2-eval list
 Weeks default to the tune weeks; --week picks others (a mining week for design); the sealed test week needs --final.
 """
@@ -458,6 +459,30 @@ def cmd_student_snapshot(a) -> None:
     print(f"\nlocal: {student.root() / man['snapshot_id']}")
 
 
+def cmd_student_eval(a) -> None:
+    from trade_risk_processor.layer2_eval import student
+    if a.final:
+        weeks = [config.TEST_WEEK]
+        student.check_final(a.name)
+    else:
+        weeks = a.week or [w for w, s in student.SPLITS.items() if s == "val"]
+        if config.TEST_WEEK in weeks:
+            raise SystemExit(f"{config.TEST_WEEK} is the sealed test week: only --final reads it")
+    res = student.evaluate_predictions(pd.read_parquet(a.predictions), weeks, a.name, n_boot=a.n_boot)
+    out = student.EXP / "results" / f"{a.name}.w{'_'.join(weeks)}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, indent=1, default=float) + "\n")
+    if a.final:
+        student.log_final(a.name, res)
+    for s, x in res["at_share"].items():
+        st, base = x["student"], x[student.SET]
+        print(f"budget {float(s):.0%}: student recall {st['recall']:.4f} {st['recall_ci95_at_share']} "
+              f"(policy {st['recall_by_category']['policy']:.4f}, disruption {st['recall_by_category']['disruption']:.4f}); "
+              f"v2_mean {base['recall']:.4f}; diff {x['recall_diff']:+.4f} {x['recall_diff_ci95']}")
+    print(f"kept at recall 0.95: student {res['at_recall_0.95']['student']:.4f}, "
+          f"v2_mean {res['at_recall_0.95'][student.SET]:.4f}\n{out}")
+
+
 def cmd_list(a) -> None:
     frozen = manifest._read()
     for name in questions.available():
@@ -564,6 +589,13 @@ def main() -> None:
                                                 "cached v2_mean answers, labels and retention samples")
     s.add_argument("--final", action="store_true", help="the sealed test week alone, after the final student is chosen")
     s.set_defaults(fn=cmd_student_snapshot)
+    s = sub.add_parser("student-eval", help="a student's predictions against v2_mean, paired, with intervals")
+    s.add_argument("--predictions", required=True, help="parquet with week, row_id, score (local path)")
+    s.add_argument("--name", required=True, help="the student run id")
+    s.add_argument("--week", nargs="+", help="default: the validation week")
+    s.add_argument("--final", action="store_true", help="the sealed test week, once, for the final candidate")
+    s.add_argument("--n-boot", type=int, default=1000)
+    s.set_defaults(fn=cmd_student_eval)
     s = sub.add_parser("list", help="question sets and what is frozen for them")
     s.set_defaults(fn=cmd_list)
     a = p.parse_args()

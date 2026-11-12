@@ -87,3 +87,29 @@ def test_cli_prints_the_snapshot(scored, capsys, monkeypatch):
     cli.cmd_student_snapshot(argparse.Namespace(final=False))
     out = capsys.readouterr().out
     assert '"snapshot_id": "s' in out and "articles.parquet" in out
+
+
+def test_student_eval_pairs_the_student_with_v2_mean(scored):
+    fp = questions.fingerprint(questions.load("v2_mean"))
+    S = pd.read_parquet(config.scores_path("v2_mean", fp, WEEK, "full"))
+    pred = S.assign(week=WEEK)[["week", "row_id", "score"]]
+    res = student.evaluate_predictions(pred, [WEEK], "the-teacher-itself", shares=(0.5,), n_boot=50)
+    x = res["at_share"]["0.5"]
+    assert x["recall_diff"] == 0 and x["recall_diff_ci95"] == [0.0, 0.0]          # same scores: no difference
+    assert x["student"]["recall"] == x["v2_mean"]["recall"]
+    with pytest.raises(SystemExit, match="have no score"):
+        student.evaluate_predictions(pred.iloc[1:], [WEEK], "missing", shares=(0.5,), n_boot=10)
+
+
+def test_the_test_week_scores_one_chosen_student_once(scored):
+    with pytest.raises(SystemExit, match="choose the final student"):
+        student.check_final("any")
+    student.EXP.mkdir(parents=True, exist_ok=True)
+    student.final_candidate().write_text(json.dumps({"run_id": "minilm-1"}))
+    with pytest.raises(SystemExit, match="final candidate is minilm-1"):
+        student.check_final("tfidf-1")
+    student.check_final("minilm-1")
+    student.log_final("minilm-1", {"at_share": {"0.12": {"student": {"recall": 0.9}, "v2_mean": {"recall": 0.95},
+                                                         "recall_diff_ci95": [-0.1, 0.0]}}})
+    with pytest.raises(SystemExit, match="scored once"):
+        student.check_final("minilm-1")
