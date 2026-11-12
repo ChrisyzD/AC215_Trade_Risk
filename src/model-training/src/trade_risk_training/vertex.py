@@ -72,11 +72,14 @@ def train_args(kind: str, run_id: str, params: dict, evaluate: bool = True, snap
     return args
 
 
-def job_env(sha: str) -> dict:
-    return {"STUDENT_CODE_VERSION": sha, "STUDENT_WANDB_FROM_SECRET": "1", "GOOGLE_CLOUD_PROJECT": config.PROJECT,
-            "WANDB_ENTITY": config.WANDB_ENTITY, "WANDB_PROJECT": config.WANDB_PROJECT,
-            "STUDENT_SNAPSHOT": config.SNAPSHOT, "STUDENT_BUCKET": config.BUCKET,
-            "HF_HUB_DISABLE_TELEMETRY": "1", "TOKENIZERS_PARALLELISM": "false"}
+def job_env(sha: str, kind: str = "tfidf") -> dict:
+    env = {"STUDENT_CODE_VERSION": sha, "STUDENT_WANDB_FROM_SECRET": "1", "GOOGLE_CLOUD_PROJECT": config.PROJECT,
+           "WANDB_ENTITY": config.WANDB_ENTITY, "WANDB_PROJECT": config.WANDB_PROJECT,
+           "STUDENT_SNAPSHOT": config.SNAPSHOT, "STUDENT_BUCKET": config.BUCKET,
+           "HF_HUB_DISABLE_TELEMETRY": "1", "TOKENIZERS_PARALLELISM": "false"}
+    if "accelerator_type" in MACHINES[kind]:
+        env["STUDENT_REQUIRE_GPU"] = "1"        # stop at once rather than train on CPU (the first MiniLM job did)
+    return env
 
 
 def spec(kind: str, run_id: str, sha: str, params: dict, evaluate: bool = True, snapshot_uri: str | None = None) -> dict:
@@ -84,7 +87,7 @@ def spec(kind: str, run_id: str, sha: str, params: dict, evaluate: bool = True, 
     args = train_args(kind, run_id, params, evaluate, snapshot_uri)
     pool = {"machine_spec": MACHINES[kind], "replica_count": 1,
             "container_spec": {"image_uri": image(kind, sha), "args": args,
-                               "env": [{"name": k, "value": v} for k, v in job_env(sha).items()]}}
+                               "env": [{"name": k, "value": v} for k, v in job_env(sha, kind).items()]}}
     return {"display_name": f"jev-student-{run_id}", "project": config.PROJECT, "location": config.REGION,
             "service_account": config.SERVICE_ACCOUNT, "spot": SPOT[kind], "timeout_s": int(TIMEOUT_H[kind] * 3600),
             "worker_pool_specs": [pool], "run_id": run_id, "run_uri": storage.join(config.runs_uri(), run_id),

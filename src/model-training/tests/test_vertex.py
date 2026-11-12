@@ -62,3 +62,9 @@ def test_launch_waits_for_the_job_and_checks_its_run(monkeypatch, tmp_path):
     monkeypatch.setattr(vertex, "_submit", lambda s, wait: "job")
     with pytest.raises(SystemExit, match="no run.json"):
         vertex.launch("minilm", "abc1234", "minilm-missing")
+
+
+def test_a_gpu_job_requires_its_gpu():
+    env = lambda kind: {e["name"]: e["value"] for e in  # noqa: E731
+                        vertex.spec(kind, "x", "abc1234", {})["worker_pool_specs"][0]["container_spec"]["env"]}
+    assert env("minilm")["STUDENT_REQUIRE_GPU"] == "1" and "STUDENT_REQUIRE_GPU" not in env("tfidf")

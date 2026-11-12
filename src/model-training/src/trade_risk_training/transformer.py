@@ -15,6 +15,7 @@ import inspect
 import io
 import json
 import math
+import os
 import random
 import time
 from pathlib import Path
@@ -74,6 +75,23 @@ def outputs(z: np.ndarray) -> dict:
     return out | {"trade_effect": te, "score": score(out["p_none"], te)}
 
 
+def gpu_report() -> dict:
+    """What the process can see of a GPU, printed at the start of training (and the reason a GPU job stops)."""
+    import glob
+    import os
+    torch = _torch()
+    rep = {"cuda_available": torch.cuda.is_available(), "torch": torch.__version__, "cuda_build": torch.version.cuda,
+           "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+           "dev_nvidia": sorted(glob.glob("/dev/nvidia*"))[:4], "ld_library_path": os.environ.get("LD_LIBRARY_PATH"),
+           "libcuda": sorted(glob.glob("/usr/local/nvidia/lib64/libcuda.so*") + glob.glob("/usr/lib/x86_64-linux-gnu/libcuda.so*"))[:3]}
+    if not rep["cuda_available"]:
+        try:
+            torch.cuda.init()
+        except Exception as e:          # the reason CUDA is not there (no driver, driver too old, no device)
+            rep["cuda_error"] = str(e)[:300]
+    return rep
+
+
 class TransformerStudent:
     kind = "minilm"
 
@@ -117,6 +135,10 @@ class TransformerStudent:
         random.seed(config.SEED)
         np.random.seed(config.SEED)
         torch.manual_seed(config.SEED)
+        rep = gpu_report()
+        print(json.dumps({"gpu": rep}), flush=True)
+        if os.environ.get("STUDENT_REQUIRE_GPU") == "1" and not rep["cuda_available"]:
+            raise SystemExit(f"this job needs a GPU and none is visible: {rep}")
         dev = self._device()
         amp = bool(p["fp16"]) and dev.type == "cuda"
         enc = self._encode(texts)

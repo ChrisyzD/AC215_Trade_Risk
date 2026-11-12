@@ -21,4 +21,8 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group 
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group gpu
 ENV PATH="/opt/venv/bin:$PATH" STUDENT_CODE_VERSION=$GIT_SHA STUDENT_CACHE_DIR=/tmp/student
+# What NVIDIA's CUDA images set and python:3.12-slim does not: Vertex AI mounts the host's driver at /usr/local/nvidia,
+# and without these the container does not see the GPU (the first MiniLM job trained on CPU).
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility \
+    LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/nvidia/lib
 ENTRYPOINT ["student"]

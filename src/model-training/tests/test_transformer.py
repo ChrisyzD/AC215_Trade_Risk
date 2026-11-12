@@ -61,3 +61,13 @@ def test_outputs_are_probabilities():
     o = outputs(z)
     assert np.allclose(o["p_policy"] + o["p_disruption"] + o["p_none"], 1)
     assert o["score"][0] > 0.8 and o["score"][1] < 0.1
+
+
+def test_a_gpu_job_without_a_gpu_stops(snap_dir, tmp_path, monkeypatch):
+    monkeypatch.setenv("STUDENT_REQUIRE_GPU", "1")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    s = snapshot.load(str(snap_dir))
+    T = s.split("train")
+    P, te = snapshot.targets(T)
+    with pytest.raises(SystemExit, match="needs a GPU"):
+        tiny_student(tmp_path).fit(text.render_rows(T), P, te)
