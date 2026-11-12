@@ -43,3 +43,22 @@ def test_plan_submits_nothing_and_a_missing_image_is_refused(monkeypatch, capsys
     assert plan["job"]["labels"]["commit"] == "abc1234" and plan["image_pushed"] is False
     with pytest.raises(SystemExit, match="deploy/gcp.sh build"):
         vertex.submit("minilm", plan_only=False)
+
+
+def test_launch_waits_for_the_job_and_checks_its_run(monkeypatch, tmp_path):
+    sent = {}
+    monkeypatch.setattr(config, "runs_uri", lambda: str(tmp_path / "runs"))
+
+    def fake_submit(s, wait):
+        sent.update(s=s, wait=wait)
+        (tmp_path / "runs" / s["run_id"]).mkdir(parents=True)
+        (tmp_path / "runs" / s["run_id"] / "run.json").write_text("{}")
+        return "projects/p/locations/l/customJobs/1"
+    monkeypatch.setattr(vertex, "_submit", fake_submit)
+    uri = vertex.launch("minilm", "abc1234", "minilm-pipe", "gs://b/snapshots/s1")
+    args = sent["s"]["worker_pool_specs"][0]["container_spec"]["args"]
+    assert sent["wait"] and uri.endswith("/runs/minilm-pipe") and "--evaluate" not in args
+    assert args[args.index("--snapshot") + 1] == "gs://b/snapshots/s1"
+    monkeypatch.setattr(vertex, "_submit", lambda s, wait: "job")
+    with pytest.raises(SystemExit, match="no run.json"):
+        vertex.launch("minilm", "abc1234", "minilm-missing")

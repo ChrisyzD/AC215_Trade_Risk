@@ -56,8 +56,9 @@ def hourly(kind: str) -> float:
     return USD_PER_HOUR[m["machine_type"]] + m.get("accelerator_count", 0) * USD_PER_HOUR.get(m.get("accelerator_type"), 0)
 
 
-def train_args(kind: str, run_id: str, params: dict, evaluate: bool = True) -> list[str]:
-    args = ["train", "--model", kind, "--run-id", run_id, "--snapshot", config.snapshot_uri(), "--out", config.runs_uri()]
+def train_args(kind: str, run_id: str, params: dict, evaluate: bool = True, snapshot_uri: str | None = None) -> list[str]:
+    args = ["train", "--model", kind, "--run-id", run_id, "--snapshot", snapshot_uri or config.snapshot_uri(),
+            "--out", config.runs_uri()]
     if params:
         args += ["--param", *[f"{k}={json.dumps(v)}" for k, v in params.items()]]
     if evaluate:
@@ -72,10 +73,11 @@ def job_env(sha: str) -> dict:
             "HF_HUB_DISABLE_TELEMETRY": "1", "TOKENIZERS_PARALLELISM": "false"}
 
 
-def spec(kind: str, run_id: str, sha: str, params: dict, evaluate: bool = True) -> dict:
+def spec(kind: str, run_id: str, sha: str, params: dict, evaluate: bool = True, snapshot_uri: str | None = None) -> dict:
     """The job's worker pool, environment and limits (what --plan prints and --yes sends)."""
+    args = train_args(kind, run_id, params, evaluate, snapshot_uri)
     pool = {"machine_spec": MACHINES[kind], "replica_count": 1,
-            "container_spec": {"image_uri": image(kind, sha), "args": train_args(kind, run_id, params, evaluate),
+            "container_spec": {"image_uri": image(kind, sha), "args": args,
                                "env": [{"name": k, "value": v} for k, v in job_env(sha).items()]}}
     return {"display_name": f"jev-student-{run_id}", "project": config.PROJECT, "location": config.REGION,
             "service_account": config.SERVICE_ACCOUNT, "spot": SPOT[kind], "timeout_s": int(TIMEOUT_H[kind] * 3600),
@@ -117,8 +119,20 @@ def _submit(s: dict, wait: bool) -> str:
     job = aiplatform.CustomJob(display_name=s["display_name"], worker_pool_specs=s["worker_pool_specs"],
                                base_output_dir=s["run_uri"] + "/vertex", labels=s["labels"])
     kw = {"scheduling_strategy": gca_custom_job.Scheduling.Strategy.SPOT} if s["spot"] else {}
-    job.submit(service_account=s["service_account"], timeout=s["timeout_s"], restart_job_on_worker_restart=True, **kw)
-    print(f"submitted {job.resource_name}", flush=True)
-    if wait:
-        job.wait()
+    kw |= {"service_account": s["service_account"], "timeout": s["timeout_s"], "restart_job_on_worker_restart": True}
+    if wait:                       # run(sync=True) blocks until the job ends and raises if it did not succeed
+        job.run(sync=True, create_request_timeout=None, **kw)
+    else:                          # submit() returns once the job exists (CustomJob.wait() would not wait for the end)
+        job.submit(**kw)
+        print(f"submitted {job.resource_name}", flush=True)
     return job.resource_name
+
+
+def launch(kind: str, sha: str, run_id: str, snapshot_uri: str | None = None, params: dict | None = None) -> str:
+    """Train one student from inside the pipeline: submit its job and wait for the end. The pipeline passes the
+    commit (a step has no git), and the step evaluates separately. Returns the run's uri."""
+    s = spec(kind, run_id, sha, params or {}, evaluate=False, snapshot_uri=snapshot_uri)
+    _submit(s, wait=True)
+    if not storage.exists(storage.join(s["run_uri"], "run.json")):
+        raise SystemExit(f"the job ended but {s['run_uri']} has no run.json")
+    return s["run_uri"]

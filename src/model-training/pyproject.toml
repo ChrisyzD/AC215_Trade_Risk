@@ -37,6 +37,7 @@ gpu = [
 # Submitting Vertex AI jobs and pipelines (uv sync --group vertex; also in the image's cpu target).
 vertex = [
     "google-cloud-aiplatform>=1.110",
+    "kfp>=2.13",             # the pipeline's steps run in the cpu image as KFP components
 ]
 
 [tool.uv.sources]
