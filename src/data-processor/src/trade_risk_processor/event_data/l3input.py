@@ -1,6 +1,6 @@
 """Layer 3 output as event-extraction input: a policy-input run (policy-input-v1: the selected layer-3 run's policy
-articles with their full text, built outside this module) -> a dataset run and a full-text run in the formats
-extractrun reads, so the extraction code runs on them unchanged.
+articles with their full text, from trade_risk_processor.policy_input) -> a dataset run and a full-text run in the
+formats extractrun reads, so the extraction code runs on them unchanged.
 
 Reads <DATA_DIR>/events/policy_input/<day>/ (its selected run, never written) and writes, under ROOT/<day>/:
   dataset/   runs/<run_id>/ articles.parquet (schema.ARTICLES; sample_stratum = the policy-input tier),

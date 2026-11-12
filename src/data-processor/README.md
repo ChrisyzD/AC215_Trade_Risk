@@ -156,6 +156,17 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   text for under 75% of articles, a median text under 1,000 characters, over 0.5% unjudged or over 1% blocked or
   invalid, a week above `WEEK_BUDGET_USD` ($30), several model versions or prompts in a week, or layer 2 changed since
   a day was processed.
+- **Hard USD cap** (`layer3_guard.py`): `python -m trade_risk_processor.layer3_guard DAY --cap-usd 13.5 --max-calls
+  1500 --ledger /data/guards/l3_DAY.jsonl` runs one day without changing layer 3. Before each chunk of calls it
+  reserves the chunk's worst case and stops if spent + reservation exceeds the cap; it charges the returned usage at
+  the Vertex standard online list price ($1.50 / $7.50 per 1M for gemini-3.8-flash, twice `PRICES` above, which is
+  the batch price), plus retried and failed attempts at their worst case. The ledger carries the spend across
+  re-runs. It refuses to run unless the calls go to Vertex AI (GEMINI_API_KEY empty) and explicit caching is off.
+- **Policy-only input** (`policy_input.py`): `python -m trade_risk_processor.policy_input DAY` writes
+  `events/policy_input/<DAY>/` (policy-input-v1) from the selected layer-3 run, for the event dataset
+  (`event_data.l3input`): judged ok on full text with `text_ok`, then tier A relevant policy, B borderline policy, C a
+  fixed sample of 15 relevant disruption articles (audit), every other article with one exclusion reason. The text
+  is the fetch log's (up to 50,000 characters), checked against the text layer 3 judged.
 
 ## Configuration and credentials
 
