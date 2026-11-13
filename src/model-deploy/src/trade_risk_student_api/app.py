@@ -1,9 +1,13 @@
-"""The HTTP API: score articles as layer 2 would, with the Jev student baked into this image.
+"""The HTTP API: score articles as layer 2 would, with the Jev student version it was started with.
 
     GET  /health            liveness, and which model is loaded
-    GET  /v1/model          the model: run id, kind, threshold, training snapshot, validation numbers, start-up check
+    GET  /v1/model          the model: registry version, run id, kind, threshold, snapshot, validation numbers, check
     POST /v1/score          one article -> score, keep decision, category probabilities, P(trade effect)
     POST /v1/score/batch    up to STUDENT_MAX_BATCH articles in one call
+    POST /v1/predict        the same in Vertex AI's format ({"instances": [...]} -> {"predictions": [...]}): the
+                            route every Model Registry version names, so a version could be deployed on Vertex AI
+
+The model is downloaded at start-up from the URI deploy/gcp.sh sets (bundle.py), then checked against its check.json.
 
 Interactive docs at /docs, the OpenAPI schema at /openapi.json. Every scoring call writes one structured log line
 (event "score": articles, kept, mean score, latency, model run id), the numbers the README's monitoring section reads.
@@ -13,12 +17,13 @@ import logging
 import time
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from trade_risk_student_api import config
+from trade_risk_student_api import bundle, config
 from trade_risk_student_api.model import Student
 
 log = logging.getLogger("student_api")
@@ -58,6 +63,16 @@ class BatchOut(BaseModel):
     results: list[Score]
 
 
+class Instances(BaseModel):
+    """Vertex AI's prediction request: the articles as `instances` (`parameters` is accepted and unused)."""
+    instances: list[Article] = Field(min_length=1)
+    parameters: dict | None = None
+
+
+class Predictions(BaseModel):
+    predictions: list[Score]
+
+
 def _trace(request: Request) -> dict:
     """Cloud Run's trace header, so a log line links to its request in the Logs Explorer."""
     h = request.headers.get("x-cloud-trace-context", "")
@@ -65,14 +80,27 @@ def _trace(request: Request) -> dict:
     return {"logging.googleapis.com/trace": f"projects/{config.PROJECT}/traces/{trace}"} if trace else {}
 
 
+def load() -> tuple[Student, dict | None]:
+    """The model this process serves: the bundle at MODEL_URI downloaded into MODEL_DIR, or MODEL_DIR as it is."""
+    fetched = None
+    if config.MODEL_URI:
+        t0 = time.perf_counter()
+        fetched = bundle.fetch(config.MODEL_URI, Path(config.MODEL_DIR))
+        fetched["ms"] = round((time.perf_counter() - t0) * 1000)
+    return Student(config.MODEL_DIR), fetched
+
+
 def create_app(student: Student | None = None) -> FastAPI:
-    student = student or Student(config.MODEL_DIR)
+    fetched = None
+    if student is None:
+        student, fetched = load()
     loaded_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     app = FastAPI(title="Jev student API", version="0.1.0",
                   description="A small model trained to imitate layer 2 of Trade Risk Weekly (Jev, v2_mean): it scores "
                               "a news article the way layer 2 would. A learning exercise for AC215: production layer 2 "
                               "is Jev.")
     log.info("model loaded", extra={"fields": {"event": "start", "model_run_id": student.run_id,
+                                               "model_version": config.MODEL_VERSION, "fetched": fetched,
                                                "threshold": student.threshold, "check": student.check}})
 
     def scored(request: Request, articles: list[Article]) -> list[dict]:
@@ -90,12 +118,14 @@ def create_app(student: Student | None = None) -> FastAPI:
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "model_run_id": student.run_id, "kind": student.meta["kind"], "loaded_at": loaded_at}
+        return {"status": "ok", "model_run_id": student.run_id, "model_version": config.MODEL_VERSION,
+                "kind": student.meta["kind"], "loaded_at": loaded_at}
 
     @app.get("/v1/model")
     def model_info():
         v = student.validation
-        return {"run_id": student.run_id, "kind": student.meta["kind"], "threshold": student.threshold,
+        return {"registry": {"model": "jev-student", "version": config.MODEL_VERSION, "uri": config.MODEL_URI},
+                "run_id": student.run_id, "kind": student.meta["kind"], "threshold": student.threshold,
                 "budget": student.meta.get("budget"), "threshold_from": student.meta.get("threshold_from"),
                 "snapshot": student.meta.get("snapshot"), "code_version": student.meta.get("code_version"),
                 "text_version": student.meta.get("text_version"), "max_len": student.spec.get("max_len"),
@@ -114,6 +144,10 @@ def create_app(student: Student | None = None) -> FastAPI:
     @app.post("/v1/score/batch", response_model=BatchOut)
     def score_batch(batch: Batch, request: Request):
         return {"model_run_id": student.run_id, "threshold": student.threshold, "results": scored(request, batch.articles)}
+
+    @app.post(config.PREDICT_ROUTE, response_model=Predictions)
+    def predict(body: Instances, request: Request):
+        return {"predictions": scored(request, body.instances)}
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception):

@@ -40,6 +40,14 @@ def test_batch_is_the_same_as_one_by_one(client):
         [client.post("/v1/score", json=a).json()["score"] for a in arts], abs=1e-6)
 
 
+def test_vertex_predict_is_the_batch_in_vertex_format(client):
+    arts = [ARTICLE, {"title": "Port strike halts shipping"}]
+    p = client.post("/v1/predict", json={"instances": arts, "parameters": {}}).json()
+    b = client.post("/v1/score/batch", json={"articles": arts}).json()
+    assert p["predictions"] == b["results"]
+    assert client.post("/v1/predict", json={"instances": []}).status_code == 422
+
+
 def test_bad_requests_are_422(client, monkeypatch):
     assert client.post("/v1/score", json={"source": "x.com"}).status_code == 422            # no title
     assert client.post("/v1/score", json={"title": ""}).status_code == 422

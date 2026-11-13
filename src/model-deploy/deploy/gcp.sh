@@ -1,31 +1,35 @@
 #!/usr/bin/env bash
-# Deploy the Jev student API to Cloud Run, with the registered model baked into the image.
+# Deploy the Jev student API to Cloud Run, serving the Model Registry version marked `champion`.
 #
 # Usage: deploy/gcp.sh <command>
-#   build          build + push $REPO:<commit>-<model run> from the committed tree and the registered model
-#                  (gs://trade-risk-ml/models/student/CURRENT.json, or RUN=<run id> for another registered run)
-#   deploy         deploy $REPO:${TAG:-<the newest tag of this commit>}; the first deploy creates the service, private,
-#                  and its runtime account (no roles)
+#   build          build + push $REPO:<commit> from the committed tree (the code only; no model in the image)
+#   deploy         deploy $REPO:${TAG:-<the image of this commit>} with the champion's files (VERSION=<n> deploys
+#                  another version of jev-student instead). The first deploy creates the service, private, and its
+#                  runtime account, which may read gs://trade-risk-ml/models/student/ only
 #   public         let anyone on the internet call the service (allUsers gets roles/run.invoker)
 #   private        undo public; accounts granted one by one keep their access
 #   grant <email>  let one Google account call the service
-#   status         URL, who may call it, latest revision and its image, recent revisions
+#   status         URL, who may call it, latest revision, its image and model version, recent revisions
 #   smoke          call the deployed API with curl and print each command and its response
 #   logs           recent logs (FRESHNESS=1h, LIMIT=30; ERRORS=1: errors and 5xx only; SCORES=1: scoring lines only)
 # DRY_RUN=1 prints the commands that change GCP instead of running them.
-# A deploy never changes who may call the service. Roll back: TAG=<older tag> deploy/gcp.sh deploy
+# A deploy never changes who may call the service. New champion: deploy again (no build). Changed API code: build, then
+# deploy. Roll back: VERSION=<older version> deploy/gcp.sh deploy, or send traffic back to an older revision.
 
 set -euo pipefail
 export CLOUDSDK_CORE_DISABLE_PROMPTS=1  # gcloud takes the default answer instead of asking
 
 PROJECT=dulcet-record-511903-t2
-REGION=us-east4
+REGION=us-central1                        # with the bucket and the Model Registry: start-up reads stay in the region
 SERVICE=trade-risk-student-api
-REPO=$REGION-docker.pkg.dev/$PROJECT/trade-risk/student-api
+REPO=$REGION-docker.pkg.dev/$PROJECT/trade-risk-ml/student-api
 SA=trade-risk-student-api@$PROJECT.iam.gserviceaccount.com
-REGISTRY=gs://trade-risk-ml/models/student
-# What the image is built from (the model comes from the registry, not the tree). The tag starts with the commit that
-# last changed these files, so a docs-only commit needs no new image.
+MODEL=jev-student
+ALIAS=champion
+BUCKET=trade-risk-ml
+MODELS_PREFIX=models/student/             # what the runtime account may read
+# What the image is built from. The tag is the commit that last changed these files, so a docs-only commit needs no
+# new image (ml-workflow names the same image as each registry version's serving container).
 IMAGE_PATHS=(Dockerfile .dockerignore pyproject.toml uv.lock src)
 
 run() {
@@ -52,29 +56,26 @@ is_public() {
     --format='value(bindings.role)' 2>/dev/null | grep -q .
 }
 
-# The registered run to serve: RUN, else the registry's CURRENT.json
-model_run() {
-  if [[ -n ${RUN:-} ]]; then echo "$RUN"; return; fi
-  gcloud storage cat "$REGISTRY/CURRENT.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["run_id"])'
+# A Model Registry version (VERSION, else the champion) as "<version id> <artifact uri> <run id label>"
+model_version() {
+  local ref=$MODEL@${VERSION:-$ALIAS}
+  curl -sS --fail-with-body -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+    "https://$REGION-aiplatform.googleapis.com/v1/projects/$PROJECT/locations/$REGION/models/$ref" \
+    | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m["versionId"], m["artifactUri"], m.get("labels", {}).get("run_id", "-"))'
 }
 
 build() {
-  [[ -z ${TAG:-} ]] || die "build always tags with the commit and the model run; TAG is only for deploy"
+  [[ -z ${TAG:-} ]] || die "build always tags with the commit; TAG is only for deploy"
   [[ -z $(git status --porcelain -- "${IMAGE_PATHS[@]}") ]] \
     || die "uncommitted changes in the image's files under $(pwd); commit first"
-  local run img
-  run=$(model_run)
-  img=$REPO:$(commit_tag)-$run
-  if image_exists "$img"; then die "$img already exists; deploy it with: TAG=$(commit_tag)-$run deploy/gcp.sh deploy"; fi
-  # The committed tree plus the registered bundle, so the image matches its tag
+  local img
+  img=$REPO:$(commit_tag)
+  if image_exists "$img"; then echo "$img exists"; return; fi
+  # The committed tree, so the image matches its tag
   CTX=$(mktemp -d)
   trap 'rm -rf "${CTX:-}" "${DOCKER_CFG:-}"' EXIT
   git archive HEAD . | tar -x -C "$CTX"
-  mkdir -p "$CTX/model"
-  run gcloud storage cp "$REGISTRY/runs/$run/bundle/*" "$CTX/model/"
-  run gcloud storage cp "$REGISTRY/runs/$run/metrics_val.json" "$CTX/model/"
-  run docker build --platform linux/amd64 \
-    --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" --label "trade-risk.model-run=$run" \
+  run docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
     -t "$img" "$CTX"
   push "$img"
   echo "built $img"
@@ -90,30 +91,37 @@ push() {
   DOCKER_CONFIG=$DOCKER_CFG DOCKER_HOST=$host run docker push "$1"
 }
 
-newest_tag() {
-  gcloud artifacts docker tags list "$REPO" --project="$PROJECT" --format='value(tag)' 2>/dev/null \
-    | sed 's#.*/##' | grep "^$(commit_tag)-" | sort | tail -1
+# The runtime account: read access to the registered models' objects and nothing else (an IAM condition on the
+# object names); the API fetches its files by name, so it needs no listing.
+runtime_account() {
+  if ! gcloud iam service-accounts describe "$SA" --project="$PROJECT" >/dev/null 2>&1; then
+    run gcloud iam service-accounts create "${SA%%@*}" --project="$PROJECT" \
+      --display-name="Cloud Run runtime for $SERVICE (reads gs://$BUCKET/$MODELS_PREFIX)"
+  fi
+  if ! gcloud storage buckets get-iam-policy "gs://$BUCKET" --format=json | grep -q "serviceAccount:$SA"; then
+    run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$SA" \
+      --role=roles/storage.objectViewer \
+      --condition="expression=resource.name.startsWith(\"projects/_/buckets/$BUCKET/objects/$MODELS_PREFIX\"),title=student-models-read,description=the student API reads registered models only"
+  fi
 }
 
 deploy() {
-  local tag img access=""
-  tag=${TAG:-$(newest_tag)}
-  [[ -n $tag ]] || die "no image of commit $(commit_tag); run build first"
+  local tag img version uri run_label access=""
+  tag=${TAG:-$(commit_tag)}
   img=$REPO:$tag
   image_exists "$img" || die "$img not found; run build first"
-  if ! gcloud iam service-accounts describe "$SA" --project="$PROJECT" >/dev/null 2>&1; then
-    # Runtime identity with no roles: the model is baked into the image, the API reads nothing else
-    run gcloud iam service-accounts create "${SA%%@*}" --project="$PROJECT" \
-      --display-name="Cloud Run runtime for $SERVICE (no roles)"
-  fi
+  read -r version uri run_label < <(model_version) || die "no $MODEL@${VERSION:-$ALIAS} in the Model Registry"
+  echo "deploying $img with $MODEL version $version ($run_label): $uri"
+  runtime_account
   # A new service starts private. After that, deploy passes neither flag, so it never changes who may call it.
   service_exists || access=--no-allow-unauthenticated
   # Stateless, so more than one instance is fine; two at most bounds what public traffic can cost.
   run gcloud run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" \
     --image="$img" --service-account="$SA" \
+    --set-env-vars="STUDENT_MODEL_URI=$uri,STUDENT_MODEL_VERSION=$version,GOOGLE_CLOUD_PROJECT=$PROJECT" \
     --port=8080 --cpu=1 --memory=1Gi --concurrency=20 --timeout=60 \
     --min-instances=0 --max-instances=2 \
-    --labels="app=trade-risk,component=student-api,commit=${tag%%-*}" \
+    --labels="app=trade-risk,component=student-api,commit=$tag,model-version=$version" \
     ${access:+"$access"}
 }
 
@@ -137,8 +145,8 @@ status() {
   echo "url:      $(service_url)"
   echo "access:   $(is_public && echo 'public (allUsers)' || echo 'private (granted accounts only)')"
   gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" \
-    --format='value(status.latestReadyRevisionName,spec.template.spec.containers[0].image)' \
-    | awk -F'\t' '{print "revision: " $1; print "image:    " $2}'
+    --format='value(status.latestReadyRevisionName,spec.template.spec.containers[0].image,metadata.labels.model-version)' \
+    | awk -F'\t' '{print "revision: " $1; print "image:    " $2; print "model:    jev-student version " $3}'
   gcloud run revisions list --service="$SERVICE" --project="$PROJECT" --region="$REGION" --limit=5
 }
 
@@ -171,6 +179,7 @@ smoke() {
   call GET /v1/model
   call POST /v1/score '{"title": "US raises tariffs on steel imports from China", "source": "reuters.com", "url": "https://www.reuters.com/markets/us-raises-tariffs-on-steel-imports-from-china-2026-11-12/", "locations": ["United States", "China"], "organizations": ["Commerce Department"]}'
   call POST /v1/score/batch '{"articles": [{"title": "Port strike halts container shipping in Rotterdam", "locations": ["Rotterdam, Netherlands"]}, {"title": "Local football club wins the cup"}]}'
+  call POST /v1/predict '{"instances": [{"title": "India curbs rice exports again", "locations": ["India"]}]}'
 }
 
 logs() {

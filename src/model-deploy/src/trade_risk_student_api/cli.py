@@ -1,4 +1,4 @@
-"""student-api: serve the bundle in STUDENT_MODEL_DIR on PORT."""
+"""student-api: serve the bundle at STUDENT_MODEL_URI (or the one in STUDENT_MODEL_DIR) on PORT."""
 
 import uvicorn
 

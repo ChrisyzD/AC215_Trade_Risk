@@ -1,9 +1,9 @@
-"""The student bundle in this image: ONNX model, tokenizer, metadata. Loaded once at start, checked, then shared.
+"""The student bundle: ONNX model, tokenizer, metadata. Loaded once at start, checked, then shared.
 
-The bundle comes from the model registry (gs://trade-risk-ml/models/student/) and is baked into the image at build
-time, so a Cloud Run revision always serves one known model. At start the API scores the texts in the bundle's
-check.json and refuses to start if its numbers differ from what training wrote: tokenizer, ONNX Runtime and the
-arithmetic here must reproduce the trained student.
+The bundle is a Model Registry version's files (gs://trade-risk-ml/models/student/runs/<run>/bundle), downloaded at
+start-up (bundle.py), so a Cloud Run revision always serves one known version. At start the API scores the texts in
+the bundle's check.json and refuses to start if its numbers differ from what training wrote: tokenizer, ONNX Runtime
+and the arithmetic here must reproduce the trained student.
 """
 
 import json
