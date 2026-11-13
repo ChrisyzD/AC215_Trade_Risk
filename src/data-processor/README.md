@@ -169,6 +169,7 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
 | `LAYER3_PROFILE` | `quality` | Layer 3: `quality` or `economy` |
 | `LAYER3_EXPLICIT_CACHE` | `0` | Layer 3: `1` turns on explicit caching of the prompt |
 | `CODE_VERSION` | `dev` | Recorded in every manifest; the pipeline image sets the git commit |
+| `TRADE_RISK_REPO_ROOT` | the checkout around the code | The repo root (`repo.py`): where the `.env`, the default data folder and `src/data-collector/dev` are. An image without the repo sets it (the `pipeline` image: `/app`) |
 
 The default shell has no credentials: layer 1, `--plan` and the tests (which use a fake Jev, a fake web and a fake
 Gemini) need none. Real Jev and Gemini calls cost money, so run `--plan` first, then open a shell with the opt-in
@@ -247,11 +248,26 @@ holds the Jev client, input and question sets layer 2 runs on), `layer1-eval` sc
 weeks and blind labels, `layer2-eval` scores question sets on layer 1's pass set, and `layer3-eval` compares layer-3
 prompts and models against blind reference labels.
 
+## The Jev student's pipeline image
+
+The Dockerfile's `pipeline` target is the build snapshot step of the Jev student's Vertex AI pipeline
+([src/ml-workflow](../ml-workflow/README.md); [experiments/student](experiments/student/README.md)). It runs
+`layer2-eval student-snapshot --gcs gs://trade-risk-ml`: download the frozen inputs, check them against
+`experiments/layer1/manifest.json` (in the image), build the training snapshot, and reproduce or upload it.
+
+```bash
+uv sync --group gcp
+uv run layer2-eval student-inputs              # the snapshot's input files and their sizes; nothing sent
+uv run layer2-eval student-inputs --upload     # copy them to gs://trade-risk-ml/frozen/layer1/ (never replaces)
+deploy/gcp.sh build                            # push us-central1-docker.pkg.dev/<project>/trade-risk-ml/data-processor:<commit>
+```
+
 ## Code
 
 | File | Role |
 |---|---|
 | `config.py` | Constants, settings from the environment, the method's pins |
+| `repo.py` | Where the repo root is: `TRADE_RISK_REPO_ROOT`, else the checkout around the code |
 | `layer1.py` | Week start, dedupe keys, first copies, the rule (no I/O) |
 | `steps.py` | Layer 1's day with its I/O: checks, output, manifest |
 | `runs.py` | Immutable runs and `CURRENT.json` |

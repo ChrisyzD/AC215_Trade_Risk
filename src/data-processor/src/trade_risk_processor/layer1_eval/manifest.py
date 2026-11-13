@@ -5,6 +5,7 @@ A file is frozen once it has an entry. Writers call `guard()` first, so nothing 
 
 import hashlib
 import json
+import os
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,11 +32,12 @@ def sha256(path: Path) -> str:
 
 
 def git_sha() -> str:
+    """The checkout's commit; in an image without git, the commit it was built from (CODE_VERSION)."""
     try:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                               cwd=config.SERVICE, check=True).stdout.strip()
     except Exception:
-        return "unknown"
+        return os.environ.get("CODE_VERSION") or "unknown"
 
 
 def guard(path: Path) -> None:

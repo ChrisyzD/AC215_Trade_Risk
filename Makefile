@@ -25,6 +25,9 @@ test:  ## unit tests for every service, in each service's own environment
 	cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py
 	cd src/data-processor && uv run pytest -q
 	cd src/api-service && uv run pytest -q
+	cd src/model-training && uv run pytest -q
+	cd src/ml-workflow && uv run pytest -q
+	cd src/model-deploy && uv run pytest -q
 	cd src/frontend-app && npm test -- --run
 
 api:  ## run the API locally on :8000 (docs at /docs)

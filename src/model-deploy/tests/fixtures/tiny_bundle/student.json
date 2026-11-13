@@ -1,0 +1,22 @@
+{
+ "max_len": 24,
+ "pooling": "mean",
+ "inputs": [
+  "input_ids",
+  "attention_mask",
+  "token_type_ids"
+ ],
+ "output": "logits",
+ "logits": [
+  "policy",
+  "disruption",
+  "none",
+  "trade_effect"
+ ],
+ "base": "tiny-test",
+ "best_epoch": null,
+ "onnx_check": {
+  "rows": 5,
+  "max_abs_diff": 5.634938166076964e-08
+ }
+}

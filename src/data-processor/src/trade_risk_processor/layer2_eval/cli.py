@@ -12,6 +12,10 @@
     uv run layer2-eval pin-check --week 20260921        # the pinned model vs the answers cached under jev-latest
     uv run layer2-eval subset-check v4_prod --ref v4 --thresholds ...   # fewer questions: do the other answers hold?
     uv run layer2-eval final-report v4_prod --vs v2_mean   # test week: fixed threshold and fixed budget (acceptance)
+    uv run layer2-eval student-snapshot                 # the Jev student's training data (experiments/student)
+    uv run layer2-eval student-inputs                   # its input files; --upload copies them to the bucket
+    uv run layer2-eval student-snapshot --gcs gs://trade-risk-ml   # the pipeline's cloud build of the same snapshot
+    uv run layer2-eval student-eval --predictions p.parquet --name <run>   # the student vs v2_mean, paired
     uv run layer2-eval list
 Weeks default to the tune weeks; --week picks others (a mining week for design); the sealed test week needs --final.
 """
@@ -19,6 +23,7 @@ Weeks default to the tune weeks; --week picks others (a mining week for design);
 import argparse
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -450,6 +455,62 @@ def cmd_subset_check(a) -> None:
     print(json.dumps(res, indent=1))
 
 
+def cmd_student_snapshot(a) -> None:
+    from trade_risk_processor.layer2_eval import student
+    if a.gcs:
+        if a.final:
+            raise SystemExit("the cloud build makes the training snapshot only; the test snapshot is built locally")
+        import tempfile
+        work = Path(a.work) if a.work else Path(tempfile.mkdtemp(prefix="student-snapshot-"))
+        res = student.build_in_cloud(a.gcs, work)
+        print(json.dumps(res, indent=1))
+        for path, value in ((a.uri_out, res["uri"]), (a.stats_out, json.dumps(res))):
+            if path:                             # the pipeline step's outputs (KFP OutputPath)
+                Path(path).parent.mkdir(parents=True, exist_ok=True)
+                Path(path).write_text(value)
+        return
+    man = student.build(final=a.final)
+    print(json.dumps({k: man[k] for k in ("snapshot_id", "splits", "pass_set", "counts", "outputs")}, indent=1))
+    print(f"\nlocal: {student.root() / man['snapshot_id']}")
+
+
+def cmd_student_inputs(a) -> None:
+    from trade_risk_processor.layer2_eval import student
+    if not a.upload:
+        plan = student.inputs_plan(a.bucket)
+        for f in plan["files"]:
+            print(f"{f['bytes'] / 1e6:10.1f} MB  {'frozen ' if f['frozen'] else 'working'}  {f['path']}")
+        print(f"{plan['total_bytes'] / 1e9:.3f} GB to {plan['to']}, about ${plan['usd_per_month']}/month "
+              f"({plan['note']})\nnothing uploaded: run again with --upload once this is agreed")
+        return
+    res = student.upload_inputs(a.bucket)
+    print(json.dumps({k: res[k] for k in ("to", "total_bytes", "uploaded", "already_there")}, indent=1))
+
+
+def cmd_student_eval(a) -> None:
+    from trade_risk_processor.layer2_eval import student
+    if a.final:
+        weeks = [config.TEST_WEEK]
+        student.check_final(a.name)
+    else:
+        weeks = a.week or [w for w, s in student.SPLITS.items() if s == "val"]
+        if config.TEST_WEEK in weeks:
+            raise SystemExit(f"{config.TEST_WEEK} is the sealed test week: only --final reads it")
+    res = student.evaluate_predictions(pd.read_parquet(a.predictions), weeks, a.name, n_boot=a.n_boot)
+    out = student.EXP / "results" / f"{a.name}.w{'_'.join(weeks)}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, indent=1, default=float) + "\n")
+    if a.final:
+        student.log_final(a.name, res)
+    for s, x in res["at_share"].items():
+        st, base = x["student"], x[student.SET]
+        print(f"budget {float(s):.0%}: student recall {st['recall']:.4f} {st['recall_ci95_at_share']} "
+              f"(policy {st['recall_by_category']['policy']:.4f}, disruption {st['recall_by_category']['disruption']:.4f}); "
+              f"v2_mean {base['recall']:.4f}; diff {x['recall_diff']:+.4f} {x['recall_diff_ci95']}")
+    print(f"kept at recall 0.95: student {res['at_recall_0.95']['student']:.4f}, "
+          f"v2_mean {res['at_recall_0.95'][student.SET]:.4f}\n{out}")
+
+
 def cmd_list(a) -> None:
     frozen = manifest._read()
     for name in questions.available():
@@ -552,6 +613,27 @@ def main() -> None:
     s.add_argument("--yes", action="store_true")
     s.add_argument("--concurrency", type=int, default=50)
     s.set_defaults(fn=cmd_subset_check)
+    s = sub.add_parser("student-snapshot", help="freeze the Jev student's data: pass rows with Jev's fields, the "
+                                                "cached v2_mean answers, labels and retention samples")
+    s.add_argument("--final", action="store_true", help="the sealed test week alone, after the final student is chosen")
+    s.add_argument("--gcs", metavar="BUCKET", help="the cloud build (the pipeline's step): inputs from "
+                   "BUCKET/frozen/layer1, the snapshot to BUCKET/snapshots/<id>, e.g. gs://trade-risk-ml")
+    s.add_argument("--work", help="with --gcs: an empty folder to build in (default: a new temporary one)")
+    s.add_argument("--uri-out", help="with --gcs: write the snapshot's uri to this file")
+    s.add_argument("--stats-out", help="with --gcs: write what happened (JSON) to this file")
+    s.set_defaults(fn=cmd_student_snapshot)
+    s = sub.add_parser("student-inputs", help="the training snapshot's input files and their sizes; --upload copies "
+                                              "them to the bucket the pipeline builds from")
+    s.add_argument("--bucket", default="gs://trade-risk-ml")
+    s.add_argument("--upload", action="store_true", help="upload (only after the plan has been agreed)")
+    s.set_defaults(fn=cmd_student_inputs)
+    s = sub.add_parser("student-eval", help="a student's predictions against v2_mean, paired, with intervals")
+    s.add_argument("--predictions", required=True, help="parquet with week, row_id, score (local path)")
+    s.add_argument("--name", required=True, help="the student run id")
+    s.add_argument("--week", nargs="+", help="default: the validation week")
+    s.add_argument("--final", action="store_true", help="the sealed test week, once, for the final candidate")
+    s.add_argument("--n-boot", type=int, default=1000)
+    s.set_defaults(fn=cmd_student_eval)
     s = sub.add_parser("list", help="question sets and what is frozen for them")
     s.set_defaults(fn=cmd_list)
     a = p.parse_args()
