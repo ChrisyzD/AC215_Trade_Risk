@@ -96,8 +96,8 @@ See [data-collector](src/data-collector/README.md#local-development) and [data-p
 **The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. It is a learning exercise; production layer 2 stays Jev. Its parts:
 
 - [model-training](src/model-training/README.md): trains on Vertex AI, MiniLM on a Spot T4 in our own image, with every run tracked in W&B.
-- [ml-workflow](src/ml-workflow/README.md): a Vertex AI pipeline that checks the snapshot, trains, evaluates, and registers a model only past a gate.
-- [model-deploy](src/model-deploy/README.md): the registered model behind a Cloud Run API, with structured logs.
+- [ml-workflow](src/ml-workflow/README.md): Vertex AI pipelines that build the snapshot (in data-processor's image), train one model, evaluate it, and register it in the Vertex AI Model Registry as the `champion` only past a gate. Each step also runs as a pipeline of its own. Data collection is not in them: the collector's Cloud Run Job runs every 15 minutes on its own.
+- [model-deploy](src/model-deploy/README.md): the champion behind a Cloud Run API, with structured logs.
 
 Data, metrics and decision rules are in [experiments/student](src/data-processor/experiments/student/README.md).
 
@@ -120,7 +120,7 @@ No credentials are needed for the default pipeline: GDELT is public and data sta
 
 - **Laptop**: `gcloud auth application-default login`; client libraries read those Application Default Credentials.
 - **Cloud Run Job** (collector), **Cloud Run service** (API) and **VM**: each runs as its own service account and gets short-lived tokens from the metadata server. The collector's account only has `roles/storage.objectUser` on `gs://trade-risk-data`; the VM's and the API's accounts have no roles.
-- **The Jev student**: its Vertex AI jobs and pipeline steps run as `trade-risk-train`, which has Vertex AI use, read/write on `gs://trade-risk-ml`, read on `gs://trade-risk-data`, and read on the `wandb-api-key` secret (the only copy of the W&B key in GCP). The student API runs as `trade-risk-student-api`, with no roles.
+- **The Jev student**: its Vertex AI jobs and pipeline steps run as `trade-risk-train`, which has Vertex AI use (jobs, pipelines, the Model Registry), read/write on `gs://trade-risk-ml`, read on `gs://trade-risk-data`, read on the `trade-risk-ml` image repository, and read on the `wandb-api-key` secret (the only copy of the W&B key in GCP). The student API runs as `trade-risk-student-api`, which may read the registered models (`gs://trade-risk-ml/models/student/`, through an IAM condition) and nothing else.
 
 Never commit `.env` or service account keys (both are gitignored).
 
@@ -144,7 +144,7 @@ Never commit `.env` or service account keys (both are gitignored).
     ├── frontend-app/         # React web app (Vite + TypeScript)
     ├── model-training/       # The Jev student: training (local or a Vertex AI job), evaluation, registry, W&B
     ├── model-deploy/         # The Jev student API (Cloud Run, ONNX Runtime on CPU)
-    └── ml-workflow/          # The Jev student's Vertex AI pipeline: check, train, evaluate, register past a gate
+    └── ml-workflow/          # The Jev student's Vertex AI pipelines: build snapshot, train, evaluate, register past a gate
 ```
 
 Each service follows the same layout: `Dockerfile`, `pyproject.toml` + `uv.lock`, `README.md`, source code, `tests/`. `api-service`, `frontend-app` and `mcp-server` are in compose under the `app` profile, so they do not block `docker compose up`. Start the app with `docker compose --profile app up --build api-service frontend-app` (`mcp-server` has no Dockerfile yet). The frontend follows the same idea with `package.json` + `package-lock.json` in place of `pyproject.toml` + `uv.lock`.
