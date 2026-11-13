@@ -115,7 +115,8 @@ deploy() {
   runtime_account
   # A new service starts private. After that, deploy passes neither flag, so it never changes who may call it.
   service_exists || access=--no-allow-unauthenticated
-  # Stateless, so more than one instance is fine; two at most bounds what public traffic can cost.
+  # Stateless, so more than one instance is fine; two at most bounds the compute traffic can use (request charges
+  # still grow with the number of calls).
   run gcloud run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" \
     --image="$img" --service-account="$SA" \
     --set-env-vars="STUDENT_MODEL_URI=$uri,STUDENT_MODEL_VERSION=$version,GOOGLE_CLOUD_PROJECT=$PROJECT" \
