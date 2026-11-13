@@ -91,7 +91,7 @@ How to redeploy:
 | Service, region | `trade-risk-student-api`, us-central1 | With the bucket and the Model Registry, so the start-up download stays in the region |
 | Image | `us-central1-docker.pkg.dev/dulcet-record-511903-t2/trade-risk-ml/student-api:<commit>` | The code; the model version is in the revision's environment (`STUDENT_MODEL_URI`, `STUDENT_MODEL_VERSION`) and its `model-version` label |
 | Instances | min 0, max 2 | Stateless; zero costs nothing when idle, two caps what public traffic can cost |
-| CPU, memory | 1 vCPU, 1 GiB | MiniLM in ONNX is 128 MiB, downloaded at start (about 1-3 s); one article takes milliseconds |
+| CPU, memory | 1 vCPU, 1 GiB | MiniLM in ONNX is 128 MiB, downloaded at start (5 s on the first deploy); one article takes milliseconds |
 | Concurrency, timeout | 20 requests per instance, 60 s | |
 | Runtime account | `trade-risk-student-api` | `roles/storage.objectViewer` on gs://trade-risk-ml with a condition: objects under `models/student/` only. The API fetches files by name and needs nothing else |
 
