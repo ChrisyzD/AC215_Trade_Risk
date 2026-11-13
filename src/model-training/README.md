@@ -29,7 +29,9 @@ uv run student train --model minilm --evaluate                # needs a GPU (uv 
 uv run student evaluate --run gs://trade-risk-ml/runs/<id>    # numbers on the validation week again
 uv run student submit --model minilm --plan                   # a Vertex AI job: machine, Spot, cost; nothing sent
 uv run student submit --model minilm --yes                    # submit it (after the plan has been agreed)
-uv run student register --run gs://trade-risk-ml/runs/<id>    # into the registry, if it passes the gate
+uv run student champion                                       # the Model Registry's champion and its numbers
+uv run student register --run gs://trade-risk-ml/runs/<id> --serving-image <student-api image>
+                                                              # a new champion, only past the gate
 ```
 
 Reading GCS needs `gcloud auth application-default login`; W&B needs `wandb login`. `--param key=value` changes a
@@ -65,13 +67,16 @@ scikit-learn 1.6, ended in July 2026. So the jobs run this service's own image, 
 | Tag | Target | Used by |
 |---|---|---|
 | `<commit>-gpu` | torch with CUDA 12.8 (T4 = sm_75 is supported) | the MiniLM job |
-| `<commit>-cpu` | no torch; kfp and the Vertex AI SDK | the TF-IDF job and every pipeline step |
+| `<commit>-cpu` | no torch; kfp and the Vertex AI SDK | the TF-IDF job and the pipeline's steps except build snapshot |
 
 ```bash
 deploy/gcp.sh repo      # once: the Artifact Registry repository
 deploy/gcp.sh build     # build both targets of the committed tree and push them (needs Docker)
 deploy/gcp.sh images    # the pushed tags
 ```
+
+The build argument `GIT_SHA` is declared after the dependency layers, so a new commit rebuilds and pushes only the
+small layers on top: the 4 GB torch layer of the gpu image is reused.
 
 | Job | Machine | Timeout (cost cap) | Upper bound of the cost |
 |---|---|---|---|
@@ -96,6 +101,15 @@ serves the registered student is in [src/model-deploy](../model-deploy/README.md
 
 ## The registry
 
-`gs://trade-risk-ml/models/student/` holds each registered run, copied once (`runs/<run_id>/`), and `CURRENT.json`,
-the run serving builds from. A run is registered only if its recall at 12% on the validation week is at least 0.90 and
-not below the registered run's. `CURRENT.json` moves only with a generation precondition.
+Registered students are versions of the model `jev-student` in the Vertex AI Model Registry (us-central1). The alias
+`champion` marks the version serving deploys (src/model-deploy). Each version's files are copied once to
+`gs://trade-risk-ml/models/student/runs/<run_id>/`: `bundle/` (the version's artifact URI), `run.json` and
+`metrics_val.json`. Its labels name the run, kind, snapshot, commit and validation week; its description gives its recall.
+
+A run is registered only past the gate written before any student result: recall at 12% on the validation week at
+least 0.90, and not below the champion's on the same week (`registry.gate`). Registering uploads the new version and
+moves `champion` from the old version to it, in two steps. A run registered before is not uploaded again.
+
+Vertex AI requires a serving container for each version. Each names the student API image of src/model-deploy: it
+loads the version's files from `AIP_STORAGE_URI` and answers Vertex AI's `/v1/predict`, so a version could be deployed
+on a Vertex AI endpoint as it is. We serve the champion on Cloud Run instead, which costs nothing while idle.

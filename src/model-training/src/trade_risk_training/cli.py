@@ -4,7 +4,8 @@
     uv run student evaluate --run gs://.../runs/<id>    # numbers on the validation week -> metrics_val.json, W&B
     uv run student submit --model minilm --plan         # a Vertex AI job: machine, Spot, cost; nothing submitted
     uv run student submit --model minilm --yes          # submit it (after the plan has been agreed)
-    uv run student register --run gs://.../runs/<id>    # into the model registry if it passes the gate
+    uv run student champion                             # the Model Registry's champion: version, run, recall
+    uv run student register --run gs://.../runs/<id> --serving-image <student API image>   # past the gate only
 
 The same module is the entry point of the Vertex AI jobs (python -m trade_risk_training.cli train ...).
 """
@@ -46,7 +47,13 @@ def cmd_submit(a) -> None:
 
 def cmd_register(a) -> None:
     from trade_risk_training import registry
-    print(json.dumps(registry.register(a.run), indent=1))
+    print(json.dumps(registry.register(a.run, a.serving_image), indent=1))
+
+
+def cmd_champion(a) -> None:
+    from trade_risk_training import registry
+    c = registry.champion()
+    print(json.dumps(c, indent=1) if c else f"no {registry.ALIAS} yet: nothing registered in {registry.MODEL_ID}")
 
 
 def main(argv=None) -> None:
@@ -76,9 +83,12 @@ def main(argv=None) -> None:
     s.add_argument("--wait", action="store_true", help="wait for the job to finish")
     s.add_argument("--no-evaluate", action="store_true", help="the job only trains")
     s.set_defaults(fn=cmd_submit)
-    s = sub.add_parser("register", help="add a run to the model registry if it passes the gate")
+    s = sub.add_parser("register", help="a run as the new champion in the Model Registry, if it passes the gate")
     s.add_argument("--run", required=True)
+    s.add_argument("--serving-image", required=True, help="the student API image every version names (src/model-deploy)")
     s.set_defaults(fn=cmd_register)
+    s = sub.add_parser("champion", help="the version serving deploys, with its numbers")
+    s.set_defaults(fn=cmd_champion)
     a = p.parse_args(argv)
     a.fn(a)
 

@@ -1,7 +1,7 @@
 """Files that live either on local disk or in GCS (gs://bucket/path): the snapshot, a run's outputs, the registry.
 
-Runs and registered models are immutable: a GCS object is created with if_generation_match=0, so it is never
-overwritten; CURRENT.json is the one object that changes, and only with a generation precondition.
+Runs and registered models' files are immutable: a GCS object is created with if_generation_match=0, so it is never
+overwritten. What changes (which version is the champion) lives in Vertex AI's Model Registry (registry.py).
 """
 
 import hashlib
@@ -69,19 +69,6 @@ def write_bytes(uri, data: bytes, create_only: bool = True, if_generation_match:
 def write_json(uri, obj, create_only: bool = True, if_generation_match: int | None = None) -> None:
     write_bytes(uri, (json.dumps(obj, indent=1, sort_keys=True, default=str) + "\n").encode(), create_only,
                 if_generation_match)
-
-
-def generation(uri) -> int | None:
-    """The GCS generation of an object (None if it does not exist); local files have none."""
-    if not is_gcs(uri):
-        return None
-    from google.api_core.exceptions import NotFound
-    b = _blob(str(uri))
-    try:
-        b.reload()
-    except NotFound:
-        return None
-    return b.generation
 
 
 def upload_dir(local: Path, uri) -> None:

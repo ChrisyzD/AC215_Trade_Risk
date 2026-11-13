@@ -7,12 +7,13 @@ COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv PYTHONUNBUFFERED=1
 COPY pyproject.toml uv.lock README.md ./
-ARG GIT_SHA=dev
 
 FROM base AS cpu
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group vertex --no-install-project
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group vertex
+# ARG only here, after the dependency layers: declared before them, a new commit rebuilt (and pushed) them all
+ARG GIT_SHA=dev
 ENV PATH="/opt/venv/bin:$PATH" STUDENT_CODE_VERSION=$GIT_SHA STUDENT_CACHE_DIR=/tmp/student
 ENTRYPOINT ["student"]
 
@@ -20,6 +21,8 @@ FROM base AS gpu
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group gpu --no-install-project
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group gpu
+# ARG after the 4 GB torch layer, so a code commit pushes only the small layers above it
+ARG GIT_SHA=dev
 ENV PATH="/opt/venv/bin:$PATH" STUDENT_CODE_VERSION=$GIT_SHA STUDENT_CACHE_DIR=/tmp/student
 # What NVIDIA's CUDA images set and python:3.12-slim does not: Vertex AI mounts the host's driver at /usr/local/nvidia,
 # and without these the container does not see the GPU (the first MiniLM job trained on CPU).
