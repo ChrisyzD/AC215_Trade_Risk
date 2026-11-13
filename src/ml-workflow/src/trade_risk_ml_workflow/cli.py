@@ -98,7 +98,8 @@ def submit(p: dict, which: str, wait: bool) -> None:
         job.run(service_account=config.SERVICE_ACCOUNT, sync=True)
     else:
         job.submit(service_account=config.SERVICE_ACCOUNT)
-    print(json.dumps({"submitted": job.resource_name, "state": str(job.state), "cost": p["cost"],
+    print(json.dumps({"submitted": job.resource_name, "state": getattr(job.state, "name", str(job.state)),
+                      "cost": p["cost"],
                       "console": f"https://console.cloud.google.com/vertex-ai/pipelines/locations/{config.REGION}/"
                                  f"runs/{job.resource_name.split('/')[-1]}?project={config.PROJECT}"}, indent=1))
 
