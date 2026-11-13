@@ -5,6 +5,7 @@
     uv run student submit --model minilm --plan         # a Vertex AI job: machine, Spot, cost; nothing submitted
     uv run student submit --model minilm --yes          # submit it (after the plan has been agreed)
     uv run student champion                             # the Model Registry's champion: version, run, recall
+    uv run student predict --run <uri> --snapshot <uri> --split test --out p.parquet   # score a split, as serving does
     uv run student register --run gs://.../runs/<id> --serving-image <student API image>   # past the gate only
 
 The same module is the entry point of the Vertex AI jobs (python -m trade_risk_training.cli train ...).
@@ -50,6 +51,11 @@ def cmd_register(a) -> None:
     print(json.dumps(registry.register(a.run, a.serving_image), indent=1))
 
 
+def cmd_predict(a) -> None:
+    from trade_risk_training import predict
+    print(json.dumps(predict.predict(a.run, a.snapshot, a.split, a.out), indent=1))
+
+
 def cmd_champion(a) -> None:
     from trade_risk_training import registry
     c = registry.champion()
@@ -89,6 +95,12 @@ def main(argv=None) -> None:
     s.set_defaults(fn=cmd_register)
     s = sub.add_parser("champion", help="the version serving deploys, with its numbers")
     s.set_defaults(fn=cmd_champion)
+    s = sub.add_parser("predict", help="score one split of a snapshot with a run's bundle, the way serving does")
+    s.add_argument("--run", required=True, help="the run's uri")
+    s.add_argument("--snapshot", required=True, help="the snapshot's uri or folder")
+    s.add_argument("--split", default="test")
+    s.add_argument("--out", required=True, help="a local parquet file (never replaced)")
+    s.set_defaults(fn=cmd_predict)
     a = p.parse_args(argv)
     a.fn(a)
 
