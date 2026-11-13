@@ -1,13 +1,13 @@
-$ curl -sS -H "Authorization: Bearer $(gcloud auth print-identity-token)" 'https://trade-risk-student-api-462709302248.us-central1.run.app/health'
+$ curl -sS 'https://trade-risk-student-api-462709302248.us-central1.run.app/health'
 {
     "status": "ok",
     "model_run_id": "minilm-20261113t141720z-4cfd88",
     "model_version": "1",
     "kind": "minilm",
-    "loaded_at": "2026-11-13T15:16:05+00:00"
+    "loaded_at": "2026-11-13T16:18:37+00:00"
 }
 
-$ curl -sS -H "Authorization: Bearer $(gcloud auth print-identity-token)" 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/model'
+$ curl -sS 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/model'
 {
     "registry": {
         "model": "jev-student",
@@ -42,10 +42,10 @@ $ curl -sS -H "Authorization: Bearer $(gcloud auth print-identity-token)" 'https
         "keep_agreement_with_jev": 0.945291992470557
     },
     "max_batch": 256,
-    "loaded_at": "2026-11-13T15:16:05+00:00"
+    "loaded_at": "2026-11-13T16:18:37+00:00"
 }
 
-$ curl -sS -X POST -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H 'Content-Type: application/json' -d '{"title": "US raises tariffs on steel imports from China", "source": "reuters.com", "url": "https://www.reuters.com/markets/us-raises-tariffs-on-steel-imports-from-china-2026-11-12/", "locations": ["United States", "China"], "organizations": ["Commerce Department"]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/score'
+$ curl -sS -X POST -H 'Content-Type: application/json' -d '{"title": "US raises tariffs on steel imports from China", "source": "reuters.com", "url": "https://www.reuters.com/markets/us-raises-tariffs-on-steel-imports-from-china-2026-11-12/", "locations": ["United States", "China"], "organizations": ["Commerce Department"]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/score'
 {
     "score": 0.9657887810116338,
     "kept": true,
@@ -58,7 +58,7 @@ $ curl -sS -X POST -H "Authorization: Bearer $(gcloud auth print-identity-token)
     "model_run_id": "minilm-20261113t141720z-4cfd88"
 }
 
-$ curl -sS -X POST -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H 'Content-Type: application/json' -d '{"articles": [{"title": "Port strike halts container shipping in Rotterdam", "locations": ["Rotterdam, Netherlands"]}, {"title": "Local football club wins the cup"}]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/score/batch'
+$ curl -sS -X POST -H 'Content-Type: application/json' -d '{"articles": [{"title": "Port strike halts container shipping in Rotterdam", "locations": ["Rotterdam, Netherlands"]}, {"title": "Local football club wins the cup"}]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/score/batch'
 {
     "model_run_id": "minilm-20261113t141720z-4cfd88",
     "threshold": 0.6083928286266367,
@@ -84,7 +84,7 @@ $ curl -sS -X POST -H "Authorization: Bearer $(gcloud auth print-identity-token)
     ]
 }
 
-$ curl -sS -X POST -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H 'Content-Type: application/json' -d '{"instances": [{"title": "India curbs rice exports again", "locations": ["India"]}]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/predict'
+$ curl -sS -X POST -H 'Content-Type: application/json' -d '{"instances": [{"title": "India curbs rice exports again", "locations": ["India"]}]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/predict'
 {
     "predictions": [
         {

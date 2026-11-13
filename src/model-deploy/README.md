@@ -61,6 +61,28 @@ A bundle is a registered run's `bundle/` folder. With `STUDENT_MODEL_URI` the AP
 `STUDENT_MODEL_DIR` (default `/tmp/model`) with your application default credentials, together with the run's
 `metrics_val.json`.
 
+## Call the deployed API
+
+The service runs at `https://trade-risk-student-api-462709302248.us-central1.run.app` and is public since
+2026-11-13, so a call needs no credentials. The OpenAPI docs are at
+[/docs](https://trade-risk-student-api-462709302248.us-central1.run.app/docs).
+
+```bash
+URL=https://trade-risk-student-api-462709302248.us-central1.run.app
+curl $URL/health                                   # status and the model version it serves
+curl $URL/v1/model                                 # the model: registry version, run id, threshold, validation numbers
+curl -H 'Content-Type: application/json' \
+  -d '{"title": "US raises tariffs on steel imports from China", "source": "reuters.com", "locations": ["United States", "China"]}' \
+  $URL/v1/score                                    # one article
+curl -H 'Content-Type: application/json' \
+  -d '{"articles": [{"title": "Port strike halts container shipping in Rotterdam"}, {"title": "Local football club wins the cup"}]}' \
+  $URL/v1/score/batch                              # up to 256 articles
+```
+
+If the service is made private again (`deploy/gcp.sh private`), add
+`-H "Authorization: Bearer $(gcloud auth print-identity-token)"` with an account that may call it
+(`deploy/gcp.sh grant <email>`).
+
 ## Deploy and redeploy (Cloud Run)
 
 ```bash

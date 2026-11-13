@@ -14,7 +14,7 @@ are not used to change it. Data, metrics and the decision rules, written before 
 | Serverless training | Vertex AI custom jobs in our own images, because Vertex AI's prebuilt training containers are past their end of availability. MiniLM trains on one Spot T4 (n1-standard-4), TF-IDF on n1-standard-8. A job runs as `trade-risk-train` and reads the W&B key from Secret Manager. It saves a checkpoint every epoch, so a preempted Spot job resumes, and stops at its timeout, which caps its cost | [the jobs](#training-jobs-on-vertex-ai); screenshot 3 |
 | Vertex AI Pipelines | Five KFP v2 pipelines, compiled to YAML. The full one is build snapshot → train → evaluate → gate → register; each step also runs as a pipeline of its own. Build snapshot is data-processor's image as a container component. It rebuilds the training snapshot from the frozen inputs and checks that it matches the copy in the bucket byte for byte | [the runs](#pipeline-runs); [student/pipeline-runs.json](student/pipeline-runs.json); screenshot 4 |
 | Model registry | Vertex AI Model Registry, model `jev-student`. Each registered run is a version, and the alias `champion` marks the one to serve. The gate compares a new run with the champion | [student/registry-champion.json](student/registry-champion.json); screenshot 5 |
-| Deployment | Cloud Run service `trade-risk-student-api` (us-central1, private). It runs ONNX Runtime on CPU and loads the champion's files at start-up. `src/model-deploy/deploy/gcp.sh` builds and deploys it | [student/api-smoke.txt](student/api-smoke.txt); screenshot 6 |
+| Deployment | Cloud Run service `trade-risk-student-api` (us-central1, public). It runs ONNX Runtime on CPU and loads the champion's files at start-up. `src/model-deploy/deploy/gcp.sh` builds and deploys it | [student/api-smoke.txt](student/api-smoke.txt); screenshot 6 |
 | Monitoring | Structured JSON logs in Cloud Logging: one line at start-up, one per scoring call, one per error. Also Cloud Run's metrics, the pipeline console and W&B | [Monitoring](#monitoring); screenshots 6-7 |
 | A documented, tested API | The [README](../../src/model-deploy/README.md) (endpoints, inputs, outputs, errors, deploy, logs), OpenAPI docs at `/docs`, and 15 tests | screenshots 8-9 |
 
@@ -66,11 +66,14 @@ Full tables are in [experiments/student](../../src/data-processor/experiments/st
 
 ## The student API
 
-`https://trade-risk-student-api-462709302248.us-central1.run.app`. The service is private: a caller needs an identity
-token, or an account granted with `deploy/gcp.sh grant`.
+`https://trade-risk-student-api-462709302248.us-central1.run.app`. The service is public since 2026-11-13: anyone
+can call it, with no credentials. Its OpenAPI docs are at
+[/docs](https://trade-risk-student-api-462709302248.us-central1.run.app/docs). `deploy/gcp.sh private` makes it
+private again.
 
 ```bash
-curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H 'Content-Type: application/json' \
+curl https://trade-risk-student-api-462709302248.us-central1.run.app/health
+curl -H 'Content-Type: application/json' \
   -d '{"title": "US raises tariffs on steel imports from China", "source": "reuters.com", "locations": ["United States", "China"]}' \
   https://trade-risk-student-api-462709302248.us-central1.run.app/v1/score
 ```
