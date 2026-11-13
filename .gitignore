@@ -140,6 +140,7 @@ Thumbs.db
 
 # Milestone evidence (logs, manifests, sample outputs) is committed on purpose
 !docs/milestone2/**
+!docs/milestone3/**
 
 # Local task plans and working notes, not shared
 docs/tasks/

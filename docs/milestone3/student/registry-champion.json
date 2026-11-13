@@ -1,0 +1,23 @@
+{
+ "version": "1",
+ "aliases": [
+  "default",
+  "champion"
+ ],
+ "artifact_uri": "gs://trade-risk-ml/models/student/runs/minilm-20261113t141720z-4cfd88/bundle",
+ "labels": {
+  "run_id": "minilm-20261113t141720z-4cfd88",
+  "snapshot": "sdbfc578052",
+  "commit": "7c4943c",
+  "val_week": "20261005",
+  "kind": "minilm"
+ },
+ "resource": "projects/462709302248/locations/us-central1/models/jev-student@1",
+ "run_id": "minilm-20261113t141720z-4cfd88",
+ "kind": "minilm",
+ "recall": 0.9362269361743719,
+ "weeks": [
+  "20261005"
+ ],
+ "uri": "gs://trade-risk-ml/models/student/runs/minilm-20261113t141720z-4cfd88"
+}

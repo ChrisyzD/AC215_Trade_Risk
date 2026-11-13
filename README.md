@@ -93,7 +93,7 @@ See [data-collector](src/data-collector/README.md#local-development) and [data-p
 
 **Cloud Run service (API).** The API runs as `trade-risk-api` in `us-east4`, public; `src/api-service/deploy/gcp.sh` builds, deploys and checks it. See [src/api-service/README.md](src/api-service/README.md#cloud-run).
 
-**The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. It is a learning exercise; production layer 2 stays Jev. Its parts:
+**The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. For now it is a learning exercise: production layer 2 is Jev, and the student's results are not used to change it. Its parts:
 
 - [model-training](src/model-training/README.md): trains on Vertex AI, MiniLM on a Spot T4 in our own image, with every run tracked in W&B.
 - [ml-workflow](src/ml-workflow/README.md): Vertex AI pipelines that build the snapshot (in data-processor's image), train one model, evaluate it, and register it in the Vertex AI Model Registry as the `champion` only past a gate. Each step also runs as a pipeline of its own. Data collection is not in them: the collector's Cloud Run Job runs every 15 minutes on its own.

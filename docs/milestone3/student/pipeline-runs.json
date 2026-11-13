@@ -1,0 +1,234 @@
+[
+ {
+  "pipeline_run": "jev-student-20261113085714",
+  "state": "PIPELINE_STATE_SUCCEEDED",
+  "model": "tfidf",
+  "parameters": {
+   "model": "tfidf",
+   "run_tag": "20261113t135708z-d6350d"
+  },
+  "service_account": "trade-risk-train@dulcet-record-511903-t2.iam.gserviceaccount.com",
+  "start": "2026-11-13T13:57:17.567439+00:00",
+  "end": "2026-11-13T14:15:48.154319+00:00",
+  "minutes": 18.5,
+  "steps": {
+   "train": {
+    "state": "SUCCEEDED",
+    "minutes": 7.5,
+    "outputs": {
+     "Output": "gs://trade-risk-ml/runs/tfidf-20261113t135708z-d6350d"
+    }
+   },
+   "build-snapshot": {
+    "state": "SUCCEEDED",
+    "minutes": 7.2,
+    "outputs": {
+     "stats": {
+      "uri": "gs://trade-risk-ml/snapshots/sdbfc578052",
+      "snapshot_id": "sdbfc578052",
+      "status": "reproduced",
+      "inputs_downloaded": 20,
+      "rows": {
+       "articles.parquet": 175695,
+       "teacher.parquet": 127659,
+       "labels.parquet": 5289,
+       "retention.parquet": 10600
+      },
+      "checks": {
+       "teacher_rows": 127659,
+       "prob_sum_min": 0.99,
+       "prob_sum_max": 1.0000000000000002,
+       "kept_at_0.605_20260921": 0.13185785005869044,
+       "kept_at_0.605_20260928": 0.11851057470860217,
+       "labels_20261005": 5289,
+       "retention_20261005": 10600
+      },
+      "code_version": "5c1e882"
+     },
+     "snapshot_uri": "gs://trade-risk-ml/snapshots/sdbfc578052"
+    }
+   },
+   "evaluate": {
+    "state": "SUCCEEDED",
+    "minutes": 0.5,
+    "outputs": {
+     "Output": 0.8704233619290885
+    },
+    "metrics": {
+     "metrics": {
+      "agreement.score_spearman": 0.8785,
+      "agreement.trade_effect_mae": 0.0858,
+      "agreement.rows": 11995.0,
+      "jev.kept_share_by_label.none": 0.1429,
+      "jev.kept_share": 0.1179,
+      "student.recall_by_category.policy": 0.8496,
+      "student.kept_share": 0.1199,
+      "student.kept_share_by_label.borderline": 0.3237,
+      "agreement.category_kl": 0.1137,
+      "agreement.score_mae": 0.0848,
+      "jev.recall_by_category.disruption": 0.991,
+      "jev.recall": 0.9685,
+      "agreement.category_argmax_agreement": 0.9005,
+      "student.recall": 0.8704,
+      "agreement.threshold_student_at_budget": 0.5168,
+      "agreement.threshold_jev_at_budget": 0.62,
+      "jev.threshold": 0.62,
+      "jev.budget": 0.12,
+      "student.threshold": 0.5168,
+      "jev.recall_by_category.policy": 0.9476,
+      "student.kept_share_by_label.relevant": 0.4017,
+      "jev.kept_share_by_label.relevant": 0.5104,
+      "student.kept_share_by_label.none": 0.2746,
+      "jev.kept_share_by_label.borderline": 0.3467,
+      "student.recall_by_category.disruption": 0.8928,
+      "agreement.keep_agreement_at_budget": 0.9278,
+      "student.budget": 0.12
+     }
+    }
+   },
+   "gate": {
+    "state": "SUCCEEDED",
+    "minutes": 3.2,
+    "outputs": {
+     "reason": "recall at 12% is 0.8704 < 0.9",
+     "passed": false
+    },
+    "metrics": {
+     "decision": {
+      "passed": 0.0,
+      "reason": "recall at 12% is 0.8704 < 0.9",
+      "recall": 0.8704
+     }
+    }
+   },
+   "condition-1": {
+    "state": "NOT_TRIGGERED",
+    "minutes": 0.0
+   }
+  }
+ },
+ {
+  "pipeline_run": "jev-student-20261113091728",
+  "state": "PIPELINE_STATE_SUCCEEDED",
+  "model": "minilm",
+  "parameters": {
+   "model": "minilm",
+   "run_tag": "20261113t141720z-4cfd88"
+  },
+  "service_account": "trade-risk-train@dulcet-record-511903-t2.iam.gserviceaccount.com",
+  "start": "2026-11-13T14:17:28.981359+00:00",
+  "end": "2026-11-13T14:43:38.008239+00:00",
+  "minutes": 26.2,
+  "steps": {
+   "gate": {
+    "state": "SUCCEEDED",
+    "minutes": 1.2,
+    "outputs": {
+     "reason": "recall at 12% 0.9362 >= 0.9; no champion yet",
+     "passed": true
+    },
+    "metrics": {
+     "decision": {
+      "passed": 1.0,
+      "reason": "recall at 12% 0.9362 >= 0.9; no champion yet",
+      "recall": 0.9362
+     }
+    }
+   },
+   "register": {
+    "state": "SUCCEEDED",
+    "minutes": 4.3,
+    "outputs": {
+     "Output": {
+      "run_id": "minilm-20261113t141720z-4cfd88",
+      "registered": true,
+      "reason": "recall at 12% 0.9362 >= 0.9; no champion yet",
+      "previous": null,
+      "version": "1",
+      "artifact_uri": "gs://trade-risk-ml/models/student/runs/minilm-20261113t141720z-4cfd88/bundle",
+      "model": "projects/dulcet-record-511903-t2/locations/us-central1/models/jev-student",
+      "serving_image": "us-central1-docker.pkg.dev/dulcet-record-511903-t2/trade-risk-ml/student-api:b1adabd"
+     }
+    }
+   },
+   "condition-1": {
+    "state": "SUCCEEDED",
+    "minutes": 4.3
+   },
+   "evaluate": {
+    "state": "SUCCEEDED",
+    "minutes": 0.5,
+    "outputs": {
+     "Output": 0.9362269361743719
+    },
+    "metrics": {
+     "metrics": {
+      "agreement.keep_agreement_at_budget": 0.9453,
+      "student.kept_share_by_label.none": 0.1954,
+      "agreement.score_spearman": 0.9307,
+      "agreement.rows": 11995.0,
+      "jev.kept_share": 0.1179,
+      "jev.budget": 0.12,
+      "student.kept_share": 0.12,
+      "student.kept_share_by_label.borderline": 0.313,
+      "agreement.category_kl": 0.0622,
+      "agreement.score_mae": 0.0605,
+      "jev.recall_by_category.disruption": 0.991,
+      "jev.kept_share_by_label.none": 0.1429,
+      "agreement.category_argmax_agreement": 0.9292,
+      "student.recall": 0.9362,
+      "agreement.threshold_student_at_budget": 0.6084,
+      "agreement.threshold_jev_at_budget": 0.62,
+      "jev.threshold": 0.62,
+      "jev.recall": 0.9685,
+      "student.threshold": 0.6084,
+      "jev.recall_by_category.policy": 0.9476,
+      "student.kept_share_by_label.relevant": 0.4916,
+      "jev.kept_share_by_label.relevant": 0.5104,
+      "student.recall_by_category.policy": 0.9282,
+      "jev.kept_share_by_label.borderline": 0.3467,
+      "student.recall_by_category.disruption": 0.9449,
+      "agreement.trade_effect_mae": 0.0652,
+      "student.budget": 0.12
+     }
+    }
+   },
+   "build-snapshot": {
+    "state": "SUCCEEDED",
+    "minutes": 3.9,
+    "outputs": {
+     "stats": {
+      "uri": "gs://trade-risk-ml/snapshots/sdbfc578052",
+      "snapshot_id": "sdbfc578052",
+      "status": "reproduced",
+      "inputs_downloaded": 20,
+      "rows": {
+       "articles.parquet": 175695,
+       "teacher.parquet": 127659,
+       "labels.parquet": 5289,
+       "retention.parquet": 10600
+      },
+      "checks": {
+       "teacher_rows": 127659,
+       "prob_sum_min": 0.99,
+       "prob_sum_max": 1.0000000000000002,
+       "kept_at_0.605_20260921": 0.13185785005869044,
+       "kept_at_0.605_20260928": 0.11851057470860217,
+       "labels_20261005": 5289,
+       "retention_20261005": 10600
+      },
+      "code_version": "5c1e882"
+     },
+     "snapshot_uri": "gs://trade-risk-ml/snapshots/sdbfc578052"
+    }
+   },
+   "train": {
+    "state": "SUCCEEDED",
+    "minutes": 16.2,
+    "outputs": {
+     "Output": "gs://trade-risk-ml/runs/minilm-20261113t141720z-4cfd88"
+    }
+   }
+  }
+ }
+]

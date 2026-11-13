@@ -2,8 +2,8 @@
 
 A small model trained to imitate layer 2 of the news filter (Jev, question set `v2_mean`) from the same article fields,
 learning only from Jev answers that are already cached: no new Jev calls. It exists for AC215 milestone 3 (experiment
-tracking, training on Vertex AI, a pipeline, a deployed model API). **Production layer 2 stays Jev**; no result here
-can change it. Data, metrics and the decision rules, written before any result, are in
+tracking, training on Vertex AI, a pipeline, a deployed model API). **For now production layer 2 is Jev, and the
+student's results are not used to change it.** Data, metrics and the decision rules, written before any result, are in
 [data-processor/experiments/student](../data-processor/experiments/student/README.md).
 
 | Student | What it is | Where it trains |
