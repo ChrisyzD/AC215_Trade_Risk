@@ -1,7 +1,7 @@
 [project]
 name = "trade-risk-ml-workflow"
 version = "0.1.0"
-description = "The Jev student's Vertex AI pipeline: check the snapshot, train two students, evaluate, register past a gate."
+description = "The Jev student's Vertex AI pipelines: build the snapshot, train one model, evaluate it, register it past a gate in the Model Registry."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
