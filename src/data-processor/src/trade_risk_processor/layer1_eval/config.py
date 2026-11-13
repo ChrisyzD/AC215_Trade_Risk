@@ -9,9 +9,11 @@ from pathlib import Path
 
 import pandas as pd
 
+from trade_risk_processor import repo
+
 PKG = Path(__file__).resolve()
 SERVICE = PKG.parents[3]                       # src/data-processor
-REPO = PKG.parents[5]
+REPO = repo.root()                             # TRADE_RISK_REPO_ROOT, else the checkout (repo.py)
 EXP = SERVICE / "experiments" / "layer1"
 
 TUNE_WEEKS = ("20260921", "20260928")

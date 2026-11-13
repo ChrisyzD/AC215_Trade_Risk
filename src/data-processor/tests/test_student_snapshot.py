@@ -20,8 +20,11 @@ from trade_risk_processor.layer2_eval import data as l2  # noqa: E402
 
 @pytest.fixture
 def scored(l2data, tmp_path, monkeypatch):
-    """v2_mean answered (fake Jev) on the whole pass set and frozen, as on the real training weeks."""
+    """v2_mean answered (fake Jev) on the whole pass set and frozen, as on the real training weeks. The fake Jev's
+    probabilities sum to 1.05 and it keeps every row, so the data checks are widened here (test_check covers them)."""
     monkeypatch.setattr(student, "EXP", tmp_path / "exp_student")
+    monkeypatch.setattr(student, "PROB_SUM", (0.0, 2.0))
+    monkeypatch.setattr(student, "TRAIN_KEPT", (0.0, 1.0))
     cli.cmd_run(ns(set="v2_mean", yes=True, scope="full"))
     return l2data
 
@@ -84,7 +87,7 @@ def test_a_missing_answer_or_the_test_week_is_refused(scored, monkeypatch):
 
 def test_cli_prints_the_snapshot(scored, capsys, monkeypatch):
     monkeypatch.setattr(student, "SPLITS", {WEEK: "train"})
-    cli.cmd_student_snapshot(argparse.Namespace(final=False))
+    cli.cmd_student_snapshot(argparse.Namespace(final=False, gcs=None))
     out = capsys.readouterr().out
     assert '"snapshot_id": "s' in out and "articles.parquet" in out
 
@@ -113,3 +116,80 @@ def test_the_test_week_scores_one_chosen_student_once(scored):
                                                          "recall_diff_ci95": [-0.1, 0.0]}}})
     with pytest.raises(SystemExit, match="scored once"):
         student.check_final("minilm-1")
+
+
+def test_check_reads_the_data_the_student_expects():
+    T = pd.DataFrame({"week": ["a"] * 10 + ["b"] * 4, "score": [0.9] + [0.1] * 9 + [0.5] * 4,
+                      "p_policy": 0.2, "p_disruption": 0.3, "p_none": 0.5})
+    L = pd.DataFrame({"week": ["b", "b"]})
+    R = pd.DataFrame({"week": ["b"]})
+    ok = student.check({"teacher": T, "labels": L, "retention": R}, {"a": "train", "b": "val"})
+    assert ok["kept_at_0.605_a"] == 0.1 and ok["labels_b"] == 2 and ok["retention_b"] == 1
+    with pytest.raises(SystemExit, match="sum to"):
+        student.check({"teacher": T.assign(p_none=0.6), "labels": L, "retention": R}, {"a": "train"})
+    with pytest.raises(SystemExit, match="a keeps 0.500"):
+        student.check({"teacher": T.assign(score=[0.9] * 5 + [0.1] * 9)}, {"a": "train"})
+    with pytest.raises(SystemExit, match="b has 0 labels"):
+        student.check({"teacher": T, "retention": R}, {"b": "val"})
+
+
+def copy_files(files, src_root, dest_root):
+    for f in files:
+        rel = f.relative_to(src_root)
+        (dest_root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (dest_root / rel).write_bytes(f.read_bytes())
+
+
+def test_the_needed_files_alone_build_the_same_snapshot(scored, tmp_path, monkeypatch):
+    splits = {WEEK: "val"}
+    files = student.needed_files(splits)
+    here = student.build(splits, out_dir=tmp_path / "a")
+    only = tmp_path / "only"
+    copy_files(files, config.root().parent, only)
+    monkeypatch.setenv("LAYER1_DATA_DIR", str(only))
+    there = student.build(splits, out_dir=tmp_path / "b")
+    assert there["snapshot_id"] == here["snapshot_id"] and there["outputs"] == here["outputs"]
+    assert (only / "labels").exists() and not (only / "design").exists()      # labels read, the l1 design not
+
+
+def test_the_cloud_build_publishes_then_reproduces(scored, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(student, "SPLITS", {WEEK: "val"})
+    bucket = tmp_path / "bucket"
+    bucket.mkdir()
+    plan = student.inputs_plan(str(bucket))
+    assert plan["total_bytes"] == sum(f["bytes"] for f in plan["files"]) and any(f["frozen"] for f in plan["files"])
+    up = student.upload_inputs(str(bucket))
+    assert up["uploaded"] and not up["already_there"]
+    assert student.upload_inputs(str(bucket))["already_there"] == up["uploaded"]          # idempotent
+    local = student.build({WEEK: "val"})                                                    # registered in the repo
+    # in the cloud the data dir starts empty and the repo manifest is the image's copy
+    monkeypatch.setenv("LAYER1_DATA_DIR", str(tmp_path / "cloud1"))
+    res = student.build_in_cloud(str(bucket), tmp_path / "w1")
+    assert res["status"] == "published" and res["snapshot_id"] == local["snapshot_id"]
+    there = bucket / "snapshots" / local["snapshot_id"]
+    assert {p.name for p in there.iterdir()} == {*local["outputs"], "manifest.json"}
+    assert {n: o["sha256"] for n, o in local["outputs"].items()} == {
+        n: o["sha256"] for n, o in json.loads((there / "manifest.json").read_text())["outputs"].items()}
+    monkeypatch.setenv("LAYER1_DATA_DIR", str(tmp_path / "cloud2"))
+    a = argparse.Namespace(final=False, gcs=str(bucket), work=str(tmp_path / "w2"),
+                           uri_out=str(tmp_path / "out" / "uri"), stats_out=str(tmp_path / "out" / "stats"))
+    cli.cmd_student_snapshot(a)
+    assert (tmp_path / "out" / "uri").read_text() == str(there)
+    assert json.loads((tmp_path / "out" / "stats").read_text())["status"] == "reproduced"
+    # other bytes under the same id, or a changed input, stop the step
+    m = json.loads((there / "manifest.json").read_text())
+    m["outputs"]["teacher.parquet"]["sha256"] = "0" * 64
+    (there / "manifest.json").write_text(json.dumps(m))
+    monkeypatch.setenv("LAYER1_DATA_DIR", str(tmp_path / "cloud3"))
+    with pytest.raises(SystemExit, match="not reproducible"):
+        student.build_in_cloud(str(bucket), tmp_path / "w3")
+    frame_obj = bucket / "frozen" / "layer1" / "frames" / f"week_{WEEK}.parquet"
+    b = bytearray(frame_obj.read_bytes())
+    b[len(b) // 2] ^= 1
+    frame_obj.write_bytes(bytes(b))
+    monkeypatch.setenv("LAYER1_DATA_DIR", str(tmp_path / "cloud4"))
+    with pytest.raises(SystemExit, match="differs from the frozen file"):
+        student.build_in_cloud(str(bucket), tmp_path / "w4")
+    with pytest.raises(SystemExit, match="training snapshot only"):
+        cli.cmd_student_snapshot(argparse.Namespace(final=True, gcs=str(bucket), work=None, uri_out=None,
+                                                    stats_out=None))

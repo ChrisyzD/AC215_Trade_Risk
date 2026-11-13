@@ -31,6 +31,11 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.1.1",
 ]
+# Cloud Storage for the Jev student's cloud snapshot build (layer2-eval student-inputs --upload, student-snapshot
+# --gcs); the pipeline image has it (Dockerfile target pipeline)
+gcp = [
+    "google-cloud-storage>=3",
+]
 # Jev question lab and the layer-1/2 evaluations (uv sync --group jev). typesafe-sdk is a main dependency too since
 # layer 2 runs in the image; the group stays so `uv sync --group jev` keeps working.
 jev = [

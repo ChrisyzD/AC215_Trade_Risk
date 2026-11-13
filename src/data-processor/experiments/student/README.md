@@ -13,6 +13,12 @@ Vertex jobs are in `src/model-training`; the pipeline in `src/ml-workflow`; the 
 Built by `uv run layer2-eval student-snapshot` from frozen files only (every input and output is in
 `experiments/layer1/manifest.json`). Copy in `gs://trade-risk-ml/snapshots/sdbfc578052/`.
 
+The pipeline (src/ml-workflow) builds it again in the cloud from the same inputs, copied to
+`gs://trade-risk-ml/frozen/layer1/` by `layer2-eval student-inputs --upload` (about 4.8 GB: the three weeks' frames,
+their Jev caches, the pass sets, 20261005's labels and retention sample, the frozen v2_mean scores). Each frozen input
+is checked against the manifest's sha256, and the snapshot must come out byte for byte as the copy in the bucket:
+rebuilt here into another folder it does (same id, same sha256 for all four tables). The test week is not uploaded.
+
 | Week | Split | Pass set | Jev v2_mean answers | Labels |
 |---|---|---|---|---|
 | 20260921 | train | 58,783 | all 58,783 | not used |
@@ -40,7 +46,8 @@ retention sample, the scope v2_mean has on 20261005, so the two are paired.
    student with the highest recall at 12%; within 0.5 pt, the one that agrees with Jev more. It is written to
    `final_candidate.json`.
 2. **Registration gate (pipeline).** A trained student is registered only if its recall at 12% on 20261005 is at
-   least 0.90 and not below that of the student registered now (if any).
+   least 0.90 and not below that of the student registered now (if any). Since 2026-11-12 the registered student is
+   the version of `jev-student` marked `champion` in the Vertex AI Model Registry; the rule itself is unchanged.
 3. **Test week, once.** The final candidate alone is scored on 20261019, once, and the run is logged in
    `final_runs.jsonl`; a second run is refused. layer2_eval's own guards on that week live in its CLI only, so the
    student keeps its own log. The result is reported next to v2_mean's numbers on that week and is a learning report:

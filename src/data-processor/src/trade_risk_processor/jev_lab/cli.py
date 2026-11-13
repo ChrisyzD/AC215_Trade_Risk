@@ -20,19 +20,21 @@ from pathlib import Path
 
 import pandas as pd
 
+from trade_risk_processor import repo
 from trade_risk_processor.jev_lab import client, evaluate, gold, questions
 from trade_risk_processor.jev_lab.inputs import state
 
 PKG = Path(__file__).resolve()
 SERVICE = PKG.parents[3]                       # src/data-processor
-GOLD_DIR = Path(os.environ.get("JEV_LAB_GOLD_DIR", PKG.parents[4] / "data-collector" / "dev" / "gold"))
+GOLD_DIR = Path(os.environ.get("JEV_LAB_GOLD_DIR") or
+                repo.root() / "src" / "data-collector" / "dev" / "gold")
 EXP = SERVICE / "experiments"
 COST_PER_TOKEN = 4.4454 / 127_020_172          # from the team's TypeSafe usage page, Oct 18-20 (USD)
 
 
 def _load_env() -> None:
     """Read TYPESAFE_API_KEY from the repo-root .env if it is not already set."""
-    env = PKG.parents[5] / ".env"
+    env = repo.root() / ".env"
     if "TYPESAFE_API_KEY" not in os.environ and env.exists():
         for line in env.read_text().splitlines():
             k, _, v = line.partition("=")

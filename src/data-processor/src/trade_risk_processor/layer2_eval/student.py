@@ -12,6 +12,11 @@ A snapshot lives in <data dir>/layer2/student/<snapshot_id>/:
     manifest.json      the splits, the fingerprints, the pass-set sizes, every input with its sha256, every output
                        with its rows and sha256
 
+The pipeline builds the same snapshot in the cloud (`build_in_cloud`, src/ml-workflow): it downloads the frozen
+inputs from gs://<bucket>/frozen/layer1/ (copied there by `student-inputs --upload`), verifies them against
+experiments/layer1/manifest.json, builds, and either finds the snapshot already in gs://<bucket>/snapshots/ with the
+same bytes (reproduced) or uploads it there. The repo manifest registers only snapshots built here.
+
 The student is not shown the date: its training weeks are in September and October and it scores later articles, so
 a date could only teach it something false. The teacher's scores are checked against layer2_eval's frozen v2_mean
 scores, so the snapshot holds exactly the layer-2 baseline. The sealed test week never enters a training snapshot;
@@ -31,7 +36,7 @@ from trade_risk_processor.jev_lab import client, questions
 from trade_risk_processor.layer1_eval import config as l1
 from trade_risk_processor.layer1_eval import frame, manifest
 from trade_risk_processor.layer1_eval import jev as l1_jev
-from trade_risk_processor.layer2_eval import config, data, jev
+from trade_risk_processor.layer2_eval import config, data, gcs, jev
 
 SET = "v2_mean"
 FIELDS = ("title", "source", "url_words", "locations", "organizations")
@@ -41,6 +46,12 @@ EXP = l1.SERVICE / "experiments" / "student"
 TEACHER = ("score", "p_policy", "p_disruption", "p_none", "trade_effect")
 LABEL_COLUMNS = ["week", "row_id", "label_id", "stratum", "weight", "llm_label", "llm_category",
                  "llm_borderline_type", "english", "l1"]
+BUCKET = "gs://trade-risk-ml"
+FROZEN = "frozen/layer1"          # under BUCKET: the inputs of the training snapshot, at their paths under the data dir
+SNAPSHOTS = "snapshots"           # under BUCKET: the snapshots src/model-training reads
+KEEP_T = 0.605                    # layer 2's threshold
+TRAIN_KEPT = (0.10, 0.15)         # layer 2 keeps 10-14% of a week at 0.605 (its weekly band), with margin
+PROB_SUM = (0.98, 1.02)           # Jev's category probabilities are on a 0.01 grid and sum to 0.99-1.00
 
 
 def root() -> Path:
@@ -215,9 +226,53 @@ def log_final(name: str, res: dict) -> None:
         f.write(json.dumps(line) + "\n")
 
 
-def build(splits: dict | None = None, final: bool = False) -> dict:
-    """Freeze a snapshot of the weeks in `splits` (default: the training snapshot). Building the same snapshot again
-    changes nothing and returns its manifest."""
+def needed_files(splits: dict | None = None) -> list[Path]:
+    """Every file a build of these weeks reads (default: the training snapshot's): what `student-inputs --upload`
+    copies to the bucket and the pipeline downloads. A test builds a snapshot from these files alone."""
+    from trade_risk_processor.layer1_eval import evaluate as l1_evaluate
+    fp = questions.fingerprint(questions.load(SET))
+    out = []
+    for week, split in dict(splits or SPLITS).items():
+        out += [l1.frame_path(week), config.passset_path(week), *config.seed_caches(fp, week)]
+        out += [p for p in (config.scores_path(SET, fp, week, s) for s in config.SCOPES) if p.exists()]
+        if split != "train":
+            out += [config.sample_path(week), l1_evaluate.labels_file(week)]
+            if l1.screen_design(week):                  # its presence is what tells labels_file which file to read
+                out.append(l1.week_file(week, "phase1.parquet"))
+    return list(dict.fromkeys(out))
+
+
+def check(tables: dict, splits: dict) -> dict:
+    """What the student expects of its data, or SystemExit: Jev's probabilities sum to 1, each training week keeps
+    what layer 2 keeps at 0.605, and each evaluation week has labels and a retention sample. Returns the numbers."""
+    T = tables["teacher"]
+    s = T[["p_policy", "p_disruption", "p_none"]].sum(axis=1)
+    problems, numbers = [], {"teacher_rows": len(T), "prob_sum_min": float(s.min()), "prob_sum_max": float(s.max())}
+    if not s.between(*PROB_SUM).all():
+        problems.append(f"Jev's category probabilities sum to {s.min():.3f}-{s.max():.3f}, outside {PROB_SUM}")
+    for week, split in splits.items():
+        if split == "train":
+            kept = float((T.loc[T["week"] == week, "score"] >= KEEP_T).mean())
+            numbers[f"kept_at_{KEEP_T}_{week}"] = kept
+            if not TRAIN_KEPT[0] <= kept <= TRAIN_KEPT[1]:
+                problems.append(f"{week} keeps {kept:.3f} at {KEEP_T}, outside {TRAIN_KEPT}")
+        else:
+            n_lab = int((tables.get("labels", pd.DataFrame({"week": []}))["week"] == week).sum())
+            n_ret = int((tables.get("retention", pd.DataFrame({"week": []}))["week"] == week).sum())
+            numbers |= {f"labels_{week}": n_lab, f"retention_{week}": n_ret}
+            if not n_lab or not n_ret:
+                problems.append(f"{week} has {n_lab} labels and {n_ret} retention rows")
+    if problems:
+        raise SystemExit("snapshot check failed: " + "; ".join(problems))
+    return numbers
+
+
+def build(splits: dict | None = None, final: bool = False, out_dir: Path | None = None) -> dict:
+    """Freeze a snapshot of the weeks in `splits` (default: the training snapshot) in <data dir>/layer2/student/,
+    registered in the repo manifest. Building the same snapshot again changes nothing and returns its manifest.
+
+    With `out_dir` (the cloud build) the snapshot goes to out_dir/<snapshot_id>/ and the repo manifest is neither
+    checked for it nor changed: build_in_cloud compares it with the copy in the bucket instead."""
     if final:
         if not final_candidate().exists():
             raise SystemExit(f"the test snapshot is built only after the final student is chosen ({final_candidate()} "
@@ -232,24 +287,100 @@ def build(splits: dict | None = None, final: bool = False) -> dict:
             "score_source": jev.score_source(mod), "l1_fingerprint": config.L1_FINGERPRINT,
             "inputs": [e for p in parts.values() for e in p["inputs"]]}
     sid = ("t" if final else "s") + _sha256_text(spec)[:10]
-    d = root() / sid
+    local = out_dir is None
+    d = root() / sid if local else Path(out_dir) / sid
     done = d / "manifest.json"
-    if done.exists() and str(done.relative_to(l1.data_dir())) in json.loads(manifest.MANIFEST.read_text()):
+    if local and done.exists() and str(done.relative_to(l1.data_dir())) in json.loads(manifest.MANIFEST.read_text()):
         return json.loads(done.read_text())
     tables = {name: pd.concat([p[name] for p in parts.values() if name in p], ignore_index=True)
               for name in ("articles", "teacher", "labels", "retention") if any(name in p for p in parts.values())}
+    checks = check(tables, splits)
     outputs = {}
     for name, df in tables.items():
         path = d / f"{name}.parquet"
-        manifest.guard(path)
+        if local:
+            manifest.guard(path)
+        elif path.exists():
+            raise SystemExit(f"{path} exists: build into an empty folder")
         d.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path, index=False)
-        entry = manifest.register(path, kind=f"student_{name}", snapshot=sid, rows=len(df))
-        outputs[path.name] = {"rows": len(df), "sha256": entry["sha256"]}
+        sha = (manifest.register(path, kind=f"student_{name}", snapshot=sid, rows=len(df))["sha256"] if local
+               else manifest.sha256(path))
+        outputs[path.name] = {"rows": len(df), "sha256": sha}
     man = {"snapshot_id": sid, **spec, "pass_set": {w: p["counts"]["pass_set"] for w, p in parts.items()},
-           "counts": {w: p["counts"] for w, p in parts.items()}, "outputs": outputs,
+           "counts": {w: p["counts"] for w, p in parts.items()}, "checks": checks, "outputs": outputs,
            "git_commit": manifest.git_sha(), "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    manifest.guard(done)
+    if local:
+        manifest.guard(done)
     done.write_text(json.dumps(man, indent=1) + "\n")
-    manifest.register(done, kind="student_manifest", snapshot=sid)
+    if local:
+        manifest.register(done, kind="student_manifest", snapshot=sid)
     return man
+
+
+def inputs_plan(bucket: str = BUCKET) -> dict:
+    """The training snapshot's inputs, their sizes and where `student-inputs --upload` puts them."""
+    frozen = json.loads(manifest.MANIFEST.read_text())
+    files = []
+    for path in needed_files():
+        rel = str(path.relative_to(l1.data_dir()))
+        files.append({"path": rel, "bytes": path.stat().st_size, "frozen": rel in frozen})
+    total = sum(f["bytes"] for f in files)
+    return {"to": gcs.join(bucket, FROZEN), "files": files, "total_bytes": total,
+            "usd_per_month": round(total / 1e9 * 0.02, 2),
+            "note": "Standard storage in us-central1 at about $0.02 per GB-month; uploading is free"}
+
+
+def upload_inputs(bucket: str = BUCKET) -> dict:
+    """Copy the training snapshot's inputs to the bucket. Each frozen file is hashed against the manifest first; an
+    object already there with the same size and md5 is kept, a different one is an error (nothing is replaced)."""
+    plan = inputs_plan(bucket)
+    frozen = json.loads(manifest.MANIFEST.read_text())
+    for f in plan["files"]:
+        if f["frozen"] and manifest.sha256(l1.data_dir() / f["path"]) != frozen[f["path"]]["sha256"]:
+            raise SystemExit(f"{f['path']} differs from the manifest: run `layer1-eval verify`")
+    done = {"uploaded": [], "already_there": []}
+    for f in plan["files"]:
+        src, dest = l1.data_dir() / f["path"], gcs.join(plan["to"], f["path"])
+        there = gcs.stat(dest)
+        if there is None:
+            gcs.upload(src, dest)
+            done["uploaded"].append(f["path"])
+        elif there["size"] == f["bytes"] and there["md5"] == gcs.md5_b64(src):
+            done["already_there"].append(f["path"])
+        else:
+            raise SystemExit(f"{dest} exists and differs from {src}; nothing is replaced")
+    return plan | done
+
+
+def build_in_cloud(bucket: str, work: Path) -> dict:
+    """The pipeline's build_snapshot step. Downloads the frozen inputs into the data dir (LAYER1_DATA_DIR), checks
+    every frozen one against the repo manifest's sha256, builds the training snapshot into `work`, then either finds
+    the same snapshot in the bucket with the same bytes (`reproduced`) or uploads it (`published`, manifest.json last).
+    Raises when a snapshot with the same id is there with other bytes."""
+    if not gcs.is_gcs(bucket) and not Path(bucket).is_dir():
+        raise SystemExit(f"{bucket} is neither gs:// nor a folder")
+    got = gcs.download_prefix(gcs.join(bucket, FROZEN), l1.data_dir())
+    if not got:
+        raise SystemExit(f"nothing under {gcs.join(bucket, FROZEN)}: run `layer2-eval student-inputs --upload`")
+    frozen = json.loads(manifest.MANIFEST.read_text())
+    for path in got:
+        rel = str(path.relative_to(l1.data_dir()))
+        if rel in frozen and manifest.sha256(path) != frozen[rel]["sha256"]:
+            raise SystemExit(f"{rel} in the bucket differs from the frozen file (sha256)")
+    man = build(out_dir=work)
+    sid = man["snapshot_id"]
+    dest = gcs.join(bucket, SNAPSHOTS, sid)
+    if gcs.exists(gcs.join(dest, "manifest.json")):
+        there = gcs.read_json(gcs.join(dest, "manifest.json"))["outputs"]
+        mine = {n: o["sha256"] for n, o in man["outputs"].items()}
+        if mine != {n: o["sha256"] for n, o in there.items()}:
+            raise SystemExit(f"{dest} holds snapshot {sid} with other bytes: the build is not reproducible")
+        status = "reproduced"
+    else:
+        for name in [*man["outputs"], "manifest.json"]:
+            gcs.upload(Path(work) / sid / name, gcs.join(dest, name))
+        status = "published"
+    return {"uri": dest, "snapshot_id": sid, "status": status, "inputs_downloaded": len(got),
+            "rows": {n: o["rows"] for n, o in man["outputs"].items()}, "checks": man["checks"],
+            "code_version": man["git_commit"]}
