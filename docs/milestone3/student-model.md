@@ -12,11 +12,11 @@ are not used to change it. Data, metrics and the decision rules, written before 
 |---|---|---|
 | Experiment tracking | Weights & Biases project `trade-risk-student`. Every training run logs its config (commit, snapshot id and sha256s, seed, parameters) and environment (machine, GPU, torch, Vertex AI job id). It also logs the training loss, the validation loss per epoch, its numbers on the validation week, and its model bundle as an artifact. A run has the same id in W&B, in `gs://trade-risk-ml/runs/` and in the Model Registry's labels | [the W&B project](https://forge.coreweave.com/wandb/woohorin-harvard-university/trade-risk-student); screenshots 1-2 |
 | Serverless training | Vertex AI custom jobs in our own images, because Vertex AI's prebuilt training containers are past their end of availability. MiniLM trains on one Spot T4 (n1-standard-4), TF-IDF on n1-standard-8. A job runs as `trade-risk-train` and reads the W&B key from Secret Manager. It saves a checkpoint every epoch, so a preempted Spot job resumes, and stops at its timeout, which caps its cost | [the jobs](#training-jobs-on-vertex-ai); screenshot 3 |
-| Vertex AI Pipelines | Five KFP v2 pipelines, compiled to YAML. The full one is build snapshot → train → evaluate → gate → register; each step also runs as a pipeline of its own. Build snapshot is data-processor's image as a container component. It rebuilds the training snapshot from the frozen inputs and checks that it matches the copy in the bucket byte for byte | [the runs](#pipeline-runs); [student/pipeline-runs.json](student/pipeline-runs.json); screenshots 4-5 |
-| Model registry | Vertex AI Model Registry, model `jev-student`. Each registered run is a version, and the alias `champion` marks the one to serve. The gate compares a new run with the champion | [student/registry-champion.json](student/registry-champion.json); screenshot 6 |
-| Deployment | Cloud Run service `trade-risk-student-api` (us-central1, private). It runs ONNX Runtime on CPU and loads the champion's files at start-up. `src/model-deploy/deploy/gcp.sh` builds and deploys it | [student/api-smoke.txt](student/api-smoke.txt); screenshot 7 |
-| Monitoring | Structured JSON logs in Cloud Logging: one line at start-up, one per scoring call, one per error. Also Cloud Run's metrics, the pipeline console and W&B | [Monitoring](#monitoring); screenshot 8 |
-| A documented, tested API | The [README](../../src/model-deploy/README.md) (endpoints, inputs, outputs, errors, deploy, logs), OpenAPI docs at `/docs`, and 15 tests | screenshots 9-10 |
+| Vertex AI Pipelines | Five KFP v2 pipelines, compiled to YAML. The full one is build snapshot → train → evaluate → gate → register; each step also runs as a pipeline of its own. Build snapshot is data-processor's image as a container component. It rebuilds the training snapshot from the frozen inputs and checks that it matches the copy in the bucket byte for byte | [the runs](#pipeline-runs); [student/pipeline-runs.json](student/pipeline-runs.json); screenshot 4 |
+| Model registry | Vertex AI Model Registry, model `jev-student`. Each registered run is a version, and the alias `champion` marks the one to serve. The gate compares a new run with the champion | [student/registry-champion.json](student/registry-champion.json); screenshot 5 |
+| Deployment | Cloud Run service `trade-risk-student-api` (us-central1, private). It runs ONNX Runtime on CPU and loads the champion's files at start-up. `src/model-deploy/deploy/gcp.sh` builds and deploys it | [student/api-smoke.txt](student/api-smoke.txt); screenshot 6 |
+| Monitoring | Structured JSON logs in Cloud Logging: one line at start-up, one per scoring call, one per error. Also Cloud Run's metrics, the pipeline console and W&B | [Monitoring](#monitoring); screenshots 6-7 |
+| A documented, tested API | The [README](../../src/model-deploy/README.md) (endpoints, inputs, outputs, errors, deploy, logs), OpenAPI docs at `/docs`, and 15 tests | screenshots 8-9 |
 
 ## The workflow
 
@@ -116,43 +116,42 @@ src/model-deploy/deploy/gcp.sh deploy && src/model-deploy/deploy/gcp.sh smoke
 
 ## Screenshots
 
-1. W&B: the project's runs and their validation recall.
+1. W&B: the project's seven runs (MiniLM and TF-IDF), with the three MiniLM runs' training curves overlaid.
 
-   ![W&B runs of trade-risk-student](screenshots/student-wandb-runs.png)
+   ![W&B runs of trade-risk-student](screenshots/student-wandb-runs.jpeg)
 
-2. W&B: the MiniLM pipeline run `minilm-20261113t141720z-4cfd88`, its training loss and validation loss per epoch.
+2. W&B: the MiniLM pipeline run `minilm-20261113t141720z-4cfd88`, its training curves and its validation loss per epoch.
 
-   ![W&B charts of the MiniLM run](screenshots/student-wandb-minilm.png)
+   ![W&B charts of the MiniLM run](screenshots/student-wandb-minilm.jpeg)
 
-3. Vertex AI → Training → Custom jobs: the MiniLM job of the pipeline run, on n1-standard-4 with one NVIDIA T4, Spot.
+3. Vertex AI → Training → Custom jobs: the MiniLM job of the pipeline run, on n1-standard-4 with one NVIDIA T4, Spot,
+   in the image `student-train:7c4943c-gpu`.
 
-   ![The MiniLM training job on a T4](screenshots/student-vertex-job.png)
+   ![The MiniLM training job on a T4](screenshots/student-vertex-job.jpeg)
 
-4. Vertex AI → Pipelines: `jev-student-20261113091728` (MiniLM), every step succeeded and register ran.
+4. Vertex AI → Pipelines: `jev-student-20261113091728` (MiniLM). Every step succeeded; register ran inside the
+   `gate passed` branch.
 
-   ![The MiniLM pipeline run](screenshots/student-pipeline-minilm.png)
+   ![The MiniLM pipeline run](screenshots/student-pipeline-minilm.jpeg)
 
-5. Vertex AI → Pipelines: `jev-student-20261113085714` (TF-IDF), the gate's reason and register not run.
+5. Vertex AI → Model Registry: the model `jev-student`, default version 1, with the version's labels (commit, kind, run
+   id, snapshot, validation week).
 
-   ![The TF-IDF pipeline run stopped at the gate](screenshots/student-pipeline-tfidf.png)
+   ![The jev-student model in the Model Registry](screenshots/student-model-registry.jpeg)
 
-6. Vertex AI → Model Registry → `jev-student`: version 1 with the aliases `default` and `champion`.
+6. Cloud Run → `trade-risk-student-api` → Observability: a day of requests, latencies, instances, CPU and memory.
 
-   ![The jev-student model in the Model Registry](screenshots/student-model-registry.png)
+   ![Metrics of the student API on Cloud Run](screenshots/student-cloud-run.jpeg)
 
-7. Cloud Run → `trade-risk-student-api`: the revision serving version 1.
+7. Logs Explorer: the API's six `score` lines, from the two smoke runs.
 
-   ![The student API on Cloud Run](screenshots/student-cloud-run.png)
+   ![Structured score logs of the student API](screenshots/student-logs.jpeg)
 
-8. Logs Explorer: the API's `score` lines.
-
-   ![Structured score logs of the student API](screenshots/student-logs.png)
-
-9. The API's OpenAPI docs (`/docs`). Taken from the API run locally from source (`uv run student-api`) with the
+8. The API's OpenAPI docs (`/docs`). Taken from the API run locally from source (`uv run student-api`) with the
    champion's files; the code is the same as the deployed image `student-api:b1adabd`.
 
    ![The student API's OpenAPI docs](screenshots/student-api-docs.png)
 
-10. `POST /v1/score` called from `/docs` on that local run: the champion's answer for a tariff story.
+9. `POST /v1/score` called from `/docs` on that local run: the champion's answer for a tariff story.
 
-    ![A scoring call from the OpenAPI docs](screenshots/student-api-docs-score.png)
+   ![A scoring call from the OpenAPI docs](screenshots/student-api-docs-score.png)
