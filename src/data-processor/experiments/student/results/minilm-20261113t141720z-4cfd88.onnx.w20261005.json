@@ -1,0 +1,279 @@
+{
+ "student": "minilm-20261113t141720z-4cfd88.onnx",
+ "baseline": "v2_mean",
+ "weeks": [
+  "20261005"
+ ],
+ "retention_scope": "sample",
+ "n_boot": 1000,
+ "labels": {
+  "20261005": {
+   "pass_set": 60031,
+   "labelled_l1_pass": 1654,
+   "relevant_sampled": 168,
+   "relevant_weighted": 3849.2620333333334,
+   "relevant_by_category": {
+    "policy": 71,
+    "disruption": 97
+   },
+   "borderline_sampled": 248,
+   "borderline_weighted": 6712.076766666669,
+   "l1_recall": 0.9900066077821011
+  }
+ },
+ "at_share": {
+  "0.12": {
+   "student": {
+    "threshold": 0.6084188503922613,
+    "kept_share": 0.1199961680909308,
+    "recall": 0.9362269361743718,
+    "recall_ci95_at_share": [
+     0.8973958699927812,
+     0.9728409180780634
+    ],
+    "recall_by_category": {
+     "policy": 0.9281614620081701,
+     "disruption": 0.9449023237923371
+    },
+    "recall_by_category_ci95_at_share": {
+     "policy": [
+      0.8626135555257605,
+      0.9788702417943961
+     ],
+     "disruption": [
+      0.8961705190408266,
+      0.9837468613383378
+     ]
+    },
+    "kept_share_by_label": {
+     "relevant": 0.4888441678135512,
+     "borderline": 0.3168505683684979,
+     "none": 0.19430526381795074
+    },
+    "borderline_share": 0.3168505683684979,
+    "recall_cp_lower": 0.8697150988583321
+   },
+   "v2_mean": {
+    "threshold": 0.62,
+    "kept_share": 0.11787700632451012,
+    "recall": 0.968540251191525,
+    "recall_ci95_at_share": [
+     0.9386108135559021,
+     0.9940021661953453
+    ],
+    "recall_by_category": {
+     "policy": 0.9476403321378009,
+     "disruption": 0.9910206280719003
+    },
+    "recall_by_category_ci95_at_share": {
+     "policy": [
+      0.8893021420645576,
+      0.9947174186861321
+     ],
+     "disruption": [
+      0.9752130473490968,
+      1.0
+     ]
+    },
+    "kept_share_by_label": {
+     "relevant": 0.5104143134239364,
+     "borderline": 0.3467329316088867,
+     "none": 0.14285275496717703
+    },
+    "borderline_share": 0.3467329316088867,
+    "recall_cp_lower": 0.9085855750123553
+   },
+   "recall_diff": -0.03231331501715318,
+   "recall_diff_ci95": [
+    -0.07501170328349797,
+    0.0032905961946399797
+   ],
+   "recall_diff_by_category": {
+    "policy": {
+     "diff": -0.019478870129630788,
+     "ci95": [
+      -0.09030854274993959,
+      0.031217964825768184
+     ]
+    },
+    "disruption": {
+     "diff": -0.046118304279563205,
+     "ci95": [
+      -0.09551248402992396,
+      -0.006383198894702067
+     ]
+    }
+   }
+  },
+  "0.15": {
+   "student": {
+    "threshold": 0.5298128369778671,
+    "kept_share": 0.14992368998239797,
+    "recall": 0.9570039446781924,
+    "recall_ci95_at_share": [
+     0.9214459453761578,
+     0.9828879970542227
+    ],
+    "recall_by_category": {
+     "policy": 0.9337268534737788,
+     "disruption": 0.9820412561438006
+    },
+    "recall_by_category_ci95_at_share": {
+     "policy": [
+      0.8681927306387734,
+      0.9827569294001828
+     ],
+     "disruption": [
+      0.9635507919607871,
+      0.9941679065181963
+     ]
+    },
+    "kept_share_by_label": {
+     "relevant": 0.3899067318902087,
+     "borderline": 0.3126304113789427,
+     "none": 0.2974628567308487
+    },
+    "borderline_share": 0.3126304113789427,
+    "recall_cp_lower": 0.8954815663236573
+   },
+   "v2_mean": {
+    "threshold": 0.55,
+    "kept_share": 0.1499675928548028,
+    "recall": 0.9849911447528457,
+    "recall_ci95_at_share": [
+     0.9581385358826006,
+     0.9985287990622859
+    ],
+    "recall_by_category": {
+     "policy": 0.9738201660689004,
+     "disruption": 0.9970068760239668
+    },
+    "recall_by_category_ci95_at_share": {
+     "policy": [
+      0.922634815731635,
+      1.0
+     ],
+     "disruption": [
+      0.988503117958171,
+      1.0
+     ]
+    },
+    "kept_share_by_label": {
+     "relevant": 0.4120703920502938,
+     "borderline": 0.35435333877212044,
+     "none": 0.2335762691775859
+    },
+    "borderline_share": 0.35435333877212044,
+    "recall_cp_lower": 0.9320256100896344
+   },
+   "recall_diff": -0.027987200074653273,
+   "recall_diff_ci95": [
+    -0.05464917721894052,
+    -0.008900963708455998
+   ],
+   "recall_diff_by_category": {
+    "policy": {
+     "diff": -0.04009331259512161,
+     "ci95": [
+      -0.09280622465966802,
+      -0.006656421126864877
+     ]
+    },
+    "disruption": {
+     "diff": -0.014965619880166203,
+     "ci95": [
+      -0.03206443324503865,
+      -0.0032112419508306383
+     ]
+    }
+   }
+  },
+  "0.2": {
+   "student": {
+    "threshold": 0.4367792361881287,
+    "kept_share": 0.1999696728912284,
+    "recall": 0.9763389148678464,
+    "recall_ci95_at_share": [
+     0.9502745197804336,
+     0.9925832735295809
+    ],
+    "recall_by_category": {
+     "policy": 0.9626893831376828,
+     "disruption": 0.9910206280719003
+    },
+    "recall_by_category_ci95_at_share": {
+     "policy": [
+      0.9121589799136848,
+      0.9918550764077302
+     ],
+     "disruption": [
+      0.979673345580724,
+      1.0
+     ]
+    },
+    "kept_share_by_label": {
+     "relevant": 0.3105291482726051,
+     "borderline": 0.3288935663609282,
+     "none": 0.3605772853664666
+    },
+    "borderline_share": 0.3288935663609282,
+    "recall_cp_lower": 0.9214575095834457
+   },
+   "v2_mean": {
+    "threshold": 0.44500000000000006,
+    "kept_share": 0.1982341412492434,
+    "recall": 0.9864331830670121,
+    "recall_ci95_at_share": [
+     0.9623273862359073,
+     1.0
+    ],
+    "recall_by_category": {
+     "policy": 0.9766028618017047,
+     "disruption": 0.9970068760239668
+    },
+    "recall_by_category_ci95_at_share": {
+     "policy": [
+      0.9277231137185149,
+      1.0
+     ],
+     "disruption": [
+      0.9910244925569177,
+      1.0
+     ]
+    },
+    "kept_share_by_label": {
+     "relevant": 0.32162396586227354,
+     "borderline": 0.35570628606096966,
+     "none": 0.3226697480767566
+    },
+    "borderline_share": 0.35570628606096966,
+    "recall_cp_lower": 0.9340893255730577
+   },
+   "recall_diff": -0.010094268199165701,
+   "recall_diff_ci95": [
+    -0.02057083706660986,
+    -0.0029272803446375012
+   ],
+   "recall_diff_by_category": {
+    "policy": {
+     "diff": -0.013913478664021928,
+     "ci95": [
+      -0.03044169092611252,
+      -0.0024360653585643087
+     ]
+    },
+    "disruption": {
+     "diff": -0.005986247952066481,
+     "ci95": [
+      -0.01827914426338672,
+      0.0
+     ]
+    }
+   }
+  }
+ },
+ "at_recall_0.95": {
+  "student": 0.13,
+  "v2_mean": 0.08901672913439168
+ }
+}
