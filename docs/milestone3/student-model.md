@@ -148,10 +148,11 @@ src/model-deploy/deploy/gcp.sh deploy && src/model-deploy/deploy/gcp.sh smoke
 
    ![Structured score logs of the student API](screenshots/student-logs.png)
 
-9. The API's OpenAPI docs (`/docs`), from the same image run locally with the champion.
+9. The API's OpenAPI docs (`/docs`). Taken from the API run locally from source (`uv run student-api`) with the
+   champion's files; the code is the same as the deployed image `student-api:b1adabd`.
 
    ![The student API's OpenAPI docs](screenshots/student-api-docs.png)
 
-10. `POST /v1/score` called from `/docs`: the champion's answer for a tariff story.
+10. `POST /v1/score` called from `/docs` on that local run: the champion's answer for a tariff story.
 
     ![A scoring call from the OpenAPI docs](screenshots/student-api-docs-score.png)
