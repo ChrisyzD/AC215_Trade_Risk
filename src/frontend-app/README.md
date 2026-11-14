@@ -1,39 +1,56 @@
 # Frontend App
 
-React web app for Trade Risk Weekly (Vite, TypeScript, React Router). It talks to [api-service](../api-service/README.md) over JSON and shows six screens:
+React web app for Trade Risk Weekly (Vite, TypeScript, React Router), built to the product design in
+[docs/team/claude-design-prompt.md](../../docs/team/claude-design-prompt.md): the Monday brief and the measure page
+with their states, plus alerts, explore and the track record, in light and dark. It talks to
+[api-service](../api-service/README.md) `/v2` over JSON.
 
-| Route | Screen | Needs a profile |
+| Route | Screen | States |
 |---|---|---|
-| `/profile` | Describe the business, check the parsed countries and HS codes, confirm | no |
-| `/brief` | The Monday brief: new or changed events, then still watching | yes |
-| `/alerts` | Serious state changes of matched events | yes |
-| `/explorer` | All events, natural-language search and filters (kept in the URL) | no |
-| `/events/:id` | Stage, probability by version, version history, evidence timeline | no |
-| `/report-card` | How settled warnings turned out, calibration against a baseline | no |
+| `/` | Monday brief, or onboarding without a profile: one box read as you type (Gemini via the API), the profile beside it with where each item came from, the brief it would show, and at most two questions that change it | one change (blue card), many changes (ranked, with tabs), quiet week, first week, nothing matches |
+| `/measures/:id` | The measure page | active, news only (no number), settled in force or ended (said against happened) |
+| `/alerts` | Steps taken, 50% crossed, deadlines near, taking effect; each opens the measure on that Monday | |
+| `/explore` | All measures: plain-language search with the reading shown back, filters by origin, HS and status | |
+| `/track-record` | Calibration of the main estimate, second opinion and baseline; by measure type; settled warnings | |
+| `/profile` | Correct goods, origins, role, market and the order date or lead time; clear followed or muted measures | |
 
-The as-of date in the top bar replays every screen as it looked on that date. The profile id is kept in `localStorage`; the profile itself lives in the API's memory, so restarting the API asks you to set it up again.
+**Time travel.** `?as_of=YYYY-MM-DD` replays every screen as known at the end of that day; links keep it. A yellow
+banner says when you are in the past. The data ends on 30 Dec 2024 (2025 is sealed for the evaluation), so that is
+"today".
+
+**The profile stays in the browser** (`localStorage`) and is sent with each request; the API stores nothing.
+It keeps growing with use: "Follow this measure" and "Not relevant to me" on a measure page, and after three
+unmatched measures opened under one HS heading, an offer to add it (`src/components/Learn.tsx`).
 
 ## Run it
 
-Needs Node 22 (`nvm use` reads `.nvmrc`) and the API on port 8000.
+Everything in Docker, from the repo root:
 
 ```bash
-cd src/frontend-app
-npm install
-npm run dev          # http://localhost:3000
-npm test -- --run    # vitest + Testing Library
-npm run build        # type-check, then build to dist/
+make app                                  # api-service + frontend-app, http://localhost:3000
+docker compose run --rm dev-web           # tests (vitest + Testing Library), no host Node needed
+docker compose run --rm dev-web npm run typecheck
 ```
 
-`VITE_API_URL` sets the API address (default `http://localhost:8000`). It is read at build time, so the Docker image takes it as a build argument:
+nginx serves the build and proxies `/api/*` to `api-service:8000`, so the browser uses one origin and no API address
+is baked in. `VITE_API_URL` (build argument) points the app at another API instead.
 
-```bash
-docker compose --profile app up --build api-service frontend-app   # from the repo root
-```
+Without Docker (Node 22): `make api` in one terminal, `make web` in another (it sets `VITE_API_URL=http://localhost:8000`).
 
 ## Layout
 
-- `src/api.ts`: typed fetch client. `src/types.ts` mirrors the API's Pydantic models.
-- `src/context.tsx`: vocabulary, as-of date and current profile, shared by every page.
-- `src/pages/`: one file per screen. `src/components/`: event cards, stage ladder, probability bar, charts.
-- `tests/`: component and flow tests with a stubbed `fetch`; no API needed.
+- `src/styles.css`: the design tokens as CSS variables (`.trw`, `.trw-dark`) and the components. Fonts (Bricolage
+  Grotesque, Instrument Sans) are bundled from `@fontsource`, so the container needs no font CDN.
+- `src/api.ts`, `src/types.ts`: the `/v2` client and its types. `src/state.tsx`: meta, as-of date, profile, theme.
+- `src/components/`: shell (banner, header, as-of picker), step dots and ladder, measure rows, charts. Every chart has
+  an `aria-label` and a "Show as table" equivalent; nothing relies on colour alone (main = thick line, second opinion
+  = dotted, official = square, news = ring, expected = diamond).
+- `src/pages/`: one file per screen.
+- `tests/`: flow tests on fixtures recorded from the real API (`tests/fixtures/`, the worked example on 2 Jan, 17 Apr,
+  4 Sep and 23 Oct 2023).
+
+## Not in the data yet
+
+The design has an "outside coverage" state for non-US measures seen only in the news; the API has no such measures
+yet (news linking is checkpoint C3), so it is not built. Duty rates and trade values are not in the data: the page
+says so in "How big".

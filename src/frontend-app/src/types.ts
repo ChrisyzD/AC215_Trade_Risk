@@ -1,0 +1,291 @@
+// Mirrors api-service /v2 (src/api-service/src/trade_risk_api/v2/views.py).
+
+export type Status = "active" | "news_only" | "in_force" | "ended";
+export type StepState = "done" | "no" | "next" | "todo" | "reported";
+
+/** `from`: the words in the user's description this item was read from (null when we cannot point at them). */
+export interface Country { code: string; name: string; from?: string | null }
+export interface Product {
+  label: string;
+  hs: string[];
+  /** "name": picked from a list, so it matches cases by name, not every case under its HS heading. */
+  match?: "any" | "name";
+  source?: string;
+  from?: string | null;
+}
+
+export interface Order { date?: string; lead_weeks?: number }
+
+/** Kept in localStorage; sent with every request. */
+export interface Profile {
+  role: "importer" | "exporter";
+  home: string;
+  origins: Country[];
+  products: Product[];
+  order: Order;
+  raw_text: string;
+  created_week?: string;
+  order_from?: string | null;
+  /** Measures followed whatever the goods, and measures the user said do not touch them. */
+  follow?: string[];
+  mute?: string[];
+}
+
+export interface ProfileDraft extends Omit<Profile, "created_week" | "follow" | "mute"> {
+  method: string;
+  notes: string[];
+}
+
+export type Patch =
+  | { op: "replace_product"; label: string; product: Product }
+  | { op: "add_origin"; origin: Country }
+  | { op: "order"; order: Order }
+  | { op: "skip" };
+
+export interface Question {
+  id: string;
+  text: string;
+  why: string;
+  options: { label: string; detail: string; patch: Patch }[];
+}
+
+export interface Preview {
+  as_of: string;
+  week: string;
+  open: number;
+  with_number: number;
+  followed_open: number;
+  per_product: { label: string; count: number }[];
+  measures: Pick<Summary, "id" | "title" | "status" | "number" | "touches" | "steps" | "next" | "countries">[];
+  questions: Question[];
+}
+
+export interface Numbers {
+  week: string;
+  target: string;
+  label: string;
+  own_date: boolean;
+  main: number;
+  second: number;
+  p8_main: number;
+  p8_second: number;
+  p8_main_prev: number | null;
+  p8_second_prev: number | null;
+  main_prev: number | null;
+  words: string;
+  change: "up" | "down" | "none" | "first";
+}
+
+export interface Action { text: string; detail: string; by: string | null }
+
+export interface Summary {
+  id: string;
+  title: string;
+  product: string;
+  kind: string;
+  implementer: string;
+  countries: Country[];
+  hs: string[];
+  status: Status;
+  coverage: "covered" | "outside";
+  touches: string;
+  touches_origins: string[];
+  followed?: boolean;
+  number: Numbers | null;
+  steps: { done: number; total: number; next: number | null; states: StepState[] };
+  next: { label: string; when: string; due: string | null } | null;
+  line: string;
+  action: Action;
+  settled: { outcome: "in_force" | "ended"; date: string } | null;
+  reason?: string;
+  reasons?: string[];
+  we_said?: { week: string; p: number; by: string } | null;
+}
+
+export interface Step {
+  key: string;
+  label: string;
+  state: StepState;
+  when: string;
+  detail: string;
+  precise: string;
+  due: string | null;
+}
+
+export interface CurvePoint { date: string; main: number; second: number }
+
+export interface Band {
+  from_week: number;
+  to_week: number | null;
+  weekly: number;
+  from_date: string;
+  to_date: string | null;
+}
+
+export interface Why {
+  stage: string;
+  stage_label: string;
+  weeks_in_stage: number;
+  stage_start: string;
+  pattern: Band[];
+  current_band: Omit<Band, "from_date" | "to_date"> | null;
+  quiet_until: string | null;
+  comparable: { reached: number; ended: number; in_force: number } | null;
+  train_cases: number;
+  fit_before: string;
+  past_outlook: CurvePoint[];
+}
+
+export interface OfficialItem {
+  date: string;
+  known_at: string;
+  agency: "ITC" | "Commerce";
+  headline: string;
+  precise: string;
+  title: string;
+  url: string;
+  document_number: string;
+  step: boolean;
+  source: string;
+}
+
+export interface NewsItem { first_seen: string; source: string; title: string; url: string | null; linked_by: string }
+
+export interface HistoryItem { week: string; until: string; p8: number; p8_second: number; reason: string }
+
+export interface CalBin {
+  label: string;
+  lo: number;
+  hi: number;
+  n: number;
+  said: number | null;
+  observed: number | null;
+  note: string | null;
+}
+
+export interface SettledView {
+  outcome: "in_force" | "ended";
+  date: string;
+  said_on: string | null;
+  rows: { label: string; date: string; main: number; second: number }[];
+  curve: CurvePoint[];
+  verdict?: string;
+  closer?: "main" | "second" | null;
+}
+
+export interface Measure extends Summary {
+  touches_you: boolean;
+  touches_detail: { goods: string[]; origins: Country[] } | null;
+  steps_detail: Step[];
+  curve: CurvePoint[];
+  target: { date: string; label: string; own: boolean };
+  why: Why | null;
+  evidence: { official: OfficialItem[]; news: NewsItem[]; news_lead_days: number | null; last_news: string | null };
+  history: HistoryItem[];
+  calibration: { bins: CalBin[]; band: CalBin | null; second_band: CalBin | null; rows: number };
+  settled_view: SettledView | null;
+  models: Record<string, { label: string }>;
+  provenance: {
+    official_records: number;
+    news: number;
+    train_cases: number | null;
+    folds: number[];
+    export_created_at: string;
+    code_version: string;
+    investigations: string[];
+    news_linking: string;
+  };
+}
+
+export interface Brief {
+  as_of: string;
+  week: string;
+  changed: Summary[];
+  watching: Summary[];
+  settled: Summary[];
+  track_note: { band: string; happened: number; n: number } | null;
+  quiet_next: { label: string; when: string; due: string | null } | null;
+  target: { date: string; label: string; own: boolean } | null;
+}
+
+export interface AlertItem {
+  id: string;
+  week: string;
+  kind: "step" | "in_force" | "ended" | "crossed" | "deadline";
+  what: string;
+  when: string;
+  measure: string;
+  title: string;
+  touches: string;
+  number: Numbers | null;
+  action: Action;
+  line: string;
+}
+
+export interface Calibration { bins: CalBin[]; rows: number; events: number; log_loss: number | null; brier: number | null }
+
+export interface TrackRecord {
+  as_of: string;
+  scored_from: string;
+  main: Calibration;
+  second: Calibration;
+  baseline: Calibration;
+  by_type: Record<string, { label: string; rows: number; events: number; log_loss: number | null; brier: number | null; cases: number }>;
+  settled: { id: string; title: string; outcome: "in_force" | "ended"; date: string; said_on: string | null; said_main: number | null; said_second: number | null }[];
+  cases: number;
+  horizon_weeks: number;
+  models: Record<string, { name: string; label: string }>;
+}
+
+export interface Meta {
+  default_as_of: string;
+  data_starts: string;
+  data_ends: string;
+  sealed_from: string;
+  cases: number;
+  track: string;
+  models: Record<string, { name: string; label: string }>;
+  export_created_at: string;
+  code_version: string;
+  example: { as_of: string; measure: string; text: string; order_text: string };
+}
+
+export interface ListResult { as_of: string; total: number; items: Summary[]; limit?: number; offset?: number }
+
+export interface SearchResult extends ListResult {
+  query: string;
+  interpreted: { origins: Country[]; products: Product[]; status: Status | null; method: string };
+}
+
+/** A GDELT story judged for this user by the fine-tuned relevance model (POST /v2/stories). */
+export interface Story {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  crawl_time: string;
+  category: "policy" | "disruption";
+  summary: string;
+  countries: string[];
+  stage: string | null;
+  chokepoint: string | null;
+  relevance: "direct" | "indirect" | "none" | null;
+  urgency: "high" | "medium" | "low" | null;
+  touches: string;
+  why: string;
+  score: number;
+  similar: { id: string; title: string; source: string; url: string }[];
+}
+
+export interface Stories {
+  days: string[];
+  stories: number;
+  checked: number;
+  method: "tuned" | "rules";
+  model: string | null;
+  note?: string | null;
+  failed?: number;
+  items: Story[];
+}
+
+export type StoryVerdict = "useful" | "not_relevant" | "already_knew";

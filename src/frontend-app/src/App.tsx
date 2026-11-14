@@ -1,0 +1,56 @@
+import { useEffect } from "react";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
+
+import { Shell } from "./components/Shell";
+import { AlertsPage } from "./pages/AlertsPage";
+import { BriefPage } from "./pages/BriefPage";
+import { ExplorePage } from "./pages/ExplorePage";
+import { MeasurePage } from "./pages/MeasurePage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { TrackRecordPage } from "./pages/TrackRecordPage";
+import { AppProvider, useApp } from "./state";
+import type { Meta } from "./types";
+
+const TITLES: [RegExp, string][] = [
+  [/^\/$/, "Monday brief"], [/^\/alerts/, "Alerts"], [/^\/explore/, "Explore"], [/^\/track-record/, "Track record"],
+  [/^\/measures\//, "Measure"], [/^\/profile/, "Your profile"],
+];
+
+function ScrollAndTitle() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    const t = TITLES.find(([rx]) => rx.test(pathname))?.[1];
+    document.title = t ? `${t} · Trade Risk Weekly` : "Trade Risk Weekly";
+    if (!hash) window.scrollTo?.(0, 0);
+  }, [pathname, hash]);
+  return null;
+}
+
+function NotFound() {
+  const { link } = useApp();
+  return (
+    <section className="stack" style={{ gap: 16, paddingTop: 16 }}>
+      <h1 className="h1">Nothing here.</h1>
+      <p><Link to={link("/")}>Back to the Monday brief</Link></p>
+    </section>
+  );
+}
+
+export function App({ meta }: { meta?: Meta }) {
+  return (
+    <AppProvider metaOverride={meta}>
+      <ScrollAndTitle />
+      <Shell>
+        <Routes>
+          <Route path="/" element={<BriefPage />} />
+          <Route path="/measures/:id" element={<MeasurePage />} />
+          <Route path="/alerts" element={<AlertsPage />} />
+          <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/track-record" element={<TrackRecordPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Shell>
+    </AppProvider>
+  );
+}

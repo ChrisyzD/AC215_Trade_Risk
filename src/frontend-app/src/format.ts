@@ -1,0 +1,81 @@
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "2023-09-04" as a UTC date, so no time zone shifts the day. */
+export function parse(iso: string): Date {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+export function iso(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+export function addDays(isoDate: string, days: number): string {
+  const d = parse(isoDate);
+  d.setUTCDate(d.getUTCDate() + days);
+  return iso(d);
+}
+
+export function daysBetween(a: string, b: string): number {
+  return Math.round((parse(b).getTime() - parse(a).getTime()) / 86400000);
+}
+
+/** "4 Sep 2023"; "4 Sep" when ``ref`` is in the same year. */
+export function fmt(isoDate: string, ref?: string): string {
+  const d = parse(isoDate);
+  const s = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return ref && parse(ref).getUTCFullYear() === d.getUTCFullYear() ? s : `${s} ${d.getUTCFullYear()}`;
+}
+
+/** "Mon 4 Sep 2023" */
+export function fmtDay(isoDate: string, ref?: string): string {
+  return `${DAYS[parse(isoDate).getUTCDay()]} ${fmt(isoDate, ref)}`;
+}
+
+/** "Monday 2 January 2023" */
+export function fmtLong(isoDate: string): string {
+  const d = parse(isoDate);
+  return `${DAYS_LONG[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS_LONG[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+export function monthName(isoDate: string, short = true): string {
+  const m = parse(isoDate).getUTCMonth();
+  return short ? MONTHS[m] : MONTHS_LONG[m];
+}
+
+export function mondayOf(isoDate: string): string {
+  const d = parse(isoDate);
+  const back = (d.getUTCDay() + 6) % 7;
+  return addDays(isoDate, -back);
+}
+
+export function pct(p: number | null | undefined): string {
+  return p == null ? "–" : `${Math.round(p * 100)}%`;
+}
+
+export function pctNum(p: number): number {
+  return Math.round(p * 100);
+}
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+export function countWord(n: number, capital = true): string {
+  const w = n < WORDS.length ? WORDS[n] : String(n);
+  return capital ? w : w.toLowerCase();
+}
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return n === 1 ? one : many;
+}
+
+const ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+export function ordinal(i: number): string {
+  return ORD[i] ?? `${i + 1}th`;
+}
+
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
