@@ -13,7 +13,9 @@ The news filter's three layers, one UTC day at a time, on the collector's clean 
   precision 88.4% and recall 88.4% against the reference labels on a sealed test week
   ([experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md)).
 
-The steps after layer 3 (events, probabilities, ranking) are not built yet. The milestone-2 processor is archived in
+The event steps after layer 3 are in development (MS3, work in progress; see
+[Event extraction and clustering](#event-extraction-and-clustering-ms3-work-in-progress)); probabilities and ranking are
+not built yet. The milestone-2 processor is archived in
 [src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
 
 ## Local development
@@ -167,6 +169,24 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   (`event_data.l3input`): judged ok on full text with `text_ok`, then tier A relevant policy, B borderline policy, C a
   fixed sample of 15 relevant disruption articles (audit), every other article with one exclusion reason. The text
   is the fetch log's (up to 50,000 characters), checked against the text layer 3 judged.
+
+## Event extraction and clustering (MS3, work in progress)
+
+Experimental packages for event-level trade-risk intelligence: Layer 3 policy articles become event mentions, which
+are clustered into canonical events. None of them is deployed; every output is an immutable run under
+`$PROCESSOR_DATA_DIR/events/` (local, not committed). Paid model calls run only with `--live`, under a hard USD budget.
+
+| Package | Role | Status |
+|---|---|---|
+| `event_data` | dataset runs (gold files, or the Layer 3 policy input via `l3input`), full text and chunks, Gemini 3.8 Flash event extraction (`extract-v2`) | implemented; extraction frozen for the evaluation |
+| `event_protocol` | frozen evaluation partitions (development / locked evaluation), leakage controls, blind reference input, shared contracts | implemented; protocol run `20261113T161932665333Z-6346d0` |
+| `event_reference` | Gemini 4 Argon reference annotation: R1 mentions, R2 pairwise relations, constrained clusters, review-packet export | development pilot only; **silver** labels, QA pending |
+| `event_cluster.full_llm` | Full-LLM clustering baseline: one global Gemini request over the development mentions | development run only; quality not yet measured |
+
+Docs: [../../docs/event-protocol/](../../docs/event-protocol/README.md) (guidelines, contracts, evaluation protocol,
+reference annotation) and [experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md](experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md).
+Entry points: `python -m trade_risk_processor.event_data.cli`, `python -m trade_risk_processor.event_protocol.cli`,
+`python -m trade_risk_processor.event_reference.cli`, `python -m trade_risk_processor.event_cluster.full_llm`.
 
 ## Configuration and credentials
 
