@@ -36,19 +36,24 @@ def _events(stage_events: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_panel(stage_events: pd.DataFrame, candidates: list[str], end: pd.Timestamp,
-                horizon_days: int = HORIZON_DAYS) -> pd.DataFrame:
-    """Weekly as-of rows for ``candidates``. Uses only events known by each row's Monday."""
+                horizon_days: int = HORIZON_DAYS, doc_stages: list[str] | None = None) -> pd.DataFrame:
+    """Weekly as-of rows for ``candidates``. Uses only events known by each row's Monday.
+
+    ``doc_stages`` are the stage names that set a candidate's stage (default: the Section 301 ladder).
+    """
     ev = _events(stage_events[stage_events["candidate_id"].isin(candidates)])
+    doc_stages = doc_stages or DOC_STAGES
     rows = []
     for cid, g in ev.groupby("candidate_id"):
-        docs = g[g["stage"].isin(DOC_STAGES + sorted(END_STAGES))].sort_values("known_at")
+        docs = g[g["stage"].isin(list(doc_stages) + sorted(END_STAGES))].sort_values("known_at")
         if docs.empty:
             continue
         sched = g[g["stage"] == "scheduled_effective"]
         effective = sched["date"].min() if not sched.empty else pd.NaT
         terminated = g.loc[g["stage"].isin(END_STAGES), "known_at"].min()
         stop = min(x for x in [end, effective, terminated] if pd.notna(x))
-        t = docs["known_at"].min().normalize()
+        first_doc = docs["known_at"].min()
+        t = first_doc.normalize()
         t = t + pd.Timedelta(days=(7 - t.weekday()) % 7)  # first Monday on or after the first document
         while t < stop:
             known = docs[docs["known_at"] <= t]
@@ -62,6 +67,12 @@ def build_panel(stage_events: pd.DataFrame, candidates: list[str], end: pd.Times
                     "weeks_in_stage": int((t - stage_since).days // 7),
                     "announced_in_horizon": bool(pd.notna(announced) and t < announced <= t + pd.Timedelta(days=horizon_days)),
                     "y": int(pd.notna(effective) and t < effective <= t + pd.Timedelta(days=horizon_days)),
+                    # for the hazard model (hazard.py): what was known at t, and when the outcomes happened
+                    "weeks_since_first_doc": int((t - first_doc.normalize()).days // 7),
+                    "n_docs_known": len(known),
+                    "announced_date": announced,
+                    "effective_date": effective,
+                    "terminated_at": terminated,
                 })
             t += pd.Timedelta(days=7)
     return pd.DataFrame(rows)

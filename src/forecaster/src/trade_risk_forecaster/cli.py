@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 from datetime import date
 from pathlib import Path
 
@@ -28,6 +29,23 @@ def main(argv: list[str] | None = None) -> int:
     h1.add_argument("--cap-usd", type=float, default=5.0, help="refuse to run if the dry-run estimate is above this")
     h1.add_argument("--dry-run", action="store_true", help="estimate bytes and cost only")
 
+    registry_default = Path(os.environ.get("FORECASTER_REGISTRY_DIR", "../measure-registry/data/registry"))
+    data_default = Path(os.environ.get("FORECASTER_DATA_DIR", "data"))
+    pa = sub.add_parser("train-path-a", help="path (a) v0: fit the hazard model on development, score on validation")
+    pa.add_argument("--registry", type=Path, default=registry_default)
+    pa.add_argument("--out", type=Path, default=None, help="run folder (default: <data>/path_a/<UTC timestamp>)")
+    pa.add_argument("--c", type=float, default=0.5, help="inverse L2 strength of the logistic regression")
+    pa.add_argument("--wandb", choices=["online", "offline"], default=None,
+                    help="log to Weights & Biases (online needs WANDB_API_KEY in the environment)")
+
+    ex = sub.add_parser("experiment", help="A/B search for path (a): rolling-origin folds, fixed promotion rule")
+    ex.add_argument("--track", choices=["301", "adcvd", "all"], default="all")
+    ex.add_argument("--log-dir", type=Path, default=None, help="default: <data>/experiments/<track>")
+
+    ap = sub.add_parser("export-app", help="AD/CVD cases with weekly out-of-fold forecasts, for the web app (/v2)")
+    ap.add_argument("--out", type=Path, default=data_default / "app" / "measures.json.gz",
+                    help="JSON file; gzipped when the name ends in .gz")
+
     args = p.parse_args(argv)
     if args.cmd == "cutoff-probe":
         from trade_risk_forecaster import cutoff_probe
@@ -42,6 +60,36 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({k: v for k, v in summary.items() if k not in ("episodes", "episode_spec")}, indent=1))
         if summary.get("ran"):
             print(h1_mod.table(summary).to_string(index=False))
+    elif args.cmd == "train-path-a":
+        from datetime import UTC, datetime
+
+        from trade_risk_forecaster import path_a
+
+        out = args.out or data_default / "path_a" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        m = path_a.run(args.registry, out, c=args.c, wandb_mode=args.wandb)
+        print(json.dumps({"out": str(out), "hazard_training": m["hazard_training"],
+                          "validation": {k: v for k, v in m["validation"].items() if k != "calibration_hazard"}},
+                         indent=1))
+    elif args.cmd == "experiment":
+        import pandas as pd
+
+        from trade_risk_forecaster import experiments, tracks
+
+        panel = tracks.load(args.track)
+        log_dir = args.log_dir or data_default / "experiments" / args.track
+        res = experiments.search(panel, args.track, log_dir)
+        pd.set_option("display.width", 250)
+        pd.set_option("display.max_columns", 20)
+        pd.set_option("display.max_colwidth", 60)
+        t = experiments.table(res["history"])
+        t.insert(0, "round", [r["round"] for r in res["history"]])
+        print(t.to_string(index=False))
+        print("champion:", res["champion"])
+        print("seed (best, not promoted):", res.get("seed"))
+    elif args.cmd == "export-app":
+        from trade_risk_forecaster import app_export
+
+        print(json.dumps(app_export.build(args.out), indent=1))
     return 0
 
 

@@ -178,6 +178,33 @@ PLAN section 3, plus labels the documents needed:
 | Final or modified notices | 36. 24 have a scheduled date; 12 do not. |
 | Adjudication queue | 69 rows |
 
+## Second track: AD/CVD (antidumping and countervailing duty investigations)
+
+```bash
+uv run registry fetch-adcvd     # ITC + Commerce notices 2018-2024 into raw/adcvd/, ITC investigation bodies too
+uv run registry build-adcvd     # offline: registry_adcvd/{notices,candidates,stage_events,commerce_events}.parquet
+```
+
+Added because Section 301 alone has too few settled events to tell forecasting models apart (docs/ambition/LOG.md,
+2026-11-11). Same quarantine: every window and every document is checked against 2025-01-01.
+
+- **Candidate = case**: the ITC investigation numbers (701-TA-* countervailing, 731-TA-* antidumping) that share
+  any investigation-phase notice, joined transitively. Five-year reviews are out of scope.
+- **Stages** from ITC notices: `itc_instituted`, `itc_prelim_aff`, `itc_final_phase`. **Outcome**: effective
+  (`scheduled_effective`) at the first final determination with an affirmative finding, since an order follows;
+  `terminated` when every number closed by a negative determination or a termination. Mixed determinations
+  (affirmative for some countries) count as affirmative and the case is flagged `mixed`.
+- Determinations are read from the determinations paragraph of the notice body. A negative clause ("not materially
+  injured ...", "no reasonable indication ...") is removed up to "by reason of" before affirmative wording is
+  looked for, because negative clauses repeat it.
+- **Commerce notices** (`commerce_events.parquet`) are features, never outcomes: initiation, preliminary and final
+  findings (affirmative or negative) and postponements, from the title. Linked to an ITC case when they share a
+  country, fall within 120 days of the case's ITC notices, and their product words overlap by Jaccard >= 0.5
+  (mean 0.95 on the first build; the low end checked by hand, e.g. "Forged Steel Fluid End Blocks" to "Fluid End
+  Blocks").
+- Limitations: outcome is per case, not per country; ITC notices without a parsable "(Preliminary)" or "(Final)"
+  header are skipped; AD/CVD settlement is the ITC's final vote as published, not the order's effective date.
+
 ## Known limitations
 
 - **Only USTR documents.** Presidential proclamations and executive orders that carry Section 301 actions are filed
