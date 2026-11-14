@@ -100,6 +100,64 @@ Bad enum values return 422. Unknown profiles and events return 404.
 
 **Report card.** A warning is one published version of a settled event. Per the calibration rule, only warnings issued at the rumor or proposal stage count. A warning materialized if the measure was in force by its 8-week horizon. The baseline is a fixed prior by stage. Every settled event in the seed is synthetic, so the response always carries `demo_data: true`.
 
+## v2: the measure-centred app (`/v2`)
+
+The web app uses only these routes. They serve `seed/measures.json.gz` (override with `API_MEASURES_PATH`), the
+forecaster's app export: the 142 US AD/CVD cases of the measure registry, every Monday's **out-of-fold** forecast
+from two hazard models (each year 2020-2024 forecast by models fitted only on rows that closed before it), the full
+P(in force by date) curve for 52 weeks, and every ITC and Commerce notice with the time it became known. Rebuild it
+with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
+
+| Method and path | What it does |
+|---|---|
+| `GET /v2/meta` | Data window (ends 2024-12-30; later dates return 422, 2025 is sealed), models, the worked example |
+| `POST /v2/profile/parse` | `{text, order_text, as_of}` to a draft profile: origins, products with HS, order date or lead time. Each item has `from`, the words it was read from. Gemini when configured (`method: "gemini"`), rules otherwise |
+| `POST /v2/profile/preview` | `{profile, as_of, skip}`: the open measures this draft would show, and at most two questions whose answers would change them (which product under a shared HS heading, which origins, when the order lands), each option with a patch the client applies |
+| `POST /v2/brief` | `{profile, as_of}`: `changed` (ranked), `watching`, `settled` (last 4 weeks), track-record note |
+| `POST /v2/alerts` | Steps taken, 50% crossed before the order, next step due within 14 days, took effect; last `weeks` Mondays |
+| `GET /v2/measures` | Explore: `q`, `country`, `hs`, `status` (`active`, `news_only`, `in_force`, `ended`) |
+| `POST /v2/measures/search` | Plain-language search, read by rules; `interpreted` says what was understood |
+| `GET`/`POST /v2/measures/{id}` | The measure page, optionally for a profile: steps, curve, why, evidence, history, calibration, settlement |
+| `GET /v2/track-record` | Calibration (main, second opinion, stage-duration baseline), log loss and Brier, by type, settled warnings |
+| `GET /v2/countries` | Origins in the cases, for the profile editor |
+| `POST /v2/stories` | `{profile, text, limit, show_none}`: recent GDELT stories judged for this user by the fine-tuned relevance model: `relevance` (direct, indirect), `urgency`, `touches`, `why`, and `similar` reports folded in. `method: "rules"` (shortlist only) when the endpoint is unset or does not answer |
+| `POST /v2/stories/feedback` | `{story_id, verdict, profile, text, shown}`, verdict `useful`, `not_relevant` or `already_knew`: appended to `API_FEEDBACK_PATH` with the exact input the model saw (204) |
+
+Profiles are not stored: the client sends its profile with each request. Rules: an importer into the US matches a case
+if an origin is one of the case's countries and a product shares an HS prefix or all its words with the case's
+product; a product with `match: "name"` (named like a case product, or picked from a question) matches on its words
+only. `follow` and `mute` (case ids) override the match either way. Gemini's reading is checked: quotes not in the text
+are dropped, HS codes must be real headings, dates must fall within two years of `as_of`
+(`v2/profile.py`, `v2/onboard.py`). The seven steps, their plain words and the statutory timing used for "next, around mid-October" are in
+`v2/process.py`; the suggested actions are a rule table in `v2/views.py` (`action`). Everything is point in time:
+records, news, forecasts and outcomes known after the end of `as_of` are never returned, and the track record counts
+only forecasts whose 8 weeks had passed by `as_of`.
+
+## News for you: the fine-tuned relevance model (`/v2/stories`)
+
+The stories are the last days of layer 3's GDELT output, exported by the relevance tuner
+(`tuner export` writes `seed/stories.jsonl.gz`). Each row carries its card exactly as the model was tuned to read it,
+and the first line carries the model's instruction, so only the user is rendered here (`v2/stories.py`,
+`User.render`, checked against the tuner's format in `tests/test_stories.py`). One request:
+
+1. shortlists up to `RELEVANCE_SHORTLIST` (24) stories by overlap: a shared HS heading, a measure on all goods, shared
+   countries; no model call;
+2. asks the tuned `gemini-3.1-flash-lite` on its Vertex AI endpoint (`RELEVANCE_ENDPOINT`, on the multi-region `us`
+   endpoint) about each, 8 at a time; answers are cached in memory by their full input;
+3. drops `none`, puts direct before indirect and high urgency first, and folds reports of one story together.
+
+A cold request takes about 5 s; a repeated one is served from the cache. A failed call skips that story; if every
+call fails, the shortlist is returned with a `note`. How the model was trained and how it scores against the teacher
+is in [src/relevance-tuner](../relevance-tuner/README.md).
+
+| Setting | Default | |
+|---|---|---|
+| `RELEVANCE_ENDPOINT` | unset (compose sets the team's endpoint) | `projects/<n>/locations/us/endpoints/<id>` |
+| `RELEVANCE_LOCATION`, `RELEVANCE_BASE_URL` | `us`, `https://aiplatform.us.rep.googleapis.com` | where tuned models are served |
+| `RELEVANCE_SHORTLIST`, `RELEVANCE_CONCURRENCY` | 24, 8 | stories judged per request, calls in flight |
+| `API_STORIES_PATH` | `seed/stories.jsonl.gz` | the tuner's export |
+| `API_FEEDBACK_PATH` | `data/story_feedback.jsonl` | users' reactions, the next round's real labels |
+
 ## Rebuild the seed
 
 ```bash

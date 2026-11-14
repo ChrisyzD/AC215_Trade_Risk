@@ -67,6 +67,18 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or None
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_TIMEOUT_S = float(os.environ.get("API_GEMINI_TIMEOUT_S", "20"))
 
+# --- The fine-tuned relevance model (src/relevance-tuner) ------------------------------------
+# A tuned gemini-3.1-flash-lite on a Vertex AI endpoint: "projects/<n>/locations/us/endpoints/<id>". Tuned models
+# serve on the multi-region "us" endpoint, so the location and base URL differ from GOOGLE_CLOUD_LOCATION's.
+# Unset: /v2/stories returns the overlap shortlist without the model's judgment.
+RELEVANCE_ENDPOINT = os.environ.get("RELEVANCE_ENDPOINT") or None
+RELEVANCE_LOCATION = os.environ.get("RELEVANCE_LOCATION", "us")
+RELEVANCE_BASE_URL = os.environ.get("RELEVANCE_BASE_URL", "https://aiplatform.us.rep.googleapis.com")
+RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "24"))   # stories judged per request, at most
+RELEVANCE_CONCURRENCY = int(os.environ.get("RELEVANCE_CONCURRENCY", "8"))
+# Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
+FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
+
 
 def gemini_backends() -> list[str]:
     """Configured Gemini backends in the order to try them: "vertex" first, then "api_key".

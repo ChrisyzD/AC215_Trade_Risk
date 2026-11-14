@@ -47,6 +47,7 @@ from trade_risk_api.vocab import (
     values,
 )
 from trade_risk_api.actions import TEMPLATES
+from trade_risk_api.v2 import router as v2_router
 
 HS_QUERY = r"^\d{2}(\d{2})?$"
 
@@ -93,6 +94,7 @@ def create_app(store: Store | None = None, profiles: ProfileStore | None = None)
     )
     app.state.store = store
     app.state.profiles = profiles
+    app.include_router(v2_router)  # the measure-centred app (v2/); loads seed/measures.json.gz on first use
 
     def as_of_or_default(as_of: date | None) -> date:
         return as_of or store.default_as_of()
