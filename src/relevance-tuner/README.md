@@ -103,7 +103,23 @@ All three are `gemini-3.1-flash-lite`.
 | Latency p50 / p90 | 0.93 / 2.04 s | 0.86 / 1.96 s | **0.78 / 1.64 s** |
 
 Tuning cut false alarms (teacher none, model direct or indirect) from 72 to 14 at a quarter of the input. Its weak
-class is indirect: 8 of 49 right, 30 called direct, 11 none. Round 2 (rel-v2) targets that.
+class is indirect: 8 of 49 right, 30 called direct, 11 none.
+
+**Round 2 (rel-v2) did not beat round 1, so the app keeps rel-v1's endpoint.** Same test pairs, same hyperparameters;
+1,697 chain users added and indirect examples written twice:
+
+| | rel-v1 | rel-v2 |
+|---|---|---|
+| Alert F1 (all / held-out users) | **0.939 / 0.946** | 0.920 / 0.875 |
+| Alert precision / recall | **0.939** / 0.939 | 0.871 / **0.974** |
+| False alarms (of 872 none) | **14** | 33 |
+| Indirect right (of 49) | 8 | 10 |
+| Indirect said when the teacher said none | 3 | 21 |
+
+More indirect examples taught the student to say indirect more often, mostly where the teacher said none, which the
+guideline counts as the costlier error. The indirect class stays hard to learn from 49 test cases whose boundary the
+teacher itself draws loosely (a trade truce for an exporter to China: direct or indirect?). Next: real feedback from
+`/v2/stories/feedback` as labels, rather than more synthetic users.
 
 Cost of round 1: teacher labels about $13.6 (6,995 pairs and two 200-pair trials), users $0.36, the tuning job
 (4,479 examples, 3 epochs, about 4.1M training tokens) as billed by Vertex AI. Layers 2 and 3 for the week cost $5.39
