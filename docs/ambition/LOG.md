@@ -2,6 +2,46 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-12: path (a) A/B search; per-stage duration bins beat every baseline
+
+- **Protocol** as written in `experiments.py`. Each test year from 2020 to 2024 is forecast by a model fitted only on rows settled before that year. The out-of-fold rows are pooled. A challenger is promoted only if the 95% bootstrap upper bound of its paired log-loss difference against the champion is below 0 (resampling candidates) and its Brier is no worse. 2025 is not read. All 103 runs are in `src/forecaster/data/experiments/<track>/runs.jsonl`, losers included. AD/CVD registry: 142 cases (99 effective, 16 terminated, 27 open), after the "Determinations" ⊃ "termination" and "materially retarded" parser fixes.
+- **First pass (24 runs).** On AD/CVD and on the pooled track, nothing beat the `stage_duration` baseline. The reason was that `stage_duration` is a lookup by stage × weeks-in-stage bin. It can draw the jump in the hazard at a statutory deadline, and `log weeks in stage` cannot draw that shape. This also explains why "time features hurt": a monotone log term misfits a hazard that rises and falls.
+- **Protocol changes after the first pass.** These were made after seeing results; they are listed here so the forking path is on record.
+  1. A new feature group `dur_bins`: weeks in stage, binned (0-3, 3-6, 6-9, 9-13, 13-20, 20-30, 30-45, 45+), one set per stage. This is the standard piecewise-constant baseline hazard of a discrete-time model. The bins were chosen before the second pass and have not been tuned.
+  2. When round 1 promotes nothing, the search keeps going from the lowest-log-loss variant instead of stopping. It stops after two consecutive rounds with no promotion.
+- **Result** (out-of-fold, 2020–2024; d = champion − best baseline, 95% CI):
+
+| track | events (rows) | best baseline log loss | champion | log loss | Brier | d log loss | recall top 10% |
+|---|---|---|---|---|---|---|---|
+| AD/CVD | 446 | 0.198 (`stage_duration`) | stage + dur_bins, C=2 | 0.173 | 0.0588 | −0.025 [−0.048, −0.007] | 0.57 |
+| pooled | 459 | 0.135 (`stage_duration`) | stage + dur_bins + announced, C=0.5 | 0.093 | 0.0305 | −0.042 [−0.073, −0.022] | 0.85 |
+| 301 | 13 | 0.073 (`stage_duration`) | v0 (stage + time + docs + announced) | 0.014 | 0.0019 | −0.059 [−0.127, −0.023] | 0.92 |
+
+- **Near misses (not promoted).** Adding `deadline` (windows on weeks since Commerce's initiation, preliminary and final) to the champion: on AD/CVD, log loss 0.153, Brier 0.0446, recall 0.66, d = −0.020 [−0.043, +0.007]; on the pooled track, log loss 0.081, Brier 0.0237, recall 0.94, d = −0.012 [−0.024, +0.0002]. Both are large point gains whose intervals just touch 0.
+- **What did not help.** `extra` (log weeks-since plus f_* flags) hurts on its own. `balanced` class weights wreck calibration (log loss +0.10 to +0.24), as expected. `pool` and `instrument` are within noise. The C grid is flat between 0.5 and 10.
+- **Caveats.**
+  - Event counts are rows, not cases. Each case contributes up to 8 overlapping rows, which is why the bootstrap resamples cases.
+  - 301 rests on 13 events, and its "announced" signal partly restates the scheduled effective date, the circularity flagged on 2026-11-11.
+  - 103 looks under a 95% rule: one or two spurious promotions would not be surprising. The size and the consistency across tracks of the dur_bins gain (removing it costs +0.05 to +0.08 in every track) make it unlikely to be one of them.
+- **Proposal for the sealed 2025 test (to be agreed before 2025 is opened).** Score exactly two variants per track, the champion and champion + deadline, once each. No refitting after looking.
+
+## 2026-11-11: path (a) v0 trained; registry and forecaster containerized
+
+- **Model** (`src/forecaster/src/trade_risk_forecaster/hazard.py`, `path_a.py`): discrete-time hazard, one row per action candidate per week, three outcomes (nothing / effective / terminated, so withdrawal competes rather than censors), multinomial logistic regression with L2 (`C = 0.5`). Official features only: stage, log weeks in stage, log weeks since the first document, log documents known, and where the announced effective date known at `t` falls. P(effective by a date) is the cumulative incidence over the weeks to that date, so the same model answers a user's PO date; scored here at the 8-week horizon to pair with the baselines.
+- **Periods** as in PLAN §7. Hazard training rows close their week before 2023-07-01. Baselines are fitted on development rows whose 8-week horizon closes before 2023-07-01. Validation rows are issued 2023-07-01 onwards and must settle by 2024-12-31, so nothing issued after 2024-11-05 is scored. `run` refuses a registry that holds documents from 2025.
+- **Result** (registry `stage_events` sha256 `ca464417…`, settlement provisional):
+
+| | rows | events | hazard Brier / log loss | best baseline Brier / log loss | verdict |
+|---|---|---|---|---|---|
+| Development (in-sample) | 2,583 | 47 | 0.0113 / 0.058 | announced: 0.0115 / 0.061 | description only |
+| Validation | 1,456 | **1** | 0.00001 / 0.003 | announced: 0.00036 / 0.017 | **inconclusive** (< 10 events) |
+
+- **What this does and does not show.** The pipeline works end to end: registry → weekly panel → train → score → W&B, reproducible from the registry hash and commit. It shows nothing about skill. Validation has one settled event because most Section 301 actions took effect before mid-2023, and the panel stops at a candidate's first effective date. The announced-date features are close to circular while settlement uses scheduled dates (baselines.py caveat), so the hazard model's edge in development is mostly "the notice said so". Both problems need the same fixes: HTS-verified settlement, the adjudication queue resolved, and more instruments (232, AD/CVD) or every effective date of a candidate rather than only its first.
+- `score` now reports `inconclusive` whenever a period has fewer than 10 events (`MIN_EVENTS`), so an underpowered result cannot be read as a pass.
+- **Containers.** `src/forecaster/Dockerfile` (new) and `src/measure-registry/Dockerfile` both have `dev` and `prod` targets. Compose adds `measure-registry` and `forecaster-train` (profile `model`) and `dev-registry` and `dev-forecaster` (profile `dev`). `make test-docker` runs the collector, processor, registry and forecaster suites in their containers (94 + 16 skipped, 84, 65, 34 passed). `make registry` and `make train` (`WANDB=online` to log to W&B) also run in Docker. W&B offline checked inside the container; online needs `WANDB_API_KEY` in `.env`, passed at run time only.
+
+**Next**: settle against HTS releases and count every effective date (not only the first) so validation has events; then the API serves registry candidates with path (a) probabilities.
+
 ## 2026-11-02: adjudication queue prefilled; 10 rows set aside for blind review
 
 - All 69 rows of `src/measure-registry/data/registry/adjudication_queue.csv` are prefilled in `src/measure-registry/adjudication/queue_prefilled.csv`: a suggested resolution, the verbatim source passage and its offset, confidence (58 high, 11 medium) and a note. `resolution`, `resolved_by` and `resolved_at` stay blank for the human reviewer. Suggestions are marked `claude prefill (unverified)`. `check_passages.py` confirms every quote is in the cached FR text (97 pieces, 0 errors). Only the 44 cached 2018–2024 texts were read.
