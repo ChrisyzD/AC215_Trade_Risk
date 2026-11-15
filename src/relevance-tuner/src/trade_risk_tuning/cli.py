@@ -255,7 +255,12 @@ def cmd_export(a) -> None:
     rows = [{"id": e.id, "day": e.day, "crawl_time": e.crawl_time, "title": e.title, "source": e.source, "url": e.url,
              "category": e.category, "label": e.label, "summary": e.summary, "sectors": e.sectors,
              "countries": sorted(e.countries()), "hs_codes": e.hs_codes, "stage": e.stage or e.disruption_status,
-             "chokepoint": e.chokepoint if e.chokepoint not in (None, "none") else None, "card": events.render(e)}
+             "chokepoint": e.chokepoint if e.chokepoint not in (None, "none") else None,
+             # what the API's matching reads (docs/matching/SPEC.md): who acts, on whom, with what, on which goods
+             "dkey": e.dkey, "implementers": e.implementers, "affected": e.affected, "instrument": e.instrument,
+             "direction": e.direction, "products": e.products, "effective_date": e.effective_date,
+             "measure_name": e.measure_name, "disruption_type": e.disruption_type,
+             "disruption_countries": e.disruption_countries, "place": e.place, "card": events.render(e)}
             for e in evs if e.day in days]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
