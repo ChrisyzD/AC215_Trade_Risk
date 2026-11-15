@@ -246,3 +246,174 @@ def _order_part(text: str) -> str:
     m = re.search(r"(next order|order(?:s|ing)? (?:on|by|in)|lead time)[^.]*", text, re.I)
     return m.group(0) if m else ""
 
+
+
+# --- The matching profile (docs/matching/SPEC.md) -------------------------------------------------------------------
+
+
+class LLMRead(BaseModel):
+    """Gemini's response schema for the matching profile, from the user's side of the trade."""
+
+    class Place(BaseModel):
+        phrase: str = Field(description="The words for this country or place exactly as written in the text")
+        code: str = Field(description="ISO 3166-1 alpha-2 code of the country")
+
+    class Bought(BaseModel):
+        phrase: str = Field(description="The words for this product exactly as written in the text")
+        label: str = Field(description="A short plain-English name for the product, lower case, plural")
+        hs4: list[str] = Field(description="The 4-digit HS headings that cover it, most likely first, at most 3")
+        origins: list[LLMRead.Place] = Field(default_factory=list, description="Countries it is bought from")
+        use: Literal["resale", "input"] = Field(description="input: used to make what the business sells; "
+                                                            "resale: sold on as it is")
+
+    class Sold(BaseModel):
+        phrase: str = Field(description="The words for this product exactly as written in the text")
+        label: str = Field(description="A short plain-English name for the product, lower case, plural")
+        hs4: list[str] = Field(description="The 4-digit HS headings that cover it, most likely first, at most 3")
+        markets: list[LLMRead.Place] = Field(default_factory=list, description="Countries it is sold to; the home "
+                                             "country too when it is sold there")
+
+    home: LLMRead.Place | None = Field(default=None, description="The country the business operates from; a city "
+                                       "or region gives its country. Null if the text does not say")
+    buys: list[Bought] = Field(default_factory=list)
+    sells: list[Sold] = Field(default_factory=list)
+    order_phrase: str | None = Field(default=None, description="The words about the next order or lead time, exactly as written")
+    order_date: str | None = Field(default=None, description="The next order date as YYYY-MM-DD, if one is stated or implied")
+    lead_weeks: int | None = Field(default=None, description="The usual lead time in weeks, if stated")
+
+
+LLMRead.model_rebuild()
+
+READ_PROMPT = """You read how a business describes its trade, for a service that tells it which trade-policy news \
+and supply disruptions anywhere in the world affect it. Today is {today}. The text may be in any language.
+
+Return, from the business's own side:
+- home: the country it operates from (where it is based, makes, or sells from). A city, state or port gives its \
+country.
+- buys: each product it buys from abroad, with the countries it comes from, and whether it is an input (used to \
+make what it sells: raw materials, parts, components, ingredients) or for resale (sold on as it is).
+- sells: each product it sells, with the countries it sells to. Include the home country when it sells there \
+("we make furniture in the US" sells furniture to the US). A product bought for resale and sold abroad appears in \
+both lists.
+- order_phrase, order_date, lead_weeks: the next order date (resolve "mid-March" to the first such date after \
+today: the 5th for "early", 15th for "mid", 25th for "late") and/or the usual lead time in weeks. Null when absent.
+Copy every phrase exactly from the text. Split lists into separate products. Do not add products or countries the \
+text does not mention or clearly imply."""
+
+
+def _codes(raw: list[str]) -> list[str]:
+    out = []
+    for c in raw:
+        c = re.sub(r"\D", "", c)[:4]
+        if len(c) == 4 and c[:2] in hs.CHAPTERS and c not in out:
+            out.append(c)
+    return out[:3]
+
+
+def _places(text: str, places: list[LLMRead.Place]) -> tuple[list[str], dict[str, str]]:
+    codes, spans = [], {}
+    for p in places:
+        c = normalise_country(p.code.upper())
+        if re.fullmatch(r"[A-Z]{2}", c) and c not in codes:
+            codes.append(c)
+            if q := _quoted(text, p.phrase):
+                spans[c] = q
+    return codes, spans
+
+
+def _role(home: str, buys: list[dict], sells: list[dict]) -> str:
+    imports = any(any(c != home for c in g["from"]) or not g["from"] for g in buys)
+    exports = any(any(c != home for c in g["to"]) for g in sells)
+    return "both" if imports and exports else "exporter" if exports else "importer"
+
+
+def _read_llm(text: str, llm: LLMRead, as_of: date) -> dict:
+    notes = []
+    home = normalise_country(llm.home.code.upper()) if llm.home else None
+    if not home or not re.fullmatch(r"[A-Z]{2}", home):
+        home = "US"
+        notes.append("Where the business is based was not stated, so we assumed the US.")
+    spans: dict[str, str] = {}
+    if llm.home and (q := _quoted(text, llm.home.phrase)):
+        spans[home] = q
+    buys, sells = [], []
+    for b in llm.buys:
+        codes = _codes(b.hs4)
+        if not codes:
+            continue
+        frm, sp = _places(text, b.origins)
+        spans |= sp
+        buys.append({"label": b.label.strip().lower()[:120], "hs": codes, "from": [c for c in frm if c != home],
+                     "use": b.use, "from_text": _quoted(text, b.phrase)})
+    for s in llm.sells:
+        codes = _codes(s.hs4)
+        if not codes:
+            continue
+        to, sp = _places(text, s.markets)
+        spans |= sp
+        sells.append({"label": s.label.strip().lower()[:120], "hs": codes, "to": to, "from_text": _quoted(text, s.phrase)})
+    resold = {h for b in buys if b["use"] == "resale" for h in b["hs"]}
+    # a distributor selling at home what it imports: the import lane already covers it
+    sells = [s for s in sells if not (s["to"] in ([home], []) and set(s["hs"]) & resold)]
+    order: dict = {}
+    try:
+        d = date.fromisoformat(llm.order_date) if llm.order_date else None
+    except ValueError:
+        d = None
+    if d and as_of <= d <= as_of + timedelta(days=730):
+        order = {"date": d.isoformat()}
+    elif llm.lead_weeks and 1 <= llm.lead_weeks <= 52:
+        order = {"lead_weeks": llm.lead_weeks}
+    return {"method": "gemini", "home": home, "buys": buys, "sells": sells, "horizon": order,
+            "horizon_from": _quoted(text, llm.order_phrase) if order else None, "country_spans": spans, "notes": notes}
+
+
+def _read_rules_profile(text: str, as_of: date, store: Store) -> dict:
+    """The rule-based fallback: countries and role from ``nl``, products from the cases and the keyword table. It
+    cannot tell inputs from resale, or which partner is a supplier and which a customer, when a business does both."""
+    draft = nl.parse_profile_rules(text)
+    home = draft.home_market if draft.home_market not in (None, "other") else "US"
+    partners = [c for c in draft.counterpart_countries if c not in (home, "other", "unknown")]
+    goods = [{"label": p["label"], "hs": p["hs"], "from_text": p["from"]} for p in products_in(text, store)]
+    buys = [{**g, "from": partners, "use": "resale"} for g in goods] if draft.role in ("importer", "both") else []
+    sells = [{**g, "to": partners} for g in goods] if draft.role in ("exporter", "both") else []
+    part = _order_part(text)
+    order = parse_order(part, as_of)
+    spans = {code: text[a:b] for a, b, code in reversed(nl._country_mentions(text))}
+    return {"method": "rules", "home": home, "buys": buys, "sells": sells, "horizon": order,
+            "horizon_from": part if order else None, "country_spans": spans, "notes": list(draft.notes)}
+
+
+def _gemini_read(text: str, as_of: date) -> LLMRead | None:
+    if config.gemini_backend() is None:
+        return None
+    key = ("read", text, as_of)
+    if key in _READ_CACHE:
+        return _READ_CACHE[key]
+    try:
+        out = nl._generate(READ_PROMPT.format(today=as_of.isoformat()) + f"\n\nText:\n{text}", LLMRead)
+    except Exception as exc:  # network, quota, schema: the rules still answer
+        log.warning("Gemini read failed, using rules: %s", exc)
+        return None
+    if len(_READ_CACHE) > 256:
+        _READ_CACHE.clear()
+    _READ_CACHE[key] = out
+    return out
+
+
+_READ_CACHE: dict[tuple, LLMRead] = {}
+
+
+def read(text: str, order_text: str, as_of: date, store: Store) -> dict:
+    """The matching profile read from the user's words (docs/matching/SPEC.md): home, what they buy (from where, as an
+    input or for resale) and sell (to where), and the decision horizon. Every item keeps the words it came from."""
+    llm = _gemini_read(text, as_of)
+    r = _read_llm(text, llm, as_of) if llm is not None else _read_rules_profile(text, as_of, store)
+    if order_text and (o := parse_order(order_text, as_of)):
+        r["horizon"], r["horizon_from"] = o, order_text
+    r["role"] = _role(r["home"], r["buys"], r["sells"])
+    if not r["buys"] and not r["sells"]:
+        r["notes"].append("We did not recognise a product yet. Name it as you would to a supplier, or give an HS code.")
+    if not r["horizon"]:
+        r["notes"].append("No order date or lead time understood. We will look 8 weeks ahead until you add one.")
+    return {**r, "raw_text": text}
