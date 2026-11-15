@@ -14,6 +14,7 @@ so the page still works for teammates without GCP access.
 
 from __future__ import annotations
 
+import functools
 import gzip
 import hashlib
 import json
@@ -29,7 +30,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import matching, storylines
+from trade_risk_api.v2 import matching, odds, storylines
 from trade_risk_api.v2.data import EU
 
 log = logging.getLogger(__name__)
@@ -53,6 +54,11 @@ class Stories:
     meta: dict
     rows: list[dict]
     _lines: storylines.Storylines | None = field(default=None, repr=False)
+
+    @functools.cached_property
+    def now(self):
+        """The newest report's time: the data's "now", which the odds are computed at."""
+        return max((odds._t(r) for r in self.rows), default=None)
 
     @property
     def lines(self) -> storylines.Storylines:
@@ -131,11 +137,25 @@ def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict,
     return out[:k]
 
 
-def _line(stories: Stories, li: int, shown: str) -> dict:
+_ODDS: list = []
+
+
+def odds_model() -> odds.Model | None:
+    if not _ODDS:
+        _ODDS.append(odds.Model.load())
+    return _ODDS[0]
+
+
+def _line(stories: Stories, li: int, shown: str, days: int = 56) -> dict:
+    """The storyline of an item: its events and stages, the other reports, and the odds of its next stage within the
+    user's horizon, as of the newest report in the data (the data's "now")."""
     sm = stories.lines.summary(li)
-    others = [m for i in stories.lines.lines[li] for m in stories.lines.events[i].members if m["id"] != shown]
-    others.sort(key=lambda m: m["crawl_time"], reverse=True)
+    reps = [m for i in stories.lines.lines[li] for m in stories.lines.events[i].members]
+    others = sorted((m for m in reps if m["id"] != shown), key=lambda m: m["crawl_time"], reverse=True)
     similar = [{"id": m["id"], "title": m["title"], "source": m["source"], "url": m["url"]} for m in others[:8]]
+    m = odds_model()
+    now = stories.now
+    sm["odds"] = m.odds(reps, now, days) if m and now else None
     return {"storyline": sm, "similar": similar}
 
 
@@ -206,7 +226,7 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
 
     def rules(note: str | None = None) -> dict:
         items = [{**_public(s), "relevance": None, "urgency": None, "touches": "", "why": "", "match": h.public(),
-                  **_line(stories, li, s["id"])} for s, h, li in cands[:limit]]
+                  **_line(stories, li, s["id"], p.horizon_days)} for s, h, li in cands[:limit]]
         return {**base, "method": "rules", "model": None, "note": note, "items": items}
 
     if not ep or not cands or not system:
@@ -221,7 +241,7 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
             continue
         if a.relevance == "none" and not show_none:
             continue
-        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank(), **_line(stories, li, s["id"])})
+        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank(), **_line(stories, li, s["id"], p.horizon_days)})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
     return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit]}
 

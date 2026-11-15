@@ -5,6 +5,29 @@ import { useAsync } from "../state";
 import type { Profile, Story, StoryVerdict } from "../types";
 
 const RELEVANCE = { direct: "Hits your trade", indirect: "Knock-on effect" } as const;
+const NEXT: Record<string, string> = { proposal: "formally proposed", passed: "adopted", in_force: "in force" };
+const DRIVER: Record<string, string> = {
+  higher_claimed: "a report already says it moved", date_within_14d: "a date within two weeks was given",
+  date_stated: "a date was given", log_last24h: "more reports today", growth: "reports picking up", log_sources: "more sources",
+};
+
+function horizon(days: number): string {
+  return days % 7 === 0 ? `${days / 7} weeks` : `${days} days`;
+}
+
+/** The storyline's odds, prediction-market style: the level, the move since yesterday, and why it moved. */
+function Odds({ o }: { o: NonNullable<Story["storyline"]["odds"]> }) {
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const move = o.p_day_ago == null ? 0 : Math.round((o.p - o.p_day_ago) * 100);
+  const why = o.drivers.map((d) => DRIVER[d]).filter(Boolean);
+  return (
+    <p className="s15" style={{ margin: 0 }}>
+      <b>{pct(o.p)}</b> chance it is {NEXT[o.next] ?? o.next} within {horizon(o.days)}
+      {move !== 0 && <span className="muted"> ({move > 0 ? "up" : "down"} {Math.abs(move)} points since yesterday{why.length ? `: ${why.join(", ")}` : ""})</span>}
+      <span className="muted"> · typical for this stage: {pct(o.base)}</span>
+    </p>
+  );
+}
 const VERDICTS: { v: StoryVerdict; label: string }[] = [
   { v: "useful", label: "Useful" },
   { v: "not_relevant", label: "Not relevant" },
@@ -56,6 +79,7 @@ function StoryRow({ s, profile }: { s: Story; profile: Profile }) {
       <a href={s.url} target="_blank" rel="noreferrer" className="semibold">{s.title || s.summary}</a>
       {s.why ? <p style={{ margin: 0 }}>{s.why}</p> : <p className="muted" style={{ margin: 0 }}>{s.summary}</p>}
       {s.touches && <p className="muted s15" style={{ margin: 0 }}>Touches {s.touches}</p>}
+      {s.storyline?.odds && <Odds o={s.storyline.odds} />}
       {s.storyline && s.storyline.reports > 1 && (
         <p className="muted s15" style={{ margin: 0 }}>
           {s.storyline.reports} reports from {s.storyline.sources.length} sources

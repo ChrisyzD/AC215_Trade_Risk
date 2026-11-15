@@ -296,6 +296,8 @@ export interface Storyline {
   last_seen: string;
   sources: string[];
   events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string }[];
+  /** P(the next stage within the user's horizon), now and a day ago; null when there is no ladder to climb. */
+  odds?: { next: string; stage: string; days: number; p: number; p_day_ago: number | null; base: number; drivers: string[] } | null;
 }
 
 export interface Stories {

@@ -175,7 +175,8 @@ describe("From the news", () => {
     match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "hs4", reason: "US on steel pipes from CN",
       lane: { good: "steel pipes", use: "", origin: "CN", dest: "US", side: "buy" } },
     storyline: { id: "sl-1", reports: 2, first_seen: "2026-09-26", last_seen: "2026-09-26", sources: ["reuters.com", "bloomberg.com"],
-      events: [{ event_id: "ev-1", stage: "passed", first_seen: "2026-09-26", reports: 2, title: "t" }] },
+      events: [{ event_id: "ev-1", stage: "passed", first_seen: "2026-09-26", reports: 2, title: "t" }],
+      odds: { next: "in_force", stage: "passed", days: 56, p: 0.62, p_day_ago: 0.35, base: 0.4, drivers: ["date_within_14d"] } },
     similar: [{ id: "s2", title: "t", source: "bloomberg.com", url: "u" }],
   };
 
@@ -188,6 +189,8 @@ describe("From the news", () => {
     expect(await screen.findByText(story.why)).toBeInTheDocument();
     expect(screen.getByText("Hits your trade")).toBeInTheDocument();
     expect(screen.getByText(/2 reports from 2 sources · passed/)).toBeInTheDocument();
+    expect(screen.getByText(/chance it is in force within 8 weeks/)).toBeInTheDocument();
+    expect(screen.getByText(/up 27 points since yesterday: a date within two weeks was given/)).toBeInTheDocument();
     expect(calls.find((c) => c.path === "/v2/stories")?.body).toMatchObject({ text: PROFILE.raw_text, limit: 8 });
     await userEvent.click(screen.getByRole("button", { name: "Not relevant" }));
     expect(calls.find((c) => c.path === "/v2/stories/feedback")?.body).toMatchObject({ story_id: "s1", verdict: "not_relevant" });

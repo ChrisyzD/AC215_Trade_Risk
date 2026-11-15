@@ -9,6 +9,7 @@ call: this is the cheap step before the tuned relevance model, and its reason is
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal
 
 from trade_risk_api import hs
@@ -46,6 +47,7 @@ class Profile:
     lanes: list[Lane]
     text: str = ""
     role: str = "importer"
+    horizon_days: int = 56   # the decision window: lead time or days to the next order; 8 weeks when not stated
 
     @classmethod
     def from_read(cls, r: dict) -> Profile:
@@ -58,7 +60,8 @@ class Profile:
             g = Good(x["label"], tuple(x["hs"]))
             for m in x["to"] or [None]:
                 lanes.append(Lane(g, None, home, "compete") if m == home else Lane(g, home, m, "sell"))
-        return cls(home=home, lanes=lanes, text=r.get("raw_text", ""), role=r["role"])
+        return cls(home=home, lanes=lanes, text=r.get("raw_text", ""), role=r["role"],
+                   horizon_days=horizon_days(r.get("horizon") or {}))
 
     @classmethod
     def from_parts(cls, role: str, home: str, partners: list[str], goods: list[tuple[str, list[str]]],
@@ -110,6 +113,18 @@ class Hit:
         return {"relevance": self.relevance, "channel": self.channel, "sign": self.sign, "goods": self.goods,
                 "reason": self.reason, "lane": {"good": lane.good.label, "use": lane.good.use, "origin": lane.origin,
                                                 "dest": lane.dest, "side": lane.side}}
+
+
+def horizon_days(h: dict, today: date | None = None) -> int:
+    """Days the user's decision looks ahead: the lead time, or the days to the next order; 8 weeks otherwise."""
+    if h.get("lead_weeks"):
+        return int(h["lead_weeks"]) * 7
+    if h.get("date"):
+        try:
+            return max(1, (date.fromisoformat(h["date"]) - (today or date.today())).days)
+        except ValueError:
+            pass
+    return 56
 
 
 # --- goods ----------------------------------------------------------------------------------------------------------
