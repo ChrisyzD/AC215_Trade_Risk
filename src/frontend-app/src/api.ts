@@ -1,5 +1,5 @@
 import type {
-  AlertItem, Brief, Country, ListResult, Measure, Meta, Preview, Profile, ProfileDraft, SearchResult, Status, Stories, Story, StoryVerdict, TrackRecord,
+  AlertItem, Brief, Explain, Country, ListResult, Measure, Meta, Preview, Profile, ProfileDraft, SearchResult, Status, Stories, Story, StoryVerdict, TrackRecord,
 } from "./types";
 
 /** Same-origin "/api" behind nginx (Docker); VITE_API_URL overrides it (e.g. http://localhost:8000 for `npm run dev`). */
@@ -70,5 +70,6 @@ export const api = {
       body: JSON.stringify({ story_id: s.id, verdict, profile: wire(p), text: p.raw_text ?? "",
         shown: { relevance: s.relevance, urgency: s.urgency, why: s.why } }),
     }),
+  explain: (text: string) => post<Explain>("/v2/explain", { text }),
   trackRecord: (asOf: string) => call<TrackRecord>(`/v2/track-record?as_of=${asOf}`),
 };

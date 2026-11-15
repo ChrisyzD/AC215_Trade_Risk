@@ -289,3 +289,28 @@ export interface Stories {
 }
 
 export type StoryVerdict = "useful" | "not_relevant" | "already_knew";
+
+/** POST /v2/explain: one query taken apart, step by step. */
+export interface ExplainCall {
+  story: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "countries" | "stage" | "chokepoint">;
+  why_shortlisted: { hs: string[]; all_goods: boolean; countries: string[]; score: number };
+  input: string;
+  answer: { relevance: "direct" | "indirect" | "none"; urgency: "high" | "medium" | "low"; touches: string; why: string } | null;
+  ms: number;
+}
+
+export interface Explain {
+  query: string;
+  parsed: {
+    method: string; role: string; home: string; notes: string[];
+    origins: { code: string; name: string; from: string | null }[];
+    products: { label: string; hs: string[]; source: string; from: string | null }[];
+  };
+  user_card: string;
+  translation_note: string | null;
+  trace: {
+    stories: number; days: string[]; score_counts: Record<string, number>; passing: number; shortlisted: number;
+    shortlist_size: number; model: string | null; system: string; calls: ExplainCall[];
+  };
+  result: Stories;
+}

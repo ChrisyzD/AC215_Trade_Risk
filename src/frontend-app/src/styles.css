@@ -255,3 +255,36 @@ details.card { padding: 18px 28px; }
 .preview-num { font-family: var(--display); font-weight: 700; font-size: 22px; }
 @media (max-width: 900px) { .onboard-side { position: static; } }
 .suggest { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 18px 24px; border: 2px dashed var(--main); }
+
+/* How it works (/how): one query taken apart */
+.how-input { width: 100%; font: inherit; font-size: 18px; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--edge); background: var(--surface); color: var(--ink); resize: vertical; }
+.how-error { margin: 0; color: #c0392b; font-weight: 600; }
+.how-step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px; }
+.how-num { width: 40px; height: 40px; border-radius: 999px; background: var(--hero); color: var(--on-hero); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 20px; }
+.how-quote { margin: 0; font-size: 20px; line-height: 1.7; }
+.how-mark { padding: 1px 6px; border-radius: 6px; font-weight: 600; color: var(--ink); }
+.how-mark.goods { background: color-mix(in srgb, var(--flag) 45%, transparent); }
+.how-mark.country { background: color-mix(in srgb, var(--hero) 22%, transparent); }
+.how-legend { display: flex; gap: 8px; font-size: 13px; }
+.how-grid { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; }
+.how-grid dt { color: var(--muted); font-weight: 600; }
+.how-grid dd { margin: 0; }
+.how-list { margin: 0; padding-left: 18px; }
+.how-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--inset); font-weight: 600; }
+.how-pre { margin: 6px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--inset); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+.how-bars { display: flex; flex-direction: column; gap: 6px; max-width: 620px; }
+.how-bar-row { display: grid; grid-template-columns: 70px 1fr 48px; gap: 10px; align-items: center; font-size: 14px; }
+.how-track { height: 16px; }
+.how-bar { height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--edge); opacity: 0.5; }
+.how-bar.pass { background: var(--hero); opacity: 1; }
+.how-v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.how-calls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.how-call { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.how-call summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.how-title { font-weight: 600; flex: 1 1 320px; min-width: 0; }
+.how-verdict { flex: none; width: 72px; text-align: center; font-size: 12px; font-weight: 700; text-transform: uppercase; border-radius: 999px; padding: 2px 0; background: var(--inset); color: var(--muted); }
+.how-verdict.direct { background: var(--flag); color: var(--on-flag); }
+.how-verdict.indirect { background: var(--hero); color: var(--on-hero); }
+.how-verdict.fail { background: #c0392b; color: #fff; }
+.how-io { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+@media (max-width: 760px) { .how-io { grid-template-columns: 1fr; } .how-step { grid-template-columns: 1fr; } }

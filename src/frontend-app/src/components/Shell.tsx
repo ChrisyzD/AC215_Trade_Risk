@@ -35,7 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
 function Header() {
   const { profile, link } = useApp();
   const items: [string, string][] = [["/", "Monday brief"], ...(profile ? ([["/alerts", "Alerts"]] as [string, string][]) : []),
-    ["/explore", "Explore"], ["/track-record", "Track record"]];
+    ["/explore", "Explore"], ["/track-record", "Track record"], ["/how", "How it works"]];
   return (
     <header className="header">
       <NavLink to={link("/")} className="brand">

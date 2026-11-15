@@ -5,6 +5,7 @@ import { Shell } from "./components/Shell";
 import { AlertsPage } from "./pages/AlertsPage";
 import { BriefPage } from "./pages/BriefPage";
 import { ExplorePage } from "./pages/ExplorePage";
+import { HowPage } from "./pages/HowPage";
 import { MeasurePage } from "./pages/MeasurePage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { TrackRecordPage } from "./pages/TrackRecordPage";
@@ -13,7 +14,7 @@ import type { Meta } from "./types";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "Monday brief"], [/^\/alerts/, "Alerts"], [/^\/explore/, "Explore"], [/^\/track-record/, "Track record"],
-  [/^\/measures\//, "Measure"], [/^\/profile/, "Your profile"],
+  [/^\/measures\//, "Measure"], [/^\/profile/, "Your profile"], [/^\/how/, "How it works"],
 ];
 
 function ScrollAndTitle() {
@@ -48,6 +49,7 @@ export function App({ meta }: { meta?: Meta }) {
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/track-record" element={<TrackRecordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/how" element={<HowPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Shell>

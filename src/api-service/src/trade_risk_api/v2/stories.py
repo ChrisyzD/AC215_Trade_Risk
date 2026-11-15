@@ -98,12 +98,20 @@ def user_message(u: User, card: str) -> str:
     return f"USER\n{u.render()}\n\nEVENT\n{card}"
 
 
-def overlap(u: User, s: dict) -> int:
-    """The shortlist score: 2 for a shared HS heading, 1 for a measure on all goods, plus shared countries (max 2)."""
+def overlap_parts(u: User, s: dict) -> dict:
+    """Why a story is on the shortlist: the HS codes it shares with the user's goods, whether it covers all goods,
+    and the countries it shares with the user. `score` is 2 for an HS match, 1 for all goods, plus shared countries
+    (at most 2)."""
     heads = [h for _, h in u.goods if h]
-    hs = any(c[:4] == h or (len(c) == 2 and h.startswith(c)) for c in s.get("hs_codes", []) for h in heads)
-    shared = len(u.countries & set(s.get("countries", [])))
-    return 2 * hs + ("all_goods" in s.get("sectors", [])) + min(shared, 2)
+    hs = sorted({c for c in s.get("hs_codes", []) for h in heads if c[:4] == h or (len(c) == 2 and h.startswith(c))})
+    shared = sorted(u.countries & set(s.get("countries", [])))
+    all_goods = "all_goods" in s.get("sectors", [])
+    return {"hs": hs, "all_goods": all_goods, "countries": shared,
+            "score": 2 * bool(hs) + all_goods + min(len(shared), 2)}
+
+
+def overlap(u: User, s: dict) -> int:
+    return overlap_parts(u, s)["score"]
 
 
 def shortlist(u: User, rows: list[dict], k: int) -> list[dict]:
@@ -214,6 +222,36 @@ def fold(items: list[dict]) -> list[dict]:
             by[k] = {**x, "similar": []}
             out.append(by[k])
     return out
+
+
+def trace(stories: Stories, u: User, k: int) -> dict:
+    """Every step of one request, for the "how it works" page: the shortlist with its reasons, and for each story the
+    exact input the model got, its answer and how long it took (a cached answer takes ~0 ms)."""
+    import time
+
+    scores = [(overlap_parts(u, s), s) for s in stories.rows]
+    passing = [(o, s) for o, s in scores if o["score"] >= 2]
+    cands = shortlist(u, stories.rows, k)
+    ids = {s["id"] for s in cands}
+    system = stories.meta.get("student_system", "")
+    ep = endpoint()
+    calls = []
+    client = _client() if ep and system and cands else None
+
+    def one(s: dict) -> dict:
+        msg = user_message(u, s["card"])
+        t0 = time.monotonic()
+        a = _judge_one(client, system, msg) if client else None
+        return {"story": _public(s), "why_shortlisted": overlap_parts(u, s), "input": msg,
+                "answer": a.model_dump() if a else None, "ms": round((time.monotonic() - t0) * 1000)}
+
+    if cands:
+        with ThreadPoolExecutor(max_workers=config.RELEVANCE_CONCURRENCY) as pool:
+            calls = list(pool.map(one, cands))
+    return {"stories": len(stories.rows), "days": stories.meta.get("days", []),
+            "score_counts": {str(n): sum(o["score"] == n for o, _ in scores) for n in range(5)},
+            "passing": len(passing), "shortlisted": len(ids), "shortlist_size": k,
+            "model": ep, "system": system, "calls": calls}
 
 
 def record_feedback(path: Path, row: dict) -> None:

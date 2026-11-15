@@ -96,6 +96,10 @@ class StoriesIn(BaseModel):
     show_none: bool = False
 
 
+class ExplainIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
 class FeedbackIn(BaseModel):
     story_id: str = Field(max_length=80)
     verdict: Literal["useful", "not_relevant", "already_knew"]
@@ -243,3 +247,27 @@ def story_feedback(body: FeedbackIn) -> None:
     stories.record_feedback(config.FEEDBACK_PATH, {
         "story_id": body.story_id, "verdict": body.verdict, "shown": body.shown, "model": stories.endpoint(),
         "input": stories.user_message(u, s["card"])})
+
+
+@router.post("/explain")
+def explain(body: ExplainIn) -> dict:
+    """How one query becomes alerts, step by step: the profile read from the words (each item with the words it came
+    from), the user as the relevance model reads them, the shortlist and why, every model call with its exact input and
+    answer, and the stories finally shown."""
+    t = store().data_ends
+    prof = parse(body.text, "", t, store())
+    role = "exporter" if prof["role"] == "exporter" else "importer"
+    origins = [o["code"] for o in prof["origins"]]
+    home, partners, note = prof["home"], origins, None
+    if role == "exporter" and origins:
+        # the parser reads goods flowing into `home` from `origins`; for an exporter the relevance model wants their
+        # own market as home and the markets they sell to as partners
+        home, partners = origins[0], [c for c in [prof["home"], *origins[1:]] if c and c != origins[0]]
+        note = f"Exporter: home market {home}, selling to {', '.join(partners) or 'unstated markets'}"
+    p = ProfileIn(role=role, home=home, origins=partners,
+                  products=[ProductIn(label=x["label"][:120], hs=x["hs"][:12]) for x in prof["products"]])
+    u = _user(p, body.text)
+    tr = stories.trace(story_store(), u, config.RELEVANCE_SHORTLIST)
+    shown = stories.for_user(story_store(), u, 10, config.RELEVANCE_SHORTLIST)   # answers come from the cache now
+    return {"query": body.text, "parsed": prof, "profile": p.model_dump(), "user_card": u.render(), "translation_note": note,
+            "goods_as_read": [{"label": g, "hs4": h} for g, h in u.goods], "trace": tr, "result": shown}
