@@ -285,6 +285,8 @@ export interface Story {
   why: string;
   match: StoryMatch;
   storyline: Storyline;
+  /** What an experienced trader would check, for this user and this storyline. */
+  consider?: string[];
   similar: { id: string; title: string; source: string; url: string }[];
 }
 

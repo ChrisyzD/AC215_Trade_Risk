@@ -30,7 +30,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import matching, odds, storylines
+from trade_risk_api.v2 import matching, odds, playbook, storylines
 from trade_risk_api.v2.data import EU
 
 log = logging.getLogger(__name__)
@@ -146,7 +146,7 @@ def odds_model() -> odds.Model | None:
     return _ODDS[0]
 
 
-def _line(stories: Stories, li: int, shown: str, days: int = 56) -> dict:
+def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.Hit | None = None) -> dict:
     """The storyline of an item: its events and stages, the other reports, and the odds of its next stage within the
     user's horizon, as of the newest report in the data (the data's "now")."""
     sm = stories.lines.summary(li)
@@ -156,7 +156,9 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56) -> dict:
     m = odds_model()
     now = stories.now
     sm["odds"] = m.odds(reps, now, days) if m and now else None
-    return {"storyline": sm, "similar": similar}
+    stage = next((e["stage"] for e in reversed(sm["events"]) if e["stage"]), None)
+    consider = playbook.actions(hit, sm["odds"], stage) if hit else []
+    return {"storyline": sm, "similar": similar, "consider": consider}
 
 
 # --- the tuned model ------------------------------------------------------------------------------------------------
@@ -226,7 +228,7 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
 
     def rules(note: str | None = None) -> dict:
         items = [{**_public(s), "relevance": None, "urgency": None, "touches": "", "why": "", "match": h.public(),
-                  **_line(stories, li, s["id"], p.horizon_days)} for s, h, li in cands[:limit]]
+                  **_line(stories, li, s["id"], p.horizon_days, h)} for s, h, li in cands[:limit]]
         return {**base, "method": "rules", "model": None, "note": note, "items": items}
 
     if not ep or not cands or not system:
@@ -241,7 +243,7 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
             continue
         if a.relevance == "none" and not show_none:
             continue
-        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank(), **_line(stories, li, s["id"], p.horizon_days)})
+        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank(), **_line(stories, li, s["id"], p.horizon_days, h)})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
     return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit]}
 

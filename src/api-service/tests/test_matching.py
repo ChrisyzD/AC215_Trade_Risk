@@ -63,3 +63,15 @@ def test_a_chokepoint_counts_only_on_the_route_it_sits_on():
     s = {"category": "disruption", "chokepoint": "red_sea_bab_el_mandeb", "sectors": ["all_goods"]}
     assert recall(Profile("DE", [Lane(PLY, "CN", "DE", "buy")]), s).channel == "route"
     assert recall(Profile("US", [Lane(PLY, "CA", "US", "buy")]), s) is None
+
+
+def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
+    from trade_risk_api.v2 import playbook
+
+    h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
+    lines = playbook.actions(h, {"p": 0.7, "days": 70, "next": "in_force"}, "passed")
+    text = " ".join(lines)
+    assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than CN" in text
+    assert "unit cost" in text   # plywood is an input to their furniture
+    calm = " ".join(playbook.actions(h, {"p": 0.1, "days": 70, "next": "passed"}, "proposal"))
+    assert "No need to move orders yet" in calm

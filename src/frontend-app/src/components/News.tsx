@@ -80,6 +80,12 @@ function StoryRow({ s, profile }: { s: Story; profile: Profile }) {
       {s.why ? <p style={{ margin: 0 }}>{s.why}</p> : <p className="muted" style={{ margin: 0 }}>{s.summary}</p>}
       {s.touches && <p className="muted s15" style={{ margin: 0 }}>Touches {s.touches}</p>}
       {s.storyline?.odds && <Odds o={s.storyline.odds} />}
+      {s.consider && s.consider.length > 0 && (
+        <details>
+          <summary className="s15 semibold">What a trader would look at</summary>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{s.consider.map((c) => <li key={c} className="s15">{c}</li>)}</ul>
+        </details>
+      )}
       {s.storyline && s.storyline.reports > 1 && (
         <p className="muted s15" style={{ margin: 0 }}>
           {s.storyline.reports} reports from {s.storyline.sources.length} sources
