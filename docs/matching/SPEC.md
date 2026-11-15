@@ -86,7 +86,7 @@ calibrated, not certain: the card shows the change, not just the level.
 
 ## Evaluation
 
-- Parsing: a fixed set of user sentences with expected fields (`api-service/tests/data/profiles_eval.jsonl`).
+- Parsing: a fixed set of user sentences with expected fields (`api-service/tests/eval/profiles_eval.jsonl`).
 - Recall: the tuner's held-out teacher-labelled (user, story) pairs; share of teacher direct/indirect pairs that pass
   recall, and how many pairs pass in total. Measured before and after each change.
 - Probability: Brier and calibration on held-out storylines, against the base-rate-only baseline.
