@@ -45,19 +45,51 @@ class Profile:
     home: str
     lanes: list[Lane]
     text: str = ""
+    role: str = "importer"
+
+    @classmethod
+    def from_read(cls, r: dict) -> Profile:
+        """`profile.read`'s output: buys are lanes into home; a product sold at home competes with imports of it."""
+        home, lanes = r["home"], []
+        for b in r["buys"]:
+            g = Good(b["label"], tuple(b["hs"]), b.get("use", ""))
+            lanes += [Lane(g, c, home, "buy") for c in b["from"] or [None]]
+        for x in r["sells"]:
+            g = Good(x["label"], tuple(x["hs"]))
+            for m in x["to"] or [None]:
+                lanes.append(Lane(g, None, home, "compete") if m == home else Lane(g, home, m, "sell"))
+        return cls(home=home, lanes=lanes, text=r.get("raw_text", ""), role=r["role"])
+
+    @classmethod
+    def from_parts(cls, role: str, home: str, partners: list[str], goods: list[tuple[str, list[str]]],
+                   text: str = "") -> Profile:
+        """A profile without directions per good (the measure app's, the tuner's): partners are where an importer
+        buys and where an exporter sells."""
+        return cls.from_read({
+            "home": home, "role": role, "raw_text": text,
+            "buys": [{"label": g, "hs": h, "from": partners, "use": "resale"} for g, h in goods] if role != "exporter" else [],
+            "sells": [{"label": g, "hs": h, "to": partners or [None]} for g, h in goods] if role != "importer" else []})
+
+    def partners(self) -> list[str]:
+        out: list[str] = []
+        for lane in self.lanes:
+            for c in (lane.origin, lane.dest):
+                if c and c != self.home and c not in out:
+                    out.append(c)
+        return out
+
+    def goods(self) -> list[Good]:
+        out: list[Good] = []
+        for lane in self.lanes:
+            if lane.good.label not in [g.label for g in out]:
+                out.append(lane.good)
+        return out
 
     @classmethod
     def from_tuner(cls, p: dict) -> Profile:
-        """A relevance-tuner user: partners are where an importer buys and where an exporter sells."""
-        goods = [Good(g["label"], (g["hs"],) if g.get("hs") else ()) for g in p["goods"]]
-        home, partners = p["home"], p["partners"] or [None]
-        lanes = []
-        for g in goods:
-            if p["role"] in ("importer", "both"):
-                lanes += [Lane(g, s, home, "buy") for s in partners]
-            if p["role"] in ("exporter", "both"):
-                lanes += [Lane(g, home, m, "sell") for m in partners]
-        return cls(home=home, lanes=lanes, text=p.get("text", ""))
+        """A relevance-tuner user."""
+        return cls.from_parts(p["role"], p["home"], p["partners"],
+                              [(g["label"], [g["hs"]] if g.get("hs") else []) for g in p["goods"]], p.get("text", ""))
 
 
 @dataclass
@@ -72,6 +104,12 @@ class Hit:
 
     def rank(self) -> tuple:
         return (self.relevance != "direct", GOODS_RANK.get(self.goods or "", 5))
+
+    def public(self) -> dict:
+        lane = self.lane
+        return {"relevance": self.relevance, "channel": self.channel, "sign": self.sign, "goods": self.goods,
+                "reason": self.reason, "lane": {"good": lane.good.label, "use": lane.good.use, "origin": lane.origin,
+                                                "dest": lane.dest, "side": lane.side}}
 
 
 # --- goods ----------------------------------------------------------------------------------------------------------

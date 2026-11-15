@@ -171,7 +171,9 @@ describe("From the news", () => {
     id: "s1", title: "US raises duties on Chinese steel pipes", source: "reuters.com", url: "https://example.com/s1",
     crawl_time: "2026-09-26T08:15:00", category: "policy", summary: "s", countries: ["CN", "US"], stage: "passed",
     chokepoint: null, relevance: "direct", urgency: "high", touches: "your steel pipes from China",
-    why: "The US has raised duties on steel pipes from China, in force now.", score: 4,
+    why: "The US has raised duties on steel pipes from China, in force now.",
+    match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "hs4", reason: "US on steel pipes from CN",
+      lane: { good: "steel pipes", use: "", origin: "CN", dest: "US", side: "buy" } },
     similar: [{ id: "s2", title: "t", source: "bloomberg.com", url: "u" }],
   };
 

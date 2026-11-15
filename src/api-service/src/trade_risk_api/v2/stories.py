@@ -5,10 +5,10 @@ model was trained to read it, and the export's first line carries the model's in
 the user, the same way the tuner does (`trade_risk_tuning.prompts.render_profile`).
 
 Two steps, so one request stays cheap:
-1. a shortlist by overlap (shared HS heading, shared countries, measures on all goods), no model call;
+1. a shortlist by lanes and direction (`matching`: goods, who acts on whom, routes), no model call;
 2. the tuned model judges each shortlisted story: direct, indirect or none, urgency, what it touches and why.
 
-When the endpoint is not configured or a call fails, the shortlist is returned as it is, marked `method: "rules"`,
+When the endpoint is not configured or every call fails, the shortlist is returned as it is, marked `method: "rules"`,
 so the page still works for teammates without GCP access.
 """
 
@@ -29,6 +29,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from trade_risk_api import config, nl
+from trade_risk_api.v2 import matching
 from trade_risk_api.v2.data import EU
 
 log = logging.getLogger(__name__)
@@ -98,28 +99,21 @@ def user_message(u: User, card: str) -> str:
     return f"USER\n{u.render()}\n\nEVENT\n{card}"
 
 
-def overlap_parts(u: User, s: dict) -> dict:
-    """Why a story is on the shortlist: the HS codes it shares with the user's goods, whether it covers all goods,
-    and the countries it shares with the user. `score` is 2 for an HS match, 1 for all goods, plus shared countries
-    (at most 2)."""
-    heads = [h for _, h in u.goods if h]
-    hs = sorted({c for c in s.get("hs_codes", []) for h in heads if c[:4] == h or (len(c) == 2 and h.startswith(c))})
-    shared = sorted(u.countries & set(s.get("countries", [])))
-    all_goods = "all_goods" in s.get("sectors", [])
-    return {"hs": hs, "all_goods": all_goods, "countries": shared,
-            "score": 2 * bool(hs) + all_goods + min(len(shared), 2)}
+def card_user(p: matching.Profile) -> User:
+    """The user as the tuned model was trained to read them: role, home, goods with their first HS heading, partner
+    countries. Inputs and directions are not in that format yet; the user's own words carry them."""
+    role = p.role if p.role in ROLE_WORDS else "importer"
+    goods = [(g.label, g.hs[0][:4] if g.hs and g.hs[0][:4].isdigit() else "") for g in p.goods()]
+    return User(role=role, home=p.home, origins=p.partners(), goods=goods, text=p.text)
 
 
-def overlap(u: User, s: dict) -> int:
-    return overlap_parts(u, s)["score"]
-
-
-def shortlist(u: User, rows: list[dict], k: int) -> list[dict]:
-    scored = [(overlap(u, s), s["crawl_time"], s) for s in rows]
-    scored = [x for x in scored if x[0] >= 2]   # a goods match, or two shared countries
-    scored.sort(key=lambda x: x[1], reverse=True)   # newest first among equal scores (the sort below is stable)
-    scored.sort(key=lambda x: -x[0])
-    return [s for _, _, s in scored[:k]]
+def shortlist(p: matching.Profile, rows: list[dict], k: int) -> list[tuple[dict, matching.Hit]]:
+    """Stories that touch one of the user's lanes in a direction that matters (docs/matching/SPEC.md), strongest
+    first: direct before indirect, the closest goods match, then the newest."""
+    hits = [(s, h) for s in rows if (h := matching.recall(p, s))]
+    hits.sort(key=lambda x: x[0]["crawl_time"], reverse=True)   # stable: newest first among equals
+    hits.sort(key=lambda x: x[1].rank())
+    return hits[:k]
 
 
 # --- the tuned model ------------------------------------------------------------------------------------------------
@@ -179,32 +173,33 @@ def _public(s: dict) -> dict:
                                   "stage", "chokepoint")}
 
 
-def for_user(stories: Stories, u: User, limit: int, k: int, show_none: bool = False) -> dict:
-    cands = shortlist(u, stories.rows, k)
+def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_none: bool = False) -> dict:
+    cands = shortlist(p, stories.rows, k)
+    u = card_user(p)
     base = {"days": stories.meta.get("days", []), "stories": len(stories.rows), "checked": len(cands),
             "guideline": stories.meta.get("guideline")}
     ep = endpoint()
     system = stories.meta.get("student_system", "")
 
     def rules(note: str | None = None) -> dict:
-        items = [{**_public(s), "relevance": None, "urgency": None, "touches": "", "why": "", "score": overlap(u, s),
-                  "similar": []} for s in cands[:limit]]
+        items = [{**_public(s), "relevance": None, "urgency": None, "touches": "", "why": "", "match": h.public(),
+                  "similar": []} for s, h in cands[:limit]]
         return {**base, "method": "rules", "model": None, "note": note, "items": items}
 
     if not ep or not cands or not system:
         return rules()
-    answers = judge(system, [user_message(u, s["card"]) for s in cands])
+    answers = judge(system, [user_message(u, s["card"]) for s, _ in cands])
     if all(a is None for a in answers):
-        return rules("the relevance model did not answer; showing the overlap shortlist")
+        return rules("the relevance model did not answer; showing the matched stories")
     items, failed = [], 0
-    for s, a in zip(cands, answers):
+    for (s, h), a in zip(cands, answers):
         if a is None:
             failed += 1
             continue
         if a.relevance == "none" and not show_none:
             continue
-        items.append({**_public(s), **a.model_dump(), "score": overlap(u, s)})
-    items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], -x["score"]))
+        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank()})
+    items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
     return {**base, "method": "tuned", "model": ep, "failed": failed, "items": fold(items)[:limit]}
 
 
@@ -224,34 +219,39 @@ def fold(items: list[dict]) -> list[dict]:
     return out
 
 
-def trace(stories: Stories, u: User, k: int) -> dict:
-    """Every step of one request, for the "how it works" page: the shortlist with its reasons, and for each story the
-    exact input the model got, its answer and how long it took (a cached answer takes ~0 ms)."""
+def trace(stories: Stories, p: matching.Profile, k: int) -> dict:
+    """Every step of one request, for the "how it works" page: how many stories touch which lane and how, the
+    shortlist with its reasons, and for each story the exact input the model got, its answer and how long it took
+    (a cached answer takes ~0 ms)."""
     import time
+    from collections import Counter
 
-    scores = [(overlap_parts(u, s), s) for s in stories.rows]
-    passing = [(o, s) for o, s in scores if o["score"] >= 2]
-    cands = shortlist(u, stories.rows, k)
-    ids = {s["id"] for s in cands}
+    hits = [h for s in stories.rows if (h := matching.recall(p, s))]
+    cands = shortlist(p, stories.rows, k)
+    u = card_user(p)
     system = stories.meta.get("student_system", "")
     ep = endpoint()
-    calls = []
     client = _client() if ep and system and cands else None
 
-    def one(s: dict) -> dict:
+    def one(sh: tuple[dict, matching.Hit]) -> dict:
+        s, h = sh
         msg = user_message(u, s["card"])
         t0 = time.monotonic()
         a = _judge_one(client, system, msg) if client else None
-        return {"story": _public(s), "why_shortlisted": overlap_parts(u, s), "input": msg,
+        return {"story": _public(s), "match": h.public(), "input": msg,
                 "answer": a.model_dump() if a else None, "ms": round((time.monotonic() - t0) * 1000)}
 
+    calls = []
     if cands:
         with ThreadPoolExecutor(max_workers=config.RELEVANCE_CONCURRENCY) as pool:
             calls = list(pool.map(one, cands))
+    by = Counter((h.relevance, h.channel) for h in hits)
     return {"stories": len(stories.rows), "days": stories.meta.get("days", []),
-            "score_counts": {str(n): sum(o["score"] == n for o, _ in scores) for n in range(5)},
-            "passing": len(passing), "shortlisted": len(ids), "shortlist_size": k,
-            "model": ep, "system": system, "calls": calls}
+            "lanes": [{"good": x.good.label, "use": x.good.use, "origin": x.origin, "dest": x.dest, "side": x.side}
+                      for x in p.lanes],
+            "matched": len(hits), "by_channel": [{"relevance": r, "channel": c, "n": n} for (r, c), n in by.most_common()],
+            "shortlisted": len(cands), "shortlist_size": k, "model": ep, "system": system, "user_card": u.render(),
+            "calls": calls}
 
 
 def record_feedback(path: Path, row: dict) -> None:

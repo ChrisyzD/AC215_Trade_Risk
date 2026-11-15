@@ -258,6 +258,16 @@ export interface SearchResult extends ListResult {
 }
 
 /** A GDELT story judged for this user by the fine-tuned relevance model (POST /v2/stories). */
+/** Why a story reached the model: the user's lane it touches and how (docs/matching/SPEC.md). */
+export interface StoryMatch {
+  relevance: "direct" | "indirect";
+  channel: string;
+  sign: string;
+  goods: string | null;
+  reason: string;
+  lane: { good: string; use: string; origin: string | null; dest: string | null; side: "buy" | "sell" | "compete" };
+}
+
 export interface Story {
   id: string;
   title: string;
@@ -273,7 +283,7 @@ export interface Story {
   urgency: "high" | "medium" | "low" | null;
   touches: string;
   why: string;
-  score: number;
+  match: StoryMatch;
   similar: { id: string; title: string; source: string; url: string }[];
 }
 
@@ -290,10 +300,24 @@ export interface Stories {
 
 export type StoryVerdict = "useful" | "not_relevant" | "already_knew";
 
+/** POST /v2/profile/read: the matching profile, from the user's side of the trade. */
+export interface MatchingProfile {
+  method: string;
+  role: "importer" | "exporter" | "both";
+  home: string;
+  buys: { label: string; hs: string[]; from: string[]; use: "resale" | "input"; from_text: string | null }[];
+  sells: { label: string; hs: string[]; to: string[]; from_text: string | null }[];
+  horizon: { date?: string; lead_weeks?: number };
+  horizon_from: string | null;
+  country_spans: Record<string, string>;
+  notes: string[];
+  raw_text: string;
+}
+
 /** POST /v2/explain: one query taken apart, step by step. */
 export interface ExplainCall {
   story: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "countries" | "stage" | "chokepoint">;
-  why_shortlisted: { hs: string[]; all_goods: boolean; countries: string[]; score: number };
+  match: StoryMatch;
   input: string;
   answer: { relevance: "direct" | "indirect" | "none"; urgency: "high" | "medium" | "low"; touches: string; why: string } | null;
   ms: number;
@@ -301,16 +325,13 @@ export interface ExplainCall {
 
 export interface Explain {
   query: string;
-  parsed: {
-    method: string; role: string; home: string; notes: string[];
-    origins: { code: string; name: string; from: string | null }[];
-    products: { label: string; hs: string[]; source: string; from: string | null }[];
-  };
+  parsed: MatchingProfile;
   user_card: string;
-  translation_note: string | null;
   trace: {
-    stories: number; days: string[]; score_counts: Record<string, number>; passing: number; shortlisted: number;
-    shortlist_size: number; model: string | null; system: string; calls: ExplainCall[];
+    stories: number; days: string[]; matched: number; shortlisted: number; shortlist_size: number;
+    lanes: StoryMatch["lane"][];
+    by_channel: { relevance: "direct" | "indirect"; channel: string; n: number }[];
+    model: string | null; system: string; user_card: string; calls: ExplainCall[];
   };
   result: Stories;
 }

@@ -54,7 +54,7 @@ def test_without_the_endpoint_the_shortlist_is_returned(api, monkeypatch):
     monkeypatch.setattr(config, "RELEVANCE_ENDPOINT", None)
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()
     assert d["method"] == "rules" and d["model"] is None
-    assert d["items"] and all(i["relevance"] is None and i["score"] >= 2 for i in d["items"])
+    assert d["items"] and all(i["relevance"] is None and i["match"]["reason"] for i in d["items"])
     assert d["checked"] <= config.RELEVANCE_SHORTLIST
 
 
@@ -96,3 +96,21 @@ def test_feedback_keeps_the_input_the_model_saw(api, tmp_path, monkeypatch):
     assert row["verdict"] == "not_relevant" and row["input"].startswith("USER\nIn their words: We import steel")
     assert api.post("/v2/stories/feedback", json={"story_id": "nope", "verdict": "useful",
                                                   "profile": PROFILE}).status_code == 404
+
+
+def test_the_matching_profile_decides_the_lanes(api, monkeypatch):
+    # an exporter of steel pipes from China to the US: a US duty on Chinese pipes is market access, not landed cost
+    monkeypatch.setattr(config, "RELEVANCE_ENDPOINT", None)
+    m = {"home": "CN", "role": "exporter", "raw_text": "We export steel pipes to the US.", "buys": [],
+         "sells": [{"label": "steel pipes", "hs": ["7306"], "to": ["US"]}]}
+    d = api.post("/v2/stories", json={"profile": PROFILE, "matching": m, "show_none": True}).json()
+    lanes = {i["match"]["lane"]["side"] for i in d["items"]}
+    assert lanes <= {"sell"} and all(i["match"]["channel"] != "landed_cost" for i in d["items"])
+
+
+def test_explain_reads_lanes_from_the_words(api, monkeypatch):
+    monkeypatch.setattr(config, "RELEVANCE_ENDPOINT", None)
+    monkeypatch.setattr(config, "gemini_backend", lambda: None)
+    d = api.post("/v2/explain", json={"text": TEXT}).json()
+    assert d["parsed"]["role"] == "importer" and {x["origin"] for x in d["trace"]["lanes"]} == {"CN", "VN"}
+    assert d["trace"]["matched"] >= d["trace"]["shortlisted"] and d["user_card"].startswith("In their words:")

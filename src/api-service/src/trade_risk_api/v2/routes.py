@@ -12,9 +12,9 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import onboard, stories, views
+from trade_risk_api.v2 import matching, onboard, stories, views
 from trade_risk_api.v2.data import EU, Store
-from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in
+from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
 
 router = APIRouter(prefix="/v2", tags=["v2"])
@@ -91,6 +91,8 @@ class SearchIn(WithProfile):
 
 class StoriesIn(BaseModel):
     profile: ProfileIn
+    matching: dict | None = Field(default=None, description="The matching profile from /v2/profile/read; when given, "
+                                  "it decides the lanes instead of `profile`")
     text: str = Field(default="", max_length=2000, description="The user's own words, as they signed up")
     limit: int = Field(default=10, ge=1, le=50)
     show_none: bool = False
@@ -108,10 +110,11 @@ class FeedbackIn(BaseModel):
     shown: dict = Field(default_factory=dict, description="What the model answered: relevance, urgency, why")
 
 
-def _user(p: ProfileIn, text: str) -> stories.User:
-    goods = [(x.label, x.hs[0][:4] if x.hs and x.hs[0][:4].isdigit() else "") for x in p.products]
-    return stories.User(role=p.role, home=p.home.upper(), origins=[c.upper() for c in p.origins], goods=goods,
-                        text=text)
+def _user(p: ProfileIn, text: str) -> matching.Profile:
+    """The measure app's profile as lanes. It has no direction per good: origins are where an importer buys and
+    where an exporter sells. `/v2/explain` reads the full matching profile from the words instead."""
+    return matching.Profile.from_parts(p.role, p.home.upper(), [c.upper() for c in p.origins],
+                                       [(x.label, [h for h in x.hs if h[:4].isdigit()]) for x in p.products], text)
 
 
 def _case(measure_id: str, as_of: date):
@@ -137,6 +140,18 @@ def meta() -> dict:
 @router.post("/profile/parse")
 def parse_profile(body: ParseIn) -> dict:
     return parse(body.text, body.order_text, as_of_or_default(body.as_of), store())
+
+
+class ReadIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    order_text: str = Field(default="", max_length=200)
+
+
+@router.post("/profile/read")
+def read_profile(body: ReadIn) -> dict:
+    """The matching profile from the user's words (docs/matching/SPEC.md): home, what they buy (from where, as an
+    input or for resale), what they sell (to where), and the decision horizon; each item with the words it came from."""
+    return read(body.text, body.order_text, date.today(), store())
 
 
 @router.post("/profile/preview")
@@ -233,8 +248,8 @@ def countries() -> dict:
 def stories_for_user(body: StoriesIn) -> dict:
     """Recent GDELT stories that matter to this user, judged by the fine-tuned relevance model: direct or indirect,
     urgency, what of theirs it touches and why. Without the model configured, the overlap shortlist alone."""
-    return stories.for_user(story_store(), _user(body.profile, body.text), body.limit, config.RELEVANCE_SHORTLIST,
-                            body.show_none)
+    p = matching.Profile.from_read(body.matching) if body.matching else _user(body.profile, body.text)
+    return stories.for_user(story_store(), p, body.limit, config.RELEVANCE_SHORTLIST, body.show_none)
 
 
 @router.post("/stories/feedback", status_code=204)
@@ -243,7 +258,7 @@ def story_feedback(body: FeedbackIn) -> None:
     s = next((r for r in story_store().rows if r["id"] == body.story_id), None)
     if s is None:
         raise HTTPException(404, f"No story {body.story_id}.")
-    u = _user(body.profile, body.text)
+    u = stories.card_user(_user(body.profile, body.text))
     stories.record_feedback(config.FEEDBACK_PATH, {
         "story_id": body.story_id, "verdict": body.verdict, "shown": body.shown, "model": stories.endpoint(),
         "input": stories.user_message(u, s["card"])})
@@ -251,23 +266,11 @@ def story_feedback(body: FeedbackIn) -> None:
 
 @router.post("/explain")
 def explain(body: ExplainIn) -> dict:
-    """How one query becomes alerts, step by step: the profile read from the words (each item with the words it came
-    from), the user as the relevance model reads them, the shortlist and why, every model call with its exact input and
-    answer, and the stories finally shown."""
-    t = store().data_ends
-    prof = parse(body.text, "", t, store())
-    role = "exporter" if prof["role"] == "exporter" else "importer"
-    origins = [o["code"] for o in prof["origins"]]
-    home, partners, note = prof["home"], origins, None
-    if role == "exporter" and origins:
-        # the parser reads goods flowing into `home` from `origins`; for an exporter the relevance model wants their
-        # own market as home and the markets they sell to as partners
-        home, partners = origins[0], [c for c in [prof["home"], *origins[1:]] if c and c != origins[0]]
-        note = f"Exporter: home market {home}, selling to {', '.join(partners) or 'unstated markets'}"
-    p = ProfileIn(role=role, home=home, origins=partners,
-                  products=[ProductIn(label=x["label"][:120], hs=x["hs"][:12]) for x in prof["products"]])
-    u = _user(p, body.text)
-    tr = stories.trace(story_store(), u, config.RELEVANCE_SHORTLIST)
-    shown = stories.for_user(story_store(), u, 10, config.RELEVANCE_SHORTLIST)   # answers come from the cache now
-    return {"query": body.text, "parsed": prof, "profile": p.model_dump(), "user_card": u.render(), "translation_note": note,
-            "goods_as_read": [{"label": g, "hs4": h} for g, h in u.goods], "trace": tr, "result": shown}
+    """How one query becomes alerts, step by step: the matching profile read from the words (each item with the words
+    it came from), its lanes, the stories that touch them and how, the user as the relevance model reads them, every
+    model call with its exact input and answer, and the stories finally shown."""
+    r = read(body.text, "", date.today(), store())
+    p = matching.Profile.from_read(r)
+    tr = stories.trace(story_store(), p, config.RELEVANCE_SHORTLIST)
+    shown = stories.for_user(story_store(), p, 10, config.RELEVANCE_SHORTLIST)   # answers come from the cache now
+    return {"query": body.text, "parsed": r, "user_card": tr["user_card"], "trace": tr, "result": shown}

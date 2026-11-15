@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
-import type { Explain, ExplainCall } from "../types";
+import type { Explain, ExplainCall, StoryMatch } from "../types";
 
 const EXAMPLES = [
   "We import steel pipes and aluminium extrusions from China and Vietnam into the US.",
@@ -71,39 +71,71 @@ function Step({ n, title, sub, children }: { n: number; title: string; sub: stri
   );
 }
 
+const CHANNEL: Record<string, string> = {
+  landed_cost: "duty on what you buy", supply: "supplier country restricts exports", market_access: "a market you sell to",
+  competitor: "duty on your rivals in a market", protection: "duty on imports that compete with you",
+  own_government: "your own government", compliance: "sanctions", substitution: "duty on other origins of your goods",
+  diversion: "your supplier hit elsewhere", market_supply: "export curbs on your goods elsewhere",
+  same_goods: "a measure on your goods", route: "a chokepoint on your sea route", local_disruption: "a disruption at one end of your trade",
+  commodity: "a disruption to your goods' supply",
+};
+const GOODS: Record<string, string> = { hs4: "same HS heading", words: "same product words", hs2: "same HS chapter", sector: "same sector", all_goods: "all goods" };
+
+function laneText(l: StoryMatch["lane"]): string {
+  if (l.side === "buy") return `buy ${l.good}${l.use === "input" ? " (input)" : ""} from ${l.origin ?? "abroad"} into ${l.dest}`;
+  if (l.side === "sell") return `sell ${l.good} from ${l.origin} to ${l.dest ?? "markets not stated"}`;
+  return `make and sell ${l.good} in ${l.dest} (competes with imports)`;
+}
+
 function Steps({ d }: { d: Explain }) {
   const p = d.parsed;
   const t = d.trace;
   const answered = t.calls.filter((c) => c.answer);
   const kept = answered.filter((c) => c.answer!.relevance !== "none");
-  const maxCount = Math.max(...Object.values(t.score_counts), 1);
+  const maxCount = Math.max(...t.by_channel.map((x) => x.n), 1);
+  const goodsSpans = [...p.buys, ...p.sells].map((x) => x.from_text).filter(Boolean) as string[];
+  const horizon = p.horizon.date ? `next order ${p.horizon.date}` : p.horizon.lead_weeks ? `lead time ${p.horizon.lead_weeks} weeks` : "not stated: 8 weeks ahead";
   return (
     <>
       <Step n={1} title="What we read from your words"
-        sub={p.method === "gemini" ? "Gemini (gemini-3.5-flash-lite) reads the text; every item keeps the words it came from, and HS codes are checked against real headings." : "Rule-based reading (Gemini not configured)."}>
-        <p className="how-quote"><Highlight text={d.query} goods={p.products.map((x) => x.from).filter(Boolean) as string[]}
-          countries={p.origins.map((o) => o.from).filter(Boolean) as string[]} /></p>
+        sub={p.method === "gemini" ? "Gemini reads the text from your side of the trade; every item keeps the words it came from, and HS codes are checked against real headings." : "Rule-based reading (Gemini not configured): it cannot tell inputs from resale."}>
+        <p className="how-quote"><Highlight text={d.query} goods={goodsSpans} countries={Object.values(p.country_spans)} /></p>
         <div className="how-legend"><span className="how-mark goods">goods</span><span className="how-mark country">country</span></div>
         <dl className="how-grid">
-          <dt>Role</dt><dd>{p.role}</dd>
-          <dt>Goods go into</dt><dd>{p.home}</dd>
-          <dt>Goods come from</dt><dd>{p.origins.map((o) => `${o.name} (${o.code})`).join(", ") || "not stated"}</dd>
-          <dt>Goods</dt>
-          <dd>
-            <ul className="how-list">
-              {p.products.map((x) => (
-                <li key={x.label}><b>{x.label}</b> · HS {x.hs.slice(0, 4).join(", ")}{x.hs.length > 4 ? "…" : ""}
-                  <span className="muted"> · {x.from ? `from “${x.from}”` : `added by ${x.source}`}</span></li>
-              ))}
-            </ul>
-          </dd>
+          <dt>You are</dt><dd>{p.role}, based in {p.home}</dd>
+          <dt>You buy</dt>
+          <dd>{p.buys.length ? <ul className="how-list">{p.buys.map((x) => (
+            <li key={x.label}><b>{x.label}</b> · HS {x.hs.join(", ")} · from {x.from.join(", ") || "not stated"} · <span className="muted">{x.use === "input" ? "input to what you make" : "for resale"}</span></li>
+          ))}</ul> : "nothing stated"}</dd>
+          <dt>You sell</dt>
+          <dd>{p.sells.length ? <ul className="how-list">{p.sells.map((x) => (
+            <li key={x.label}><b>{x.label}</b> · HS {x.hs.join(", ")} · to {x.to.join(", ") || "not stated"}</li>
+          ))}</ul> : "nothing stated"}</dd>
+          <dt>Horizon</dt><dd>{horizon}</dd>
         </dl>
         {p.notes.length > 0 && <p className="muted s15" style={{ margin: 0 }}>{p.notes.join(" ")}</p>}
       </Step>
 
-      <Step n={2} title="How the fine-tuned model sees you"
-        sub="The profile is written out in the exact format the model was trained on. Goods keep their first HS heading.">
-        {d.translation_note && <p className="how-note">{d.translation_note}</p>}
+      <Step n={2} title="Your trade as lanes"
+        sub="Each good with where it comes from and goes to. A story matters when it touches a lane in a direction that changes something for you.">
+        <ul className="how-list">{t.lanes.map((l, i) => <li key={i}>{laneText(l)}</li>)}</ul>
+      </Step>
+
+      <Step n={3} title={`${t.matched} of ${t.stories.toLocaleString()} recent stories touch your lanes`}
+        sub={`Stories layer 3 kept from GDELT on ${t.days.map((x) => `${x.slice(6)}/${x.slice(4, 6)}`).join(" and ")}. No model call: the goods must match and the direction must hold (who acts, on whom, on which side of your trade). The ${t.shortlisted} strongest go to the model: direct first, closest goods, newest.`}>
+        <div className="how-bars" role="img" aria-label="Matched stories by how they touch you">
+          {t.by_channel.map((x) => (
+            <div key={`${x.relevance}-${x.channel}`} className="how-bar-row" title={`${x.n} stories`}>
+              <span>{x.relevance} · {CHANNEL[x.channel] ?? x.channel}</span>
+              <div className="how-track"><div className={`how-bar ${x.relevance === "direct" ? "pass" : ""}`} style={{ width: `${(x.n / maxCount) * 100}%` }} /></div>
+              <span className="how-v">{x.n}</span>
+            </div>
+          ))}
+        </div>
+      </Step>
+
+      <Step n={4} title="How the fine-tuned model sees you"
+        sub="The profile in the exact format the model was trained on. Inputs and directions are not in that format yet; your own words carry them.">
         <pre className="how-pre">{d.user_card}</pre>
         <details>
           <summary className="semibold">The model’s whole instruction (3 lines: the long guideline was trained in)</summary>
@@ -111,36 +143,22 @@ function Steps({ d }: { d: Explain }) {
         </details>
       </Step>
 
-      <Step n={3} title={`Shortlist: ${t.shortlisted} of ${t.stories.toLocaleString()} recent stories`}
-        sub={`Stories layer 3 kept from GDELT on ${t.days.map((x) => `${x.slice(6)}/${x.slice(4, 6)}`).join(" and ")}. A cheap overlap score, no model call: 2 for a shared HS heading, 1 for a measure on all goods, +1 per shared country (max 2). Score 2 or more passes; the best ${t.shortlist_size} go on.`}>
-        <div className="how-bars" role="img" aria-label="Stories by overlap score">
-          {Object.entries(t.score_counts).map(([s, n]) => (
-            <div key={s} className="how-bar-row" title={`score ${s}: ${n} stories`}>
-              <span>score {s}</span>
-              <div className="how-track"><div className={`how-bar ${Number(s) >= 2 ? "pass" : ""}`} style={{ width: `${(n / maxCount) * 100}%` }} /></div>
-              <span className="how-v">{n}</span>
-            </div>
-          ))}
-        </div>
-        <p className="muted s15" style={{ margin: 0 }}>{t.passing} stories pass; the {t.shortlisted} with the highest score (newest first among ties) are sent to the model.</p>
-      </Step>
-
-      <Step n={4} title={`The fine-tuned model judges each one: ${kept.length} of ${t.calls.length} matter`}
-        sub={t.model ? `Tuned gemini-3.1-flash-lite on Vertex AI (${t.model.split("/").pop()}), ${answered.length} answers. Open a row to see the exact input and the JSON answer.` : "No endpoint configured: the shortlist would be shown as it is."}>
+      <Step n={5} title={`The fine-tuned model judges each one: ${kept.length} of ${t.calls.length} matter`}
+        sub={t.model ? `Tuned gemini-3.1-flash-lite on Vertex AI (${t.model.split("/").pop()}), ${answered.length} answers. Open a row to see the exact input and the JSON answer.` : "No endpoint configured: the matched stories would be shown as they are."}>
         <ul className="how-calls">
           {t.calls.map((c) => <Call key={c.story.id} c={c} />)}
         </ul>
       </Step>
 
-      <Step n={5} title="What you are shown"
+      <Step n={6} title="What you are shown"
         sub="None is dropped; direct before indirect, urgent first; several reports of one story are folded together.">
         {d.result.items.length ? (
           <ul className="how-list">
             {d.result.items.map((s) => (
               <li key={s.id} style={{ marginBottom: 10 }}>
-                <span className={`chip ${s.relevance === "direct" ? "flag" : "outline"}`}>{s.relevance}</span>
+                <span className={`chip ${s.relevance === "direct" ? "flag" : "outline"}`}>{s.relevance ?? s.match.relevance}</span>
                 {s.urgency === "high" && <span className="chip ink">high urgency</span>} <b>{s.title}</b>
-                <div>{s.why}</div>
+                <div>{s.why || s.match.reason}</div>
                 {s.similar.length > 0 && <div className="muted s15">+ {s.similar.length} similar {s.similar.length === 1 ? "report" : "reports"}</div>}
               </li>
             ))}
@@ -153,15 +171,14 @@ function Steps({ d }: { d: Explain }) {
 
 function Call({ c }: { c: ExplainCall }) {
   const a = c.answer;
-  const w = c.why_shortlisted;
-  const reasons = [w.hs.length ? `HS ${w.hs.join(", ")}` : "", w.all_goods ? "all goods" : "", w.countries.length ? w.countries.join(", ") : ""].filter(Boolean);
+  const m = c.match;
   return (
     <li>
       <details className="how-call">
         <summary>
           <span className={`how-verdict ${a?.relevance ?? "fail"}`}>{a ? a.relevance : "failed"}</span>
           <span className="how-title">{c.story.title}</span>
-          <span className="muted s15">score {w.score} · {reasons.join(" · ")} · {c.ms < 5 ? "cached" : `${c.ms} ms`}</span>
+          <span className="muted s15">{m.relevance} · {CHANNEL[m.channel] ?? m.channel}: {m.reason}{m.goods ? ` · ${GOODS[m.goods]}` : ""} · {c.ms < 5 ? "cached" : `${c.ms} ms`}</span>
         </summary>
         <div className="how-io">
           <div><div className="semibold s15">Input</div><pre className="how-pre">{c.input}</pre></div>
