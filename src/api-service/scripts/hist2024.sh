@@ -5,7 +5,7 @@
 # Layer 3 lives on milestone3 (the processor there); M3 points at a checkout of it. Costs (README of the processor):
 # layer 2 ~$0.77/day (Jev), layer 3 ~$3/day (Gemini, profile "quality"); run each step with --plan first.
 #
-#   M3=../Trade_Risk-m3 src/api-service/scripts/hist2024.sh collect|layer1|plan|layer2|layer3|stories
+#   M3=../Trade_Risk-m3 src/api-service/scripts/hist2024.sh collect|fix|layer1|plan|layer2|layer3|stories
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 M3=${M3:-$ROOT/../Trade_Risk-m3}
@@ -21,6 +21,21 @@ proc() { (cd "$M3/src/data-processor" && CODE_VERSION=$(git rev-parse --short HE
 
 case "${1:-}" in
   collect) (cd "$M3/src/data-collector" && uv run collect --backfill 20240909000000 $END) ;;   # 09-09: layer 1's lookback
+  fix)     # 5 of 2024's batches hold 15 rows whose crawl time is not the batch's (GDELT glitches); layer 1 refuses
+           # them. Drop those rows, keep the original next to it as .orig.
+           (cd "$M3/src/data-processor" && uv run python - "$DATA/clean/gkg" <<'PY'
+import glob, os, sys
+import pandas as pd
+for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.parquet"))):
+    ts = pd.Timestamp(os.path.basename(f)[:14]).tz_localize("UTC")
+    d = pd.read_parquet(f)
+    bad = d["crawl_time"] != ts
+    if bad.any():
+        os.replace(f, f + ".orig")
+        d[~bad].to_parquet(f, index=False)
+        print(f"{os.path.basename(f)}: dropped {int(bad.sum())} of {len(d)} rows")
+PY
+           ) ;;
   layer1)  proc layer1 20240909000000 $END ;;
   plan)    proc layer2 $START $END --plan; proc layer3 $START $END --plan ;;
   layer2)  proc layer2 $START $END ;;
@@ -28,5 +43,5 @@ case "${1:-}" in
   stories) mkdir -p "$DATA/stories"
            (cd "$ROOT/src/relevance-tuner" && TUNER_PROCESSED_DIR=$DATA/processed TUNER_WORK_DIR=$DATA/stories \
               uv run python -m trade_risk_tuning.cli events 20240910 20241010) ;;
-  *) echo "usage: $0 collect|layer1|plan|layer2|layer3|stories" >&2; exit 2 ;;
+  *) echo "usage: $0 collect|fix|layer1|plan|layer2|layer3|stories" >&2; exit 2 ;;
 esac
