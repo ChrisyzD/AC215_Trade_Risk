@@ -120,7 +120,9 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `GET`/`POST /v2/measures/{id}` | The measure page, optionally for a profile: steps, curve, why, evidence, history, calibration, settlement |
 | `GET /v2/track-record` | Calibration (main, second opinion, stage-duration baseline), log loss and Brier, by type, settled warnings |
 | `GET /v2/countries` | Origins in the cases, for the profile editor |
-| `POST /v2/stories` | `{profile, text, limit, show_none}`: recent GDELT stories judged for this user by the fine-tuned relevance model: `relevance` (direct, indirect), `urgency`, `touches`, `why`, and `similar` reports folded in. `method: "rules"` (shortlist only) when the endpoint is unset or does not answer |
+| `POST /v2/profile/read` | `{text, order_text}`: the matching profile from the user's side: `home`, `buys` (goods, HS-4 headings, `from` countries, `use`: input or resale), `sells` (goods, `to` markets, home included when sold at home), `horizon`, `role` (derived), each item with the words it came from |
+| `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `odds`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
+| `POST /v2/explain` | `{text}`: one query taken apart for the how-it-works page: the matching profile, its lanes, the stories that touch them and how, every model call with its input and answer, the result |
 | `POST /v2/stories/feedback` | `{story_id, verdict, profile, text, shown}`, verdict `useful`, `not_relevant` or `already_knew`: appended to `API_FEEDBACK_PATH` with the exact input the model saw (204) |
 
 Profiles are not stored: the client sends its profile with each request. Rules: an importer into the US matches a case
@@ -140,14 +142,22 @@ The stories are the last days of layer 3's GDELT output, exported by the relevan
 and the first line carries the model's instruction, so only the user is rendered here (`v2/stories.py`,
 `User.render`, checked against the tuner's format in `tests/test_stories.py`). One request:
 
-1. shortlists up to `RELEVANCE_SHORTLIST` (24) stories by overlap: a shared HS heading, a measure on all goods, shared
-   countries; no model call;
-2. asks the tuned `gemini-3.1-flash-lite` on its Vertex AI endpoint (`RELEVANCE_ENDPOINT`, on the multi-region `us`
+1. finds the stories that touch one of the user's lanes (`v2/matching.py`, [docs/matching/SPEC.md](../../docs/matching/SPEC.md)):
+   the goods must match (HS-4, product words, HS-2, sector, all goods) and the direction must hold (who implements,
+   whom it hits, on which side of the user's trade; for disruptions, a lane's end or a chokepoint on its sea route);
+   no model call. On the tuner's unbiased random pairs this recalls 91% of what the teacher calls relevant (the old
+   overlap score: 24.5%; `scripts/recall_eval.py`);
+2. keeps one story per storyline (`v2/storylines.py`, interim rules in the event-clustering task's contract) and
+   the `RELEVANCE_SHORTLIST` (24) strongest: direct first, closest goods, newest;
+3. asks the tuned `gemini-3.1-flash-lite` on its Vertex AI endpoint (`RELEVANCE_ENDPOINT`, on the multi-region `us`
    endpoint) about each, 8 at a time; answers are cached in memory by their full input;
-3. drops `none`, puts direct before indirect and high urgency first, and folds reports of one story together.
+4. drops `none`, puts direct before indirect and high urgency first, and adds the storyline's odds of its next stage
+   within the user's horizon (`v2/odds.py`, fitted by `scripts/odds_train.py` into `seed/odds.json`) and what a trader
+   would check (`v2/playbook.py`).
 
 A cold request takes about 5 s; a repeated one is served from the cache. A failed call skips that story; if every
-call fails, the shortlist is returned with a `note`. How the model was trained and how it scores against the teacher
+call fails, the matched stories are returned with a `note`. Reading the profile is scored by `scripts/parse_eval.py`
+on `tests/eval/profiles_eval.jsonl` (0.993 with Gemini, 0.635 on the rule-based fallback). How the model was trained and how it scores against the teacher
 is in [src/relevance-tuner](../relevance-tuner/README.md).
 
 | Setting | Default | |
