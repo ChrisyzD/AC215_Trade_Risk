@@ -174,6 +174,8 @@ describe("From the news", () => {
     why: "The US has raised duties on steel pipes from China, in force now.",
     match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "hs4", reason: "US on steel pipes from CN",
       lane: { good: "steel pipes", use: "", origin: "CN", dest: "US", side: "buy" } },
+    storyline: { id: "sl-1", reports: 2, first_seen: "2026-09-26", last_seen: "2026-09-26", sources: ["reuters.com", "bloomberg.com"],
+      events: [{ event_id: "ev-1", stage: "passed", first_seen: "2026-09-26", reports: 2, title: "t" }] },
     similar: [{ id: "s2", title: "t", source: "bloomberg.com", url: "u" }],
   };
 
@@ -185,7 +187,7 @@ describe("From the news", () => {
     expect(await screen.findByRole("heading", { name: "From the news, for you" })).toBeInTheDocument();
     expect(await screen.findByText(story.why)).toBeInTheDocument();
     expect(screen.getByText("Hits your trade")).toBeInTheDocument();
-    expect(screen.getByText("Also reported by bloomberg.com")).toBeInTheDocument();
+    expect(screen.getByText(/2 reports from 2 sources · passed/)).toBeInTheDocument();
     expect(calls.find((c) => c.path === "/v2/stories")?.body).toMatchObject({ text: PROFILE.raw_text, limit: 8 });
     await userEvent.click(screen.getByRole("button", { name: "Not relevant" }));
     expect(calls.find((c) => c.path === "/v2/stories/feedback")?.body).toMatchObject({ story_id: "s1", verdict: "not_relevant" });

@@ -121,8 +121,8 @@ function Steps({ d }: { d: Explain }) {
         <ul className="how-list">{t.lanes.map((l, i) => <li key={i}>{laneText(l)}</li>)}</ul>
       </Step>
 
-      <Step n={3} title={`${t.matched} of ${t.stories.toLocaleString()} recent stories touch your lanes`}
-        sub={`Stories layer 3 kept from GDELT on ${t.days.map((x) => `${x.slice(6)}/${x.slice(4, 6)}`).join(" and ")}. No model call: the goods must match and the direction must hold (who acts, on whom, on which side of your trade). The ${t.shortlisted} strongest go to the model: direct first, closest goods, newest.`}>
+      <Step n={3} title={`${t.matched} of ${t.stories.toLocaleString()} recent stories touch your lanes: ${t.storylines} storylines`}
+        sub={`Stories layer 3 kept from GDELT on ${t.days.map((x) => `${x.slice(6)}/${x.slice(4, 6)}`).join(" and ")}, grouped into ${t.all_storylines} storylines (reports of one development, its stages linked). No model call: the goods must match and the direction must hold (who acts, on whom, on which side of your trade). The ${t.shortlisted} strongest storylines go to the model, one report each: direct first, closest goods, newest.`}>
         <div className="how-bars" role="img" aria-label="Matched stories by how they touch you">
           {t.by_channel.map((x) => (
             <div key={`${x.relevance}-${x.channel}`} className="how-bar-row" title={`${x.n} stories`}>
@@ -151,7 +151,7 @@ function Steps({ d }: { d: Explain }) {
       </Step>
 
       <Step n={6} title="What you are shown"
-        sub="None is dropped; direct before indirect, urgent first; several reports of one story are folded together.">
+        sub="None is dropped; direct before indirect, urgent first; one item per storyline.">
         {d.result.items.length ? (
           <ul className="how-list">
             {d.result.items.map((s) => (
@@ -159,7 +159,7 @@ function Steps({ d }: { d: Explain }) {
                 <span className={`chip ${s.relevance === "direct" ? "flag" : "outline"}`}>{s.relevance ?? s.match.relevance}</span>
                 {s.urgency === "high" && <span className="chip ink">high urgency</span>} <b>{s.title}</b>
                 <div>{s.why || s.match.reason}</div>
-                {s.similar.length > 0 && <div className="muted s15">+ {s.similar.length} similar {s.similar.length === 1 ? "report" : "reports"}</div>}
+                {s.storyline.reports > 1 && <div className="muted s15">storyline: {s.storyline.reports} reports{s.storyline.events.some((e) => e.stage) ? `, ${s.storyline.events.map((e) => e.stage).filter(Boolean).join(" → ")}` : ""}</div>}
               </li>
             ))}
           </ul>

@@ -78,11 +78,32 @@ def test_a_failed_call_is_skipped_and_all_failed_falls_back(api, tuned, monkeypa
     assert d["method"] == "rules" and d["note"]
 
 
-def test_reports_of_one_story_are_folded():
-    base = {"category": "policy", "countries": ["CN", "US"], "stage": "passed", "relevance": "direct",
-            "urgency": "high", "title": "t", "source": "s", "url": "u"}
-    out = stories.fold([{**base, "id": "a"}, {**base, "id": "b"}, {**base, "id": "c", "stage": "proposed"}])
-    assert [x["id"] for x in out] == ["a", "c"] and [x["id"] for x in out[0]["similar"]] == ["b"]
+def test_one_item_per_storyline_with_the_other_reports_under_it(api, monkeypatch):
+    monkeypatch.setattr(config, "RELEVANCE_ENDPOINT", None)
+    d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "limit": 50}).json()
+    lines = [i["storyline"]["id"] for i in d["items"]]
+    assert len(lines) == len(set(lines))
+    assert all(i["storyline"]["reports"] == 1 + len(i["similar"]) or len(i["similar"]) == 8 for i in d["items"])
+
+
+def test_storylines_link_stages_and_keep_the_event_ids_contract():
+    from trade_risk_api.v2 import storylines
+
+    def s(i, title, stage, t):
+        return {"id": i, "title": title, "summary": "", "category": "policy", "implementers": ["US"],
+                "affected": ["CN"], "instrument": "import_barrier", "stage": stage, "source": "x", "url": "u",
+                "crawl_time": f"2026-09-2{t}T00:00:00+00:00"}
+
+    L = storylines.build([s("a", "US weighs duties on Chinese plywood imports", "proposal", 1),
+                          s("b", "US weighs new duties on Chinese plywood", "proposal", 2),
+                          s("c", "US imposes duties on Chinese plywood imports", "passed", 3),
+                          s("d", "Brazil cuts coffee export tax", "passed", 3)])
+    assert len(L.events) == 3 and len(L.lines) == 2 and len(L.relations()) == 1
+    rows = L.assignments("run-1")
+    assert {r["model_mention_id"] for r in rows} == {"a:m00", "b:m00", "c:m00", "d:m00"}
+    ab = {r["canonical_event_id"] for r in rows if r["article_id"] in "ab"}
+    assert len(ab) == 1 and next(iter(ab)).startswith("ev-") and len(next(iter(ab))) == 15
+    assert [e["stage"] for e in L.summary(L.of_story["a"])["events"]] == ["proposal", "passed"]
 
 
 def test_feedback_keeps_the_input_the_model_saw(api, tmp_path, monkeypatch):

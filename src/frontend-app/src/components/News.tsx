@@ -56,7 +56,12 @@ function StoryRow({ s, profile }: { s: Story; profile: Profile }) {
       <a href={s.url} target="_blank" rel="noreferrer" className="semibold">{s.title || s.summary}</a>
       {s.why ? <p style={{ margin: 0 }}>{s.why}</p> : <p className="muted" style={{ margin: 0 }}>{s.summary}</p>}
       {s.touches && <p className="muted s15" style={{ margin: 0 }}>Touches {s.touches}</p>}
-      {s.similar.length > 0 && <p className="muted s15" style={{ margin: 0 }}>Also reported by {s.similar.map((x) => x.source).slice(0, 3).join(", ")}{s.similar.length > 3 ? ` and ${s.similar.length - 3} more` : ""}</p>}
+      {s.storyline && s.storyline.reports > 1 && (
+        <p className="muted s15" style={{ margin: 0 }}>
+          {s.storyline.reports} reports from {s.storyline.sources.length} sources
+          {s.storyline.events.some((e) => e.stage) && ` · ${s.storyline.events.map((e) => e.stage).filter(Boolean).join(" → ")}`}
+        </p>
+      )}
       <div className="chips" role="group" aria-label="Was this useful?">
         {sent ? (
           <span className="muted s15">Thanks. We use this to get better at what matters to you.</span>

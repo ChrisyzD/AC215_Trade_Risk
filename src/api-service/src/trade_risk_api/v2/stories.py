@@ -29,7 +29,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import matching
+from trade_risk_api.v2 import matching, storylines
 from trade_risk_api.v2.data import EU
 
 log = logging.getLogger(__name__)
@@ -52,6 +52,14 @@ class Judgment(BaseModel):
 class Stories:
     meta: dict
     rows: list[dict]
+    _lines: storylines.Storylines | None = field(default=None, repr=False)
+
+    @property
+    def lines(self) -> storylines.Storylines:
+        """The stories as storylines (interim rules until the event-clustering task's output is served)."""
+        if self._lines is None:
+            self._lines = storylines.build(self.rows)
+        return self._lines
 
     @classmethod
     def load(cls, path: Path | str | None = None) -> Stories:
@@ -107,13 +115,28 @@ def card_user(p: matching.Profile) -> User:
     return User(role=role, home=p.home, origins=p.partners(), goods=goods, text=p.text)
 
 
-def shortlist(p: matching.Profile, rows: list[dict], k: int) -> list[tuple[dict, matching.Hit]]:
-    """Stories that touch one of the user's lanes in a direction that matters (docs/matching/SPEC.md), strongest
-    first: direct before indirect, the closest goods match, then the newest."""
-    hits = [(s, h) for s in rows if (h := matching.recall(p, s))]
+def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict, matching.Hit, int]]:
+    """One story per storyline that touches the user's lanes in a direction that matters (docs/matching/SPEC.md),
+    strongest first: direct before indirect, the closest goods match, then the newest. The story is the storyline's
+    strongest match; the model judges the storyline through it."""
+    hits = [(s, h) for s in stories.rows if (h := matching.recall(p, s))]
     hits.sort(key=lambda x: x[0]["crawl_time"], reverse=True)   # stable: newest first among equals
     hits.sort(key=lambda x: x[1].rank())
-    return hits[:k]
+    out, seen = [], set()
+    for s, h in hits:
+        li = stories.lines.of_story[s["id"]]
+        if li not in seen:
+            seen.add(li)
+            out.append((s, h, li))
+    return out[:k]
+
+
+def _line(stories: Stories, li: int, shown: str) -> dict:
+    sm = stories.lines.summary(li)
+    others = [m for i in stories.lines.lines[li] for m in stories.lines.events[i].members if m["id"] != shown]
+    others.sort(key=lambda m: m["crawl_time"], reverse=True)
+    similar = [{"id": m["id"], "title": m["title"], "source": m["source"], "url": m["url"]} for m in others[:8]]
+    return {"storyline": sm, "similar": similar}
 
 
 # --- the tuned model ------------------------------------------------------------------------------------------------
@@ -174,7 +197,7 @@ def _public(s: dict) -> dict:
 
 
 def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_none: bool = False) -> dict:
-    cands = shortlist(p, stories.rows, k)
+    cands = shortlist(p, stories, k)
     u = card_user(p)
     base = {"days": stories.meta.get("days", []), "stories": len(stories.rows), "checked": len(cands),
             "guideline": stories.meta.get("guideline")}
@@ -183,40 +206,24 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
 
     def rules(note: str | None = None) -> dict:
         items = [{**_public(s), "relevance": None, "urgency": None, "touches": "", "why": "", "match": h.public(),
-                  "similar": []} for s, h in cands[:limit]]
+                  **_line(stories, li, s["id"])} for s, h, li in cands[:limit]]
         return {**base, "method": "rules", "model": None, "note": note, "items": items}
 
     if not ep or not cands or not system:
         return rules()
-    answers = judge(system, [user_message(u, s["card"]) for s, _ in cands])
+    answers = judge(system, [user_message(u, s["card"]) for s, _, _ in cands])
     if all(a is None for a in answers):
         return rules("the relevance model did not answer; showing the matched stories")
     items, failed = [], 0
-    for (s, h), a in zip(cands, answers):
+    for (s, h, li), a in zip(cands, answers):
         if a is None:
             failed += 1
             continue
         if a.relevance == "none" and not show_none:
             continue
-        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank()})
+        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank(), **_line(stories, li, s["id"])})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
-    return {**base, "method": "tuned", "model": ep, "failed": failed, "items": fold(items)[:limit]}
-
-
-def fold(items: list[dict]) -> list[dict]:
-    """One item per story told several times: reports of the same kind, countries and stage that the model judged
-    alike are folded into the first, which lists the others under `similar`. A stand-in until the event clusters
-    (the forecasting side's) are served."""
-    out: list[dict] = []
-    by: dict[tuple, dict] = {}
-    for x in items:
-        k = (x["category"], tuple(x["countries"] or ()), x["stage"], x["relevance"], x["urgency"])
-        if k in by:
-            by[k]["similar"].append({"id": x["id"], "title": x["title"], "source": x["source"], "url": x["url"]})
-        else:
-            by[k] = {**x, "similar": []}
-            out.append(by[k])
-    return out
+    return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit]}
 
 
 def trace(stories: Stories, p: matching.Profile, k: int) -> dict:
@@ -226,19 +233,20 @@ def trace(stories: Stories, p: matching.Profile, k: int) -> dict:
     import time
     from collections import Counter
 
-    hits = [h for s in stories.rows if (h := matching.recall(p, s))]
-    cands = shortlist(p, stories.rows, k)
+    matched = [(s, h) for s in stories.rows if (h := matching.recall(p, s))]
+    hits = [h for _, h in matched]
+    cands = shortlist(p, stories, k)
     u = card_user(p)
     system = stories.meta.get("student_system", "")
     ep = endpoint()
     client = _client() if ep and system and cands else None
 
-    def one(sh: tuple[dict, matching.Hit]) -> dict:
-        s, h = sh
+    def one(sh: tuple[dict, matching.Hit, int]) -> dict:
+        s, h, li = sh
         msg = user_message(u, s["card"])
         t0 = time.monotonic()
         a = _judge_one(client, system, msg) if client else None
-        return {"story": _public(s), "match": h.public(), "input": msg,
+        return {"story": _public(s), "match": h.public(), "storyline": stories.lines.summary(li), "input": msg,
                 "answer": a.model_dump() if a else None, "ms": round((time.monotonic() - t0) * 1000)}
 
     calls = []
@@ -249,7 +257,8 @@ def trace(stories: Stories, p: matching.Profile, k: int) -> dict:
     return {"stories": len(stories.rows), "days": stories.meta.get("days", []),
             "lanes": [{"good": x.good.label, "use": x.good.use, "origin": x.origin, "dest": x.dest, "side": x.side}
                       for x in p.lanes],
-            "matched": len(hits), "by_channel": [{"relevance": r, "channel": c, "n": n} for (r, c), n in by.most_common()],
+            "matched": len(hits), "storylines": len({stories.lines.of_story[s["id"]] for s, _ in matched}),
+            "all_storylines": len(stories.lines.lines), "by_channel": [{"relevance": r, "channel": c, "n": n} for (r, c), n in by.most_common()],
             "shortlisted": len(cands), "shortlist_size": k, "model": ep, "system": system, "user_card": u.render(),
             "calls": calls}
 

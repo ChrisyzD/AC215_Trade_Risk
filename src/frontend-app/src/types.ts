@@ -284,7 +284,18 @@ export interface Story {
   touches: string;
   why: string;
   match: StoryMatch;
+  storyline: Storyline;
   similar: { id: string; title: string; source: string; url: string }[];
+}
+
+/** Reports of one development grouped into events, the events at different stages linked. */
+export interface Storyline {
+  id: string;
+  reports: number;
+  first_seen: string;
+  last_seen: string;
+  sources: string[];
+  events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string }[];
 }
 
 export interface Stories {
@@ -318,6 +329,7 @@ export interface MatchingProfile {
 export interface ExplainCall {
   story: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "countries" | "stage" | "chokepoint">;
   match: StoryMatch;
+  storyline: Storyline;
   input: string;
   answer: { relevance: "direct" | "indirect" | "none"; urgency: "high" | "medium" | "low"; touches: string; why: string } | null;
   ms: number;
@@ -328,7 +340,8 @@ export interface Explain {
   parsed: MatchingProfile;
   user_card: string;
   trace: {
-    stories: number; days: string[]; matched: number; shortlisted: number; shortlist_size: number;
+    stories: number; days: string[]; matched: number; storylines: number; all_storylines: number; shortlisted: number;
+    shortlist_size: number;
     lanes: StoryMatch["lane"][];
     by_channel: { relevance: "direct" | "indirect"; channel: string; n: number }[];
     model: string | null; system: string; user_card: string; calls: ExplainCall[];
