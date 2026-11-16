@@ -68,17 +68,48 @@ def compatible(a: dict, b: dict) -> bool:
             and _meets(set(a.get("affected") or []), set(b.get("affected") or [])))
 
 
+def same_goods(a: dict, b: dict) -> bool:
+    """The goods do not contradict: a shared HS chapter, product word or sector, or one side names no goods."""
+    ha, hb = {c[:2] for c in a.get("hs_codes") or []}, {c[:2] for c in b.get("hs_codes") or []}
+    pa, pb = _tokens(a.get("products")), _tokens(b.get("products"))
+    sa = set(a.get("sectors") or []) - {"all_goods", "other"}
+    sb = set(b.get("sectors") or []) - {"all_goods", "other"}
+    if a["category"] == "disruption":
+        return True
+    if (ha and hb and ha & hb) or (pa and pb and pa & pb) or (sa and sb and sa & sb):
+        return True
+    return not (ha or pa or sa) or not (hb or pb or sb)
+
+
+def _names(a: dict, b: dict) -> float:
+    return _j(_tokens(a.get("measure_name")), _tokens(b.get("measure_name")))
+
+
 def similar(a: dict, b: dict) -> bool:
-    """Same dedupe key, or titles and layer-3 summaries that share enough words (at least 3)."""
+    """Same dedupe key; or titles (at least 3 shared words) or layer-3 summaries (4) alike with goods that agree."""
     if a.get("dkey") and a.get("dkey") == b.get("dkey"):
         return True
+    if not same_goods(a, b):
+        return False
     ta, tb = _tokens(a["title"]), _tokens(b["title"])
     sa, sb = _tokens(a.get("summary")), _tokens(b.get("summary"))
     if (_j(ta, tb) >= TITLE_J and len(ta & tb) >= 3) or (_j(sa, sb) >= SUMMARY_J and len(sa & sb) >= 4):
         return True
+    if _names(a, b) >= 0.5:
+        return True
     # the same parties at the same stage within three days: fewer shared words are enough
     near = abs(_t(a) - _t(b)) <= timedelta(days=3) and _stage(a) is not None and _stage(a) == _stage(b)
     return near and _same_parties(a, b) and (len(ta & tb) >= 2 or len(sa & sb) >= 3)
+
+
+def linked(a: dict, b: dict) -> bool:
+    """Stricter, for two stages of one development: same instrument (when both are read), and titles or measure
+    names clearly alike. A loose link here would merge unrelated measures between the same countries."""
+    ia, ib = a.get("instrument"), b.get("instrument")
+    if ia and ib and ia != ib and not _same_parties(a, b):
+        return False
+    ta, tb = _tokens(a["title"]), _tokens(b["title"])
+    return (_j(ta, tb) >= 0.4 and len(ta & tb) >= 3) or _names(a, b) >= 0.5
 
 
 def _stage(s: dict) -> str | None:
@@ -132,28 +163,48 @@ class Storylines:
                 "last_seen": str(ms[-1]["crawl_time"]), "sources": sorted({m["source"] for m in ms})[:12]}
 
 
+def _keys(s: dict) -> set[str]:
+    """The blocks a story is compared within: who implements (policy), where it happens (disruption). A story with
+    neither is compared only with others like it."""
+    if s["category"] == "disruption":
+        ks = {f"d:{c}" for c in s.get("disruption_countries") or []}
+        if s.get("chokepoint"):
+            ks.add(f"cp:{s['chokepoint']}")
+        return ks or {"d:*"}
+    return {f"p:{c}" for c in s.get("implementers") or []} or {"p:*"}
+
+
 def build(rows: list[dict]) -> Storylines:
     events: list[Event] = []
     related: set[tuple[int, int]] = set()
+    index: dict[str, list[int]] = {}      # block -> events with a member in it: space for time
     for s in sorted(rows, key=_t):
         t = _t(s)
         same, rel = None, set()
-        for i in range(len(events) - 1, -1, -1):
+        cands = sorted({i for k in _keys(s) for i in index.get(k, ())}, reverse=True)
+        for i in cands:
             e = events[i]
             if t - _t(e.members[-1]) > WINDOW:
                 continue
-            if not any(compatible(s, m) and similar(s, m) for m in e.members[-20:]):
+            # alike with two of the event's recent reports (one when it has fewer than three), so a chain of
+            # pairwise likenesses cannot drift from one measure to another
+            need = 1 if len(e.members) < 3 else 2
+            if sum(compatible(s, m) and similar(s, m) for m in e.members[-20:]) < need:
                 continue
             if _stage(s) is None or e.stage is None or _stage(s) == e.stage:
                 if same is None:
                     same = i       # the newest matching event at this stage; older same-stage matches are left
-            else:
+            elif any(compatible(s, m) and linked(s, m) for m in e.members[:5] + e.members[-5:]):
                 rel.add(i)        # another stage of the same development
         if same is None:
             events.append(Event([s]))
             same = len(events) - 1
         else:
             events[same].members.append(s)
+        for k in _keys(s):
+            if not index.setdefault(k, []) or index[k][-1] != same:
+                if same not in index[k][-8:]:
+                    index[k].append(same)
         related |= {(min(i, same), max(i, same)) for i in rel if i != same}
     # storylines: connected components over RELATED_EVENT
     parent = list(range(len(events)))
