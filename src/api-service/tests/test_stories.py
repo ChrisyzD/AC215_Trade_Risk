@@ -146,3 +146,29 @@ def test_a_storyline_is_judged_through_a_second_report_when_the_first_misses(api
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "limit": 50}).json()
     hit = next(i for i in d["items"] if i["storyline"]["id"] == big["storyline"]["id"])
     assert hit["id"] == second["id"] and hit["why"] == "Through the second."
+
+
+def test_route_news_takes_a_few_shortlist_places_not_most():
+    from trade_risk_api.v2 import matching
+
+    p = matching.Profile.from_parts("both", "US", ["CN", "VN", "CA"],
+                                    [("plywood", ["4412"]), ("sofas", ["9401"])], "")
+    s = routes.story_store()
+    capped = stories.shortlist(p, s, 24)
+    per = {}
+    for _, h, _ in capped:
+        per[h.channel] = per.get(h.channel, 0) + 1
+    for ch, cap in stories.CHANNEL_CAP.items():
+        assert per.get(ch, 0) <= cap
+    assert len({li for *_, li in capped}) == len(capped)
+
+
+def test_the_checks_follow_the_storylines_highest_stage(monkeypatch):
+    from trade_risk_api.v2 import matching
+
+    s = routes.story_store()
+    p = matching.Profile.from_parts("importer", "US", ["CN"], [("plywood", ["4412"])], "")
+    for st, h, li in stories.shortlist(p, s, 24):
+        ev = [e["stage"] for e in s.lines.summary(li)["events"]]
+        if "in_force" in ev or "passed" in ev:
+            assert not any("Early stage" in c for c in stories._line(s, li, st["id"], 56, h)["consider"])

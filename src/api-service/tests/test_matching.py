@@ -75,3 +75,13 @@ def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
     assert "unit cost" in text   # plywood is an input to their furniture
     calm = " ".join(playbook.actions(h, {"p": 0.1, "days": 70, "next": "passed"}, "proposal"))
     assert "No need to move orders yet" in calm
+
+
+def test_an_unknown_stage_claims_no_stage():
+    from trade_risk_api.v2 import playbook
+
+    h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
+    text = " ".join(playbook.actions(h, None, None))
+    assert "Early stage" not in text and "early stage" not in text and "No need to move orders yet" not in text
+    cut = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"], direction="liberalising"))
+    assert "Early stage" not in " ".join(playbook.actions(cut, None, None))

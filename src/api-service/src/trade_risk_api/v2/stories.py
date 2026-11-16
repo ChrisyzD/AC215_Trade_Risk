@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import threading
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -121,20 +122,30 @@ def card_user(p: matching.Profile) -> User:
     return User(role=role, home=p.home, origins=p.partners(), goods=goods, text=p.text)
 
 
+# At most this many shortlist places per channel. A war near a chokepoint makes dozens of storylines on the user's
+# route that the model, judging each alone, mostly calls none (a live check: 13 of 24 places, all none); the places
+# go to the user's goods instead.
+CHANNEL_CAP = {"route": 3, "local_disruption": 2}
+
+
 def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict, matching.Hit, int]]:
     """One story per storyline that touches the user's lanes in a direction that matters (docs/matching/SPEC.md),
-    strongest first: direct before indirect, the closest goods match, then the newest. The story is the storyline's
-    strongest match; the model judges the storyline through it."""
+    strongest first: direct before indirect, the closest goods match, then the newest; disruption channels capped
+    (CHANNEL_CAP). The story is the storyline's strongest match; the model judges the storyline through it."""
     hits = [(s, h) for s in stories.rows if (h := matching.recall(p, s))]
     hits.sort(key=lambda x: x[0]["crawl_time"], reverse=True)   # stable: newest first among equals
     hits.sort(key=lambda x: x[1].rank())
-    out, seen = [], set()
+    out, seen, per = [], set(), Counter()
     for s, h in hits:
         li = stories.lines.of_story[s["id"]]
-        if li not in seen:
-            seen.add(li)
-            out.append((s, h, li))
-    return out[:k]
+        if li in seen or per[h.channel] >= CHANNEL_CAP.get(h.channel, k):
+            continue
+        seen.add(li)
+        per[h.channel] += 1
+        out.append((s, h, li))
+        if len(out) == k:
+            break
+    return out
 
 
 _ODDS: list = []
@@ -172,7 +183,9 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     m = odds_model()
     now = stories.now
     sm["odds"] = m.odds(reps, now, days) if m and now else None
-    stage = next((e["stage"] for e in reversed(sm["events"]) if e["stage"]), None)
+    # where the storyline stands: its highest stage, not its newest event's (a late proposal in a storyline already in
+    # force is a side note, not the storyline going back to early)
+    stage = max((e["stage"] for e in sm["events"] if e["stage"] in odds.LADDER), key=odds.LADDER.get, default=None)
     consider = playbook.actions(hit, sm["odds"], stage) if hit else []
     return {"storyline": sm, "similar": similar, "consider": consider}
 
@@ -279,8 +292,6 @@ def trace(stories: Stories, p: matching.Profile, k: int) -> dict:
     shortlist with its reasons, and for each story the exact input the model got, its answer and how long it took
     (a cached answer takes ~0 ms)."""
     import time
-    from collections import Counter
-
     matched = [(s, h) for s in stories.rows if (h := matching.recall(p, s))]
     hits = [h for _, h in matched]
     cands = shortlist(p, stories, k)

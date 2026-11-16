@@ -76,6 +76,11 @@ dimension (decided: route exposure is derived later, if at all).
 The table is the cheap recall step (no model call) and the reason shown to the user. The tuned relevance model then
 judges each recalled (user, storyline): direct / indirect / none, urgency, what it touches, why.
 
+The model sees at most 24 storylines per user, one report each, strongest match first. Route news gets at most 3 of
+those places and local disruptions 2. Without the cap, a war near a chokepoint fills the list with route storylines the
+model calls none (a live check: 13 of 24 places, all none). The trader checks on a card follow the storyline's highest
+stage, and say nothing about the stage when it is unknown.
+
 ## Probability
 
 Per storyline, the next step on its ladder within the user's horizon: rumor/threatened → proposal → passed →

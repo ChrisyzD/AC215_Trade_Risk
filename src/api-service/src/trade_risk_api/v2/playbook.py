@@ -23,16 +23,19 @@ def _when(odds: dict | None) -> str:
 def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
     g, o, d = h.lane.good.label, h.lane.origin, h.lane.dest
     likely = bool(odds and odds["p"] >= 0.5)
-    early = stage in (None, "rumor", "proposal")
+    early = stage in ("rumor", "threatened", "proposal")   # known to be early; an unknown stage claims nothing
     out: list[str] = []
     c, s = h.channel, h.sign
     if c == "landed_cost" and s == "cost_up":
         if likely or stage in ("passed", "in_force"):
             out.append(f"Map your open orders of {g} by customs-entry date: what lands after the effective date pays the "
                        "new rate. Pulling shipments forward can be cheaper than the duty.")
-        else:
+        elif odds or early:
             out.append(f"No need to move orders yet ({_when(odds) or 'early stage'}); know which open orders of {g} "
                        "would land after a likely effective date.")
+        else:
+            out.append(f"Know which open orders of {g} would land after the effective date; the reports do not yet "
+                       "say how far along it is.")
         out.append("Check who carries the duty: on FOB or EXW terms it is yours, on DDP your supplier's; look for a "
                    "price-adjustment clause before the next contract.")
         out.append(f"Ask for quotes on {g} from origins other than {o}: new suppliers take weeks to qualify.")
