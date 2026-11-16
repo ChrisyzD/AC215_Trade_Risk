@@ -90,3 +90,18 @@ calibrated, not certain: the card shows the change, not just the level.
 - Recall: the tuner's held-out teacher-labelled (user, story) pairs; share of teacher direct/indirect pairs that pass
   recall, and how many pairs pass in total. Measured before and after each change.
 - Probability: Brier and calibration on held-out storylines, against the base-rate-only baseline.
+
+## Results so far (2026-11-15, `feat/user-matching`)
+
+| Step | Measure | Before | Now |
+|---|---|---|---|
+| Reading the user (`profile.read`) | `scripts/parse_eval.py`, 20 sentences | 0.744 | 0.993 (Gemini); 0.635 rules fallback |
+| Recall (`matching`) | teacher-relevant pairs recalled, unbiased random pairs, dev days | 24.5% | 91.2% (precision 15% -> 37%) |
+| Storylines (interim) | teacher agrees with itself, same user, story pairs in one event vs across | - | 83% vs 73% |
+| Odds (`odds`, C=0.15) | Brier skill vs stage base rate, held-out 2024-10-01..10 | - | daily 4.5%, 7-day 8% |
+| | same, 2026-09-21..27 (out of time) | - | daily 16% |
+
+The odds were fitted on 2024-09-10..10-10 (20,618 stories; layers 2 and 3 cost about $123). Advances are rare
+(about 0.3% of storyline-days), so held-out numbers rest on a few dozen advances: the model beats the base rate but
+is overconfident above 50%. The interim storylines chain different measures between the same two countries (US-China
+in Sept 2024), which adds noise to the advance labels; the event-clustering task's output should replace them.

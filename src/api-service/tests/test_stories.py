@@ -135,3 +135,14 @@ def test_explain_reads_lanes_from_the_words(api, monkeypatch):
     d = api.post("/v2/explain", json={"text": TEXT}).json()
     assert d["parsed"]["role"] == "importer" and {x["origin"] for x in d["trace"]["lanes"]} == {"CN", "VN"}
     assert d["trace"]["matched"] >= d["trace"]["shortlisted"] and d["user_card"].startswith("In their words:")
+
+
+def test_a_storyline_is_judged_through_a_second_report_when_the_first_misses(api, tuned):
+    rows = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "show_none": True, "limit": 50}).json()["items"]
+    big = next(i for i in rows if i["storyline"]["reports"] >= 3)
+    st = routes.story_store()
+    second = stories._second(st, st.lines.of_story[big["id"]], big["id"])
+    tuned[second["id"]] = stories.Judgment(relevance="direct", urgency="high", touches="t", why="Through the second.")
+    d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "limit": 50}).json()
+    hit = next(i for i in d["items"] if i["storyline"]["id"] == big["storyline"]["id"])
+    assert hit["id"] == second["id"] and hit["why"] == "Through the second."

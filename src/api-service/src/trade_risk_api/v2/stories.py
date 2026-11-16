@@ -140,6 +140,22 @@ def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict,
 _ODDS: list = []
 
 
+REL_RANK = {"direct": 0, "indirect": 1, "none": 2}
+
+
+def _better(a: Judgment, b: Judgment) -> bool:
+    return (REL_RANK[a.relevance], URGENCY_RANK[a.urgency]) < (REL_RANK[b.relevance], URGENCY_RANK[b.urgency])
+
+
+def _second(stories: Stories, li: int, shown: str) -> dict | None:
+    """The first report of the storyline's largest event, when the storyline has three or more reports."""
+    evs = [stories.lines.events[i] for i in stories.lines.lines[li]]
+    if sum(len(e.members) for e in evs) < 3:
+        return None
+    r = max(evs, key=lambda e: len(e.members)).members[0]
+    return r if r["id"] != shown else None
+
+
 def odds_model() -> odds.Model | None:
     if not _ODDS:
         _ODDS.append(odds.Model.load())
@@ -233,17 +249,27 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
 
     if not ep or not cands or not system:
         return rules()
-    answers = judge(system, [user_message(u, s["card"]) for s, _, _ in cands])
+    # a storyline of three or more reports is judged through two of them (its strongest match and the first report of
+    # its largest event): one off-topic headline must not hide the whole storyline
+    asks = [(j, s) for j, (s, _, li) in enumerate(cands)]
+    asks += [(j, r) for j, (s, _, li) in enumerate(cands) if (r := _second(stories, li, s["id"]))]
+    answers = judge(system, [user_message(u, r["card"]) for _, r in asks])
     if all(a is None for a in answers):
         return rules("the relevance model did not answer; showing the matched stories")
+    best: dict[int, tuple[Judgment, dict]] = {}
+    for (j, r), a in zip(asks, answers):
+        if a is not None and (j not in best or _better(a, best[j][0])):
+            best[j] = (a, r)
     items, failed = [], 0
-    for (s, h, li), a in zip(cands, answers):
-        if a is None:
+    for j, (s, h, li) in enumerate(cands):
+        if j not in best:
             failed += 1
             continue
+        a, r = best[j]
         if a.relevance == "none" and not show_none:
             continue
-        items.append({**_public(s), **a.model_dump(), "match": h.public(), "_rank": h.rank(), **_line(stories, li, s["id"], p.horizon_days, h)})
+        items.append({**_public(r), **a.model_dump(), "match": h.public(), "_rank": h.rank(),
+                      **_line(stories, li, r["id"], p.horizon_days, h)})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
     return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit]}
 
@@ -268,7 +294,8 @@ def trace(stories: Stories, p: matching.Profile, k: int) -> dict:
         msg = user_message(u, s["card"])
         t0 = time.monotonic()
         a = _judge_one(client, system, msg) if client else None
-        return {"story": _public(s), "match": h.public(), "storyline": stories.lines.summary(li), "input": msg,
+        return {"story": _public(s), "match": h.public(), "storyline": _line(stories, li, s["id"], p.horizon_days)["storyline"],
+                "input": msg,
                 "answer": a.model_dump() if a else None, "ms": round((time.monotonic() - t0) * 1000)}
 
     calls = []
