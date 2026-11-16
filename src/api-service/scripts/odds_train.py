@@ -36,7 +36,7 @@ def load(p: str) -> list[dict]:
 def snapshots(rows: list[dict]) -> list[dict]:
     """(storyline, day) rows with the features, the next-day label and, where the window allows, the 7-day label."""
     L = storylines.build(rows)
-    end = max(odds._t(r) for r in rows)
+    end = max(odds._t(r) for r in rows) + timedelta(minutes=15)   # the last batch covers its 15 minutes
     out = []
     for li, evs in enumerate(L.lines):
         reps = sorted((m for i in evs for m in L.events[i].members), key=odds._t)
@@ -93,6 +93,8 @@ def main() -> None:
 
     snaps = snapshots([r for p in a.train for r in load(p)])
     days = sorted({s["day"] for s in snaps})
+    if len(days) < 2:
+        raise SystemExit("too few days to split: need at least two days of snapshots")
     cut = days[int(len(days) * (1 - a.test_share))]
     train = [s for s in snaps if s["day"] < cut]
     hold = [s for s in snaps if s["day"] >= cut]
