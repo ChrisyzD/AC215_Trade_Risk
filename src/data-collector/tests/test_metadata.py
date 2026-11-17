@@ -1,36 +1,27 @@
-import contextlib
+"""Run records: attempt lines plus one run_summary line, in runs.jsonl (local disk) or one GCS object per run."""
+
+import json
 import logging
 import os
+import signal
 import sys
-import threading
-import uuid
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
-from types import SimpleNamespace
+from datetime import datetime, timezone
 
+import httpx
 import pandas as pd
-import psycopg
 import pytest
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
+from google.api_core.exceptions import ServiceUnavailable
+from google.cloud.storage.retry import DEFAULT_RETRY
 
 from trade_risk_collector import cli, config, gdelt, metadata, storage
 
 TS = "20261016170000"
-SCHEMA = Path(__file__).parents[1] / "sql" / "schema.sql"
-PRODUCTION = SCHEMA.with_name("production.sql")
-GRANTS = SCHEMA.with_name("grants.sql")
-
-
-@pytest.mark.parametrize("status, has_raw, expected", [
-    ("ok", True, "complete"),
-    ("skipped", False, "complete"),
-    ("missing", False, "unavailable"),
-    ("error", True, "incomplete"),
-    ("error", False, "failed"),
-])
-def test_batch_status(status, has_raw, expected):
-    assert metadata.batch_status(status, has_raw) == expected
+START, END = "20261017180000", "20261017183000"  # a three-batch backfill
+ATTEMPT_KEYS = {"attempt_id", "run_id", "mode", "cloud_run_execution_id", "ts", "lookback", "started_at", "status",
+                "finished_at", "duration_s"}
+OK_KEYS = ATTEMPT_KEYS | {"raw_uri", "raw_size_bytes", "n_articles", "clean_uri", "clean_size_bytes"}
+SUMMARY_KEYS = {"record", "run_id", "mode", "started_at", "finished_at", "duration_s", "exit_code", "counts",
+                "abort_reason", "error", "cloud_run_execution_id", "storage_backend", "bucket"}
 
 
 @pytest.fixture
@@ -38,346 +29,246 @@ def fetch(monkeypatch, gkg_zip):
     monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: gkg_zip)
 
 
-def run_main(monkeypatch, *argv) -> None:
+def run_main(monkeypatch, *argv) -> int:
+    """main() with argv; returns its exit code (0 when it returns normally)."""
     monkeypatch.setattr(sys, "argv", ["collect", *argv])
-    cli.main()
-
-
-# --- Database down: ingestion goes on, one warning, no retry storm ------------
-
-def test_connection_failure_does_not_stop_ingestion(monkeypatch, fetch, caplog):
-    caplog.set_level(logging.INFO)
-    calls = []
-
-    def refused(*args, **kwargs):
-        calls.append(args)
-        raise psycopg.OperationalError("connection refused")
-
-    monkeypatch.setattr(config, "DATABASE_URL", "postgresql://collector@127.0.0.1:1/none")
-    monkeypatch.setattr(config, "DEV_DATABASE", True)
-    monkeypatch.setattr(psycopg, "connect", refused)
-    run_main(monkeypatch, "--backfill", "20261017180000", "20261017183000")  # exit 0
-    assert all(storage.clean_exists(ts) for ts in cli.backfill_range("20261017180000", "20261017183000"))
-    assert len(calls) == 1
-    assert len([r for r in caplog.records if "metadata database unavailable" in r.message]) == 1
-    assert len([r for r in caplog.records if r.message.startswith("run {")]) == 3  # still logged
-    assert not config.RUNS_LOG.exists()  # no JSONL when a database is configured
-
-
-def test_real_connection_failure_never_logs_the_password(monkeypatch, fetch, caplog):
-    monkeypatch.setattr(config, "DATABASE_URL", "postgresql://collector:s3cret-pw@127.0.0.1:1/none")
-    assert cli.collect(TS, None) == "ok"
-    assert "metadata database unavailable" in caplog.text and "s3cret-pw" not in caplog.text
-
-
-def test_local_disk_with_database_is_refused_before_any_work(monkeypatch):
-    def unexpected(*args, **kwargs):
-        raise AssertionError("must not run")
-
-    monkeypatch.setattr(config, "DATABASE_URL", "postgresql://collector@prod/db")
-    monkeypatch.setattr(gdelt, "latest_ts", unexpected)
-    monkeypatch.setattr(gdelt, "fetch_gkg", unexpected)
-    monkeypatch.setattr(psycopg, "connect", unexpected)
-    with pytest.raises(SystemExit) as e:
-        run_main(monkeypatch, "--ts", TS)
-    assert e.value.code == 2
-    assert not storage.clean_exists(TS) and not config.RUNS_LOG.exists()
-
-
-@pytest.mark.parametrize("setup", ["gcs", "dev database"])
-def test_gcs_or_dev_database_may_record(monkeypatch, request, fetch, setup):
-    if setup == "gcs":
-        request.getfixturevalue("gcs")
-    else:
-        monkeypatch.setattr(config, "DEV_DATABASE", True)
-    connects = []
-
-    def refused(*args, **kwargs):
-        connects.append(args)
-        raise psycopg.OperationalError("connection refused")
-
-    monkeypatch.setattr(config, "DATABASE_URL", "postgresql://collector@127.0.0.1:1/none")
-    monkeypatch.setattr(psycopg, "connect", refused)
-    run_main(monkeypatch, "--ts", TS)  # exit 0
-    assert storage.clean_exists(TS) and len(connects) == 1
-
-
-def test_write_failure_does_not_stop_ingestion(monkeypatch, fetch, caplog):
-    class BrokenConn:
-        closed = False
-
-        def execute(self, query, params=None):
-            if "INSERT" in query:
-                raise psycopg.errors.QueryCanceled("statement timeout")
-
-        def transaction(self):
-            return contextlib.nullcontext()
-
-        def close(self):
-            self.closed = True
-
-    conn = BrokenConn()
-    monkeypatch.setattr(config, "DATABASE_URL", "postgresql://collector@db/none")
-    monkeypatch.setattr(psycopg, "connect", lambda *a, **k: conn)
-    assert cli.collect(TS, None) == "ok"
-    assert cli.collect("20261016171500", None) == "ok"
-    assert storage.clean_exists(TS) and storage.clean_exists("20261016171500")
-    assert conn.closed
-    assert len([r for r in caplog.records if r.levelno == logging.WARNING and "metadata" in r.message]) == 1
-
-
-# --- Local PostgreSQL (COLLECTOR_TEST_DATABASE_URL) ----------------------------
-
-def require_local_server(admin) -> None:
-    """Fail closed unless the server is a local PostgreSQL (e.g. docker compose) where this role may create databases."""
-    if admin.info.host not in ("localhost", "127.0.0.1", "::1"):
-        pytest.fail(f"COLLECTOR_TEST_DATABASE_URL must use a loopback host, not {admin.info.host!r}")
-    if admin.execute("SELECT 1 FROM pg_roles WHERE rolname = 'cloudsqlsuperuser'").fetchone():
-        pytest.fail("COLLECTOR_TEST_DATABASE_URL reaches Cloud SQL (e.g. through the Auth Proxy); use local PostgreSQL")
-    if not admin.execute("SELECT rolsuper OR rolcreatedb FROM pg_roles WHERE rolname = current_user").fetchone()[0]:
-        pytest.fail("the COLLECTOR_TEST_DATABASE_URL role cannot create databases")
-
-
-@pytest.fixture
-def pg(monkeypatch):
-    """A throwaway database per test, created and dropped here: no existing database or schema is ever modified."""
-    admin_url = os.environ.get("COLLECTOR_TEST_DATABASE_URL")
-    if not admin_url:
-        pytest.skip("set COLLECTOR_TEST_DATABASE_URL to run against PostgreSQL")
-    dbname = f"collector_test_{uuid.uuid4().hex[:12]}"
-    name = sql.Identifier(dbname)
-    with psycopg.connect(admin_url, autocommit=True, connect_timeout=5) as admin:
-        require_local_server(admin)
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(name))
-        try:
-            url = make_conninfo(admin_url, dbname=dbname)
-            with psycopg.connect(url, autocommit=True) as conn:
-                conn.execute(SCHEMA.read_text())
-                conn.execute(SCHEMA.read_text())  # idempotent
-                monkeypatch.setattr(config, "DATABASE_URL", url)
-                monkeypatch.setattr(config, "DEV_DATABASE", True)
-                yield conn
-        finally:
-            metadata.start_run("ts")  # close the collector's connection to it
-            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(name))
-
-
-@pytest.mark.parametrize("host, rows, reason", [
-    ("10.20.0.3", [], "loopback host"),
-    ("localhost", [(1,)], "Cloud SQL"),                      # cloudsqlsuperuser exists
-    ("127.0.0.1", [None, (False,)], "cannot create databases"),
-])
-def test_unverified_test_server_fails_closed(host, rows, reason):
-    class FakeAdmin:
-        info = SimpleNamespace(host=host)
-
-        def execute(self, query):
-            return self
-
-        def fetchone(self):
-            return rows.pop(0)
-
-    with pytest.raises(pytest.fail.Exception, match=reason):
-        require_local_server(FakeAdmin())
-
-
-def completed(b: dict) -> dict:
-    """The fields a complete batch keeps across later skipped / missing / error attempts."""
-    keys = ("status", "completed_at", "raw_uri", "clean_uri", "raw_size_bytes", "clean_size_bytes", "article_count")
-    return {k: b[k] for k in keys}
-
-
-def utc(ts: str) -> datetime:
-    return datetime.strptime(ts, config.TS_FORMAT).replace(tzinfo=timezone.utc)
-
-
-def attempts(pg) -> list[tuple]:
-    return pg.execute("SELECT to_char(batch_ts AT TIME ZONE 'UTC', 'YYYYMMDDHH24MISS'), status, error_message, mode,"
-                      " run_id::text FROM ops.collector_runs ORDER BY finished_at").fetchall()
-
-
-def batch(pg, ts=TS) -> dict:
-    cur = pg.cursor(row_factory=psycopg.rows.dict_row)
-    return cur.execute("SELECT * FROM ops.collector_batches WHERE batch_ts = %s", [utc(ts)]).fetchone()
-
-
-def test_schema(pg):
-    tables = pg.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'ops'"
-                        " ORDER BY 1").fetchall()
-    assert tables == [("collector_batches",), ("collector_runs",)]
-
-
-@pytest.mark.parametrize("backend", ["local", "gcs"])
-def test_ok_attempt_and_batch(pg, request, backend, fetch, gkg_zip):
-    if backend == "gcs":
-        request.getfixturevalue("gcs")
-    assert cli.collect(TS, None) == "ok"
-    [(ts, status, error, mode, run_id)] = attempts(pg)
-    assert (ts, status, error, mode, run_id) == (TS, "ok", None, "ts", metadata.run_id)
-    b = batch(pg)
-    assert b["status"] == "complete" and b["completed_at"] is not None
-    assert (b["raw_uri"], b["clean_uri"]) == (storage.raw_uri(TS), storage.clean_uri(TS))
-    assert b["raw_uri"].startswith("gs://" if backend == "gcs" else "/")
-    assert (b["raw_size_bytes"], b["article_count"]) == (len(gkg_zip), 1) and b["clean_size_bytes"] > 0
-
-
-def test_attempts_of_one_run_share_run_id(pg, monkeypatch, fetch):
-    run_main(monkeypatch, "--backfill", "20261017180000", "20261017183000")
-    rows = attempts(pg)
-    assert [r[1] for r in rows] == ["ok"] * 3
-    assert len({r[4] for r in rows}) == 1 and {r[3] for r in rows} == {"backfill"}
-    assert pg.execute("SELECT count(*) FROM ops.collector_batches WHERE status = 'complete'").fetchone() == (3,)
-
-
-def test_missing_ok_skipped_transitions(pg, monkeypatch, gkg_zip):
-    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: None)
-    assert cli.collect(TS, None) == "missing"
-    assert batch(pg)["status"] == "unavailable"
-    assert cli.collect(TS, None) == "missing"
-
-    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: gkg_zip)
-    assert cli.collect(TS, None) == "ok"
-    done = batch(pg)
-    assert done["status"] == "complete"
-
-    metadata.start_run("ts")  # the next run
-    assert cli.collect(TS, None) == "skipped"
-    assert completed(batch(pg)) == completed(done)  # a skipped attempt keeps the completed batch data
-    assert batch(pg)["last_attempted_at"] > done["last_attempted_at"]
-    assert str(batch(pg)["last_run_id"]) == metadata.run_id
-    assert [r[1] for r in attempts(pg)] == ["missing", "missing", "ok", "skipped"]
-
-
-def test_complete_batch_is_never_downgraded(pg, monkeypatch, fetch):
-    assert cli.collect(TS, None) == "ok"
-    done = batch(pg)
-    now = metadata.now()
-    for status in ("missing", "error"):  # e.g. a later attempt that raced a concurrent successful one
-        metadata.start_run("ts")
-        metadata.record_attempt({"ts": TS, "lookback": 0, "status": status, "started_at": now, "finished_at": now})
-    assert completed(batch(pg)) == completed(done)
-    assert (batch(pg)["last_attempted_at"], str(batch(pg)["last_run_id"])) == (now, metadata.run_id)
-    assert [r[1] for r in attempts(pg)] == ["ok", "missing", "error"]
-
-
-def test_out_of_order_attempts_keep_the_latest(pg):
-    """Overlapping runs: an older attempt that commits last does not overwrite the newer attempt's state."""
-    t0 = metadata.now()
-    newer = {"ts": TS, "lookback": 0, "status": "missing", "started_at": t0, "finished_at": t0}
-    older = newer | {"status": "error", "started_at": t0 - timedelta(minutes=1), "finished_at": t0 - timedelta(seconds=50)}
-    metadata.record_attempt(newer)
-    newer_run = metadata.run_id
-    metadata.start_run("ts")
-    metadata.record_attempt(older)
-    b = batch(pg)
-    assert (b["status"], b["last_attempted_at"], str(b["last_run_id"])) == ("unavailable", t0, newer_run)
-
-    metadata.start_run("ts")  # an older ok still completes the batch, keeping the newer attempt time
-    metadata.record_attempt(older | {"status": "ok", "clean_uri": "c"})
-    b = batch(pg)
-    assert (b["status"], b["last_attempted_at"], b["completed_at"]) == ("complete", t0, older["finished_at"])
-
-
-def test_error_with_and_without_raw(pg, monkeypatch, gkg_zip):
-    def broken(data, ts):
-        raise RuntimeError("parse failed")
-
-    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: b"not a zip")
-    with pytest.raises(ValueError):
-        cli.collect(TS, None)
-    assert batch(pg)["status"] == "failed" and batch(pg)["raw_uri"] is None
-
-    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: gkg_zip)
-    monkeypatch.setattr(cli.parse, "parse_gkg", broken)
-    with pytest.raises(RuntimeError):
-        cli.collect(TS, None)
-    b = batch(pg)
-    assert b["status"] == "incomplete" and b["raw_uri"] == storage.raw_uri(TS) and b["completed_at"] is None
-    assert attempts(pg)[-1][2] == "RuntimeError('parse failed')"
-
-
-def test_skipped_untracked_batch_becomes_complete(pg):
-    storage.save_clean(TS, pd.DataFrame({"batch_ts": [TS]}))  # collected before metadata tracking existed
-    assert cli.collect(TS, None) == "skipped"
-    b = batch(pg)
-    assert b["status"] == "complete" and b["completed_at"] is None and b["clean_uri"] == storage.clean_uri(TS)
-
-
-def test_interrupted_attempt_leaves_batch_incomplete(pg, monkeypatch, fetch):
-    def interrupted(data, ts):
-        raise KeyboardInterrupt
-
-    monkeypatch.setattr(cli.parse, "parse_gkg", interrupted)
-    with pytest.raises(KeyboardInterrupt):
-        cli.collect(TS, None)
-    assert attempts(pg)[-1][1:3] == ("error", "interrupted")
-    assert batch(pg)["status"] == "incomplete"
-
-
-def test_failed_write_rolls_back_both_tables(pg, fetch, caplog):
-    assert cli.collect(TS, None) == "ok"
-    before = batch(pg)
-    # finished_at < started_at violates a CHECK on collector_runs: the insert fails after the batch upsert
-    now = metadata.now()
-    metadata.record_attempt({"ts": TS, "lookback": 0, "status": "ok", "started_at": now,
-                             "finished_at": now - timedelta(seconds=1), "n_articles": 99})
-    assert batch(pg) == before  # the upsert was rolled back with the failed insert
-    assert len(attempts(pg)) == 1
-    assert any("metadata database unavailable" in r.message for r in caplog.records)
-
-
-def test_concurrent_attempt_waits_and_never_downgrades(pg):
-    """Another run's ok holds the batch row; this run's missing upsert waits for it, then leaves it complete."""
-    now = metadata.now()
-    missing = {"ts": TS, "lookback": 0, "status": "missing", "started_at": now, "finished_at": now}
-    with psycopg.connect(config.DATABASE_URL, autocommit=True) as other:
-        with other.transaction():
-            other.execute("INSERT INTO ops.collector_batches (batch_ts, status, clean_uri) VALUES (%s, 'complete', 'c')",
-                          [utc(TS)])
-            writer = threading.Thread(target=metadata.record_attempt, args=(missing,))
-            writer.start()
-            writer.join(0.5)
-            assert writer.is_alive()  # blocked on the uncommitted row
-        writer.join(5)
-    assert not writer.is_alive()
-    assert batch(pg)["status"] == "complete"
-    assert [r[1] for r in attempts(pg)] == ["missing"]
-
-
-@pytest.mark.parametrize("bucket, stored", [(None, False), ("other-bucket", False), ("trade-risk-data", True)])
-def test_production_constraint_only_accepts_the_production_bucket(pg, request, monkeypatch, fetch, bucket, stored):
-    pg.execute(PRODUCTION.read_text())
-    pg.execute(PRODUCTION.read_text())  # idempotent
-    if bucket:
-        request.getfixturevalue("gcs")
-        monkeypatch.setattr(config, "GCS_BUCKET", bucket)
-    assert cli.collect(TS, None) == "ok"  # ingestion is unaffected either way
-    assert (batch(pg) is not None) == stored
-    assert len(attempts(pg)) == int(stored)  # a rejected batch rolls back its attempt too
-
-
-def test_least_privilege_login(pg, monkeypatch, fetch):
-    """A login that only joins collector_writer (sql/grants.sql) can record attempts and nothing more."""
-    pg.execute(GRANTS.read_text())
-    pg.execute(GRANTS.read_text())  # idempotent
-    login, password = f"collector_test_login_{uuid.uuid4().hex[:8]}", uuid.uuid4().hex
-    pg.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} IN ROLE collector_writer")
-               .format(sql.Identifier(login), sql.Literal(password)))
     try:
-        url = make_conninfo(config.DATABASE_URL, user=login, password=password)
-        monkeypatch.setattr(config, "DATABASE_URL", url)
-        assert cli.collect(TS, None) == "ok"
-        metadata.start_run("ts")
-        assert cli.collect(TS, None) == "skipped"
-        assert [r[1] for r in attempts(pg)] == ["ok", "skipped"] and batch(pg)["status"] == "complete"
-        with psycopg.connect(url, autocommit=True) as conn:
-            for query in ("DELETE FROM ops.collector_runs WHERE false", "TRUNCATE ops.collector_batches",
-                          "SELECT 1 FROM ops.collector_runs", "CREATE TABLE ops.probe ()", "CREATE TEMP TABLE probe ()"):
-                with pytest.raises(psycopg.errors.InsufficientPrivilege):
-                    conn.execute(query)
-        roles = pg.execute("SELECT r.rolname FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid"
-                           " WHERE m.member = %s::regrole", [login]).fetchall()
-        assert roles == [("collector_writer",)]
-    finally:
-        metadata.start_run("ts")  # close the collector's connection before dropping its role
-        pg.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(login)))
+        cli.main()
+    except SystemExit as e:
+        return e.code
+    return 0
+
+
+def local_lines() -> list[dict]:
+    return [json.loads(line) for line in config.RUNS_LOG.read_text().splitlines()]
+
+
+def run_objects(store) -> dict[str, list[dict]]:
+    """GCS run record key -> its lines."""
+    return {k: [json.loads(line) for line in v.decode().splitlines()]
+            for k, v in store.items() if k.startswith(config.RUN_RECORDS_PREFIX + "/")}
+
+
+def no_gcs(monkeypatch) -> None:
+    monkeypatch.setattr(storage, "_blob", lambda key: pytest.fail(f"local mode touched GCS: {key}"))
+
+
+# --- Local mode: runs.jsonl ----------------------------------------------------
+
+def test_local_run_appends_attempts_then_one_summary(monkeypatch, fetch):
+    no_gcs(monkeypatch)
+    assert run_main(monkeypatch, "--backfill", START, END) == 0
+    *attempts, summary = local_lines()
+    assert [set(r) for r in attempts] == [OK_KEYS] * 3  # attempt lines as before
+    assert [r["status"] for r in attempts] == ["ok"] * 3
+    assert set(summary) == SUMMARY_KEYS and summary["record"] == "run_summary"
+    assert summary | {"started_at": None, "finished_at": None, "duration_s": None} == {
+        "record": "run_summary", "run_id": metadata.run_id, "mode": "backfill", "started_at": None,
+        "finished_at": None, "duration_s": None, "exit_code": 0, "counts": {"ok": 3}, "abort_reason": None,
+        "error": None, "cloud_run_execution_id": None, "storage_backend": "local", "bucket": None}
+    assert {r["run_id"] for r in attempts} == {summary["run_id"]}
+    assert summary["started_at"] <= attempts[0]["started_at"] and summary["finished_at"] >= attempts[-1]["finished_at"]
+
+
+def test_local_runs_append_to_the_same_file(monkeypatch, fetch):
+    assert run_main(monkeypatch, "--ts", TS) == 0
+    assert run_main(monkeypatch, "--ts", TS) == 0
+    lines = local_lines()
+    assert [(r.get("record"), r.get("status")) for r in lines] == [
+        (None, "ok"), ("run_summary", None), (None, "skipped"), ("run_summary", None)]
+    assert lines[0]["run_id"] == lines[1]["run_id"] != lines[2]["run_id"] == lines[3]["run_id"]
+
+
+def test_skipped_is_counted_as_skipped_not_as_failure(monkeypatch, gkg_zip):
+    window = cli.lookback_window("20261017200000")
+    done, unpublished = window[1:3], window[-3:]
+    for ts in done:
+        storage.save_clean(ts, pd.DataFrame({"batch_ts": [ts]}))
+    monkeypatch.setattr(gdelt, "latest_ts", lambda client: window[-1])
+    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: None if ts in unpublished else gkg_zip)
+    assert run_main(monkeypatch, "--ts", "latest") == 0
+    summary = local_lines()[-1]
+    assert summary["counts"] == {"ok": len(window) - 5, "skipped": 2, "missing": 3}
+    assert (summary["exit_code"], summary["error"], summary["abort_reason"]) == (0, None, None)
+
+
+def test_abort_records_reason_and_not_attempted(monkeypatch):
+    ts = cli.backfill_range("20261017180000", "20261017184500")
+    real_client = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kw: real_client(
+        transport=httpx.MockTransport(lambda request: httpx.Response(403)), **kw))
+    assert run_main(monkeypatch, "--backfill", ts[0], ts[-1]) == 1
+    *attempts, summary = local_lines()
+    assert [r["status"] for r in attempts] == ["error"]  # not_attempted batches get no line
+    assert summary["counts"] == {"error": 1, "not_attempted": 3}
+    assert summary["abort_reason"].startswith("GDELT returned HTTP 403") and summary["exit_code"] == 1
+
+
+def test_failure_before_any_attempt_still_has_a_summary(monkeypatch):
+    def down(client):
+        raise httpx.ConnectError("lastupdate.txt unreachable")
+
+    monkeypatch.setattr(gdelt, "latest_ts", down)
+    monkeypatch.setattr(sys, "argv", ["collect"])
+    with pytest.raises(httpx.ConnectError):  # propagates as before: Python exits 1
+        cli.main()
+    [summary] = local_lines()
+    assert (summary["record"], summary["mode"], summary["exit_code"], summary["counts"]) == (
+        "run_summary", "latest", 1, {})
+    assert "lastupdate.txt unreachable" in summary["error"]
+
+
+def test_nothing_published_records_the_exit_message(monkeypatch):
+    monkeypatch.setattr(gdelt, "latest_ts", lambda client: "20261017200000")
+    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: None)
+    code = run_main(monkeypatch)
+    summary = local_lines()[-1]
+    assert isinstance(code, str) and code.startswith("no GKG batch available")  # Python prints it and exits 1
+    assert (summary["exit_code"], summary["error"]) == (1, code)
+    assert summary["counts"] == {"missing": config.MAX_LOOKBACK + 1}
+
+
+def test_invalid_arguments_leave_no_record(monkeypatch):
+    assert run_main(monkeypatch, "--backfill", END, START) == 2
+    assert not config.RUNS_LOG.exists()
+
+
+def test_cloud_run_execution_id_is_recorded(monkeypatch, fetch):
+    monkeypatch.setenv("CLOUD_RUN_EXECUTION", "trade-risk-collector-abc12")
+    run_main(monkeypatch, "--ts", TS)
+    assert {r["cloud_run_execution_id"] for r in local_lines()} == {"trade-risk-collector-abc12"}
+
+
+# --- GCS mode: one object per run ----------------------------------------------
+
+def test_gcs_run_writes_one_object_and_no_local_file(gcs, monkeypatch, fetch, caplog):
+    caplog.set_level(logging.INFO)
+    assert run_main(monkeypatch, "--backfill", START, END) == 0
+    [(key, lines)] = run_objects(gcs).items()
+    *attempts, summary = lines
+    assert key == f"ops/collector/runs/{summary['started_at'][:10]}/{metadata.run_id}.jsonl"
+    assert summary["started_at"].endswith("+00:00")
+    assert [set(r) for r in attempts] == [OK_KEYS] * 3 and [r["status"] for r in attempts] == ["ok"] * 3
+    assert {r["run_id"] for r in lines} == {metadata.run_id}
+    assert (summary["storage_backend"], summary["bucket"], summary["counts"]) == ("gcs", "test-bucket", {"ok": 3})
+    assert attempts[0]["clean_uri"] == f"gs://test-bucket/clean/gkg/{START}.parquet"
+    assert not config.RUNS_LOG.exists()  # GCS runs never write runs.jsonl
+    # The object holds exactly the lines that were logged
+    logged = [r.message.split(" ", 1)[1] for r in caplog.records if r.message.startswith(("run {", "run_summary {"))]
+    assert gcs[key].decode() == "".join(line + "\n" for line in logged)
+
+
+def test_gcs_directory_is_the_utc_start_date(gcs, monkeypatch, fetch):
+    real_now = metadata.now
+    # The run starts at 23:59:59 UTC; its later lines carry the real time, and the folder follows the start
+    late = datetime(2026, 10, 17, 23, 59, 59, tzinfo=timezone.utc)
+    monkeypatch.setattr(metadata, "now", lambda: late)
+    metadata.start_run("ts")
+    monkeypatch.setattr(metadata, "start_run", lambda mode: None)  # keep that start time for main()
+    monkeypatch.setattr(metadata, "now", real_now)
+    run_main(monkeypatch, "--ts", TS)
+    [key] = run_objects(gcs)
+    assert key == f"ops/collector/runs/2026-10-17/{metadata.run_id}.jsonl"
+
+
+def test_each_gcs_run_gets_its_own_object(gcs, monkeypatch, fetch):
+    run_main(monkeypatch, "--ts", TS)
+    run_main(monkeypatch, "--ts", TS)
+    objects = run_objects(gcs)
+    assert len(objects) == 2
+    statuses = sorted([r.get("status") for r in lines if "status" in r] for lines in objects.values())
+    assert statuses == [["ok"], ["skipped"]]
+    assert len({lines[0]["run_id"] for lines in objects.values()}) == 2
+
+
+def test_only_run_records_are_create_only(gcs, monkeypatch, fetch):
+    run_main(monkeypatch, "--ts", TS)
+    kwargs = dict(gcs.uploads)
+    [key] = run_objects(gcs)
+    assert kwargs[key]["if_generation_match"] == 0
+    for data_key in (f"raw/gkg/{TS}.gkg.csv.zip", f"clean/gkg/{TS}.parquet"):
+        assert "if_generation_match" not in kwargs[data_key]  # raw / clean overwrite as before
+        assert kwargs[data_key]["retry"] is DEFAULT_RETRY
+
+
+def test_raw_and_clean_still_overwrite(gcs, gkg_zip):
+    gcs[f"raw/gkg/{TS}.gkg.csv.zip"] = b"old"
+    gcs[f"clean/gkg/{TS}.parquet"] = b"old"
+    storage.save_raw(TS, gkg_zip)
+    storage.save_clean(TS, pd.DataFrame({"batch_ts": [TS]}))
+    assert gcs[f"raw/gkg/{TS}.gkg.csv.zip"] == gkg_zip and gcs[f"clean/gkg/{TS}.parquet"] != b"old"
+
+
+@pytest.mark.parametrize("fails, exit_code", [(False, 0), (True, 1)])
+def test_run_record_upload_failure_keeps_the_exit_code(gcs, monkeypatch, gkg_zip, caplog, fails, exit_code):
+    blob = storage._blob
+
+    class DownBlob:
+        def upload_from_string(self, *args, **kwargs):
+            raise ServiceUnavailable("GCS down")
+
+    monkeypatch.setattr(storage, "_blob", lambda key: DownBlob() if key.startswith("ops/") else blob(key))
+
+    def fake(ts, client):
+        if fails and ts == START:
+            raise ConnectionError("network down")
+        return gkg_zip
+
+    monkeypatch.setattr(gdelt, "fetch_gkg", fake)
+    assert run_main(monkeypatch, "--backfill", START, END) == exit_code
+    assert run_objects(gcs) == {} and storage.clean_exists(END)
+    assert "could not store the record of run" in caplog.text and "GCS down" in caplog.text
+
+
+def test_run_record_upload_has_a_bounded_retry(gcs, monkeypatch):
+    storage.save_run_record("2026-10-17", "r", b"{}\n")
+    [(key, kwargs)] = gcs.uploads
+    assert kwargs["retry"].timeout == kwargs["timeout"] == config.RUN_RECORD_UPLOAD_S
+
+
+def test_existing_identical_run_record_is_accepted(gcs):
+    """A retried upload whose first try had already succeeded gets 412; the same bytes mean it is stored."""
+    key = "ops/collector/runs/2026-10-17/r.jsonl"
+    gcs[key] = b'{"a": 1}\n'
+    assert storage.save_run_record("2026-10-17", "r", b'{"a": 1}\n') == f"gs://test-bucket/{key}"
+    assert gcs[key] == b'{"a": 1}\n'
+
+
+def test_existing_different_run_record_is_never_replaced(gcs, monkeypatch, caplog):
+    key = "ops/collector/runs/2026-10-17/r.jsonl"
+    gcs[key] = b"other run\n"
+    with pytest.raises(FileExistsError):
+        storage.save_run_record("2026-10-17", "r", b"this run\n")
+    assert gcs[key] == b"other run\n"
+
+    # Through the CLI: a warning, and the run's own result
+    def collision(*args):
+        raise FileExistsError(key)
+
+    monkeypatch.setattr(storage, "save_run_record", collision)
+    monkeypatch.setattr(gdelt, "fetch_gkg", lambda ts, client: None)
+    assert run_main(monkeypatch, "--ts", TS) == 0
+    assert "could not store the record of run" in caplog.text
+
+
+def test_sigterm_keeps_exit_143_and_stores_the_record(gcs, monkeypatch, gkg_zip):
+    def terminated(ts, client):
+        if ts == "20261017181500":
+            os.kill(os.getpid(), signal.SIGTERM)
+        return gkg_zip
+
+    monkeypatch.setattr(gdelt, "fetch_gkg", terminated)
+    assert run_main(monkeypatch, "--backfill", START, END) == 143
+    [lines] = run_objects(gcs).values()
+    *attempts, summary = lines
+    assert [(r["status"], r.get("error")) for r in attempts] == [("ok", None), ("error", "interrupted")]
+    assert (summary["exit_code"], summary["abort_reason"]) == (143, "SIGTERM received")
+    assert summary["counts"] == {"ok": 1, "error": 1}
+    assert not storage.clean_exists("20261017181500") and not storage.clean_exists(END)
+
+
+def test_local_mode_never_uploads_a_run_record(monkeypatch, fetch):
+    no_gcs(monkeypatch)
+    monkeypatch.setattr(storage, "save_run_record", lambda *a: pytest.fail("local mode uploaded a run record"))
+    assert run_main(monkeypatch, "--backfill", START, END) == 0
+    assert local_lines()[-1]["storage_backend"] == "local"

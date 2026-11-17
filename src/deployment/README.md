@@ -1,6 +1,6 @@
 # Deployment
 
-Infrastructure for GCP. So far: one Compute Engine VM that runs the whole `docker compose` pipeline (`vm/`). The collector's Cloud Run Job and Cloud Scheduler setup live in [`src/data-collector/deploy/gcp.sh`](../data-collector/deploy/gcp.sh).
+Infrastructure for GCP. So far: one Compute Engine VM that runs the whole `docker compose` pipeline (`vm/`). The collector's Cloud Run Job and Cloud Scheduler setup live in [`src/data-collector/deploy/gcp.sh`](../data-collector/deploy/gcp.sh), and the API's Cloud Run service in [`src/api-service/deploy/gcp.sh`](../api-service/deploy/gcp.sh).
 
 ## Pipeline VM (`vm/vm.sh`)
 

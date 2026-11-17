@@ -1,0 +1,91 @@
+{
+ "run_id": "minilm-20261113t141720z-4cfd88",
+ "chosen_on": "20261005",
+ "chosen_at": "2026-11-13",
+ "chosen_before_the_test_week": true,
+ "rule": "README.md, rule 1, written before any student result: the highest recall under the 12% budget; within 0.5 pt, the one that agrees with Jev more (keep decisions at the 12% budget, Spearman of the score, mean absolute score difference)",
+ "decision": "4cfd88 and 4919e8 have the highest recall, 0.9362, and are the same model (every number equal); 4cfd88 is the registered version. 845dd2 is 0.29 pt below, within 0.5 pt, so agreement decides. The three agreement measures disagree: keep agreement favours 845dd2 (0.9465 against 0.9453), the score MAE favours 4cfd88 (0.0605 against 0.0612), Spearman is equal (0.9307). One each and a tie: agreement does not separate them, so the primary measure decides, and 4cfd88 has the higher recall.",
+ "interpretation_note": "The rule did not say how to combine its three agreement measures. This reading was fixed on 2026-11-13 after the validation numbers were known and before the test week was opened.",
+ "candidates": {
+  "minilm-20261113t141720z-4cfd88": {
+   "recall_12": 0.9362269361743718,
+   "recall_12_ci95": [
+    0.8973958699927812,
+    0.9728409180780634
+   ],
+   "recall_diff_vs_v2_mean": -0.03231331501715318,
+   "recall_diff_ci95": [
+    -0.07501170328349797,
+    0.0032905961946399797
+   ],
+   "keep_agreement_12": 0.945291992470557,
+   "score_spearman": 0.9307262223472155,
+   "score_mae": 0.06054667399322435,
+   "note": "the pipeline's MiniLM run (jev-student-20261113091728); Model Registry jev-student version 1, the champion"
+  },
+  "minilm-20261112T175100Z-4919e8": {
+   "recall_12": 0.9362269361743718,
+   "recall_12_ci95": [
+    0.8967314673174217,
+    0.9728409180780634
+   ],
+   "recall_diff_vs_v2_mean": -0.03231331501715318,
+   "recall_diff_ci95": [
+    -0.07501170328349797,
+    0.0032905961946399797
+   ],
+   "keep_agreement_12": 0.945291992470557,
+   "score_spearman": 0.9307267389513992,
+   "score_mae": 0.06054445851787182,
+   "note": "the same model from a single Vertex AI job: every number equal to 4cfd88's"
+  },
+  "minilm-20261112T161204Z-845dd2": {
+   "recall_12": 0.9333428595460387,
+   "recall_12_ci95": [
+    0.8906162881965991,
+    0.967280562923753
+   ],
+   "recall_diff_vs_v2_mean": -0.0351973916454863,
+   "recall_diff_ci95": [
+    -0.08182317156409613,
+    -0.0020917138393181456
+   ],
+   "keep_agreement_12": 0.9465348486615248,
+   "score_spearman": 0.9307060852494436,
+   "score_mae": 0.061203436657204,
+   "note": "MiniLM trained on this machine (RTX 5070 Ti); its bundle has no check.json, so it cannot be served"
+  },
+  "tfidf-20261113t135708z-d6350d": {
+   "recall_12": 0.8704233619290885,
+   "recall_12_ci95": [
+    0.806834323761438,
+    0.9217566174785614
+   ],
+   "recall_diff_vs_v2_mean": -0.09811688926243645,
+   "recall_diff_ci95": [
+    -0.1666524699513621,
+    -0.046376270765748406
+   ],
+   "keep_agreement_12": 0.9278292715430362,
+   "score_spearman": 0.8785386916516019,
+   "score_mae": 0.08475784428384492,
+   "note": "the pipeline's TF-IDF run (jev-student-20261113085714); stopped at the gate"
+  },
+  "tfidf-20261112T171103Z-baa555": {
+   "recall_12": 0.8704233619290885,
+   "recall_12_ci95": [
+    0.806834323761438,
+    0.9217566174785614
+   ],
+   "recall_diff_vs_v2_mean": -0.09811688926243645,
+   "recall_diff_ci95": [
+    -0.1666524699513621,
+    -0.046376270765748406
+   ],
+   "keep_agreement_12": 0.9278292715430362,
+   "score_spearman": 0.8785386916516017,
+   "score_mae": 0.08475784428384492,
+   "note": "TF-IDF from a single Vertex AI job: equal to d6350d"
+  }
+ }
+}

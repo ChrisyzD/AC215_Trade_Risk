@@ -1,17 +1,20 @@
 """Entry point: uv run processor layer1 START END [--allow-missing]
              uv run processor layer2 START END [--allow-unscored] [--plan]
+             uv run processor layer3 START END [--allow-unjudged] [--plan]
 
 START and END are whole UTC days in the collector's window format, YYYYMMDD000000 and YYYYMMDD234500. Every day in
 between is processed in order: each gets a new immutable run (<day>/runs/<run_id>/) selected by <day>/CURRENT.json,
 unless its selected run was made on the same inputs and settings. To process a week again after a backfill, start at its
-Monday. layer2 reads layer 1's days and asks Jev (TYPESAFE_API_KEY); --plan prints the calls and cost it would make."""
+Monday. layer2 reads layer 1's days and asks Jev (TYPESAFE_API_KEY); layer3 reads layer 2's days, fetches each kept
+article's text and asks Gemini (GOOGLE_CLOUD_PROJECT with Application Default Credentials, or GEMINI_API_KEY). --plan
+prints the calls and cost a run would make, and calls nothing."""
 
 import argparse
 import json
 import logging
 import re
 
-from trade_risk_processor import runs, steps, steps_layer2
+from trade_risk_processor import runs, steps, steps_layer2, steps_layer3
 
 
 def _ts(s: str) -> str:
@@ -21,7 +24,8 @@ def _ts(s: str) -> str:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="The news filter by UTC day: layer 1 (rules), then layer 2 (Jev).")
+    p = argparse.ArgumentParser(description="The news filter by UTC day: layer 1 (rules), layer 2 (Jev), layer 3 "
+                                            "(Gemini on the full text).")
     sub = p.add_subparsers(dest="step", required=True)
     s = sub.add_parser("layer1", help="clean Parquet -> each day's articles that pass layer 1")
     s.add_argument("start", type=_ts)
@@ -35,6 +39,14 @@ def main() -> None:
                    help="process a day even if some articles still have no Jev score: they are kept, marked "
                         "scored=false, and counted in the manifest")
     s.add_argument("--plan", action="store_true", help="print the Jev calls and cost a run would need; call nothing")
+    s = sub.add_parser("layer3", help="each day's layer-2 kept articles -> full text, Gemini's label and tags")
+    s.add_argument("start", type=_ts)
+    s.add_argument("end", type=_ts)
+    s.add_argument("--allow-unjudged", action="store_true",
+                   help="publish a day even if some articles still have no Gemini answer: their rows have "
+                        "judge_status failed and no label, and the manifest counts them")
+    s.add_argument("--plan", action="store_true",
+                   help="print the URLs to fetch, the Gemini calls and the cost a run would need; fetch and call nothing")
     args = p.parse_args()
     first, last = steps.day_batches("20000101")[0][8:], steps.day_batches("20000101")[-1][8:]
     if not (args.start.endswith(first) and args.end.endswith(last)):
@@ -43,8 +55,22 @@ def main() -> None:
         p.error(f"START {args.start} is after END {args.end}")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    for name in ("httpx", "httpx2", "typesafe_sdk"):   # one INFO line per Jev request otherwise (~8,300 a day)
+    for name in ("httpx", "httpx2", "typesafe_sdk", "google_genai", "google.auth", "trafilatura", "htmldate",
+                 "courlan", "urllib3"):   # one INFO line per request otherwise (~8,300 Jev calls a day)
         logging.getLogger(name).setLevel(logging.WARNING)
+    if args.step == "layer3":
+        if args.plan:
+            print(json.dumps(steps_layer3.plan(args.start[:8], args.end[:8]), indent=2))
+            return
+        manifests = steps_layer3.run(args.start[:8], args.end[:8], args.allow_unjudged)
+        print(json.dumps([{"day": m["day"], "week_start": m["week_start"], **{k: m["counts"][k] for k in (
+                              "articles", "judged", "unjudged", "blocked", "invalid", "relevant")},
+                           "by_label": m["counts"]["by_label"], "full_text": m["fetch"]["full_text"],
+                           "new_calls": m["llm"]["new_calls"], "new_usd": m["llm"]["new_usd"],
+                           "run_id": m["run_id"], "layer2_run_id": m["layer2"]["run_id"],
+                           "out": str(runs.run_dir(steps_layer3.day_dir(m["day"]), m["run_id"]))}
+                          for m in manifests], indent=2))
+        return
     if args.step == "layer2":
         if args.plan:
             print(json.dumps(steps_layer2.plan(args.start[:8], args.end[:8]), indent=2))

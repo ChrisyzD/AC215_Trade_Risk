@@ -1,0 +1,242 @@
+{
+ "variant": "v1,card",
+ "identity": {
+  "prompt": "v1",
+  "fingerprint": "9e3bf52da764",
+  "model": "gemini-3.5-flash-lite",
+  "thinking": "MINIMAL"
+ },
+ "week": "20260921",
+ "rows": {
+  "srs": 300,
+  "srs_not_asked": 0,
+  "all_labelled": 330,
+  "judged": 330,
+  "not_judged": {}
+ },
+ "reference": {
+  "labeller": [
+   "claude-opus-5-5 (medium)"
+  ],
+  "classes": {
+   "policy": 95,
+   "borderline": 78,
+   "disruption": 67,
+   "none": 60
+  }
+ },
+ "layer3_classes": {
+  "borderline": 139,
+  "policy": 79,
+  "disruption": 47,
+  "none": 35
+ },
+ "rates": {
+  "relevant_precision": [
+   0.6825,
+   0.6,
+   0.7669
+  ],
+  "relevant_recall": [
+   0.5309,
+   0.4591,
+   0.6
+  ],
+  "kept_share": [
+   0.42,
+   0.3667,
+   0.4767
+  ],
+  "accuracy": [
+   0.5433,
+   0.49,
+   0.5967
+  ],
+  "relevant_f1": [
+   0.5972,
+   0.5319,
+   0.6576
+  ],
+  "policy_precision": [
+   0.7342,
+   0.6341,
+   0.8293
+  ],
+  "policy_recall": [
+   0.6105,
+   0.5185,
+   0.7
+  ],
+  "disruption_precision": [
+   0.5532,
+   0.4074,
+   0.6923
+  ],
+  "disruption_recall": [
+   0.3881,
+   0.2742,
+   0.5
+  ],
+  "borderline_precision": [
+   0.4388,
+   0.3588,
+   0.5166
+  ],
+  "borderline_recall": [
+   0.7821,
+   0.6882,
+   0.8732
+  ],
+  "none_precision": [
+   0.5143,
+   0.3571,
+   0.6842
+  ],
+  "none_recall": [
+   0.3,
+   0.1918,
+   0.4212
+  ],
+  "relevant_lost_to_borderline": [
+   0.4012,
+   0.3311,
+   0.4706
+  ],
+  "relevant_lost_to_none": [
+   0.0679,
+   0.0311,
+   0.1083
+  ],
+  "borderline_kept_as_relevant": [
+   0.141,
+   0.0645,
+   0.225
+  ],
+  "none_kept_as_relevant": [
+   0.4833,
+   0.3559,
+   0.6039
+  ]
+ },
+ "confusion": {
+  "policy": {
+   "policy": 58,
+   "disruption": 1,
+   "borderline": 35,
+   "none": 1,
+   "unjudged": 0
+  },
+  "disruption": {
+   "policy": 1,
+   "disruption": 26,
+   "borderline": 30,
+   "none": 10,
+   "unjudged": 0
+  },
+  "borderline": {
+   "policy": 5,
+   "disruption": 6,
+   "borderline": 61,
+   "none": 6,
+   "unjudged": 0
+  },
+  "none": {
+   "policy": 15,
+   "disruption": 14,
+   "borderline": 13,
+   "none": 18,
+   "unjudged": 0
+  }
+ },
+ "fields": {
+  "policy": {
+   "rows": 58,
+   "implementers_same": 0.8621,
+   "implementers_overlap": 0.9655,
+   "affected_same": 0.5172,
+   "instrument": 0.7586,
+   "direction": 0.8793,
+   "stage": 0.6207,
+   "evidence": 0.7931,
+   "more_measures": 0.6379,
+   "effective_date": 0.8621,
+   "hs_both_given": 20,
+   "hs_neither_given": 30,
+   "hs2_overlap": 1.0,
+   "hs4_same": 0.15,
+   "stage_confusion": {
+    "in_force": {
+     "in_force": 4,
+     "passed": 9,
+     "proposal": 0,
+     "rumor": 0,
+     "suspended_or_lifted": 1
+    },
+    "passed": {
+     "in_force": 2,
+     "passed": 9,
+     "proposal": 1,
+     "rumor": 0,
+     "suspended_or_lifted": 1
+    },
+    "proposal": {
+     "in_force": 0,
+     "passed": 2,
+     "proposal": 7,
+     "rumor": 0,
+     "suspended_or_lifted": 0
+    },
+    "rumor": {
+     "in_force": 1,
+     "passed": 1,
+     "proposal": 4,
+     "rumor": 16,
+     "suspended_or_lifted": 0
+    }
+   }
+  },
+  "disruption": {
+   "rows": 26,
+   "disruption_type": 0.8462,
+   "chokepoint": 0.9231,
+   "disruption_status": 0.8846,
+   "countries_same": 0.6538
+  },
+  "borderline": {
+   "rows": 61,
+   "type": 0.7541,
+   "category": 0.9016
+  },
+  "sectors_jaccard": 0.6013
+ },
+ "by_text_source": {
+  "gkg_card": {
+   "rows": 300,
+   "relevant_precision": 0.6825,
+   "relevant_recall": 0.5309,
+   "accuracy": 0.5433
+  }
+ },
+ "repairs_share": 0.0061,
+ "cost": {
+  "tokens_per_call": {
+   "tokens_in": 2879,
+   "tokens_cached": 0,
+   "tokens_out": 150,
+   "tokens_thought": 0
+  },
+  "usd_per_call": 0.0012,
+  "usd_per_week": 8.6756,
+  "model_versions": [
+   "gemini-3.5-flash-lite"
+  ]
+ },
+ "human_audit": {
+  "rows": 30,
+  "human_relevant": 23,
+  "reference_agrees": 0.7667,
+  "layer3_agrees": 0.6667,
+  "layer3_relevant_of_human_relevant": 0.6522,
+  "layer3_relevant_of_human_none": 0.2857
+ }
+}

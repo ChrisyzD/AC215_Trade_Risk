@@ -8,8 +8,11 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "google-genai>=2.31",
+    "httpx>=0.28.1",
     "pandas>=3.0.6",
     "pyarrow>=26.0.0",
+    "trafilatura>=2.3.1",
     "typesafe-sdk>=0.7.5",   # layer 2 asks Jev in the pipeline image
 ]
 
@@ -18,6 +21,7 @@ processor = "trade_risk_processor.cli:main"
 jev-lab = "trade_risk_processor.jev_lab.cli:main"
 layer1-eval = "trade_risk_processor.layer1_eval.cli:main"
 layer2-eval = "trade_risk_processor.layer2_eval.cli:main"
+layer3-eval = "trade_risk_processor.layer3_eval.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.10,<0.13.0"]
@@ -26,6 +30,11 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
+]
+# Cloud Storage for the Jev student's cloud snapshot build (layer2-eval student-inputs --upload, student-snapshot
+# --gcs); the pipeline image has it (Dockerfile target pipeline)
+gcp = [
+    "google-cloud-storage>=3",
 ]
 # Jev question lab and the layer-1/2 evaluations (uv sync --group jev). typesafe-sdk is a main dependency too since
 # layer 2 runs in the image; the group stays so `uv sync --group jev` keeps working.
