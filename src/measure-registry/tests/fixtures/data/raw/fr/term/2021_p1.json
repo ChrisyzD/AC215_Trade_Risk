@@ -1,0 +1,34 @@
+{
+ "request_url": "https://www.federalregister.gov/api/v1/documents.json?per_page=1000&page=1&order=oldest&conditions%5Bagencies%5D%5B%5D=trade-representative-office-of-united-states&conditions%5Bpublication_date%5D%5Bgte%5D=2021-01-01&conditions%5Bpublication_date%5D%5Blte%5D=2021-12-31&conditions%5Bterm%5D=%22Section+301%22&fields%5B%5D=document_number&fields%5B%5D=publication_date",
+ "fetched_at": "2026-11-02T02:17:04+00:00",
+ "window": [
+  "2021-01-01",
+  "2021-12-31"
+ ],
+ "term": "\"Section 301\"",
+ "page": 1,
+ "response": {
+  "description": "Documents matching '\"Section 301\"', published from 01/01/2021 to 12/31/2021, and from Trade Representative, Office of United States",
+  "count": 40,
+  "total_pages": 1,
+  "results": [
+   {
+    "document_number": "2021-01173",
+    "publication_date": "2021-01-21"
+   },
+   {
+    "document_number": "2021-11856",
+    "publication_date": "2021-06-07"
+   },
+   {
+    "document_number": "2021-14550",
+    "publication_date": "2021-07-09"
+   },
+   {
+    "document_number": "2021-26116",
+    "publication_date": "2021-12-01"
+   }
+  ]
+ },
+ "fixture_note": "real response recorded by `registry fetch-fr`; results trimmed to a subset for tests"
+}

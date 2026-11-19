@@ -1,340 +1,183 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api } from "../api";
-import { Chip, ErrorBox } from "../components/ui";
-import { useApp } from "../context";
-import type { HSCodeLabel, ParseMethod, Profile, ProfileFields, Role } from "../types";
+import { Problem } from "../components/Shell";
+import { mondayOf } from "../format";
+import { useApp, useAsync } from "../state";
+import type { Profile } from "../types";
+import { Onboarding, draftToProfile } from "./Onboarding";
 
-export const EXAMPLES = [
-  "We import leather footwear and handbags from Brazil and glassware from Canada, and sell to US retailers.",
-  "We import aluminium windows and doors from China into Australia.",
-  "UK paint maker buying titanium dioxide from China.",
-  "Toy company in Ohio. Our ABS plastic and finished toys come from China and Vietnam.",
-];
-
-const METHOD_TEXT: Record<ParseMethod, string> = {
-  gemini: "Read by Gemini",
-  rules: "Read by the keyword parser (no language model configured)",
-  rules_fallback: "Read by the keyword parser (the language model was unavailable)",
-};
-
-interface Draft extends ProfileFields {
-  raw_text: string;
-  parse_method: ParseMethod | null;
-  notes: string[];
+/** Correct what the parser understood: every item is editable, and nothing is stored on the server. */
+export function ProfilePage() {
+  const { profile } = useApp();
+  if (!profile) return <Onboarding />;
+  return <Editor initial={profile} />;
 }
 
-function fromProfile(p: Profile): Draft {
-  return { ...p, notes: [] };
-}
-
-export default function ProfilePage() {
-  const { vocab, profile, profileLost, setProfile, label } = useApp();
+function Editor({ initial }: { initial: Profile }) {
+  const { setProfile, link, asOf } = useApp();
   const navigate = useNavigate();
-  const [text, setText] = useState(profile?.raw_text ?? "");
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [busy, setBusy] = useState<"parse" | "save" | null>(null);
-  const [error, setError] = useState<Error | null>(null);
+  const [p, setP] = useState<Profile>(initial);
+  const [orderMode, setOrderMode] = useState<"date" | "lead">(initial.order.lead_weeks ? "lead" : "date");
   const [newCountry, setNewCountry] = useState("");
-  const [newCode, setNewCode] = useState("");
+  const [label, setLabel] = useState("");
+  const [hs, setHs] = useState("");
+  const [text, setText] = useState(initial.raw_text);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const countries = useAsync(() => api.countries(), []);
 
-  async function parse(e?: FormEvent) {
-    e?.preventDefault();
-    if (!text.trim()) return;
-    setBusy("parse");
+  const save = () => {
+    setProfile(p);
+    navigate(link("/"));
+  };
+  const reparse = async () => {
+    setBusy(true);
     setError(null);
     try {
-      const d = await api.parseProfile(text.trim());
-      setDraft({ ...d });
-    } catch (err) {
-      setError(err as Error);
+      const d = await api.parse(text, "", asOf);
+      setP({ ...draftToProfile(d, asOf), order: Object.keys(d.order).length ? d.order : p.order, created_week: p.created_week ?? mondayOf(asOf),
+        follow: p.follow, mute: p.mute });
+    } catch (e) {
+      setError((e as Error).message);
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
-  }
-
-  async function confirm() {
-    if (!draft) return;
-    setBusy("save");
-    setError(null);
-    const fields = {
-      role: draft.role,
-      home_market: draft.home_market,
-      counterpart_countries: draft.counterpart_countries,
-      hs_codes: draft.hs_codes,
-      // Sectors are re-derived from the codes, unless there are no codes to derive from.
-      sectors: draft.hs_codes.length ? [] : draft.sectors,
-      raw_text: draft.raw_text,
-      confirmed: true,
-    };
-    try {
-      const saved = profile
-        ? await api.updateProfile(profile.profile_id, fields)
-        : await api.createProfile({ ...fields, parse_method: draft.parse_method });
-      setProfile(saved);
-      navigate("/brief");
-    } catch (err) {
-      setError(err as Error);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const update = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
-
-  function addCountry(e: FormEvent) {
-    e.preventDefault();
-    const c = newCountry.trim().toUpperCase();
-    if (!draft || !/^[A-Z]{2}$/.test(c)) return;
-    if (c !== draft.home_market && !draft.counterpart_countries.includes(c)) {
-      update({ counterpart_countries: [...draft.counterpart_countries, c] });
-    }
-    setNewCountry("");
-  }
-
-  function addCode(e: FormEvent) {
-    e.preventDefault();
-    const c = newCode.trim().replace(/\./g, "");
-    if (!draft || !/^\d{2}(\d{2})?$/.test(c) || !vocab?.hs_chapters[c.slice(0, 2)]) return;
-    if (!draft.hs_codes.some((h) => h.code === c)) {
-      const code: HSCodeLabel = { code: c, label: "", sector: null };
-      update({ hs_codes: [...draft.hs_codes, code] });
-    }
-    setNewCode("");
-  }
-
-  const codeLabel = (h: HSCodeLabel) =>
-    h.label || (vocab?.hs_chapters[h.code.slice(0, 2)] ?? "") + (h.code.length === 4 ? " (heading)" : "");
-
-  // A saved profile, not being edited
-  if (profile && !draft) {
-    return (
-      <div className="page">
-        <header className="page-head">
-          <h1>Your profile</h1>
-          <p className="muted">Briefs and alerts use this profile until you change it.</p>
-        </header>
-        <div className="card profile-summary">
-          <dl className="kv">
-            <dt>Role</dt>
-            <dd>{label("role", profile.role)}</dd>
-            <dt>Home market</dt>
-            <dd>{label("country", profile.home_market)}</dd>
-            <dt>Buy from or sell to</dt>
-            <dd>{profile.counterpart_countries.map((c) => label("country", c)).join(", ") || "—"}</dd>
-            <dt>Products</dt>
-            <dd className="chips">
-              {profile.hs_codes.map((h) => (
-                <Chip key={h.code} kind="code">
-                  {h.code} {h.label}
-                </Chip>
-              ))}
-              {profile.hs_codes.length === 0 && "—"}
-            </dd>
-            <dt>Sectors</dt>
-            <dd>{profile.sectors.map((s) => label("sector", s)).join(", ") || "—"}</dd>
-          </dl>
-          {profile.raw_text && <p className="quote">“{profile.raw_text}”</p>}
-          <div className="row">
-            <button className="btn primary" onClick={() => setDraft(fromProfile(profile))}>
-              Edit profile
-            </button>
-            <button
-              className="btn ghost"
-              onClick={() => {
-                setProfile(null);
-                setText("");
-              }}
-            >
-              Start over
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  };
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <h1>{profile ? "Edit your profile" : "Set up your profile"}</h1>
-        <p className="muted">
-          Describe your business in a sentence or two. We turn it into countries and product codes you can check
-          before anything is personalised.
-        </p>
-      </header>
-      {profileLost && (
-        <div className="banner" role="note">
-          Your saved profile is gone because the API restarted. Profiles live in its memory in this skeleton.
-        </div>
-      )}
+    <>
+      <section className="stack" style={{ gap: 16, paddingTop: 16 }}>
+        <div className="eyebrow">Your profile</div>
+        <h1 className="h1">Check what we understood.</h1>
+        <p className="lede">Every number on the brief is worked out for these goods, these origins and this date. Your profile stays in this browser.</p>
+      </section>
 
-      {!draft && (
-        <form className="card stack" onSubmit={parse}>
-          <label className="field" htmlFor="describe">
-            <span>Describe your business</span>
-            <textarea
-              id="describe"
-              rows={4}
-              maxLength={2000}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="What you buy or sell, from which countries, and where you are based."
-            />
-          </label>
-          <div className="row small">
-            <span className="muted">Try an example:</span>
-            {EXAMPLES.map((ex) => (
-              <button type="button" key={ex} className="chip example" onClick={() => setText(ex)}>
-                {ex.length > 48 ? ex.slice(0, 46) + "…" : ex}
-              </button>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); void reparse(); }}>
+        <div className="field">
+          <label htmlFor="desc">Describe it again</label>
+          <textarea id="desc" rows={2} className="input" value={text} onChange={(e) => setText(e.target.value)} />
+        </div>
+        <button type="submit" className="btn-outline" style={{ alignSelf: "flex-start" }} disabled={busy}>{busy ? "Reading…" : "Read it again"}</button>
+        {error && <Problem message={error} />}
+      </form>
+
+      <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 10 }}>
+          <legend className="label" style={{ marginBottom: 8 }}>Goods</legend>
+          <ul className="chips">
+            {p.products.map((g) => (
+              <li key={g.label} className="chip" style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                {g.label}{g.hs.length ? `, HS ${g.hs.join(", ")}` : ""}
+                <button type="button" className="linkish" aria-label={`Remove ${g.label}`} onClick={() => setP({ ...p, products: p.products.filter((x) => x !== g) })}>Remove</button>
+              </li>
             ))}
+            {!p.products.length && <li className="muted">None: every product matches.</li>}
+          </ul>
+          <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
+            <div className="field" style={{ flex: "2 1 220px" }}>
+              <label htmlFor="g-label" className="small">Product</label>
+              <input id="g-label" className="input sm" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="pressure washers" />
+            </div>
+            <div className="field" style={{ flex: "1 1 140px" }}>
+              <label htmlFor="g-hs" className="small">HS codes <span className="muted">(optional)</span></label>
+              <input id="g-hs" className="input sm" value={hs} onChange={(e) => setHs(e.target.value)} placeholder="8424" />
+            </div>
+            <button type="button" className="btn-outline" disabled={!label.trim()} onClick={() => {
+              const codes = hs.split(/[^0-9]+/).filter((c) => /^\d{2}(\d{2})?$/.test(c));
+              setP({ ...p, products: [...p.products, { label: label.trim().toLowerCase(), hs: codes }] });
+              setLabel("");
+              setHs("");
+            }}>Add</button>
           </div>
-          <div className="row">
-            <button className="btn primary" type="submit" disabled={!text.trim() || busy !== null}>
-              {busy === "parse" ? "Reading…" : "Read my description"}
-            </button>
-          </div>
-        </form>
-      )}
+        </fieldset>
 
-      {draft && (
-        <div className="card stack">
-          <div className="split">
-            <h2 className="h3">What we understood</h2>
-            {draft.parse_method && <span className="small muted">{METHOD_TEXT[draft.parse_method]}</span>}
-          </div>
-          {draft.raw_text && <p className="quote">“{draft.raw_text}”</p>}
-          {draft.notes.length > 0 && (
-            <ul className="notes small">
-              {draft.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          )}
-          <div className="form-grid">
-            <label className="field" htmlFor="role">
-              <span>Role</span>
-              <select id="role" value={draft.role} onChange={(e) => update({ role: e.target.value as Role })}>
-                {(vocab?.roles ?? ["importer", "exporter", "both"]).map((r) => (
-                  <option key={r} value={r}>
-                    {label("role", r)}
-                  </option>
-                ))}
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 10 }}>
+          <legend className="label" style={{ marginBottom: 8 }}>Origins</legend>
+          <ul className="chips">
+            {p.origins.map((o) => (
+              <li key={o.code} className="chip" style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                {o.name}
+                <button type="button" className="linkish" aria-label={`Remove ${o.name}`} onClick={() => setP({ ...p, origins: p.origins.filter((x) => x.code !== o.code) })}>Remove</button>
+              </li>
+            ))}
+            {!p.origins.length && <li className="muted">None: every origin matches.</li>}
+          </ul>
+          <div className="row" style={{ gap: 8, alignItems: "flex-end" }}>
+            <div className="field" style={{ flex: "0 1 280px" }}>
+              <label htmlFor="o-add" className="small">Add an origin</label>
+              <select id="o-add" className="input sm" value={newCountry} onChange={(e) => setNewCountry(e.target.value)}>
+                <option value="">Choose a country</option>
+                {countries.data?.items.filter((c) => !p.origins.some((o) => o.code === c.code)).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
               </select>
-            </label>
-            <label className="field" htmlFor="home">
-              <span>Home market</span>
-              <select
-                id="home"
-                value={draft.home_market}
-                onChange={(e) =>
-                  update({
-                    home_market: e.target.value,
-                    counterpart_countries: draft.counterpart_countries.filter((c) => c !== e.target.value),
-                  })
-                }
-              >
-                {(vocab?.markets ?? ["US", "EU", "GB", "JP", "AU"]).map((m) => (
-                  <option key={m} value={m}>
-                    {label("country", m)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="field">
-            <span>{draft.role === "exporter" ? "Countries you sell to" : "Countries you buy from or sell to"}</span>
-            <div className="chips">
-              {draft.counterpart_countries.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className="chip removable"
-                  aria-label={`Remove ${label("country", c)}`}
-                  onClick={() => update({ counterpart_countries: draft.counterpart_countries.filter((x) => x !== c) })}
-                >
-                  {c} {label("country", c) !== c ? label("country", c) : ""} <span aria-hidden="true">×</span>
-                </button>
-              ))}
-              <form className="inline-add" onSubmit={addCountry}>
-                <input
-                  id="add-country"
-                  aria-label="Add a country code"
-                  list="country-codes"
-                  placeholder="Add code, e.g. VN"
-                  value={newCountry}
-                  maxLength={2}
-                  onChange={(e) => setNewCountry(e.target.value)}
-                />
-                <datalist id="country-codes">
-                  {Object.entries(vocab?.labels.country ?? {})
-                    .filter(([c]) => c.length === 2)
-                    .map(([c, n]) => (
-                      <option key={c} value={c}>
-                        {n}
-                      </option>
-                    ))}
-                </datalist>
-                <button className="btn small" type="submit">
-                  Add
-                </button>
-              </form>
             </div>
+            <button type="button" className="btn-outline" disabled={!newCountry} onClick={() => {
+              const c = countries.data?.items.find((x) => x.code === newCountry);
+              if (c) setP({ ...p, origins: [...p.origins, c] });
+              setNewCountry("");
+            }}>Add</button>
           </div>
+        </fieldset>
 
-          <div className="field">
-            <span>Products (HS-4 codes)</span>
-            <div className="chips">
-              {draft.hs_codes.map((h) => (
-                <button
-                  key={h.code}
-                  type="button"
-                  className="chip code removable"
-                  aria-label={`Remove HS ${h.code}`}
-                  onClick={() => update({ hs_codes: draft.hs_codes.filter((x) => x.code !== h.code) })}
-                >
-                  {h.code} {codeLabel(h)} <span aria-hidden="true">×</span>
-                </button>
-              ))}
-              <form className="inline-add" onSubmit={addCode}>
-                <input
-                  id="add-code"
-                  aria-label="Add an HS code"
-                  inputMode="numeric"
-                  placeholder="Add code, e.g. 9403"
-                  value={newCode}
-                  maxLength={5}
-                  onChange={(e) => setNewCode(e.target.value)}
-                />
-                <button className="btn small" type="submit">
-                  Add
-                </button>
-              </form>
-            </div>
-            {draft.sectors.length > 0 && (
-              <span className="small muted">
-                Sectors, used when an event names no codes: {draft.sectors.map((s) => label("sector", s)).join(", ")}
-              </span>
-            )}
+        <div className="row" style={{ gap: 16 }}>
+          <div className="field" style={{ flex: "0 1 240px" }}>
+            <label htmlFor="role">You are</label>
+            <select id="role" className="input sm" value={p.role} onChange={(e) => setP({ ...p, role: e.target.value as Profile["role"] })}>
+              <option value="importer">an importer</option>
+              <option value="exporter">an exporter</option>
+            </select>
           </div>
-
-          <div className="split">
-            <span className="small muted">Briefs and alerts use this profile until you change it.</span>
-            <div className="row">
-              <button className="btn ghost" type="button" onClick={() => setDraft(null)}>
-                {profile ? "Cancel" : "Back"}
-              </button>
-              <button className="btn primary" type="button" onClick={confirm} disabled={busy !== null}>
-                {busy === "save" ? "Saving…" : "Confirm profile"}
-              </button>
-            </div>
+          <div className="field" style={{ flex: "0 1 240px" }}>
+            <label htmlFor="home">Into</label>
+            <select id="home" className="input sm" value={p.home} onChange={(e) => setP({ ...p, home: e.target.value })}>
+              <option value="US">the US</option>
+              <option value="EU">the EU</option>
+              <option value="GB">the UK</option>
+              <option value="other">somewhere else</option>
+            </select>
           </div>
         </div>
-      )}
-      {error && <ErrorBox error={error} />}
-    </div>
+        {(p.home !== "US" || p.role !== "importer") && <p className="small muted" style={{ margin: 0 }}>We follow US import measures only for now, so the brief will be empty.</p>}
+
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 10 }}>
+          <legend className="label" style={{ marginBottom: 8 }}>Your date</legend>
+          <div className="row" role="group" aria-label="Order date or lead time" style={{ gap: 6 }}>
+            <button type="button" className="seg-btn" aria-pressed={orderMode === "date"} onClick={() => setOrderMode("date")}>Next order date</button>
+            <button type="button" className="seg-btn" aria-pressed={orderMode === "lead"} onClick={() => setOrderMode("lead")}>Usual lead time</button>
+          </div>
+          {orderMode === "date" ? (
+            <div className="field" style={{ maxWidth: 260 }}>
+              <label htmlFor="o-date" className="small">Next order</label>
+              <input id="o-date" type="date" className="input sm" value={p.order.date ?? ""} onChange={(e) => setP({ ...p, order: e.target.value ? { date: e.target.value } : {} })} />
+            </div>
+          ) : (
+            <div className="field" style={{ maxWidth: 260 }}>
+              <label htmlFor="o-lead" className="small">Weeks from order to arrival</label>
+              <input id="o-lead" type="number" min={1} max={52} className="input sm" value={p.order.lead_weeks ?? ""}
+                onChange={(e) => setP({ ...p, order: e.target.value ? { lead_weeks: Math.max(1, Math.min(52, Number(e.target.value))) } : {} })} />
+            </div>
+          )}
+          <span className="small muted">Without a date, numbers are for the next 8 weeks.</span>
+        </fieldset>
+
+        {(p.follow?.length || p.mute?.length) ? (
+          <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 10 }}>
+            <legend className="label" style={{ marginBottom: 8 }}>Measures you picked by hand</legend>
+            <ul className="chips">
+              {p.follow?.length ? <li className="chip" style={{ display: "inline-flex", gap: 8 }}>Following {p.follow.length}
+                <button type="button" className="linkish" onClick={() => setP({ ...p, follow: [] })}>Clear</button></li> : null}
+              {p.mute?.length ? <li className="chip" style={{ display: "inline-flex", gap: 8 }}>Marked not relevant {p.mute.length}
+                <button type="button" className="linkish" onClick={() => setP({ ...p, mute: [] })}>Clear</button></li> : null}
+            </ul>
+          </fieldset>
+        ) : null}
+
+        <div className="row" style={{ gap: 12 }}>
+          <button type="submit" className="btn-hero">Save and see my brief</button>
+          <button type="button" className="btn-outline" onClick={() => { setProfile(null); navigate(link("/")); }}>Start over</button>
+        </div>
+      </form>
+    </>
   );
 }

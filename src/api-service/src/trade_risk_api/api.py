@@ -47,6 +47,7 @@ from trade_risk_api.vocab import (
     values,
 )
 from trade_risk_api.actions import TEMPLATES
+from trade_risk_api.v2 import router as v2_router
 
 HS_QUERY = r"^\d{2}(\d{2})?$"
 
@@ -93,6 +94,7 @@ def create_app(store: Store | None = None, profiles: ProfileStore | None = None)
     )
     app.state.store = store
     app.state.profiles = profiles
+    app.include_router(v2_router)  # the measure-centred app (v2/); loads seed/measures.json.gz on first use
 
     def as_of_or_default(as_of: date | None) -> date:
         return as_of or store.default_as_of()
@@ -113,7 +115,10 @@ def create_app(store: Store | None = None, profiles: ProfileStore | None = None)
             "status": "ok",
             "version": __version__,
             "seed": {"file": store.seed, **store.counts(), "loaded_at": store.loaded_at.isoformat()},
-            "llm": "gemini" if config.GEMINI_API_KEY else "rules",
+            "llm": "gemini" if config.gemini_backend() else "rules",
+            "llm_backend": config.gemini_backend(),
+            "llm_model": config.GEMINI_MODEL,
+            "llm_model_versions": dict(nl.MODEL_VERSIONS),
             "database": "unused",
         }
 

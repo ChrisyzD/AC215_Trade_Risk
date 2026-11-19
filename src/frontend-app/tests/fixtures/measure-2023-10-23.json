@@ -1,0 +1,608 @@
+{
+  "id": "adcvd-701-TA-684",
+  "title": "Duties on gas powered pressure washers from China and Vietnam",
+  "product": "gas powered pressure washers",
+  "kind": "Anti-dumping and countervailing duties",
+  "implementer": "US",
+  "countries": [
+    {
+      "code": "CN",
+      "name": "China"
+    },
+    {
+      "code": "VN",
+      "name": "Vietnam"
+    }
+  ],
+  "hs": [
+    "8424"
+  ],
+  "status": "in_force",
+  "coverage": "covered",
+  "touches": "your pressure washers from Vietnam",
+  "touches_origins": [
+    "VN"
+  ],
+  "followed": false,
+  "number": null,
+  "steps": {
+    "done": 7,
+    "total": 7,
+    "next": null,
+    "states": [
+      "done",
+      "done",
+      "done",
+      "done",
+      "done",
+      "done",
+      "done"
+    ]
+  },
+  "next": null,
+  "line": "The duty order took effect on 18 Oct.",
+  "action": {
+    "text": "Your 15 Nov order will carry the duty.",
+    "detail": "Confirm the rate and the cash deposit with your broker before you place it. We do not have the duty rate in our data; the order sets it.",
+    "by": "Before 15 Nov"
+  },
+  "settled": {
+    "outcome": "in_force",
+    "date": "2023-10-18"
+  },
+  "touches_you": true,
+  "touches_detail": {
+    "goods": [
+      "pressure washers"
+    ],
+    "origins": [
+      {
+        "code": "VN",
+        "name": "Vietnam"
+      }
+    ]
+  },
+  "steps_detail": [
+    {
+      "key": "petition",
+      "label": "Petition filed",
+      "state": "done",
+      "when": "Reported 2 Jan",
+      "detail": "",
+      "precise": "petition to the ITC and Commerce",
+      "due": null
+    },
+    {
+      "key": "open",
+      "label": "Investigations open",
+      "state": "done",
+      "when": "6 and 25 Jan",
+      "detail": "",
+      "precise": "ITC institution and Commerce initiation",
+      "due": null
+    },
+    {
+      "key": "itc_prelim",
+      "label": "First injury finding: yes",
+      "state": "done",
+      "when": "17 Feb",
+      "detail": "ITC preliminary determination",
+      "precise": "ITC preliminary determination",
+      "due": null
+    },
+    {
+      "key": "doc_prelim",
+      "label": "First dumping finding: yes",
+      "state": "done",
+      "when": "5 Jun to 3 Aug",
+      "detail": "Commerce preliminary, postponed twice. Cash deposits may apply from here.",
+      "precise": "Commerce preliminary determination",
+      "due": null
+    },
+    {
+      "key": "doc_final",
+      "label": "Dumping confirmed",
+      "state": "done",
+      "when": "29 Aug",
+      "detail": "Commerce final determination",
+      "precise": "Commerce final determination",
+      "due": null
+    },
+    {
+      "key": "itc_final",
+      "label": "Final injury vote: yes",
+      "state": "done",
+      "when": "18 Oct",
+      "detail": "ITC final determination",
+      "precise": "ITC final determination",
+      "due": null
+    },
+    {
+      "key": "in_force",
+      "label": "Duties in force",
+      "state": "done",
+      "when": "18 Oct",
+      "detail": "The order follows the yes vote",
+      "precise": "antidumping/countervailing duty order",
+      "due": null
+    }
+  ],
+  "curve": [],
+  "target": {
+    "date": "2023-11-15",
+    "label": "before your 15 Nov order",
+    "own": true
+  },
+  "why": null,
+  "evidence": {
+    "official": [
+      {
+        "date": "2023-10-18",
+        "known_at": "2023-10-18T00:00:00+00:00",
+        "agency": "ITC",
+        "headline": "The ITC votes yes: injury found",
+        "precise": "final determination, affirmative",
+        "title": "Gas Powered Pressure Washers From Vietnam",
+        "url": "https://www.federalregister.gov/d/2023-23008",
+        "document_number": "2023-23008",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-08-29",
+        "known_at": "2023-08-29T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce confirms dumping for Vietnam",
+        "precise": "final determination, affirmative",
+        "title": "Gas Powered Pressure Washers From the Socialist Republic of Vietnam: Final Affirmative Determination of Sales at Less Than Fair Value and Final Affirmative Determination of Critical Circumstances",
+        "url": "https://www.federalregister.gov/d/2023-18575",
+        "document_number": "2023-18575",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-08-03",
+        "known_at": "2023-08-03T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce's first finding for China: dumping found",
+        "precise": "preliminary determination, affirmative. Cash deposits may apply from here.",
+        "title": "Gas Powered Pressure Washers From the People's Republic of China: Preliminary Affirmative Determination of Sales at Less-Than-Fair-Value, Preliminary Affirmative Critical Circumstances Determination, in Part, Postponement of Final Determination, and Extension of Provisional Measures",
+        "url": "https://www.federalregister.gov/d/2023-16594",
+        "document_number": "2023-16594",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-06-22",
+        "known_at": "2023-06-22T00:00:00+00:00",
+        "agency": "ITC",
+        "headline": "The ITC's final phase begins",
+        "precise": "final phase scheduled",
+        "title": "Gas Powered Pressure Washers From China and Vietnam; Scheduling of the Final Phase of Countervailing Duty and Antidumping Duty Investigations",
+        "url": "https://www.federalregister.gov/d/2023-13312",
+        "document_number": "2023-13312",
+        "step": false,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-06-15",
+        "known_at": "2023-06-15T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce's first finding for Vietnam: dumping found",
+        "precise": "preliminary determination, affirmative. Cash deposits may apply from here.",
+        "title": "Gas Powered Pressure Washers From the Socialist Republic of Vietnam: Preliminary Affirmative Determination of Sales at Less Than Fair Value and Preliminary Determination of Critical Circumstances",
+        "url": "https://www.federalregister.gov/d/2023-12766",
+        "document_number": "2023-12766",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-06-05",
+        "known_at": "2023-06-05T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce's first finding for China: subsidies found",
+        "precise": "preliminary determination, affirmative. Cash deposits may apply from here.",
+        "title": "Gas Powered Pressure Washers From the People's Republic of China: Preliminary Affirmative Countervailing Duty Determination, Preliminary Affirmative Critical Circumstances Determination, in Part, and Alignment of Final Determination With Final Antidumping Duty Determination",
+        "url": "https://www.federalregister.gov/d/2023-11875",
+        "document_number": "2023-11875",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-05-18",
+        "known_at": "2023-05-18T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce postpones its first finding for China",
+        "precise": "postponement of preliminary determination",
+        "title": "Gas Powered Pressure Washers From the People's Republic of China: Postponement of Preliminary Determination in the Less-Than-Fair-Value Investigation",
+        "url": "https://www.federalregister.gov/d/2023-10579",
+        "document_number": "2023-10579",
+        "step": false,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-03-14",
+        "known_at": "2023-03-14T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce postpones its first finding for China",
+        "precise": "postponement of preliminary determination",
+        "title": "Gas Powered Pressure Washers From the People's Republic of China: Postponement of Preliminary Determination in the Countervailing Duty Investigation",
+        "url": "https://www.federalregister.gov/d/2023-05195",
+        "document_number": "2023-05195",
+        "step": false,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-02-17",
+        "known_at": "2023-02-17T00:00:00+00:00",
+        "agency": "ITC",
+        "headline": "The ITC's first finding: injury likely",
+        "precise": "preliminary determination, affirmative",
+        "title": "Gas Powered Pressure Washers From China and Vietnam",
+        "url": "https://www.federalregister.gov/d/2023-03437",
+        "document_number": "2023-03437",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-01-25",
+        "known_at": "2023-01-25T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce opens its subsidy investigation for China",
+        "precise": "initiation",
+        "title": "Gas Powered Pressure Washers From the People's Republic of China: Initiation of Countervailing Duty Investigation",
+        "url": "https://www.federalregister.gov/d/2023-01478",
+        "document_number": "2023-01478",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-01-25",
+        "known_at": "2023-01-25T00:00:00+00:00",
+        "agency": "Commerce",
+        "headline": "Commerce opens its dumping investigation",
+        "precise": "initiation",
+        "title": "Gas Powered Pressure Washers From the People's Republic of China and the Socialist Republic of Vietnam: Initiation of Less-Than-Fair-Value Investigations",
+        "url": "https://www.federalregister.gov/d/2023-01477",
+        "document_number": "2023-01477",
+        "step": true,
+        "source": "Federal Register"
+      },
+      {
+        "date": "2023-01-06",
+        "known_at": "2023-01-06T00:00:00+00:00",
+        "agency": "ITC",
+        "headline": "The ITC opens its investigation",
+        "precise": "institution",
+        "title": "Gas Powered Pressure Washers From China and Vietnam; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+        "url": "https://www.federalregister.gov/d/2022-28667",
+        "document_number": "2022-28667",
+        "step": true,
+        "source": "Federal Register"
+      }
+    ],
+    "news": [
+      {
+        "first_seen": "2023-05-16T12:00:00+00:00",
+        "source": "prnewswire.com",
+        "title": "FNA Group Targets Unfair Competition in Gas-Powered Pressure Washer Market",
+        "url": null,
+        "linked_by": "hand (design brief, Appendix A)"
+      },
+      {
+        "first_seen": "2023-02-02T12:00:00+00:00",
+        "source": "vietnamplus.vn",
+        "title": "US initiates anti-dumping investigation on Vietnam's gas-powered pressure washers",
+        "url": null,
+        "linked_by": "hand (design brief, Appendix A)"
+      },
+      {
+        "first_seen": "2023-01-31T12:00:00+00:00",
+        "source": "mondaq.com",
+        "title": "The United States To Send Survey Questionnaires To 14 Manufacturers And Exporters Of Powered Pressure Washers From Vietnam",
+        "url": null,
+        "linked_by": "hand (design brief, Appendix A)"
+      },
+      {
+        "first_seen": "2023-01-12T12:00:00+00:00",
+        "source": "jdsupra.com (Clark Hill)",
+        "title": "New Trade Case on Imports of Gas-Powered Pressure Washers from China and Vietnam",
+        "url": null,
+        "linked_by": "hand (design brief, Appendix A)"
+      },
+      {
+        "first_seen": "2023-01-06T12:00:00+00:00",
+        "source": "strtrade.com",
+        "title": "AD/CV News: Nails, Pressure Washers, Rubber, Solar Cells, Sunset Reviews",
+        "url": null,
+        "linked_by": "hand (design brief, Appendix A)"
+      },
+      {
+        "first_seen": "2023-01-02T12:00:00+00:00",
+        "source": "jdsupra.com (Husch Blackwell)",
+        "title": "Petition Summary: Gas Powered Pressure Washers from China and Vietnam",
+        "url": null,
+        "linked_by": "hand (design brief, Appendix A)"
+      }
+    ],
+    "news_lead_days": 4,
+    "last_news": "2023-05-16"
+  },
+  "history": [
+    {
+      "week": "2023-10-16",
+      "until": "2023-10-16",
+      "p8": 56,
+      "p8_second": 60,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-10-09",
+      "until": "2023-10-09",
+      "p8": 50,
+      "p8_second": 61,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-10-02",
+      "until": "2023-10-02",
+      "p8": 43,
+      "p8_second": 62,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-09-25",
+      "until": "2023-09-25",
+      "p8": 35,
+      "p8_second": 60,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-09-18",
+      "until": "2023-09-18",
+      "p8": 23,
+      "p8_second": 57,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-09-11",
+      "until": "2023-09-11",
+      "p8": 20,
+      "p8_second": 51,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-09-04",
+      "until": "2023-09-04",
+      "p8": 17,
+      "p8_second": 43,
+      "reason": "Commerce confirmed dumping for Vietnam on 29 Aug."
+    },
+    {
+      "week": "2023-08-28",
+      "until": "2023-08-28",
+      "p8": 14,
+      "p8_second": 4,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-08-21",
+      "until": "2023-08-21",
+      "p8": 11,
+      "p8_second": 3,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-08-14",
+      "until": "2023-08-14",
+      "p8": 7,
+      "p8_second": 2,
+      "reason": "Another week at this step: the 8-week window now reaches further into the weeks when past cases took effect."
+    },
+    {
+      "week": "2023-08-07",
+      "until": "2023-08-07",
+      "p8": 4,
+      "p8_second": 1,
+      "reason": "Commerce found dumping for China on 3 Aug."
+    },
+    {
+      "week": "2023-01-09",
+      "until": "2023-07-31",
+      "p8": 0,
+      "p8_second": 0,
+      "reason": "Too early in the process for an order within 8 weeks."
+    }
+  ],
+  "calibration": {
+    "bins": [
+      {
+        "label": "2% or less",
+        "lo": 0.0,
+        "hi": 0.02,
+        "n": 1942,
+        "said": 0.0004,
+        "observed": 0.0,
+        "note": null
+      },
+      {
+        "label": "2–10%",
+        "lo": 0.02,
+        "hi": 0.1,
+        "n": 134,
+        "said": 0.0575,
+        "observed": 0.0672,
+        "note": null
+      },
+      {
+        "label": "10–20%",
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 197,
+        "said": 0.1479,
+        "observed": 0.2335,
+        "note": "Where we are weak: we called these too low."
+      },
+      {
+        "label": "20–40%",
+        "lo": 0.2,
+        "hi": 0.4,
+        "n": 141,
+        "said": 0.3017,
+        "observed": 0.2128,
+        "note": "Where we are weak: we called these too high."
+      },
+      {
+        "label": "40–60%",
+        "lo": 0.4,
+        "hi": 0.6,
+        "n": 155,
+        "said": 0.5067,
+        "observed": 0.4516,
+        "note": "Where we are weak: we called these too high."
+      },
+      {
+        "label": "More than 60%",
+        "lo": 0.6,
+        "hi": 1.0,
+        "n": 324,
+        "said": 0.6872,
+        "observed": 0.6389,
+        "note": null
+      }
+    ],
+    "band": null,
+    "second_band": null,
+    "rows": 2893
+  },
+  "settled_view": {
+    "outcome": "in_force",
+    "date": "2023-10-18",
+    "said_on": "2023-09-04",
+    "rows": [
+      {
+        "label": "In force by 16 Oct",
+        "date": "2023-10-16",
+        "main": 0.1053,
+        "second": 0.281
+      },
+      {
+        "label": "In force by 23 Oct",
+        "date": "2023-10-23",
+        "main": 0.1376,
+        "second": 0.3294
+      },
+      {
+        "label": "In force by your order, 15 Nov",
+        "date": "2023-11-15",
+        "main": 0.2621,
+        "second": 0.5793
+      }
+    ],
+    "curve": [
+      {
+        "date": "2023-09-04",
+        "main": 0.0,
+        "second": 0.0
+      },
+      {
+        "date": "2023-09-11",
+        "main": 0.0,
+        "second": 0.0
+      },
+      {
+        "date": "2023-09-18",
+        "main": 0.0001,
+        "second": 0.0
+      },
+      {
+        "date": "2023-09-25",
+        "main": 0.0001,
+        "second": 0.0
+      },
+      {
+        "date": "2023-10-02",
+        "main": 0.0366,
+        "second": 0.0031
+      },
+      {
+        "date": "2023-10-09",
+        "main": 0.0717,
+        "second": 0.1535
+      },
+      {
+        "date": "2023-10-16",
+        "main": 0.1053,
+        "second": 0.281
+      },
+      {
+        "date": "2023-10-23",
+        "main": 0.1376,
+        "second": 0.3294
+      },
+      {
+        "date": "2023-10-30",
+        "main": 0.1686,
+        "second": 0.4274
+      },
+      {
+        "date": "2023-11-06",
+        "main": 0.1983,
+        "second": 0.507
+      },
+      {
+        "date": "2023-11-13",
+        "main": 0.2268,
+        "second": 0.5717
+      },
+      {
+        "date": "2023-11-15",
+        "main": 0.2621,
+        "second": 0.5793
+      },
+      {
+        "date": "2023-11-20",
+        "main": 0.3504,
+        "second": 0.5984
+      },
+      {
+        "date": "2023-11-27",
+        "main": 0.4503,
+        "second": 0.623
+      }
+    ],
+    "verdict": "It came sooner than our main estimate expected.",
+    "closer": "second"
+  },
+  "models": {
+    "main": {
+      "label": "Learns from how long past cases spent at each step."
+    },
+    "second": {
+      "label": "Also reads Commerce's statutory deadlines, which the main model does not."
+    },
+    "baseline": {
+      "label": "Past rate by step and weeks at that step."
+    }
+  },
+  "provenance": {
+    "official_records": 12,
+    "news": 6,
+    "train_cases": null,
+    "folds": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+    ],
+    "export_created_at": "2026-11-13T18:00:17+00:00",
+    "code_version": "1b31d7e",
+    "investigations": [
+      "701-TA-684",
+      "731-TA-1597",
+      "731-TA-1598"
+    ],
+    "news_linking": "hand-linked for this measure"
+  }
+}

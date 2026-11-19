@@ -29,7 +29,7 @@ class FakeResponse:
     def __init__(self, b):
         self.parsed = b
         self.text = b.model_dump_json()
-        self.model_version = "gemini-3.8-flash-001"
+        self.model_version = "gemini-3.8-flash"
         self.usage_metadata = SimpleNamespace(
             prompt_token_count=100, candidates_token_count=50, total_token_count=150)
 
@@ -115,10 +115,10 @@ def test_horizon_and_run_metadata_are_set():
     docs = docs_frame()
     kept, _ = generate.verify_citations(batch(alert_dict()), set(docs["GKGRECORDID"]))
     alerts, _ = generate.to_alerts(kept, docs, {}, as_of=date(2026, 10, 18), run_index=2,
-                                   query_id="us_tariff", model_version="gemini-3.8-flash-001")
+                                   query_id="us_tariff", model_version="gemini-3.8-flash")
     a = alerts[0]
     assert a.horizon_end == date(2026, 12, 13)
-    assert (a.run_index, a.query_id, a.model_version) == (2, "us_tariff", "gemini-3.8-flash-001")
+    assert (a.run_index, a.query_id, a.model_version) == (2, "us_tariff", "gemini-3.8-flash")
 
 
 # --- prompt ----------------------------------------------------------------
@@ -161,7 +161,7 @@ def test_non_retryable_error_is_raised(monkeypatch):
 
 def test_model_version_comes_from_the_response_not_the_config():
     _, meta = generate.call_model("prompt", client=FakeClient(batch(alert_dict())))
-    assert meta["model_version"] == "gemini-3.8-flash-001"
+    assert meta["model_version"] == "gemini-3.8-flash"
     assert meta["usage"]["total_tokens"] == 150
 
 

@@ -1,0 +1,33 @@
+[project]
+name = "trade-risk-forecaster"
+version = "0.1.0"
+description = "Forecasting for Trade Risk Weekly: baselines, the hazard model (path a), Gemini probes (cutoff) and the H1/H5 analyses."
+readme = "README.md"
+authors = [
+    { name = "yzzD", email = "yizhedai@umich.edu" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "google-cloud-bigquery>=3.47.0",
+    "google-genai>=2.34.0",
+    "httpx>=0.28.1",
+    "pandas>=3.1.0",
+    "pyarrow>=26.0.0",
+    "scikit-learn>=1.9.1",
+    "wandb>=0.22",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[project.scripts]
+forecaster = "trade_risk_forecaster.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

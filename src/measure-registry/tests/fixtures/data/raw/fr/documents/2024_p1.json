@@ -1,0 +1,88 @@
+{
+ "request_url": "https://www.federalregister.gov/api/v1/documents.json?per_page=1000&page=1&order=oldest&conditions%5Bagencies%5D%5B%5D=trade-representative-office-of-united-states&conditions%5Bpublication_date%5D%5Bgte%5D=2024-01-01&conditions%5Bpublication_date%5D%5Blte%5D=2024-12-31&fields%5B%5D=document_number&fields%5B%5D=citation&fields%5B%5D=type&fields%5B%5D=subtype&fields%5B%5D=action&fields%5B%5D=title&fields%5B%5D=abstract&fields%5B%5D=dates&fields%5B%5D=effective_on&fields%5B%5D=comments_close_on&fields%5B%5D=publication_date&fields%5B%5D=signing_date&fields%5B%5D=docket_ids&fields%5B%5D=regulation_id_numbers&fields%5B%5D=html_url&fields%5B%5D=pdf_url&fields%5B%5D=raw_text_url&fields%5B%5D=full_text_xml_url&fields%5B%5D=public_inspection_pdf_url&fields%5B%5D=correction_of&fields%5B%5D=corrections&fields%5B%5D=agencies",
+ "fetched_at": "2026-11-02T02:17:10+00:00",
+ "window": [
+  "2024-01-01",
+  "2024-12-31"
+ ],
+ "term": null,
+ "page": 1,
+ "response": {
+  "description": "Documents published from 01/01/2024 to 12/31/2024 and from Trade Representative, Office of United States",
+  "count": 41,
+  "total_pages": 1,
+  "results": [
+   {
+    "document_number": "2024-21217",
+    "citation": "89 FR 76581",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice of modification of actions.",
+    "title": "Notice of Modification: China's Acts, Policies and Practices Related to Technology Transfer, Intellectual Property and Innovation",
+    "abstract": "In connection with the Four-Year Review of actions taken in the section 301 investigation of China's acts, policies, and practices related to technology transfer, intellectual property, and innovation, and in accordance with the specific direction of the President, the U.S. Trade Representative has determined to: modify the actions being taken in the investigation by imposing additional section 301 duties or increasing the rate of existing section 301 duties, on certain products of China in strategic sectors; propose increasing tariff rates for certain tungsten products, wafers, and polysilicon, with a public comment process to be set out via separate notice; provide a list of subheadings eligible for consideration of temporary exclusion under an exclusion process for certain machinery used in domestic manufacturing; and modify the actions to temporarily exclude from section 301 duties certain solar manufacturing equipment.",
+    "dates": "Tariff increases in 2024 are applicable with respect to products that are entered for consumption, or withdrawn from warehouse for consumption, on or after September 27, 2024. Tariff increases in 2025 and 2026 are applicable with respect to products that are entered for consumption, or withdrawn from warehouse for consumption, on or after January 1 of the corresponding year. Exclusions for solar equipment included in Annex B are retroactive and applicable with respect to products that are entered for consumption, or withdrawn from warehouse for consumption, on or after January 1, 2024, and through May 31, 2025.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2024-09-18",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2024/09/18/2024-21217/notice-of-modification-chinas-acts-policies-and-practices-related-to-technology-transfer",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2024-09-18/pdf/2024-21217.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2024/09/18/2024-21217.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2024/09/18/2024-21217.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2024-21217.pdf?1726577130",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2024-31306",
+    "citation": "89 FR 106725",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice of initiation of investigation and a hearing, and a request for comments.",
+    "title": "Initiation of Section 301 Investigation; Hearing; and Request for Public Comments: China's Acts, Policies, and Practices Related to Targeting of the Semiconductor Industry for Dominance",
+    "abstract": "The U.S. Trade Representative has initiated an investigation, of China's acts, policies, and practices related to targeting of the semiconductor industry for dominance. The inter-agency Section 301 Committee is holding a public hearing and seeking public comments in connection with this investigation.",
+    "dates": "December 23, 2024: The U.S. Trade Representative initiated the investigation.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2024-12-30",
+    "signing_date": null,
+    "docket_ids": [
+     "Docket Nos. USTR-2024-0024 and USTR-2024-0025"
+    ],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2024/12/30/2024-31306/initiation-of-section-301-investigation-hearing-and-request-for-public-comments-chinas-acts-policies",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2024-12-30/pdf/2024-31306.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2024/12/30/2024-31306.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2024/12/30/2024-31306.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2024-31306.pdf?1735307167",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   }
+  ]
+ },
+ "fixture_note": "real response recorded by `registry fetch-fr`; results trimmed to a subset for tests"
+}

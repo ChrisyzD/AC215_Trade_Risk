@@ -52,9 +52,53 @@ _AS_OF = os.environ.get("API_AS_OF", "").strip()
 DEFAULT_AS_OF: date | None = date.fromisoformat(_AS_OF) if _AS_OF else None
 
 # --- LLM: Gemini for profile parsing and natural-language search ------------------
+# Two ways to reach Gemini, chosen per process:
+# - Vertex AI (preferred: bills to the team's GCP credits). GOOGLE_GENAI_USE_VERTEXAI=true plus
+#   GOOGLE_CLOUD_PROJECT; auth is Application Default Credentials (gcloud ADC on a laptop, the
+#   attached service account with roles/aiplatform.user on GCP). No key files.
+# - Gemini API key (fallback for teammates without GCP access): GEMINI_API_KEY.
+# The env names are the google-genai SDK's own, so the SDK and this config agree.
+GEMINI_USE_VERTEX = os.environ.get("GOOGLE_GENAI_USE_VERTEXAI", "").strip().lower() in {"1", "true", "yes"}
+GOOGLE_CLOUD_PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT") or None
+GOOGLE_CLOUD_LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION") or "global"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or None
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+# Vertex AI lists only unversioned ids (no -001), so the id can change models under us: every call
+# records the response's model_version, and a change raises an alert (nl._record_model_version).
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_TIMEOUT_S = float(os.environ.get("API_GEMINI_TIMEOUT_S", "20"))
+
+# --- The fine-tuned relevance model (src/relevance-tuner) ------------------------------------
+# A tuned gemini-3.1-flash-lite on a Vertex AI endpoint: "projects/<n>/locations/us/endpoints/<id>". Tuned models
+# serve on the multi-region "us" endpoint, so the location and base URL differ from GOOGLE_CLOUD_LOCATION's.
+# Unset: /v2/stories returns the overlap shortlist without the model's judgment.
+RELEVANCE_ENDPOINT = os.environ.get("RELEVANCE_ENDPOINT") or None
+RELEVANCE_LOCATION = os.environ.get("RELEVANCE_LOCATION", "us")
+RELEVANCE_BASE_URL = os.environ.get("RELEVANCE_BASE_URL", "https://aiplatform.us.rep.googleapis.com")
+RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "24"))   # stories judged per request, at most
+RELEVANCE_CONCURRENCY = int(os.environ.get("RELEVANCE_CONCURRENCY", "8"))
+# Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
+FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
+
+
+def gemini_backends() -> list[str]:
+    """Configured Gemini backends in the order to try them: "vertex" first, then "api_key".
+
+    A call that fails on Vertex AI (no ADC, no IAM role) is retried with the API key when one is
+    set, so a teammate without GCP access still gets Gemini. Read at call time, so tests can switch
+    it by setting the module attributes.
+    """
+    out = []
+    if GEMINI_USE_VERTEX and GOOGLE_CLOUD_PROJECT:
+        out.append("vertex")
+    if GEMINI_API_KEY:
+        out.append("api_key")
+    return out
+
+
+def gemini_backend() -> str | None:
+    """The first backend tried, or None when only the rule-based parser is available."""
+    backends = gemini_backends()
+    return backends[0] if backends else None
 
 # --- Product rules ---------------------------------------------------------------
 HORIZON_DAYS = 56  # "takes effect within 8 weeks"

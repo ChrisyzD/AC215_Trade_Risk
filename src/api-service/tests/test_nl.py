@@ -1,3 +1,4 @@
+import os
 from types import SimpleNamespace
 
 from trade_risk_api import config, hs, nl
@@ -56,7 +57,7 @@ class FakeModels:
 
 def _fake_client(monkeypatch, models):
     monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr(nl, "_client", lambda: SimpleNamespace(models=models))
+    monkeypatch.setattr(nl, "_client", lambda backend=None: SimpleNamespace(models=models))
 
 
 def test_gemini_profile_is_validated(monkeypatch):
@@ -91,3 +92,109 @@ def test_gemini_query_and_fallback(monkeypatch):
     assert method == "gemini" and f.implementer == "EU" and f.hs is None  # invalid hs dropped
     _fake_client(monkeypatch, FakeModels(exc=TimeoutError()))
     assert nl.parse_query("steel in the EU")[1] == "rules_fallback"
+
+
+# --- Gemini backend: Vertex AI first, API key as fallback ----------------------------------
+
+
+def _capture_client(monkeypatch):
+    from google import genai
+
+    seen = {}
+
+    def fake_client(**kwargs):
+        seen.update(kwargs)
+        return SimpleNamespace(models=None)
+
+    monkeypatch.setattr(genai, "Client", fake_client)
+    return seen
+
+
+def _set_backend(monkeypatch, *, vertex=False, project=None, key=None, location="global"):
+    monkeypatch.setattr(config, "GEMINI_USE_VERTEX", vertex)
+    monkeypatch.setattr(config, "GOOGLE_CLOUD_PROJECT", project)
+    monkeypatch.setattr(config, "GOOGLE_CLOUD_LOCATION", location)
+    monkeypatch.setattr(config, "GEMINI_API_KEY", key)
+
+
+def test_backend_prefers_vertex_over_key(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project="proj", key="k")
+    assert config.gemini_backend() == "vertex"
+    seen = _capture_client(monkeypatch)
+    nl._client()
+    assert seen["vertexai"] is True and seen["project"] == "proj" and seen["location"] == "global"
+    assert "api_key" not in seen
+
+
+def test_backend_falls_back_to_key(monkeypatch):
+    _set_backend(monkeypatch, vertex=False, key="k")
+    assert config.gemini_backend() == "api_key"
+    seen = _capture_client(monkeypatch)
+    nl._client()
+    assert seen["vertexai"] is False and seen["api_key"] == "k"
+
+
+def test_vertex_without_project_uses_key_or_rules(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project=None, key="k")
+    assert config.gemini_backend() == "api_key"
+    _set_backend(monkeypatch, vertex=True, project=None, key=None)
+    assert config.gemini_backend() is None
+    assert nl.parse_query("steel tariffs from the EU")[1] == "rules"
+
+
+def test_missing_key_file_is_ignored_for_vertex(monkeypatch, tmp_path):
+    _set_backend(monkeypatch, vertex=True, project="proj")
+    _capture_client(monkeypatch)
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", "/path/to/service-account-key.json")
+    nl._client()
+    assert "GOOGLE_APPLICATION_CREDENTIALS" not in os.environ
+
+    real = tmp_path / "adc.json"
+    real.write_text("{}")
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(real))
+    nl._client()
+    assert os.environ["GOOGLE_APPLICATION_CREDENTIALS"] == str(real)
+
+
+def test_vertex_failure_retries_with_key(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project="proj", key="k")
+    assert config.gemini_backends() == ["vertex", "api_key"]
+    used = []
+
+    def fake_client(backend=None):
+        used.append(backend)
+        if backend == "vertex":
+            return SimpleNamespace(models=FakeModels(exc=PermissionError("no ADC")))
+        return SimpleNamespace(models=FakeModels(EventFilter(implementer="EU", hs="steel")))
+
+    monkeypatch.setattr(nl, "_client", fake_client)
+    f, method = nl.parse_query("EU steel")
+    assert used == ["vertex", "api_key"] and method == "gemini" and f.implementer == "EU"
+
+
+def test_all_backends_fail_falls_back_to_rules(monkeypatch):
+    _set_backend(monkeypatch, vertex=True, project="proj", key="k")
+    monkeypatch.setattr(nl, "_client",
+                        lambda backend=None: SimpleNamespace(models=FakeModels(exc=TimeoutError())))
+    assert nl.parse_query("steel tariffs from the EU")[1] == "rules_fallback"
+
+
+def test_model_version_recorded_and_change_alerts(monkeypatch, caplog):
+    monkeypatch.setattr(nl, "MODEL_VERSIONS", {})
+    usage = SimpleNamespace(prompt_token_count=10, candidates_token_count=5, thoughts_token_count=3)
+    first = SimpleNamespace(model_version="gemini-3.5-flash-lite-a", usage_metadata=usage)
+    later = SimpleNamespace(model_version="gemini-3.5-flash-lite-b", usage_metadata=usage)
+    with caplog.at_level("INFO", logger="trade_risk_api.nl"):
+        nl._record_model_version("gemini-3.5-flash-lite", "vertex", first)
+        nl._record_model_version("gemini-3.5-flash-lite", "vertex", first)
+        assert not [r for r in caplog.records if r.message.startswith("ALERT")]
+        nl._record_model_version("gemini-3.5-flash-lite", "vertex", later)
+    alerts = [r for r in caplog.records if r.message.startswith("ALERT gemini model version changed")]
+    assert len(alerts) == 1 and "flash-lite-a -> gemini-3.5-flash-lite-b" in alerts[0].message
+    assert nl.MODEL_VERSIONS == {"gemini-3.5-flash-lite": "gemini-3.5-flash-lite-b"}
+    assert "thoughts=3" in caplog.records[0].message
+
+
+def test_default_model_is_flash_lite():
+    if "GEMINI_MODEL" not in os.environ:
+        assert config.GEMINI_MODEL == "gemini-3.5-flash-lite"

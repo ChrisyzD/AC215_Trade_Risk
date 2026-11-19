@@ -1,0 +1,29 @@
+{
+  "method": "rules",
+  "role": "importer",
+  "home": "US",
+  "products": [
+    {
+      "label": "pressure washers",
+      "hs": [
+        "8424"
+      ],
+      "source": "cases",
+      "match": "name",
+      "from": "pressure washers"
+    }
+  ],
+  "origins": [
+    {
+      "code": "VN",
+      "name": "Vietnam",
+      "from": "Vietnam"
+    }
+  ],
+  "order": {
+    "date": "2023-11-15"
+  },
+  "order_from": "Next order 15 Nov 2023",
+  "raw_text": "We import gas-powered pressure washers from Vietnam into the US. Next order 15 Nov 2023.",
+  "notes": []
+}

@@ -1,0 +1,6 @@
+.venv
+.pytest_cache
+# Fetched and built data (the repo root also ignores data/)
+data/
+# The repo root ignores *.json; the recorded FR responses are test inputs, not secrets
+!tests/fixtures/**

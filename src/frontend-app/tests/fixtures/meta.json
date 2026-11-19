@@ -1,0 +1,41 @@
+{
+  "default_as_of": "2024-12-30",
+  "data_starts": "2020-01-06",
+  "data_ends": "2024-12-30",
+  "sealed_from": "2025-01-01",
+  "cases": 142,
+  "track": "adcvd",
+  "models": {
+    "main": {
+      "name": "main",
+      "groups": [
+        "stage",
+        "dur_bins"
+      ],
+      "c": 2.0,
+      "label": "Learns from how long past cases spent at each step."
+    },
+    "second": {
+      "name": "second",
+      "groups": [
+        "stage",
+        "dur_bins",
+        "deadline"
+      ],
+      "c": 2.0,
+      "label": "Also reads Commerce's statutory deadlines, which the main model does not."
+    },
+    "baseline": {
+      "name": "stage_duration",
+      "label": "Past rate by step and weeks at that step."
+    }
+  },
+  "export_created_at": "2026-11-13T18:00:17+00:00",
+  "code_version": "1b31d7e",
+  "example": {
+    "as_of": "2023-09-04",
+    "measure": "adcvd-701-TA-684",
+    "text": "We import gas-powered pressure washers from Vietnam into the US.",
+    "order_text": "15 Nov 2023"
+  }
+}
