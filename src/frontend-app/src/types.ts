@@ -1,286 +1,354 @@
-// Mirrors src/api-service/src/trade_risk_api/models.py. Keep the two in step.
+// Mirrors api-service /v2 (src/api-service/src/trade_risk_api/v2/views.py).
 
-export type Stage = "rumor" | "proposal" | "passed" | "in_force";
-export type Severity = "low" | "medium" | "high";
-export type Role = "importer" | "exporter" | "both";
-export type ParseMethod = "gemini" | "rules" | "rules_fallback";
+export type Status = "active" | "news_only" | "in_force" | "ended";
+export type StepState = "done" | "no" | "next" | "todo" | "reported";
 
-export interface Meta {
-  demo_data: boolean;
-  seed: string;
-  note: string;
-}
-
-export interface EvidenceItem {
-  gkg_record_id: string;
-  url: string;
-  source: string;
-  title: string | null;
-  available_at: string;
-  text_source: string;
-  synthetic: boolean;
-}
-
-export interface EventVersion {
-  version_no: number;
-  as_of: string;
-  horizon_end: string;
-  stage: Stage;
-  severity: Severity;
-  prob_in_force_within_8w: number;
-  probability_rationale: string;
-  expected_effective_date: string | null;
-  already_in_force_at_issue: boolean;
-  measure_summary: string;
-  evidence_ids: string[];
-  source_alert_ids: string[];
-  synthetic: boolean;
-}
-
-export interface EventSummary {
-  event_id: string;
-  title: string;
-  implementer: string;
-  affected_markets: string[];
-  instrument_group: string;
-  direction: "restrictive" | "liberalising";
-  product_text: string;
-  hs_codes: string[];
-  product_scope: "specific" | "all_products";
-  sectors: string[];
-  impact_channel: string | null;
-  stage: Stage;
-  severity: Severity;
-  prob_in_force_within_8w: number;
-  expected_effective_date: string | null;
-  measure_summary: string;
-  first_seen: string;
-  last_updated: string;
-  version_count: number;
-  evidence_count: number;
-  settled: boolean;
-  synthetic: boolean;
-}
-
-export interface Settlement {
-  settled_at: string;
-  outcome: "in_force" | "not_in_force" | "withdrawn" | "unresolved";
-  actual_effective_date: string | null;
-  source: string;
-  note: string;
-}
-
-export interface TimelineItem {
-  at: string;
-  kind: "evidence" | "version" | "settlement";
-  ref_id: string;
+/** `from`: the words in the user's description this item was read from (null when we cannot point at them). */
+export interface Country { code: string; name: string; from?: string | null }
+export interface Product {
   label: string;
-  synthetic: boolean;
+  hs: string[];
+  /** "name": picked from a list, so it matches cases by name, not every case under its HS heading. */
+  match?: "any" | "name";
+  source?: string;
+  from?: string | null;
 }
 
-export interface EventDetail extends EventSummary {
-  versions: EventVersion[];
-  evidence: EvidenceItem[];
-  gta: { status: "unlinked" | "linked"; intervention_id: string | null; url: string | null };
-  settlement: Settlement | null;
-  provenance: { kind: "baseline" | "synthetic"; baseline_run: string | null; hs_source: string };
-  timeline: TimelineItem[];
-  as_of: string;
-}
+export interface Order { date?: string; lead_weeks?: number }
 
-export interface EventList {
-  items: EventSummary[];
-  total: number;
-  limit: number;
-  offset: number;
-  as_of: string;
-  meta: Meta;
-}
-
-export interface EventFilter {
-  market?: string | null;
-  implementer?: string | null;
-  instrument_group?: string | null;
-  stage?: string | null;
-  severity?: string | null;
-  direction?: string | null;
-  hs?: string | null;
-  sector?: string | null;
-  q?: string | null;
-}
-
-export interface SearchResult extends EventList {
-  query: string;
-  interpreted: EventFilter;
-  method: ParseMethod;
-}
-
-export interface HSCodeLabel {
-  code: string;
-  label: string;
-  sector: string | null;
-}
-
-export interface ProfileFields {
-  role: Role;
-  home_market: string;
-  counterpart_countries: string[];
-  hs_codes: HSCodeLabel[];
-  sectors: string[];
-}
-
-export interface ProfileDraft extends ProfileFields {
+/** Kept in localStorage; sent with every request. */
+export interface Profile {
+  role: "importer" | "exporter";
+  home: string;
+  origins: Country[];
+  products: Product[];
+  order: Order;
   raw_text: string;
-  parse_method: ParseMethod;
+  created_week?: string;
+  order_from?: string | null;
+  /** Measures followed whatever the goods, and measures the user said do not touch them. */
+  follow?: string[];
+  mute?: string[];
+}
+
+export interface ProfileDraft extends Omit<Profile, "created_week" | "follow" | "mute"> {
+  method: string;
   notes: string[];
 }
 
-export interface Profile extends ProfileFields {
-  profile_id: string;
-  raw_text: string;
-  confirmed: boolean;
-  parse_method: ParseMethod | null;
-  created_at: string;
-  updated_at: string;
-}
+export type Patch =
+  | { op: "replace_product"; label: string; product: Product }
+  | { op: "add_origin"; origin: Country }
+  | { op: "order"; order: Order }
+  | { op: "skip" };
 
-export interface Match {
-  score: number;
-  relevance: "direct" | "indirect";
-  side: "import" | "export";
-  product_match: "hs" | "sector" | "all_products" | "undetermined";
-  reasons: string[];
-}
-
-export interface SuggestedAction {
-  code: string;
-  title: string;
+export interface Question {
+  id: string;
   text: string;
+  why: string;
+  options: { label: string; detail: string; patch: Patch }[];
 }
 
-export interface VersionChange {
-  kind: string;
-  kinds: string[];
+export interface Preview {
+  as_of: string;
+  week: string;
+  open: number;
+  with_number: number;
+  followed_open: number;
+  per_product: { label: string; count: number }[];
+  measures: Pick<Summary, "id" | "title" | "status" | "number" | "touches" | "steps" | "next" | "countries">[];
+  questions: Question[];
+}
+
+export interface Numbers {
+  week: string;
+  target: string;
   label: string;
-  from_version: number | null;
-  to_version: number;
-  from_stage: Stage | null;
-  to_stage: Stage;
-  from_prob: number | null;
-  to_prob: number;
+  own_date: boolean;
+  main: number;
+  second: number;
+  p8_main: number;
+  p8_second: number;
+  p8_main_prev: number | null;
+  p8_second_prev: number | null;
+  main_prev: number | null;
+  words: string;
+  change: "up" | "down" | "none" | "first";
 }
 
-export interface BriefItem {
-  event: EventSummary;
-  match: Match;
-  change: VersionChange;
-  impact_channel: string | null;
-  action: SuggestedAction;
-  evidence: EvidenceItem[];
-}
+export interface Action { text: string; detail: string; by: string | null }
 
-export interface Brief {
-  profile_id: string;
-  profile_confirmed: boolean;
-  as_of: string;
-  brief_date: string;
-  window_start: string;
-  window_end: string;
-  new_or_changed: BriefItem[];
-  still_watching: BriefItem[];
-  counts: { matched: number; new: number; changed: number; watching: number };
-  meta: Meta;
-}
-
-export interface Alert {
-  alert_id: string;
-  event_id: string;
+export interface Summary {
+  id: string;
   title: string;
-  trigger: string;
-  trigger_label: string;
-  issued_at: string;
-  from_stage: Stage | null;
-  to_stage: Stage;
-  from_prob: number | null;
-  to_prob: number;
-  expected_effective_date: string | null;
-  days_to_effective: number | null;
-  severity: Severity;
-  impact_channel: string | null;
-  match: Match;
-  action: SuggestedAction;
-  measure_summary: string;
-  synthetic: boolean;
+  product: string;
+  kind: string;
+  implementer: string;
+  countries: Country[];
+  hs: string[];
+  status: Status;
+  coverage: "covered" | "outside";
+  touches: string;
+  touches_origins: string[];
+  followed?: boolean;
+  number: Numbers | null;
+  steps: { done: number; total: number; next: number | null; states: StepState[] };
+  next: { label: string; when: string; due: string | null } | null;
+  line: string;
+  action: Action;
+  settled: { outcome: "in_force" | "ended"; date: string } | null;
+  reason?: string;
+  reasons?: string[];
+  we_said?: { week: string; p: number; by: string } | null;
 }
 
-export interface AlertList {
-  profile_id: string;
-  as_of: string;
-  since: string | null;
-  items: Alert[];
-  meta: Meta;
-}
-
-export interface ReportCardCell {
+export interface Step {
   key: string;
-  issued: number;
-  eligible: number;
-  materialized: number;
-  hit_rate: number | null;
-  mean_predicted_prob: number | null;
-  brier: number | null;
-  baseline_brier: number | null;
-  median_lead_time_days: number | null;
+  label: string;
+  state: StepState;
+  when: string;
+  detail: string;
+  precise: string;
+  due: string | null;
 }
 
-export interface CalibrationBin {
+export interface CurvePoint { date: string; main: number; second: number }
+
+export interface Band {
+  from_week: number;
+  to_week: number | null;
+  weekly: number;
+  from_date: string;
+  to_date: string | null;
+}
+
+export interface Why {
+  stage: string;
+  stage_label: string;
+  weeks_in_stage: number;
+  stage_start: string;
+  pattern: Band[];
+  current_band: Omit<Band, "from_date" | "to_date"> | null;
+  quiet_until: string | null;
+  comparable: { reached: number; ended: number; in_force: number } | null;
+  train_cases: number;
+  fit_before: string;
+  past_outlook: CurvePoint[];
+}
+
+export interface OfficialItem {
+  date: string;
+  known_at: string;
+  agency: "ITC" | "Commerce";
+  headline: string;
+  precise: string;
+  title: string;
+  url: string;
+  document_number: string;
+  step: boolean;
+  source: string;
+}
+
+export interface NewsItem { first_seen: string; source: string; title: string; url: string | null; linked_by: string }
+
+export interface HistoryItem { week: string; until: string; p8: number; p8_second: number; reason: string }
+
+export interface CalBin {
+  label: string;
   lo: number;
   hi: number;
   n: number;
-  mean_predicted: number | null;
-  observed_rate: number | null;
+  said: number | null;
+  observed: number | null;
+  note: string | null;
 }
 
-export interface ReportCard {
-  as_of: string;
-  settled_events: number;
-  totals: ReportCardCell;
-  by_market: ReportCardCell[];
-  by_instrument: ReportCardCell[];
-  calibration: {
-    model: CalibrationBin[];
-    baseline: CalibrationBin[];
-    model_brier: number | null;
-    baseline_brier: number | null;
-    baseline_description: string;
+export interface SettledView {
+  outcome: "in_force" | "ended";
+  date: string;
+  said_on: string | null;
+  rows: { label: string; date: string; main: number; second: number }[];
+  curve: CurvePoint[];
+  verdict?: string;
+  closer?: "main" | "second" | null;
+}
+
+export interface Measure extends Summary {
+  touches_you: boolean;
+  touches_detail: { goods: string[]; origins: Country[] } | null;
+  steps_detail: Step[];
+  curve: CurvePoint[];
+  target: { date: string; label: string; own: boolean };
+  why: Why | null;
+  evidence: { official: OfficialItem[]; news: NewsItem[]; news_lead_days: number | null; last_news: string | null };
+  history: HistoryItem[];
+  calibration: { bins: CalBin[]; band: CalBin | null; second_band: CalBin | null; rows: number };
+  settled_view: SettledView | null;
+  models: Record<string, { label: string }>;
+  provenance: {
+    official_records: number;
+    news: number;
+    train_cases: number | null;
+    folds: number[];
+    export_created_at: string;
+    code_version: string;
+    investigations: string[];
+    news_linking: string;
   };
-  pending: { events: number; warnings: number; eligible: number; earliest_settlement: string | null };
-  eligibility_rule: string;
-  demo_data: true;
-  note: string;
 }
 
-export interface Vocab {
-  markets: string[];
-  implementers: string[];
-  instrument_groups: string[];
-  directions: string[];
-  stages: Stage[];
-  severities: Severity[];
-  impact_channels: string[];
-  roles: Role[];
-  sectors: string[];
-  triggers: string[];
-  action_codes: { code: string; title: string }[];
-  hs_chapters: Record<string, string>;
-  labels: Record<string, Record<string, string>>;
+export interface Brief {
+  as_of: string;
+  week: string;
+  changed: Summary[];
+  watching: Summary[];
+  settled: Summary[];
+  track_note: { band: string; happened: number; n: number } | null;
+  quiet_next: { label: string; when: string; due: string | null } | null;
+  target: { date: string; label: string; own: boolean } | null;
+}
+
+export interface AlertItem {
+  id: string;
+  week: string;
+  kind: "step" | "in_force" | "ended" | "crossed" | "deadline";
+  what: string;
+  when: string;
+  measure: string;
+  title: string;
+  touches: string;
+  number: Numbers | null;
+  action: Action;
+  line: string;
+}
+
+export interface Calibration { bins: CalBin[]; rows: number; events: number; log_loss: number | null; brier: number | null }
+
+export interface TrackRecord {
+  as_of: string;
+  scored_from: string;
+  main: Calibration;
+  second: Calibration;
+  baseline: Calibration;
+  by_type: Record<string, { label: string; rows: number; events: number; log_loss: number | null; brier: number | null; cases: number }>;
+  settled: { id: string; title: string; outcome: "in_force" | "ended"; date: string; said_on: string | null; said_main: number | null; said_second: number | null }[];
+  cases: number;
+  horizon_weeks: number;
+  models: Record<string, { name: string; label: string }>;
+}
+
+export interface Meta {
   default_as_of: string;
-  horizon_days: number;
+  data_starts: string;
+  data_ends: string;
+  sealed_from: string;
+  cases: number;
+  track: string;
+  models: Record<string, { name: string; label: string }>;
+  export_created_at: string;
+  code_version: string;
+  example: { as_of: string; measure: string; text: string; order_text: string };
 }
 
-export interface Health {
-  status: string;
-  version: string;
-  llm: "gemini" | "rules";
-  seed: { events: number; default_as_of: string; data_through: string };
+export interface ListResult { as_of: string; total: number; items: Summary[]; limit?: number; offset?: number }
+
+export interface SearchResult extends ListResult {
+  query: string;
+  interpreted: { origins: Country[]; products: Product[]; status: Status | null; method: string };
+}
+
+/** A GDELT story judged for this user by the fine-tuned relevance model (POST /v2/stories). */
+/** Why a story reached the model: the user's lane it touches and how (docs/matching/SPEC.md). */
+export interface StoryMatch {
+  relevance: "direct" | "indirect";
+  channel: string;
+  sign: string;
+  goods: string | null;
+  reason: string;
+  lane: { good: string; use: string; origin: string | null; dest: string | null; side: "buy" | "sell" | "compete" };
+}
+
+export interface Story {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  crawl_time: string;
+  category: "policy" | "disruption";
+  summary: string;
+  countries: string[];
+  stage: string | null;
+  chokepoint: string | null;
+  relevance: "direct" | "indirect" | "none" | null;
+  urgency: "high" | "medium" | "low" | null;
+  touches: string;
+  why: string;
+  match: StoryMatch;
+  storyline: Storyline;
+  /** What an experienced trader would check, for this user and this storyline. */
+  consider?: string[];
+  similar: { id: string; title: string; source: string; url: string }[];
+}
+
+/** Reports of one development grouped into events, the events at different stages linked. */
+export interface Storyline {
+  id: string;
+  reports: number;
+  first_seen: string;
+  last_seen: string;
+  sources: string[];
+  events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string }[];
+  /** P(the next stage within the user's horizon), now and a day ago; null when there is no ladder to climb. */
+  odds?: { next: string; stage: string; days: number; p: number; p_day_ago: number | null; base: number; drivers: string[] } | null;
+}
+
+export interface Stories {
+  days: string[];
+  stories: number;
+  checked: number;
+  method: "tuned" | "rules";
+  model: string | null;
+  note?: string | null;
+  failed?: number;
+  items: Story[];
+}
+
+export type StoryVerdict = "useful" | "not_relevant" | "already_knew";
+
+/** POST /v2/profile/read: the matching profile, from the user's side of the trade. */
+export interface MatchingProfile {
+  method: string;
+  role: "importer" | "exporter" | "both";
+  home: string;
+  buys: { label: string; hs: string[]; from: string[]; use: "resale" | "input"; from_text: string | null }[];
+  sells: { label: string; hs: string[]; to: string[]; from_text: string | null }[];
+  horizon: { date?: string; lead_weeks?: number };
+  horizon_from: string | null;
+  country_spans: Record<string, string>;
+  notes: string[];
+  raw_text: string;
+}
+
+/** POST /v2/explain: one query taken apart, step by step. */
+export interface ExplainCall {
+  story: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "countries" | "stage" | "chokepoint">;
+  match: StoryMatch;
+  storyline: Storyline;
+  input: string;
+  answer: { relevance: "direct" | "indirect" | "none"; urgency: "high" | "medium" | "low"; touches: string; why: string } | null;
+  ms: number;
+}
+
+export interface Explain {
+  query: string;
+  parsed: MatchingProfile;
+  user_card: string;
+  trace: {
+    stories: number; days: string[]; matched: number; storylines: number; all_storylines: number; shortlisted: number;
+    shortlist_size: number;
+    lanes: StoryMatch["lane"][];
+    by_channel: { relevance: "direct" | "indirect"; channel: string; n: number }[];
+    model: string | null; system: string; user_card: string; calls: ExplainCall[];
+  };
+  result: Stories;
 }

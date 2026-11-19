@@ -1,0 +1,91 @@
+{
+  "as_of": "2023-04-17",
+  "week": "2023-04-17",
+  "changed": [],
+  "watching": [
+    {
+      "id": "adcvd-701-TA-684",
+      "title": "Duties on gas powered pressure washers from China and Vietnam",
+      "product": "gas powered pressure washers",
+      "kind": "Anti-dumping and countervailing duties",
+      "implementer": "US",
+      "countries": [
+        {
+          "code": "CN",
+          "name": "China"
+        },
+        {
+          "code": "VN",
+          "name": "Vietnam"
+        }
+      ],
+      "hs": [
+        "8424"
+      ],
+      "status": "active",
+      "coverage": "covered",
+      "touches": "your pressure washers from Vietnam",
+      "touches_origins": [
+        "VN"
+      ],
+      "followed": false,
+      "number": {
+        "week": "2023-04-17",
+        "target": "2023-11-15",
+        "label": "before your 15 Nov order",
+        "own_date": true,
+        "main": 0.0009,
+        "second": 0.0012,
+        "p8_main": 0.0002,
+        "p8_second": 0.0002,
+        "p8_main_prev": 0.0002,
+        "p8_second_prev": 0.0002,
+        "main_prev": 0.0009,
+        "words": "Very unlikely",
+        "change": "none"
+      },
+      "steps": {
+        "done": 3,
+        "total": 7,
+        "next": 3,
+        "states": [
+          "done",
+          "done",
+          "done",
+          "next",
+          "todo",
+          "todo",
+          "todo"
+        ]
+      },
+      "next": {
+        "label": "First dumping finding",
+        "when": "Next, around early August",
+        "due": "2023-08-03"
+      },
+      "line": "The ITC found injury likely on 17 Feb. Commerce's first finding is next, around early August.",
+      "action": {
+        "text": "Nothing to do this week.",
+        "detail": "Watch for first dumping finding, around early August.",
+        "by": null
+      },
+      "settled": null
+    }
+  ],
+  "settled": [],
+  "track_note": {
+    "band": "2% or less",
+    "happened": 0.0,
+    "n": 1789
+  },
+  "quiet_next": {
+    "label": "First dumping finding",
+    "when": "Next, around early August",
+    "due": "2023-08-03"
+  },
+  "target": {
+    "date": "2023-11-15",
+    "label": "before your 15 Nov order",
+    "own": true
+  }
+}

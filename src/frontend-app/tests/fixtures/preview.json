@@ -1,0 +1,66 @@
+{
+  "as_of": "2023-09-04",
+  "week": "2023-09-04",
+  "open": 1,
+  "with_number": 1,
+  "followed_open": 10,
+  "per_product": [
+    {
+      "label": "pressure washers",
+      "count": 1
+    }
+  ],
+  "measures": [
+    {
+      "id": "adcvd-701-TA-684",
+      "title": "Duties on gas powered pressure washers from China and Vietnam",
+      "status": "active",
+      "number": {
+        "week": "2023-09-04",
+        "target": "2023-11-15",
+        "label": "before your 15 Nov order",
+        "own_date": true,
+        "main": 0.2621,
+        "second": 0.5793,
+        "p8_main": 0.1686,
+        "p8_second": 0.4274,
+        "p8_main_prev": 0.1376,
+        "p8_second_prev": 0.0378,
+        "main_prev": 0.2622,
+        "words": "About a 1 in 4 chance",
+        "change": "up"
+      },
+      "touches": "your pressure washers from Vietnam",
+      "steps": {
+        "done": 5,
+        "total": 7,
+        "next": 5,
+        "states": [
+          "done",
+          "done",
+          "done",
+          "done",
+          "done",
+          "next",
+          "todo"
+        ]
+      },
+      "next": {
+        "label": "Final injury vote",
+        "when": "Next, around mid-October",
+        "due": "2023-10-13"
+      },
+      "countries": [
+        {
+          "code": "CN",
+          "name": "China"
+        },
+        {
+          "code": "VN",
+          "name": "Vietnam"
+        }
+      ]
+    }
+  ],
+  "questions": []
+}

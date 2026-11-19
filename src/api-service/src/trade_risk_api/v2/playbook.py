@@ -1,0 +1,85 @@
+"""What a trader would look at: two to four concrete checks for one user and one storyline.
+
+Keyed by how the storyline touches the user's lane (matching: channel and sign), where it stands, and the odds of its
+next stage within the user's horizon. Deterministic and short on purpose: every line is something an experienced
+importer or exporter checks when such news lands, said in the user's terms. The model's `why` says what happened; this
+says what to look at.
+"""
+
+from __future__ import annotations
+
+from trade_risk_api.v2.matching import Hit
+
+
+def _when(odds: dict | None) -> str:
+    if not odds:
+        return ""
+    pct = round(odds["p"] * 100)
+    weeks = odds["days"] // 7
+    span = f"{weeks} weeks" if odds["days"] % 7 == 0 else f"{odds['days']} days"
+    return f"{pct}% chance it is {odds['next'].replace('_', ' ')} within your {span}"
+
+
+def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
+    g, o, d = h.lane.good.label, h.lane.origin, h.lane.dest
+    likely = bool(odds and odds["p"] >= 0.5)
+    early = stage in ("rumor", "threatened", "proposal")   # known to be early; an unknown stage claims nothing
+    out: list[str] = []
+    c, s = h.channel, h.sign
+    if c == "landed_cost" and s == "cost_up":
+        if likely or stage in ("passed", "in_force"):
+            out.append(f"Map your open orders of {g} by customs-entry date: what lands after the effective date pays the "
+                       "new rate. Pulling shipments forward can be cheaper than the duty.")
+        elif odds or early:
+            out.append(f"No need to move orders yet ({_when(odds) or 'early stage'}); know which open orders of {g} "
+                       "would land after a likely effective date.")
+        else:
+            out.append(f"Know which open orders of {g} would land after the effective date; the reports do not yet "
+                       "say how far along it is.")
+        out.append("Check who carries the duty: on FOB or EXW terms it is yours, on DDP your supplier's; look for a "
+                   "price-adjustment clause before the next contract.")
+        out.append(f"Ask for quotes on {g} from origins other than {o}: new suppliers take weeks to qualify.")
+        if h.lane.good.use == "input":
+            out.append("It is an input: work out the effect on your unit cost, and whether to tell customers now.")
+        else:
+            out.append("Look at whether an exclusion process or a classification review applies to your exact product.")
+    elif c == "landed_cost":
+        out.append(f"Lower duty on {g} from {o}: non-urgent orders may be worth timing for the effective date.")
+        out.append("Your competitors get the same cut: expect price pressure; renegotiate with your supplier now.")
+    elif c == "supply":
+        out.append(f"Ask your {o} supplier how the curb affects your allocation and lead time, in writing.")
+        out.append(f"Raise safety stock of {g} while supply lasts, and start qualifying a second source.")
+        out.append("Check whether licensed or contracted exports continue under the rule.")
+    elif c == "market_access" and s == "harder_to_sell":
+        out.append(f"Talk to your buyers in {d} about timing: shipments clearing after the effective date face the new rate.")
+        out.append("Agree who pays the duty on orders in progress; DDP sales leave it with you.")
+        out.append("Check rules of origin and any preference scheme that could still apply; look at other markets.")
+    elif c == "market_access":
+        out.append(f"An opening in {d}: talk to buyers there, and check the conditions (rules of origin, quotas, dates).")
+    elif c == "competitor":
+        out.append(f"Rival suppliers to {d} get dearer: a window to win share. Check your capacity and price before buyers call.")
+    elif c == "protection":
+        out.append(f"Imports competing with your {g} get dearer in {d}: there may be room on price.")
+        out.append("Watch for the same goods routed through third countries to avoid it.")
+    elif c == "own_government":
+        out.append(f"Check what your own government's measure on {g} requires of you: licences, eligibility, dates.")
+    elif c == "compliance":
+        out.append("Screen your counterparties, their owners and banks against the new list; check payment routes.")
+    elif c == "substitution":
+        out.append(f"Other origins of {g} get dearer: your {o} supplier may raise prices as buyers switch. Lock prices.")
+    elif c == "diversion":
+        out.append(f"{o}'s {g} is redirected: prices may soften (negotiate), and {d} may follow with its own measure.")
+    elif c == "market_supply":
+        out.append(f"Supply of {g} tightens: prices may rise. Consider locking volumes and prices.")
+    elif c == "route":
+        out.append(f"Add buffer to lead times on {o} to {d}: transit and freight move first. Check your freight "
+                   "contract for surcharges and ask your forwarder about routings.")
+    elif c == "local_disruption":
+        out.append(f"Ask your forwarder and supplier for status at {o or d}; plan buffer stock.")
+    elif c == "commodity":
+        out.append(f"Price risk on {g}: consider locking prices on the next contracts.")
+    else:
+        out.append(f"A measure on {g}: watch whether it reaches your route.")
+    if early and c in ("landed_cost", "market_access") and len(out) < 4:
+        out.append("Early stage: comment periods and hearings are where exporters and importers can still weigh in.")
+    return out[:4]

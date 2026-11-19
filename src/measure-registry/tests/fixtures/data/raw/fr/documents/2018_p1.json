@@ -1,0 +1,296 @@
+{
+ "request_url": "https://www.federalregister.gov/api/v1/documents.json?per_page=1000&page=1&order=oldest&conditions%5Bagencies%5D%5B%5D=trade-representative-office-of-united-states&conditions%5Bpublication_date%5D%5Bgte%5D=2018-01-01&conditions%5Bpublication_date%5D%5Blte%5D=2018-12-31&fields%5B%5D=document_number&fields%5B%5D=citation&fields%5B%5D=type&fields%5B%5D=subtype&fields%5B%5D=action&fields%5B%5D=title&fields%5B%5D=abstract&fields%5B%5D=dates&fields%5B%5D=effective_on&fields%5B%5D=comments_close_on&fields%5B%5D=publication_date&fields%5B%5D=signing_date&fields%5B%5D=docket_ids&fields%5B%5D=regulation_id_numbers&fields%5B%5D=html_url&fields%5B%5D=pdf_url&fields%5B%5D=raw_text_url&fields%5B%5D=full_text_xml_url&fields%5B%5D=public_inspection_pdf_url&fields%5B%5D=correction_of&fields%5B%5D=corrections&fields%5B%5D=agencies",
+ "fetched_at": "2026-11-02T02:16:56+00:00",
+ "window": [
+  "2018-01-01",
+  "2018-12-31"
+ ],
+ "term": null,
+ "page": 1,
+ "response": {
+  "description": "Documents published from 01/01/2018 to 12/31/2018 and from Trade Representative, Office of United States",
+  "count": 55,
+  "total_pages": 1,
+  "results": [
+   {
+    "document_number": "2018-01125",
+    "citation": "83 FR 3253",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice and request for comments.",
+    "title": "Notice of Proposed Changes to the Slate of Industry Trade Advisory Committees",
+    "abstract": "The United States Trade Representative (Trade Representative) and the Secretary of Commerce (Secretary) plan to establish a new four- year charter term for the Industry Trade Advisory Committees (ITACs) beginning in February 2018. As part of the re-chartering process, the Secretary and the Trade Representative are proposing changes to the current slate of ITACs and invite interested parties to submit their view on these changes.",
+    "dates": "The deadline for submission of written comments is February 5, 2018 at midnight EST.",
+    "effective_on": null,
+    "comments_close_on": "2018-02-05",
+    "publication_date": "2018-01-23",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/01/23/2018-01125/notice-of-proposed-changes-to-the-slate-of-industry-trade-advisory-committees",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-01-23/pdf/2018-01125.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/01/23/2018-01125.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/01/23/2018-01125.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-01125.pdf?1516628765",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2018-07119",
+    "citation": "83 FR 14906",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice of determination, request for comments, and notice of public hearing.",
+    "title": "Notice of Determination and Request for Public Comment Concerning Proposed Determination of Action Pursuant to Section 301: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation",
+    "abstract": "The U.S. Trade Representative (Trade Representative) has determined that the acts, policies, and practices of the Government of China related to technology transfer, intellectual property, and innovation covered in the investigation are unreasonable or discriminatory and burden or restrict U.S. commerce. The Office of the U.S. Trade Representative (USTR) is seeking public comment and will hold a public hearing regarding a proposed determination on appropriate action in response to these acts, policies, and practices. The Trade Representative proposes an additional duty of 25 percent on a list of products from China. The list of products, defined by 8-digit subheadings of the Harmonized Tariff Schedule of the United States (HTSUS), is set out in the Annex to this Notice.",
+    "dates": "To be assured of consideration, you must submit comments and responses in accordance with the following schedule:",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2018-04-06",
+    "signing_date": null,
+    "docket_ids": [
+     "Docket No. USTR-2018-0005"
+    ],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/04/06/2018-07119/notice-of-determination-and-request-for-public-comment-concerning-proposed-determination-of-action",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-04-06/pdf/2018-07119.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/04/06/2018-07119.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/04/06/2018-07119.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-07119.pdf?1522932333",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2018-13248",
+    "citation": "83 FR 28710",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice of action, request for comments, and notice of public hearing.",
+    "title": "Notice of Action and Request for Public Comment Concerning Proposed Determination of Action Pursuant to Section 301: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation",
+    "abstract": "The U.S. Trade Representative (Trade Representative) has determined that appropriate action in this investigation includes the imposition of an additional ad valorem duty of 25 percent on products from China classified in the subheadings of the Harmonized Tariff Schedule of the United States (HTSUS) set out in Annex A of this notice. The Trade Representative has further determined to establish a process by which U.S. stakeholders may request that particular products classified within a covered tariff subheading in Annex A be excluded from these additional duties. Further, the Office of the U.S. Trade Representative (USTR) is seeking public comment and will hold a public hearing regarding a proposed additional action in this investigation. The proposed additional action is the imposition of an ad valorem duty of 25 percent on products of China classified in the HTSUS subheadings set out in Annex C of this notice.",
+    "dates": "Applicable date of duties: The additional duties set out in Annex A to this notice are applicable with respect to products that are entered for consumption, or withdrawn from warehouse for consumption, on or after July 6, 2018.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2018-06-20",
+    "signing_date": null,
+    "docket_ids": [
+     "Docket Number USTR-2018-0018"
+    ],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/06/20/2018-13248/notice-of-action-and-request-for-public-comment-concerning-proposed-determination-of-action-pursuant",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-06-20/pdf/2018-13248.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/06/20/2018-13248.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/06/20/2018-13248.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-13248.pdf?1529412335",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2018-17709",
+    "citation": "83 FR 40823",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice.",
+    "title": "Notice of Action Pursuant to Section 301: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation",
+    "abstract": "The U.S. Trade Representative (Trade Representative) has determined that appropriate action in this investigation includes the imposition of an additional ad valorem duty of 25 percent on products from China classified in the subheadings of the Harmonized Tariff Schedule of the United States (HTSUS) set out in Annex A of this notice. The Trade Representative has further determined to establish a process by which U.S. stakeholders may request that particular products classified within a covered tariff subheading in Annex A be excluded from these additional duties.",
+    "dates": "The additional duties set out in Annex A to this notice are effective with respect to products that are entered for consumption, or withdrawn from warehouse for consumption, on or after August 23, 2018.",
+    "effective_on": "2018-08-23",
+    "comments_close_on": null,
+    "publication_date": "2018-08-16",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/08/16/2018-17709/notice-of-action-pursuant-to-section-301-chinas-acts-policies-and-practices-related-to-technology",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-08-16/pdf/2018-17709.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/08/16/2018-17709.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/08/16/2018-17709.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-17709.pdf?1534337131",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2018-20610",
+    "citation": "83 FR 47974",
+    "type": "Notice",
+    "subtype": null,
+    "action": "China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation; Notice",
+    "title": "Notice of Modification of Section 301 Action: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation",
+    "abstract": "In accordance with the specific direction of the President, the U.S. Trade Representative (Trade Representative) has determined to modify the prior action in this investigation by imposing additional duties on products of China classified in the subheadings of the Harmonized Tariff Schedule of the United States (HTSUS) set out in Annex A to this notice. The rate of additional duty is initially 10 percent ad valorem. On January 1, 2019, the rate of additional duty will increase to 25 percent ad valorem.",
+    "dates": "September 24, 2018: Additional duties at a rate of 10 percent ad valorem on the tariff subheadings set out in the Annexes to this notice are applicable with respect to products that are entered for consumption, or withdrawn from warehouse for consumption, on or after September 24, 2018.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2018-09-21",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/09/21/2018-20610/notice-of-modification-of-section-301-action-chinas-acts-policies-and-practices-related-to",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-09-21/pdf/2018-20610.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/09/21/2018-20610.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/09/21/2018-20610.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-20610.pdf?1537447535",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2018-27458",
+    "citation": "83 FR 65198",
+    "type": "Notice",
+    "subtype": null,
+    "action": "China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation",
+    "title": "Notice of Modification of Section 301 Action: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation",
+    "abstract": "In accordance with the direction of the President, the U.S. Trade Representative (Trade Representative) has determined to modify the action being taken in this Section 301 investigation by postponing the date on which the rate of the additional duties will increase to 25 percent for the products of China covered by the September 2018 action in this investigation. As set out in this notice, the rate of additional duty for the products covered by the September 2018 action will increase to 25 percent on March 2, 2019.",
+    "dates": "On March 2, 2019 at 12:01 a.m. Eastern Standard Time, the rate of additional duty will increase to 25 percent with respect to products covered by the September 2018 action.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2018-12-19",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/12/19/2018-27458/notice-of-modification-of-section-301-action-chinas-acts-policies-and-practices-related-to",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-12-19/pdf/2018-27458.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/12/19/2018-27458.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/12/19/2018-27458.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-27458.pdf?1545140727",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2018-28277",
+    "citation": "83 FR 67463",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice of product exclusions.",
+    "title": "Notice of Product Exclusions: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation",
+    "abstract": "Effective July 6, 2018, the U.S. Trade Representative (Trade Representative) imposed additional duties on goods of China with an annual trade value of approximately $34 billion (the $34 billion action) as part of the action in the Section 301 investigation of China's acts, policies, and practices related to technology transfer, intellectual property, and innovation. The Trade Representative's determination included a decision to establish a product exclusion process. The Trade Representative initiated the exclusion process in July 2018, and stakeholders have proceeded to submit requests for the exclusion of specific products. This notice announces the Trade Representative's determination to grant certain exclusion requests, as specified in the Annex to this notice. The Trade Representative will continue to issue decisions on pending requests on a periodic basis.",
+    "dates": "The product exclusions announced in this notice will apply as of the July 6, 2018 effective date of the $34 billion action, and will extend for one year after the publication of this notice. U.S. Customs and Border Protection will issue instructions on entry guidance and implementation.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2018-12-28",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/12/28/2018-28277/notice-of-product-exclusions-chinas-acts-policies-and-practices-related-to-technology-transfer",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-12-28/pdf/2018-28277.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/12/28/2018-28277.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/12/28/2018-28277.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-28277.pdf?1545918344",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2018-28319",
+    "citation": "83 FR 67468",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Request for comments and notice of public hearing.",
+    "title": "Request for Comments and Notice of a Public Hearing Regarding the 2019 Special 301 Review",
+    "abstract": "Each year, the Office of the United States Trade Representative (USTR) conducts a Special 301 review to identify countries that deny adequate and effective protection of intellectual property rights (IPR) or deny fair and equitable market access to U.S. persons who rely on intellectual property protection. Based on this review, the United States Trade Representative (Trade Representative) determines which, if any, of these countries to identify as Priority Foreign Countries. USTR requests written comments that identify acts, policies, or practices that may form the basis of a country's identification as a Priority Foreign Country or placement on the Priority Watch List or Watch List. USTR also requests notices of intent to appear at the public hearing.",
+    "dates": "February 7, 2019 at 11:59 p.m. EST: Deadline for submission of written comments, hearing statements, and notices of intent to appear at the hearing from the public.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2018-12-28",
+    "signing_date": null,
+    "docket_ids": [
+     "Docket No. USTR-2018-0037"
+    ],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2018/12/28/2018-28319/request-for-comments-and-notice-of-a-public-hearing-regarding-the-2019-special-301-review",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2018-12-28/pdf/2018-28319.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2018/12/28/2018-28319.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2018/12/28/2018-28319.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2018-28319.pdf?1545918349",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   }
+  ]
+ },
+ "fixture_note": "real response recorded by `registry fetch-fr`; results trimmed to a subset for tests"
+}

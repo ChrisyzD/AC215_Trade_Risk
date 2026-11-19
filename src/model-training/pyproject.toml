@@ -1,0 +1,53 @@
+[project]
+name = "trade-risk-training"
+version = "0.1.0"
+description = "The Jev student: a small model that imitates layer 2 (Jev v2_mean), trained and evaluated locally or on Vertex AI."
+readme = "README.md"
+requires-python = ">=3.12"
+# torch is not a main dependency: it comes from the `gpu` group (CUDA 12.8 wheels), in the image's gpu target and on
+# a machine with a GPU; the cpu target and the tests do without it.
+dependencies = [
+    "google-cloud-secret-manager>=2.20",
+    "google-cloud-storage>=2.16",
+    "numpy>=1.24",
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+    "pandas>=2.0",
+    "pyarrow>=14",
+    "scikit-learn>=1.3",
+    "transformers>=4.50,<5",
+    "wandb>=0.31,<0.32",
+]
+
+[project.scripts]
+student = "trade_risk_training.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+# Local training on this machine's GPU (uv sync --group gpu). CUDA 12.8 wheels, which recent NVIDIA cards need.
+gpu = [
+    "torch>=2.8",
+]
+# Submitting Vertex AI jobs and pipelines (uv sync --group vertex; also in the image's cpu target).
+vertex = [
+    "google-cloud-aiplatform>=1.110",
+    "kfp>=2.13",             # the pipeline's steps run in the cpu image as KFP components
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]

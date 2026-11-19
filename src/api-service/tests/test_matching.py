@@ -1,0 +1,87 @@
+"""Recall by lanes and direction (docs/matching/SPEC.md): the cases a trader would call, one per rule."""
+
+from trade_risk_api.v2.matching import Good, Lane, Profile, chokepoints, recall
+
+PLY = Good("plywood", ("4412",), "input")
+FURN = Good("furniture", ("9403",))
+DIESEL = Good("diesel", ("2710",))
+
+
+def policy(**kw) -> dict:
+    return {"category": "policy", "implementers": [], "affected": [], "instrument": "import_barrier",
+            "direction": "restrictive", "hs_codes": [], "sectors": [], "products": "", **kw}
+
+
+# a US furniture maker: buys plywood from China, sells furniture at home and to Canada
+MAKER = Profile(home="US", lanes=[Lane(PLY, "CN", "US", "buy"), Lane(FURN, None, "US", "compete"),
+                                  Lane(FURN, "US", "CA", "sell")])
+
+
+def test_a_duty_on_what_you_buy_raises_your_cost():
+    h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["441231"]))
+    assert (h.relevance, h.channel, h.sign, h.goods) == ("direct", "landed_cost", "cost_up", "hs4")
+
+
+def test_countries_alone_are_not_enough():
+    assert recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["8542"], sectors=["electronics_semis"])) is None
+
+
+def test_the_supplier_country_restricting_exports_cuts_supply():
+    h = recall(MAKER, policy(implementers=["CN"], affected=["ALL"], instrument="export_barrier", products="plywood"))
+    assert (h.relevance, h.channel) == ("direct", "supply")
+
+
+def test_a_duty_on_rival_imports_protects_a_home_producer():
+    h = recall(MAKER, policy(implementers=["US"], affected=["VN"], hs_codes=["9403"]))
+    assert (h.channel, h.sign) == ("protection", "rivals_hit")
+
+
+def test_the_market_you_sell_to_closing_is_market_access():
+    h = recall(MAKER, policy(implementers=["CA"], affected=["US"], hs_codes=["9403"]))
+    assert (h.relevance, h.channel, h.sign) == ("direct", "market_access", "harder_to_sell")
+
+
+def test_a_duty_on_other_origins_is_indirect():
+    h = recall(MAKER, policy(implementers=["US"], affected=["VN"], hs_codes=["4412"]))
+    assert (h.relevance, h.channel) == ("indirect", "substitution")
+
+
+def test_an_eu_measure_reaches_a_member_state():
+    p = Profile(home="DE", lanes=[Lane(PLY, "CN", "DE", "buy")])
+    assert recall(p, policy(implementers=["EU"], affected=["CN"], hs_codes=["4412"])).relevance == "direct"
+
+
+def test_another_country_banning_exports_of_your_goods_is_indirect():
+    p = Profile(home="CA", lanes=[Lane(DIESEL, "CA", "US", "sell")])
+    h = recall(p, policy(implementers=["US"], affected=["ALL"], instrument="export_barrier", hs_codes=["2710"]))
+    assert (h.relevance, h.channel) == ("indirect", "market_supply")
+
+
+def test_a_chokepoint_counts_only_on_the_route_it_sits_on():
+    assert "red_sea_bab_el_mandeb" in chokepoints("CN", "DE") and "hormuz" in chokepoints("AE", "MX")
+    assert "hormuz" not in chokepoints("JP", "IT") and not chokepoints("US", "CA")
+    s = {"category": "disruption", "chokepoint": "red_sea_bab_el_mandeb", "sectors": ["all_goods"]}
+    assert recall(Profile("DE", [Lane(PLY, "CN", "DE", "buy")]), s).channel == "route"
+    assert recall(Profile("US", [Lane(PLY, "CA", "US", "buy")]), s) is None
+
+
+def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
+    from trade_risk_api.v2 import playbook
+
+    h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
+    lines = playbook.actions(h, {"p": 0.7, "days": 70, "next": "in_force"}, "passed")
+    text = " ".join(lines)
+    assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than CN" in text
+    assert "unit cost" in text   # plywood is an input to their furniture
+    calm = " ".join(playbook.actions(h, {"p": 0.1, "days": 70, "next": "passed"}, "proposal"))
+    assert "No need to move orders yet" in calm
+
+
+def test_an_unknown_stage_claims_no_stage():
+    from trade_risk_api.v2 import playbook
+
+    h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
+    text = " ".join(playbook.actions(h, None, None))
+    assert "Early stage" not in text and "early stage" not in text and "No need to move orders yet" not in text
+    cut = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"], direction="liberalising"))
+    assert "Early stage" not in " ".join(playbook.actions(cut, None, None))

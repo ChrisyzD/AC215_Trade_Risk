@@ -1,0 +1,101 @@
+$ curl -sS 'https://trade-risk-student-api-462709302248.us-central1.run.app/health'
+{
+    "status": "ok",
+    "model_run_id": "minilm-20261113t141720z-4cfd88",
+    "model_version": "1",
+    "kind": "minilm",
+    "loaded_at": "2026-11-13T16:18:37+00:00"
+}
+
+$ curl -sS 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/model'
+{
+    "registry": {
+        "model": "jev-student",
+        "version": "1",
+        "uri": "gs://trade-risk-ml/models/student/runs/minilm-20261113t141720z-4cfd88/bundle"
+    },
+    "run_id": "minilm-20261113t141720z-4cfd88",
+    "kind": "minilm",
+    "threshold": 0.6083928286266367,
+    "budget": 0.12,
+    "threshold_from": "retention sample of 20261005",
+    "snapshot": "sdbfc578052",
+    "code_version": "7c4943c",
+    "text_version": 1,
+    "max_len": 64,
+    "base": "microsoft/MiniLM-L12-H384-uncased",
+    "startup_check": {
+        "texts": 5,
+        "max_abs_diff": 1.205046492591677e-07
+    },
+    "validation": {
+        "weeks": [
+            "20261005"
+        ],
+        "budget": 0.12,
+        "recall": 0.9362269361743719,
+        "recall_by_category": {
+            "disruption": 0.9449023237923371,
+            "policy": 0.9281614620081701
+        },
+        "jev_recall": 0.968540251191525,
+        "keep_agreement_with_jev": 0.945291992470557
+    },
+    "max_batch": 256,
+    "loaded_at": "2026-11-13T16:18:37+00:00"
+}
+
+$ curl -sS -X POST -H 'Content-Type: application/json' -d '{"title": "US raises tariffs on steel imports from China", "source": "reuters.com", "url": "https://www.reuters.com/markets/us-raises-tariffs-on-steel-imports-from-china-2026-11-12/", "locations": ["United States", "China"], "organizations": ["Commerce Department"]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/score'
+{
+    "score": 0.9657887810116338,
+    "kept": true,
+    "category": "policy",
+    "p_policy": 0.9941713661593502,
+    "p_disruption": 0.003311928834262369,
+    "p_none": 0.002516705006387402,
+    "trade_effect": 0.934094267029655,
+    "threshold": 0.6083928286266367,
+    "model_run_id": "minilm-20261113t141720z-4cfd88"
+}
+
+$ curl -sS -X POST -H 'Content-Type: application/json' -d '{"articles": [{"title": "Port strike halts container shipping in Rotterdam", "locations": ["Rotterdam, Netherlands"]}, {"title": "Local football club wins the cup"}]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/score/batch'
+{
+    "model_run_id": "minilm-20261113t141720z-4cfd88",
+    "threshold": 0.6083928286266367,
+    "results": [
+        {
+            "score": 0.9509342694058142,
+            "kept": true,
+            "category": "disruption",
+            "p_policy": 0.008080480047663291,
+            "p_disruption": 0.9827906114605681,
+            "p_none": 0.009128908491768674,
+            "trade_effect": 0.910997447303397
+        },
+        {
+            "score": 0.02623522920057807,
+            "kept": false,
+            "category": "none",
+            "p_policy": 0.0017360475736171888,
+            "p_disruption": 0.0025715240315825304,
+            "p_none": 0.9956924283948002,
+            "trade_effect": 0.04816288679595635
+        }
+    ]
+}
+
+$ curl -sS -X POST -H 'Content-Type: application/json' -d '{"instances": [{"title": "India curbs rice exports again", "locations": ["India"]}]}' 'https://trade-risk-student-api-462709302248.us-central1.run.app/v1/predict'
+{
+    "predictions": [
+        {
+            "score": 0.9353452826063968,
+            "kept": true,
+            "category": "policy",
+            "p_policy": 0.9929292646612722,
+            "p_disruption": 0.003663690015010199,
+            "p_none": 0.0034070453237176426,
+            "trade_effect": 0.8740976105365114
+        }
+    ]
+}
+

@@ -1,0 +1,88 @@
+{
+ "request_url": "https://www.federalregister.gov/api/v1/documents.json?per_page=1000&page=1&order=oldest&conditions%5Bagencies%5D%5B%5D=trade-representative-office-of-united-states&conditions%5Bpublication_date%5D%5Bgte%5D=2019-01-01&conditions%5Bpublication_date%5D%5Blte%5D=2019-12-31&fields%5B%5D=document_number&fields%5B%5D=citation&fields%5B%5D=type&fields%5B%5D=subtype&fields%5B%5D=action&fields%5B%5D=title&fields%5B%5D=abstract&fields%5B%5D=dates&fields%5B%5D=effective_on&fields%5B%5D=comments_close_on&fields%5B%5D=publication_date&fields%5B%5D=signing_date&fields%5B%5D=docket_ids&fields%5B%5D=regulation_id_numbers&fields%5B%5D=html_url&fields%5B%5D=pdf_url&fields%5B%5D=raw_text_url&fields%5B%5D=full_text_xml_url&fields%5B%5D=public_inspection_pdf_url&fields%5B%5D=correction_of&fields%5B%5D=corrections&fields%5B%5D=agencies",
+ "fetched_at": "2026-11-02T02:16:59+00:00",
+ "window": [
+  "2019-01-01",
+  "2019-12-31"
+ ],
+ "term": null,
+ "page": 1,
+ "response": {
+  "description": "Documents published from 01/01/2019 to 12/31/2019 and from Trade Representative, Office of United States",
+  "count": 66,
+  "total_pages": 1,
+  "results": [
+   {
+    "document_number": "2019-08543",
+    "citation": "84 FR 18110",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice.",
+    "title": "Determination Regarding Waiver of Discriminatory Purchasing Requirements With Respects to Goods and Services of Australia",
+    "abstract": "The United States has agreed to waive discriminatory purchasing requirements for eligible products and suppliers of Australia beginning on May 5, 2019.",
+    "dates": "This notice is applicable on May 5, 2019.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2019-04-29",
+    "signing_date": null,
+    "docket_ids": [],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2019/04/29/2019-08543/determination-regarding-waiver-of-discriminatory-purchasing-requirements-with-respects-to-goods-and",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2019-04-29/pdf/2019-08543.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2019/04/29/2019-08543.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2019/04/29/2019-08543.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2019-08543.pdf?1556282726",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   },
+   {
+    "document_number": "2019-15081",
+    "citation": "84 FR 34042",
+    "type": "Notice",
+    "subtype": null,
+    "action": "Notice of initiation of investigation, public hearing, and request for comments.",
+    "title": "Initiation of a Section 301 Investigation of France's Digital Services Tax",
+    "abstract": "The U.S. Trade Representative (Trade Representative) is initiating an investigation with respect to the Digital Services Tax (DST) under consideration by the Government of France. The Section 301 Committee will hold a public hearing and is seeking public comments in connection with this investigation.",
+    "dates": "July 10, 2019: The Trade Representative initiated the investigation with respect to the French DST.",
+    "effective_on": null,
+    "comments_close_on": null,
+    "publication_date": "2019-07-16",
+    "signing_date": null,
+    "docket_ids": [
+     "Docket No. USTR-2019-0009"
+    ],
+    "regulation_id_numbers": [],
+    "html_url": "https://www.federalregister.gov/documents/2019/07/16/2019-15081/initiation-of-a-section-301-investigation-of-frances-digital-services-tax",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2019-07-16/pdf/2019-15081.pdf",
+    "raw_text_url": "https://www.federalregister.gov/documents/full_text/text/2019/07/16/2019-15081.txt",
+    "full_text_xml_url": "https://www.federalregister.gov/documents/full_text/xml/2019/07/16/2019-15081.xml",
+    "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2019-15081.pdf?1563194728",
+    "correction_of": null,
+    "corrections": [],
+    "agencies": [
+     {
+      "raw_name": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+      "name": "Trade Representative, Office of United States",
+      "id": 491,
+      "url": "https://www.federalregister.gov/agencies/trade-representative-office-of-united-states",
+      "json_url": "https://www.federalregister.gov/api/v1/agencies/491",
+      "parent_id": null,
+      "slug": "trade-representative-office-of-united-states"
+     }
+    ]
+   }
+  ]
+ },
+ "fixture_note": "real response recorded by `registry fetch-fr`; results trimmed to a subset for tests"
+}

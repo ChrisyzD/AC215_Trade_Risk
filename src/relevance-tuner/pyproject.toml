@@ -1,0 +1,32 @@
+[project]
+name = "trade-risk-relevance-tuner"
+version = "0.1.0"
+description = "Fine-tunes Gemini to say whether a GDELT event (layer 3's output) matters to one user, and why."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "google-cloud-storage>=3",
+    "google-genai>=2.31",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "pydantic>=2.8",
+]
+
+[project.scripts]
+tuner = "trade_risk_tuning.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv.build-backend]
+module-name = "trade_risk_tuning"

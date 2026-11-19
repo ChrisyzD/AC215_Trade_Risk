@@ -1,15 +1,25 @@
-# Build the static app, then serve it with nginx.
-FROM node:22-alpine AS build
+# Three targets from one base:
+#   dev   (compose's dev-web): dependencies installed, source bind-mounted; runs the tests and the type check
+#   build: type-check and build the static app
+#   prod  (the default; compose's frontend-app): nginx serves the build and proxies /api to api-service
+FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
+
+FROM deps AS dev
 COPY . .
-# The browser calls the API directly, so its URL is baked in at build time.
-ARG VITE_API_URL=http://localhost:8000
+CMD ["npm", "test", "--", "--run"]
+
+FROM deps AS build
+COPY . .
+# Empty: the app calls /api on its own origin, which nginx proxies. Set it to call an API elsewhere.
+ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.27-alpine AS prod
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -qO- http://127.0.0.1/healthz || exit 1

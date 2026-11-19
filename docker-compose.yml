@@ -214,6 +214,131 @@ services:
       - dev-processor-jev
     command: ["bash"]  # an entrypoint set here drops the image's CMD
 
+  # Measure registry (profile "model"): the official stream. Federal Register API (open, no key) -> candidates and
+  # stage events in src/measure-registry/data/registry/. Publication dates on or after 2025-01-01 are refused.
+  #   docker compose run --rm measure-registry fetch-fr   # network; skips years already fetched
+  #   docker compose run --rm measure-registry build      # offline
+  measure-registry:
+    profiles: ["model"]
+    build:
+      context: ./src/measure-registry
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/measure-registry:local
+    command: ["build"]
+    volumes:
+      - ./src/measure-registry/data:/data
+    mem_limit: 512m
+    networks:
+      - mlops-network
+
+  # Path (a) training (profile "model"): hazard model on development, scored against the baselines on validation.
+  # Reads the registry read-only; writes data/path_a/<run>/ under src/forecaster/data. W&B is opt-in:
+  #   docker compose run --rm forecaster-train train-path-a --wandb online   (needs WANDB_API_KEY in .env)
+  forecaster-train:
+    profiles: ["model"]
+    build:
+      context: ./src/forecaster
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/forecaster:local
+    command: ["train-path-a"]
+    environment:
+      WANDB_API_KEY: ${WANDB_API_KEY:-}
+      WANDB_PROJECT: ${WANDB_PROJECT:-trade-risk}
+    volumes:
+      - ./src/measure-registry/data/registry:/registry:ro
+      - ./src/forecaster/data:/data
+    mem_limit: 1g
+    networks:
+      - mlops-network
+
+  # App data (profile "model"): every AD/CVD case with weekly out-of-fold forecasts from the two hazard models, for
+  # the api-service's /v2. Reads the registry read-only (2018-2024; the panel stops before the sealed 2025) and
+  # writes src/api-service/seed/measures.json.gz, which is committed so the app runs without this step.
+  #   make app-data
+  forecaster-export:
+    profiles: ["model"]
+    build:
+      context: ./src/forecaster
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/forecaster:local
+    command: ["export-app", "--out", "/export/measures.json.gz"]
+    environment:
+      FORECASTER_REGISTRY_DIR: /registry-data/registry
+    volumes:
+      - ./src/measure-registry/data:/registry-data:ro
+      - ./src/api-service/seed:/export
+    mem_limit: 1g
+    networks:
+      - mlops-network
+
+  # Fine-tuning the relevance student (profile "tuning"): `docker compose --profile tuning run --rm relevance-tuner
+  # <step>`. Reads the processor's layer 1 and layer 3 runs, writes under src/relevance-tuner/work, calls Gemini and
+  # Vertex AI tuning with the host's gcloud ADC (read-only)
+  relevance-tuner:
+    profiles: ["tuning"]
+    build:
+      context: ./src/relevance-tuner
+      target: prod
+    image: trade-risk/relevance-tuner:local
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-dulcet-record-511903-t2}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+      GOOGLE_APPLICATION_CREDENTIALS: ""
+      TUNER_ENDPOINT: ${TUNER_ENDPOINT:-}
+    volumes:
+      - ./src/data-collector/data/processed:/data/processed:ro
+      - ./src/relevance-tuner/work:/work
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    mem_limit: 2g
+    networks:
+      - mlops-network
+
+  dev-tuner:
+    profiles: ["dev"]
+    build:
+      context: ./src/relevance-tuner
+      target: dev
+    image: trade-risk/relevance-tuner:dev
+    volumes:
+      - ./src/relevance-tuner/src:/repo/src/relevance-tuner/src
+      - ./src/relevance-tuner/tests:/repo/src/relevance-tuner/tests
+      - ./src/relevance-tuner/GUIDELINE.md:/repo/src/relevance-tuner/GUIDELINE.md:ro
+
+  # Development containers for the registry and the forecaster (profile "dev", like dev-processor): source
+  # bind-mounted, tests and dev dependencies baked in. `make test` runs their suites here
+  dev-registry:
+    profiles: ["dev"]
+    build:
+      context: ./src/measure-registry
+      target: dev
+    image: trade-risk/measure-registry:dev
+    volumes:
+      - ./src/measure-registry:/app
+      - /app/.venv  # hide a host .venv (macOS binaries) from the container
+    mem_limit: 512m
+    networks:
+      - mlops-network
+
+  dev-forecaster:
+    profiles: ["dev"]
+    build:
+      context: ./src/forecaster
+      target: dev
+    image: trade-risk/forecaster:dev
+    volumes:
+      - ./src/forecaster:/app
+      - /app/.venv
+      - ./src/measure-registry/data/registry:/registry:ro
+    mem_limit: 1g
+    networks:
+      - mlops-network
+
   # dev-processor plus Gemini credentials (opt-in, for real layer-3 calls; they cost money: run --plan first). Your
   # Application Default Credentials are mounted read-only from ~/.config/gcloud (`gcloud auth application-default
   # login` on the host first), and only the Gemini variables are passed, from the shell or .env. The container stops
@@ -236,7 +361,8 @@ services:
     command: ["bash"]
 
   # API Service (profile "app"): docker compose --profile app up api-service frontend-app
-  # The skeleton serves a committed seed from memory, so it needs neither Postgres nor Chroma yet;
+  # It serves committed seeds from memory (seed/events.jsonl for v1, seed/measures.json.gz for /v2, the web app's
+  # API), so it needs neither Postgres nor Chroma yet;
   # DATABASE_URL and CHROMA_* are passed for when it does.
   api-service:
     profiles: ["app"]
@@ -256,10 +382,19 @@ services:
       - API_HOST=0.0.0.0
       - API_PORT=8000
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:8000}
+      # Gemini on Vertex AI uses ADC from the mounted gcloud config, never a key file. On by default for the
+      # profile assistant; set GOOGLE_GENAI_USE_VERTEXAI=false in .env to run on the rule-based parser only.
+      - GOOGLE_APPLICATION_CREDENTIALS=
+      - GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI:-true}
+      - GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-dulcet-record-511903-t2}
+      - GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-global}
+      # The fine-tuned relevance model behind /v2/stories (src/relevance-tuner). Empty: the overlap shortlist only.
+      - RELEVANCE_ENDPOINT=${RELEVANCE_ENDPOINT-projects/462709302248/locations/us/endpoints/6233861493582987264}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./src/api-service:/app  # live code; the venv lives in /opt/venv so the mount does not hide it
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m
     networks:
       - mlops-network
@@ -271,22 +406,40 @@ services:
       retries: 3
       start_period: 20s
 
-  # Web app (profile "app"): static build served by nginx. The browser calls the API directly,
-  # so VITE_API_URL must be reachable from the browser, not from inside the network.
+  # Web app (profile "app"): static build served by nginx, which also proxies /api to api-service, so the browser
+  # talks to one origin and no API address is baked into the build. http://localhost:${WEB_PORT:-3000}
   frontend-app:
     profiles: ["app"]
     build:
       context: ./src/frontend-app
+      target: prod
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+        VITE_API_URL: ${VITE_API_URL:-}  # empty: same-origin /api
     image: trade-risk/frontend-app:local
     container_name: trade-risk-frontend-app
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-3000}:80"
     depends_on:
-      - api-service
+      api-service:
+        condition: service_healthy
     mem_limit: 128m
+    networks:
+      - mlops-network
+
+  # Frontend development container (profile "dev"): the tests and the type check with the source bind-mounted.
+  #   docker compose run --rm dev-web            # vitest
+  #   docker compose run --rm dev-web npm run typecheck
+  dev-web:
+    profiles: ["dev"]
+    build:
+      context: ./src/frontend-app
+      target: dev
+    image: trade-risk/frontend-app:dev
+    volumes:
+      - ./src/frontend-app:/app
+      - /app/node_modules  # keep the image's Linux node_modules, not the host's
+    mem_limit: 1g
     networks:
       - mlops-network
 

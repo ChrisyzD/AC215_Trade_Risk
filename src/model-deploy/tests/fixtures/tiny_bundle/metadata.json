@@ -1,0 +1,16 @@
+{
+ "run_id": "tiny-test",
+ "kind": "minilm",
+ "text_version": 1,
+ "categories": [
+  "policy",
+  "disruption",
+  "none"
+ ],
+ "score": "mean(1 - p_none, trade_effect)",
+ "threshold": 0.5,
+ "budget": 0.12,
+ "threshold_from": "a fixed value (test bundle)",
+ "snapshot": "none",
+ "code_version": "test"
+}

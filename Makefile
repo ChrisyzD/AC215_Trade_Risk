@@ -5,7 +5,7 @@ LOG_DIR := logs
 # bash for pipefail, so `make run` fails when a step fails
 SHELL := /bin/bash
 
-.PHONY: help run status test down clean api web seed app
+.PHONY: help run status test test-docker registry train down clean api web seed app app-data
 
 help:  ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -25,19 +25,43 @@ test:  ## unit tests for every service, in each service's own environment
 	cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py
 	cd src/data-processor && uv run pytest -q
 	cd src/api-service && uv run pytest -q
+	cd src/measure-registry && uv run pytest -q
+	cd src/forecaster && uv run pytest -q
+	cd src/model-training && uv run pytest -q
+	cd src/ml-workflow && uv run pytest -q
+	cd src/model-deploy && uv run pytest -q
 	cd src/frontend-app && npm test -- --run
+
+test-docker:  ## the Python suites inside their dev containers (no host Python needed)
+	docker compose --profile dev build dev-collector dev-processor dev-registry dev-forecaster dev-web
+	docker compose run --rm dev-collector pytest -q --ignore=tests/test_gcs_integration.py
+	docker compose run --rm dev-processor pytest -q
+	docker compose run --rm dev-registry pytest -q
+	docker compose run --rm dev-forecaster pytest -q
+	docker compose run --rm dev-web
+	docker compose run --rm dev-web npm run typecheck
+
+registry:  ## fetch the Federal Register (skips years on disk) and rebuild the measure registry, in Docker
+	docker compose --profile model run --build --rm measure-registry fetch-fr
+	docker compose --profile model run --rm measure-registry build
+
+train:  ## train path (a) on development and score it on validation, in Docker (WANDB=online to log to W&B)
+	docker compose --profile model run --build --rm forecaster-train train-path-a $(if $(WANDB),--wandb $(WANDB))
 
 api:  ## run the API locally on :8000 (docs at /docs)
 	cd src/api-service && uv run api
 
-web:  ## run the web app locally on :3000 (needs the API; Node 22)
-	cd src/frontend-app && npm install --no-audit --no-fund && npm run dev
+web:  ## run the web app locally on :3000 against the API on :8000 (Node 22)
+	cd src/frontend-app && npm install --no-audit --no-fund && VITE_API_URL=http://localhost:8000 npm run dev
 
 seed:  ## rebuild the API's demo seed from the local baseline run
 	cd src/api-service && uv run python scripts/build_seed.py
 
-app:  ## build and run the API and web app in Docker (profile "app")
+app:  ## build and run the API and web app in Docker (profile "app"): http://localhost:3000
 	docker compose --profile app up --build api-service frontend-app
+
+app-data:  ## rebuild the app's data (seed/measures.json.gz) from the AD/CVD registry and the hazard models, in Docker
+	docker compose --profile model run --build --rm forecaster-export
 
 down:  ## stop containers, keep data
 	docker compose down

@@ -1,0 +1,228 @@
+{
+  "as_of": "2024-12-30",
+  "week": "2024-12-30",
+  "open": 2,
+  "with_number": 2,
+  "followed_open": 27,
+  "per_product": [
+    {
+      "label": "disposable food trays",
+      "count": 2
+    }
+  ],
+  "measures": [
+    {
+      "id": "adcvd-701-TA-704",
+      "title": "Duties on paper plates from China, Thailand and Vietnam",
+      "status": "active",
+      "number": {
+        "week": "2024-12-30",
+        "target": "2025-02-24",
+        "label": "in the next 8 weeks",
+        "own_date": false,
+        "main": 0.4355,
+        "second": 0.0966,
+        "p8_main": 0.4355,
+        "p8_second": 0.0966,
+        "p8_main_prev": 0.3606,
+        "p8_second_prev": 0.0811,
+        "main_prev": 0.4562,
+        "words": "About a 1 in 2 chance",
+        "change": "down"
+      },
+      "touches": "your disposable food trays from China, Thailand and Vietnam",
+      "steps": {
+        "done": 4,
+        "total": 7,
+        "next": 4,
+        "states": [
+          "done",
+          "done",
+          "done",
+          "done",
+          "next",
+          "todo",
+          "todo"
+        ]
+      },
+      "next": {
+        "label": "Dumping confirmed",
+        "when": "Next, any week now: the usual date has passed",
+        "due": "2024-09-14"
+      },
+      "countries": [
+        {
+          "code": "CN",
+          "name": "China"
+        },
+        {
+          "code": "TH",
+          "name": "Thailand"
+        },
+        {
+          "code": "VN",
+          "name": "Vietnam"
+        }
+      ]
+    },
+    {
+      "id": "adcvd-701-TA-739",
+      "title": "Duties on thermoformed molded fiber products from China and Vietnam",
+      "status": "active",
+      "number": {
+        "week": "2024-12-30",
+        "target": "2025-02-24",
+        "label": "in the next 8 weeks",
+        "own_date": false,
+        "main": 0.0002,
+        "second": 0.0001,
+        "p8_main": 0.0002,
+        "p8_second": 0.0001,
+        "p8_main_prev": 0.0002,
+        "p8_second_prev": 0.0001,
+        "main_prev": 0.0002,
+        "words": "Very unlikely",
+        "change": "none"
+      },
+      "touches": "your disposable food trays from China and Vietnam",
+      "steps": {
+        "done": 3,
+        "total": 7,
+        "next": 3,
+        "states": [
+          "done",
+          "done",
+          "done",
+          "next",
+          "todo",
+          "todo",
+          "todo"
+        ]
+      },
+      "next": {
+        "label": "First dumping finding",
+        "when": "Next, around mid-May 2025",
+        "due": "2025-05-13"
+      },
+      "countries": [
+        {
+          "code": "CN",
+          "name": "China"
+        },
+        {
+          "code": "VN",
+          "name": "Vietnam"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "goods:disposable food trays",
+      "text": "Which of these are your disposable food trays?",
+      "why": "HS 4823 covers 2 different products with open cases. Your answer decides which of them reach your brief.",
+      "options": [
+        {
+          "label": "paper plates",
+          "detail": "1 open case",
+          "patch": {
+            "op": "replace_product",
+            "label": "disposable food trays",
+            "product": {
+              "label": "paper plates",
+              "hs": [
+                "4823",
+                "9505"
+              ],
+              "match": "name"
+            }
+          }
+        },
+        {
+          "label": "thermoformed molded fiber products",
+          "detail": "1 open case",
+          "patch": {
+            "op": "replace_product",
+            "label": "disposable food trays",
+            "product": {
+              "label": "thermoformed molded fiber products",
+              "hs": [
+                "4823"
+              ],
+              "match": "name"
+            }
+          }
+        },
+        {
+          "label": "All of these are disposable food trays",
+          "detail": "keep all 2",
+          "patch": {
+            "op": "skip"
+          }
+        },
+        {
+          "label": "None of these",
+          "detail": "watch the name only",
+          "patch": {
+            "op": "replace_product",
+            "label": "disposable food trays",
+            "product": {
+              "label": "disposable food trays",
+              "hs": [
+                "4823"
+              ],
+              "match": "name"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "origins",
+      "text": "Where do these goods come from?",
+      "why": "The cases on your goods involve 3 countries. A duty applies only to goods from the countries named in the case.",
+      "options": [
+        {
+          "label": "China",
+          "detail": "2 open cases",
+          "patch": {
+            "op": "add_origin",
+            "origin": {
+              "code": "CN",
+              "name": "China"
+            }
+          }
+        },
+        {
+          "label": "Vietnam",
+          "detail": "2 open cases",
+          "patch": {
+            "op": "add_origin",
+            "origin": {
+              "code": "VN",
+              "name": "Vietnam"
+            }
+          }
+        },
+        {
+          "label": "Thailand",
+          "detail": "1 open case",
+          "patch": {
+            "op": "add_origin",
+            "origin": {
+              "code": "TH",
+              "name": "Thailand"
+            }
+          }
+        },
+        {
+          "label": "From anywhere",
+          "detail": "keep all 2",
+          "patch": {
+            "op": "skip"
+          }
+        }
+      ]
+    }
+  ]
+}

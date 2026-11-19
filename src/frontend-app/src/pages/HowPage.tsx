@@ -1,0 +1,212 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+
+import { api } from "../api";
+import type { Explain, ExplainCall, StoryMatch } from "../types";
+
+const EXAMPLES = [
+  "We import steel pipes and aluminium extrusions from China and Vietnam into the US.",
+  "we export soybeans from brazil to china",
+  "Small German company, we buy solar panels and lithium batteries from China",
+];
+
+/** One query, taken apart: what we read from the words, how the relevance model sees the user, the shortlist and
+ * why, every call to the fine-tuned model with its exact input and answer, and what the user is finally shown. */
+export function HowPage() {
+  const [params] = useSearchParams();
+  const [text, setText] = useState(params.get("q") || EXAMPLES[0]);
+  const [data, setData] = useState<Explain | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (q = text) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setData(await api.explain(q));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (params.get("q")) run(params.get("q")!);   // a shared link runs its query
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <>
+      <section className="stack" style={{ gap: 12, paddingTop: 16 }}>
+        <div className="eyebrow">How it works</div>
+        <h1 className="h1">From your words to the news that matters to you</h1>
+        <p className="lede">Type how you would describe your business. Each step below shows what the system read and decided.</p>
+        <textarea aria-label="Your business, in your words" value={text} onChange={(e) => setText(e.target.value)} rows={3}
+          className="how-input" />
+        <div className="chips">
+          <button type="button" className="btn-ink" disabled={busy || !text.trim()} onClick={() => run()}>
+            {busy ? "Working… (about 6 s)" : "Take it apart"}
+          </button>
+          {EXAMPLES.map((q) => (
+            <button key={q} type="button" className="chip btn" onClick={() => { setText(q); run(q); }}>{q.length > 42 ? `${q.slice(0, 42)}…` : q}</button>
+          ))}
+        </div>
+        {error && <p className="how-error">{error}</p>}
+      </section>
+      {data && <Steps d={data} />}
+    </>
+  );
+}
+
+function Step({ n, title, sub, children }: { n: number; title: string; sub: string; children: ReactNode }) {
+  return (
+    <section className="how-step">
+      <div className="how-num" aria-hidden>{n}</div>
+      <div className="stack" style={{ gap: 12, minWidth: 0 }}>
+        <div>
+          <h2 className="h2">{title}</h2>
+          <p className="muted" style={{ margin: "4px 0 0" }}>{sub}</p>
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+const CHANNEL: Record<string, string> = {
+  landed_cost: "duty on what you buy", supply: "supplier country restricts exports", market_access: "a market you sell to",
+  competitor: "duty on your rivals in a market", protection: "duty on imports that compete with you",
+  own_government: "your own government", compliance: "sanctions", substitution: "duty on other origins of your goods",
+  diversion: "your supplier hit elsewhere", market_supply: "export curbs on your goods elsewhere",
+  same_goods: "a measure on your goods", route: "a chokepoint on your sea route", local_disruption: "a disruption at one end of your trade",
+  commodity: "a disruption to your goods' supply",
+};
+const GOODS: Record<string, string> = { hs4: "same HS heading", words: "same product words", hs2: "same HS chapter", sector: "same sector", all_goods: "all goods" };
+
+function laneText(l: StoryMatch["lane"]): string {
+  if (l.side === "buy") return `buy ${l.good}${l.use === "input" ? " (input)" : ""} from ${l.origin ?? "abroad"} into ${l.dest}`;
+  if (l.side === "sell") return `sell ${l.good} from ${l.origin} to ${l.dest ?? "markets not stated"}`;
+  return `make and sell ${l.good} in ${l.dest} (competes with imports)`;
+}
+
+function Steps({ d }: { d: Explain }) {
+  const p = d.parsed;
+  const t = d.trace;
+  const answered = t.calls.filter((c) => c.answer);
+  const kept = answered.filter((c) => c.answer!.relevance !== "none");
+  const maxCount = Math.max(...t.by_channel.map((x) => x.n), 1);
+  const goodsSpans = [...p.buys, ...p.sells].map((x) => x.from_text).filter(Boolean) as string[];
+  const horizon = p.horizon.date ? `next order ${p.horizon.date}` : p.horizon.lead_weeks ? `lead time ${p.horizon.lead_weeks} weeks` : "not stated: 8 weeks ahead";
+  return (
+    <>
+      <Step n={1} title="What we read from your words"
+        sub={p.method === "gemini" ? "Gemini reads the text from your side of the trade; every item keeps the words it came from, and HS codes are checked against real headings." : "Rule-based reading (Gemini not configured): it cannot tell inputs from resale."}>
+        <p className="how-quote"><Highlight text={d.query} goods={goodsSpans} countries={Object.values(p.country_spans)} /></p>
+        <div className="how-legend"><span className="how-mark goods">goods</span><span className="how-mark country">country</span></div>
+        <dl className="how-grid">
+          <dt>You are</dt><dd>{p.role}, based in {p.home}</dd>
+          <dt>You buy</dt>
+          <dd>{p.buys.length ? <ul className="how-list">{p.buys.map((x) => (
+            <li key={x.label}><b>{x.label}</b> · HS {x.hs.join(", ")} · from {x.from.join(", ") || "not stated"} · <span className="muted">{x.use === "input" ? "input to what you make" : "for resale"}</span></li>
+          ))}</ul> : "nothing stated"}</dd>
+          <dt>You sell</dt>
+          <dd>{p.sells.length ? <ul className="how-list">{p.sells.map((x) => (
+            <li key={x.label}><b>{x.label}</b> · HS {x.hs.join(", ")} · to {x.to.join(", ") || "not stated"}</li>
+          ))}</ul> : "nothing stated"}</dd>
+          <dt>Horizon</dt><dd>{horizon}</dd>
+        </dl>
+        {p.notes.length > 0 && <p className="muted s15" style={{ margin: 0 }}>{p.notes.join(" ")}</p>}
+      </Step>
+
+      <Step n={2} title="Your trade as lanes"
+        sub="Each good with where it comes from and goes to. A story matters when it touches a lane in a direction that changes something for you.">
+        <ul className="how-list">{t.lanes.map((l, i) => <li key={i}>{laneText(l)}</li>)}</ul>
+      </Step>
+
+      <Step n={3} title={`${t.matched} of ${t.stories.toLocaleString()} recent stories touch your lanes: ${t.storylines} storylines`}
+        sub={`Stories layer 3 kept from GDELT on ${t.days.map((x) => `${x.slice(6)}/${x.slice(4, 6)}`).join(" and ")}, grouped into ${t.all_storylines} storylines (reports of one development, its stages linked). No model call: the goods must match and the direction must hold (who acts, on whom, on which side of your trade). The ${t.shortlisted} strongest storylines go to the model, one report each: direct first, closest goods, newest.`}>
+        <div className="how-bars" role="img" aria-label="Matched stories by how they touch you">
+          {t.by_channel.map((x) => (
+            <div key={`${x.relevance}-${x.channel}`} className="how-bar-row" title={`${x.n} stories`}>
+              <span>{x.relevance} · {CHANNEL[x.channel] ?? x.channel}</span>
+              <div className="how-track"><div className={`how-bar ${x.relevance === "direct" ? "pass" : ""}`} style={{ width: `${(x.n / maxCount) * 100}%` }} /></div>
+              <span className="how-v">{x.n}</span>
+            </div>
+          ))}
+        </div>
+      </Step>
+
+      <Step n={4} title="How the fine-tuned model sees you"
+        sub="The profile in the exact format the model was trained on. Inputs and directions are not in that format yet; your own words carry them.">
+        <pre className="how-pre">{d.user_card}</pre>
+        <details>
+          <summary className="semibold">The model’s whole instruction (3 lines: the long guideline was trained in)</summary>
+          <pre className="how-pre">{t.system}</pre>
+        </details>
+      </Step>
+
+      <Step n={5} title={`The fine-tuned model judges each one: ${kept.length} of ${t.calls.length} matter`}
+        sub={t.model ? `Tuned gemini-3.1-flash-lite on Vertex AI (${t.model.split("/").pop()}), ${answered.length} answers. Open a row to see the exact input and the JSON answer.` : "No endpoint configured: the matched stories would be shown as they are."}>
+        <ul className="how-calls">
+          {t.calls.map((c) => <Call key={c.story.id} c={c} />)}
+        </ul>
+      </Step>
+
+      <Step n={6} title="What you are shown"
+        sub="None is dropped; direct before indirect, urgent first; one item per storyline.">
+        {d.result.items.length ? (
+          <ul className="how-list">
+            {d.result.items.map((s) => (
+              <li key={s.id} style={{ marginBottom: 10 }}>
+                <span className={`chip ${s.relevance === "direct" ? "flag" : "outline"}`}>{s.relevance ?? s.match.relevance}</span>
+                {s.urgency === "high" && <span className="chip ink">high urgency</span>} <b>{s.title}</b>
+                <div>{s.why || s.match.reason}</div>
+                {s.storyline.reports > 1 && <div className="muted s15">storyline: {s.storyline.reports} reports{s.storyline.events.some((e) => e.stage) ? `, ${s.storyline.events.map((e) => e.stage).filter(Boolean).join(" → ")}` : ""}</div>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted" style={{ margin: 0 }}>Nothing in these days touches you.</p>}
+      </Step>
+    </>
+  );
+}
+
+function Call({ c }: { c: ExplainCall }) {
+  const a = c.answer;
+  const m = c.match;
+  return (
+    <li>
+      <details className="how-call">
+        <summary>
+          <span className={`how-verdict ${a?.relevance ?? "fail"}`}>{a ? a.relevance : "failed"}</span>
+          <span className="how-title">{c.story.title}</span>
+          <span className="muted s15">{m.relevance} · {CHANNEL[m.channel] ?? m.channel}: {m.reason}{m.goods ? ` · ${GOODS[m.goods]}` : ""} · {c.ms < 5 ? "cached" : `${c.ms} ms`}</span>
+        </summary>
+        <div className="how-io">
+          <div><div className="semibold s15">Input</div><pre className="how-pre">{c.input}</pre></div>
+          <div><div className="semibold s15">Answer</div><pre className="how-pre">{a ? JSON.stringify(a, null, 2) : "no answer"}</pre></div>
+        </div>
+      </details>
+    </li>
+  );
+}
+
+/** The query with the words each item was read from marked. */
+function Highlight({ text, goods, countries }: { text: string; goods: string[]; countries: string[] }) {
+  const marks: { a: number; b: number; kind: string }[] = [];
+  const low = text.toLowerCase();
+  for (const [list, kind] of [[goods, "goods"], [countries, "country"]] as const) {
+    for (const ph of list) {
+      const a = low.indexOf(ph.toLowerCase());
+      if (a >= 0 && !marks.some((m) => a < m.b && a + ph.length > m.a)) marks.push({ a, b: a + ph.length, kind });
+    }
+  }
+  marks.sort((x, y) => x.a - y.a);
+  const out: ReactNode[] = [];
+  let i = 0;
+  for (const m of marks) {
+    out.push(text.slice(i, m.a));
+    out.push(<mark key={m.a} className={`how-mark ${m.kind}`}>{text.slice(m.a, m.b)}</mark>);
+    i = m.b;
+  }
+  out.push(text.slice(i));
+  return <>{out}</>;
+}

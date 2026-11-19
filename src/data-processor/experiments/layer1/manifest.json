@@ -2676,6 +2676,94 @@
   "git_commit": "ca2ac51",
   "created_at": "2026-11-01T15:12:20+00:00"
  },
+ "layer2/student/sdbfc578052/articles.parquet": {
+  "sha256": "bc68d4b8a97f25efbc6f45f9df2367484b2b032470837505427bacc83506efa6",
+  "bytes": 40336437,
+  "kind": "student_articles",
+  "snapshot": "sdbfc578052",
+  "rows": 175695,
+  "git_commit": "206ce5b",
+  "created_at": "2026-11-12T15:59:51+00:00"
+ },
+ "layer2/student/sdbfc578052/labels.parquet": {
+  "sha256": "294799de10e027f6e71b78c60e9235966cbf1abe8ad3c6a71b44e25e33375668",
+  "bytes": 76496,
+  "kind": "student_labels",
+  "snapshot": "sdbfc578052",
+  "rows": 5289,
+  "git_commit": "206ce5b",
+  "created_at": "2026-11-12T15:59:51+00:00"
+ },
+ "layer2/student/sdbfc578052/manifest.json": {
+  "sha256": "b9bb08b334bf9d467d43ad773e7bf57d72cf999ad0edd0c3e08b27bbe6f12562",
+  "bytes": 3301,
+  "kind": "student_manifest",
+  "snapshot": "sdbfc578052",
+  "git_commit": "206ce5b",
+  "created_at": "2026-11-12T15:59:51+00:00"
+ },
+ "layer2/student/sdbfc578052/retention.parquet": {
+  "sha256": "d93eba6af1498d2ddaa4d45984e7ee53841719b091f66e4b2fc9f4053bcf2dce",
+  "bytes": 66368,
+  "kind": "student_retention",
+  "snapshot": "sdbfc578052",
+  "rows": 10600,
+  "git_commit": "206ce5b",
+  "created_at": "2026-11-12T15:59:51+00:00"
+ },
+ "layer2/student/sdbfc578052/teacher.parquet": {
+  "sha256": "61dd211c636ef88bbe9be13d272d36c21c2e28174ac015114032a6649b69e912",
+  "bytes": 1459992,
+  "kind": "student_teacher",
+  "snapshot": "sdbfc578052",
+  "rows": 127659,
+  "git_commit": "206ce5b",
+  "created_at": "2026-11-12T15:59:51+00:00"
+ },
+ "layer2/student/tb03e85e46b/articles.parquet": {
+  "sha256": "44fd645056c9309088309e9b6bd3c09415d15ed6b74ee6c3a651d25b28ad77a8",
+  "bytes": 13172603,
+  "kind": "student_articles",
+  "snapshot": "tb03e85e46b",
+  "rows": 58955,
+  "git_commit": "ebd6bdb",
+  "created_at": "2026-11-13T15:02:43+00:00"
+ },
+ "layer2/student/tb03e85e46b/labels.parquet": {
+  "sha256": "695f70b2ad0ddc5afaf68578ae2e98c0e4b82514665bddebaa118985d6ab1dbb",
+  "bytes": 85307,
+  "kind": "student_labels",
+  "snapshot": "tb03e85e46b",
+  "rows": 5891,
+  "git_commit": "ebd6bdb",
+  "created_at": "2026-11-13T15:02:43+00:00"
+ },
+ "layer2/student/tb03e85e46b/manifest.json": {
+  "sha256": "0ff5774924dfdbed38ac21106a12d9d53cf35e1710146d51dd560e46d6558d32",
+  "bytes": 1906,
+  "kind": "student_manifest",
+  "snapshot": "tb03e85e46b",
+  "git_commit": "ebd6bdb",
+  "created_at": "2026-11-13T15:02:43+00:00"
+ },
+ "layer2/student/tb03e85e46b/retention.parquet": {
+  "sha256": "ec2fa779e43d27f7416b0cff8b74f4b5cc95dde56e02bfb83e27621289918e90",
+  "bytes": 66385,
+  "kind": "student_retention",
+  "snapshot": "tb03e85e46b",
+  "rows": 10600,
+  "git_commit": "ebd6bdb",
+  "created_at": "2026-11-13T15:02:43+00:00"
+ },
+ "layer2/student/tb03e85e46b/teacher.parquet": {
+  "sha256": "0a55b17037ab19b8ddc5c15ecca247475340111c0d8626f49c4a8bcdbae7b745",
+  "bytes": 157075,
+  "kind": "student_teacher",
+  "snapshot": "tb03e85e46b",
+  "rows": 12822,
+  "git_commit": "ebd6bdb",
+  "created_at": "2026-11-13T15:02:43+00:00"
+ },
  "layer3/kept/week_20260921.parquet": {
   "sha256": "691deae88284f9746e942024dd07d4ae45654b0804c52f37848af7c215ddd1bb",
   "bytes": 161823,

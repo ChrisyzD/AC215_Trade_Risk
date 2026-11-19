@@ -13,6 +13,7 @@ from trade_risk_api.store import Store
 def offline(monkeypatch):
     """No test reaches Gemini, and every test sees the same default as-of logic."""
     monkeypatch.setattr(config, "GEMINI_API_KEY", None)
+    monkeypatch.setattr(config, "GEMINI_USE_VERTEX", False)
     monkeypatch.setattr(config, "DEFAULT_AS_OF", None)
 
 

@@ -72,6 +72,12 @@ secrets/
 !src/data-processor/experiments/layer2/**/*.json
 # layer-3 eval results (numbers only: no credentials, no article text)
 !src/data-processor/experiments/layer3/**/*.json
+# Jev student: decision records, and test fixtures (public GDELT URLs, a tiny test model's metadata)
+!src/data-processor/experiments/student/**/*.json
+!src/model-training/tests/fixtures/**/*.json
+!src/model-deploy/tests/fixtures/**/*.json
+# Frontend test fixtures: /v2 responses recorded from the API's committed seed (no credentials)
+!src/frontend-app/tests/fixtures/**/*.json
 *.pem
 *.key
 *.crt
@@ -136,6 +142,10 @@ Thumbs.db
 
 # Milestone evidence (logs, manifests, sample outputs) is committed on purpose
 !docs/milestone2/**
+!docs/milestone3/**
 
 # Local task plans and working notes, not shared
 docs/tasks/
+
+# relevance-tuner: profiles, pairs, labels, datasets, evaluations and the answer cache (datasets go to GCS)
+src/relevance-tuner/work/

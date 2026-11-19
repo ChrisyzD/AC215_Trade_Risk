@@ -1,0 +1,92 @@
+{
+  "as_of": "2023-09-04",
+  "week": "2023-09-04",
+  "changed": [
+    {
+      "id": "adcvd-701-TA-684",
+      "title": "Duties on gas powered pressure washers from China and Vietnam",
+      "product": "gas powered pressure washers",
+      "kind": "Anti-dumping and countervailing duties",
+      "implementer": "US",
+      "countries": [
+        {
+          "code": "CN",
+          "name": "China"
+        },
+        {
+          "code": "VN",
+          "name": "Vietnam"
+        }
+      ],
+      "hs": [
+        "8424"
+      ],
+      "status": "active",
+      "coverage": "covered",
+      "touches": "your pressure washers from Vietnam",
+      "touches_origins": [
+        "VN"
+      ],
+      "followed": false,
+      "number": {
+        "week": "2023-09-04",
+        "target": "2023-11-15",
+        "label": "before your 15 Nov order",
+        "own_date": true,
+        "main": 0.2621,
+        "second": 0.5793,
+        "p8_main": 0.1686,
+        "p8_second": 0.4274,
+        "p8_main_prev": 0.1376,
+        "p8_second_prev": 0.0378,
+        "main_prev": 0.2622,
+        "words": "About a 1 in 4 chance",
+        "change": "up"
+      },
+      "steps": {
+        "done": 5,
+        "total": 7,
+        "next": 5,
+        "states": [
+          "done",
+          "done",
+          "done",
+          "done",
+          "done",
+          "next",
+          "todo"
+        ]
+      },
+      "next": {
+        "label": "Final injury vote",
+        "when": "Next, around mid-October",
+        "due": "2023-10-13"
+      },
+      "line": "Commerce confirmed dumping for Vietnam on 29 Aug. The ITC votes next, around mid-October.",
+      "action": {
+        "text": "Ask your broker if cash deposits already apply to your Vietnam supplier.",
+        "detail": "They may, since Commerce's first findings (5 Jun to 3 Aug). Settle the 15 Nov order before the ITC vote.",
+        "by": "Decide by mid-October"
+      },
+      "settled": null,
+      "reason": "Step taken, and it could land before your next order",
+      "reasons": [
+        "step"
+      ],
+      "rank": 0.5621
+    }
+  ],
+  "watching": [],
+  "settled": [],
+  "track_note": {
+    "band": "10–20%",
+    "happened": 0.2356,
+    "n": 191
+  },
+  "quiet_next": null,
+  "target": {
+    "date": "2023-11-15",
+    "label": "before your 15 Nov order",
+    "own": true
+  }
+}

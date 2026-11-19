@@ -1,86 +1,75 @@
 import type {
-  AlertList,
-  Brief,
-  EventDetail,
-  EventList,
-  Health,
-  Profile,
-  ProfileDraft,
-  ProfileFields,
-  ReportCard,
-  SearchResult,
-  Vocab,
+  AlertItem, Brief, Explain, Country, ListResult, Measure, Meta, Preview, Profile, ProfileDraft, SearchResult, Status, Stories, Story, StoryVerdict, TrackRecord,
 } from "./types";
 
-export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+/** Same-origin "/api" behind nginx (Docker); VITE_API_URL overrides it (e.g. http://localhost:8000 for `npm run dev`). */
+export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "/api";
 
 export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
+  constructor(public status: number, message: string) {
     super(message);
   }
 }
 
-type Params = Record<string, string | number | boolean | null | undefined>;
-
-export function query(params: Params): string {
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== null && v !== undefined && v !== "") qs.set(k, String(v));
-  }
-  const s = qs.toString();
-  return s ? `?${s}` : "";
-}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(API_URL + path, {
-      ...init,
-      headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-    });
-  } catch {
-    throw new ApiError(0, `Cannot reach the API at ${API_URL}. Is it running?`);
-  }
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+  });
   if (!res.ok) {
-    let message = `${res.status} ${res.statusText}`;
+    let msg = res.statusText;
     try {
       const body = await res.json();
-      if (typeof body.detail === "string") message = body.detail;
-      else if (Array.isArray(body.detail)) message = body.detail.map((d: { msg: string }) => d.msg).join("; ");
+      msg = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
     } catch {
-      /* keep the status line */
+      /* not JSON */
     }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, msg);
   }
-  return (await res.json()) as T;
+  if (res.status === 204) return undefined as T;   // no body, e.g. feedback
+  return res.json() as Promise<T>;
 }
 
-const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+const post = <T>(path: string, body: unknown) => call<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+/** The profile as the API takes it: country codes, products, the order date or lead time. */
+export function wire(p: Profile | null) {
+  if (!p) return null;
+  return {
+    role: p.role, home: p.home, origins: p.origins.map((o) => o.code),
+    products: p.products.map(({ label, hs, match }) => ({ label, hs: hs.slice(0, 12), match: match ?? "any" })),
+    order: p.order, follow: p.follow ?? [], mute: p.mute ?? [],
+  };
+}
 
 export const api = {
-  health: () => request<Health>("/health"),
-  vocab: () => request<Vocab>("/meta/vocab"),
-
-  parseProfile: (text: string) => request<ProfileDraft>("/profiles/parse", json("POST", { text })),
-  createProfile: (body: ProfileFields & { raw_text: string; confirmed: boolean; parse_method?: string | null }) =>
-    request<Profile>("/profiles", json("POST", body)),
-  getProfile: (id: string) => request<Profile>(`/profiles/${encodeURIComponent(id)}`),
-  updateProfile: (id: string, body: Partial<ProfileFields> & { raw_text?: string; confirmed?: boolean }) =>
-    request<Profile>(`/profiles/${encodeURIComponent(id)}`, json("PATCH", body)),
-
-  brief: (id: string, asOf?: string) =>
-    request<Brief>(`/profiles/${encodeURIComponent(id)}/brief${query({ as_of: asOf })}`),
-  alerts: (id: string, asOf?: string, since?: string) =>
-    request<AlertList>(`/profiles/${encodeURIComponent(id)}/alerts${query({ as_of: asOf, since })}`),
-
-  events: (params: Params) => request<EventList>(`/events${query(params)}`),
-  search: (q: string, asOf?: string) =>
-    request<SearchResult>("/events/search", json("POST", { query: q, as_of: asOf || null, limit: 200 })),
-  event: (id: string, asOf?: string) =>
-    request<EventDetail>(`/events/${encodeURIComponent(id)}${query({ as_of: asOf })}`),
-
-  reportCard: (asOf?: string) => request<ReportCard>(`/report-card${query({ as_of: asOf })}`),
+  meta: () => call<Meta>("/v2/meta"),
+  countries: () => call<{ items: Country[] }>("/v2/countries"),
+  parse: (text: string, orderText: string, asOf: string) =>
+    post<ProfileDraft>("/v2/profile/parse", { text, order_text: orderText, as_of: asOf }),
+  preview: (p: Profile, asOf: string, skip: string[]) =>
+    post<Preview>("/v2/profile/preview", { profile: wire(p), as_of: asOf, skip }),
+  brief: (p: Profile | null, asOf: string) => post<Brief>("/v2/brief", { profile: wire(p), as_of: asOf }),
+  alerts: (p: Profile | null, asOf: string, weeks = 12) =>
+    post<{ as_of: string; items: AlertItem[] }>(`/v2/alerts?weeks=${weeks}`, { profile: wire(p), as_of: asOf }),
+  measure: (id: string, p: Profile | null, asOf: string) =>
+    post<Measure>(`/v2/measures/${encodeURIComponent(id)}`, { profile: wire(p), as_of: asOf }),
+  list: (q: { asOf: string; country?: string; hs?: string; status?: Status | ""; offset?: number; limit?: number }) => {
+    const s = new URLSearchParams({ as_of: q.asOf, limit: String(q.limit ?? 30), offset: String(q.offset ?? 0) });
+    if (q.country) s.set("country", q.country);
+    if (q.hs) s.set("hs", q.hs);
+    if (q.status) s.set("status", q.status);
+    return call<ListResult>(`/v2/measures?${s}`);
+  },
+  search: (query: string, p: Profile | null, asOf: string) =>
+    post<SearchResult>("/v2/measures/search", { query, profile: wire(p), as_of: asOf, limit: 60 }),
+  stories: (p: Profile, limit = 8) => post<Stories>("/v2/stories", { profile: wire(p), text: p.raw_text ?? "", limit }),
+  storyFeedback: (p: Profile, s: Story, verdict: StoryVerdict) =>
+    call<void>("/v2/stories/feedback", {
+      method: "POST",
+      body: JSON.stringify({ story_id: s.id, verdict, profile: wire(p), text: p.raw_text ?? "",
+        shown: { relevance: s.relevance, urgency: s.urgency, why: s.why } }),
+    }),
+  explain: (text: string) => post<Explain>("/v2/explain", { text }),
+  trackRecord: (asOf: string) => call<TrackRecord>(`/v2/track-record?as_of=${asOf}`),
 };
