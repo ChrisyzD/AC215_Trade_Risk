@@ -181,12 +181,20 @@ are clustered into canonical events. None of them is deployed; every output is a
 | `event_data` | dataset runs (gold files, or the Layer 3 policy input via `l3input`), full text and chunks, Gemini 3.8 Flash event extraction (`extract-v2`) | implemented; extraction frozen for the evaluation |
 | `event_protocol` | frozen evaluation partitions (development / locked evaluation), leakage controls, blind reference input, shared contracts | implemented; protocol run `20261113T161932665333Z-6346d0` |
 | `event_reference` | Gemini 4 Argon reference annotation: R1 mentions, R2 pairwise relations, constrained clusters, review-packet export | development pilot only; **silver** labels, QA pending |
-| `event_cluster.full_llm` | Full-LLM clustering baseline: one global Gemini request over the development mentions | development run only; quality not yet measured |
+| `event_cluster.full_llm` | Full-LLM clustering baseline: one global Gemini request over the development mentions | development run only; scored on the silver pilot (25 articles) |
+| `event_cluster.embed_baseline` | pretrained BGE-small mention embeddings, candidate retrieval over earlier mentions, similarity clustering (no LLM, no fine-tuning) | development only; scored on the silver pilot |
+| `event_cluster.selective_llm` | B1: BGE-small retrieval, auto-accept / auto-reject by cosine, Gemini adjudication of the ambiguous band only | development run `0a65d8`: 8 Gemini requests, $0.0325; scored on the silver pilot |
+| `event_cluster.full_llm_stability` | Full-LLM stability: other seeds (S1) and shuffled article order (S2), own namespace and budget | 5 development runs (10 requests, $0.592); two distinct partitions; see DEV_EVAL.md |
+| `event_eval` | offline scoring (protocol sections 3-5): mention matching, extraction metrics, B-cubed / pairwise / ARI, E1-E3, over-merge and over-split, Recall@K, bootstrap CIs; `event_eval.compare` writes the comparison report | development only; Locked paths refused; conventions provisional |
 
 Docs: [../../docs/event-protocol/](../../docs/event-protocol/README.md) (guidelines, contracts, evaluation protocol,
-reference annotation) and [experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md](experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md).
+reference annotation), [experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md](experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md)
+and [experiments/event_cluster/DEV_EVAL.md](experiments/event_cluster/DEV_EVAL.md) (Development scores).
 Entry points: `python -m trade_risk_processor.event_data.cli`, `python -m trade_risk_processor.event_protocol.cli`,
-`python -m trade_risk_processor.event_reference.cli`, `python -m trade_risk_processor.event_cluster.full_llm`.
+`python -m trade_risk_processor.event_reference.cli`, `python -m trade_risk_processor.event_cluster.full_llm`,
+`python -m trade_risk_processor.event_cluster.embed_baseline`, `python -m trade_risk_processor.event_cluster.selective_llm`,
+`python -m trade_risk_processor.event_cluster.full_llm_stability`, `python -m trade_risk_processor.event_eval.cli`,
+`python -m trade_risk_processor.event_eval.compare`.
 
 ## Configuration and credentials
 
