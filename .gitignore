@@ -76,6 +76,8 @@ secrets/
 !src/data-processor/experiments/student/**/*.json
 !src/model-training/tests/fixtures/**/*.json
 !src/model-deploy/tests/fixtures/**/*.json
+# Frontend test fixtures: /v2 responses recorded from the API's committed seed (no credentials)
+!src/frontend-app/tests/fixtures/**/*.json
 *.pem
 *.key
 *.crt

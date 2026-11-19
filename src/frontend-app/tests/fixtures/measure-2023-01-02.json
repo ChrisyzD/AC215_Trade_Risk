@@ -1,0 +1,242 @@
+{
+  "id": "adcvd-701-TA-684",
+  "title": "Possible duties on gas powered pressure washers from China and Vietnam",
+  "product": "gas powered pressure washers",
+  "kind": "Anti-dumping and countervailing duties",
+  "implementer": "US",
+  "countries": [
+    {
+      "code": "CN",
+      "name": "China"
+    },
+    {
+      "code": "VN",
+      "name": "Vietnam"
+    }
+  ],
+  "hs": [
+    "8424"
+  ],
+  "status": "news_only",
+  "coverage": "covered",
+  "touches": "your pressure washers from Vietnam",
+  "touches_origins": [
+    "VN"
+  ],
+  "followed": false,
+  "number": null,
+  "steps": {
+    "done": 0,
+    "total": 7,
+    "next": null,
+    "states": [
+      "reported",
+      "todo",
+      "todo",
+      "todo",
+      "todo",
+      "todo",
+      "todo"
+    ]
+  },
+  "next": null,
+  "line": "One news report says a US industry has asked for duties. Nothing official yet.",
+  "action": {
+    "text": "Nothing to change yet.",
+    "detail": "One report is not a reason to move orders. We will alert you if an official investigation opens.",
+    "by": null
+  },
+  "settled": null,
+  "touches_you": true,
+  "touches_detail": {
+    "goods": [
+      "pressure washers"
+    ],
+    "origins": [
+      {
+        "code": "VN",
+        "name": "Vietnam"
+      }
+    ]
+  },
+  "steps_detail": [
+    {
+      "key": "petition",
+      "label": "Petition filed",
+      "state": "reported",
+      "when": "Reported 2 Jan, not yet official",
+      "detail": "",
+      "precise": "",
+      "due": null
+    },
+    {
+      "key": "open",
+      "label": "Investigations open",
+      "state": "todo",
+      "when": "The first official notice",
+      "detail": "",
+      "precise": "ITC institution and Commerce initiation",
+      "due": null
+    },
+    {
+      "key": "itc_prelim",
+      "label": "First injury finding",
+      "state": "todo",
+      "when": "ITC preliminary",
+      "detail": "",
+      "precise": "ITC preliminary determination",
+      "due": null
+    },
+    {
+      "key": "doc_prelim",
+      "label": "First dumping finding",
+      "state": "todo",
+      "when": "Commerce preliminary",
+      "detail": "",
+      "precise": "Commerce preliminary determination",
+      "due": null
+    },
+    {
+      "key": "doc_final",
+      "label": "Dumping confirmed",
+      "state": "todo",
+      "when": "Commerce final",
+      "detail": "",
+      "precise": "Commerce final determination",
+      "due": null
+    },
+    {
+      "key": "itc_final",
+      "label": "Final injury vote",
+      "state": "todo",
+      "when": "ITC final",
+      "detail": "",
+      "precise": "ITC final determination",
+      "due": null
+    },
+    {
+      "key": "in_force",
+      "label": "Duties take effect",
+      "state": "todo",
+      "when": "After a yes vote",
+      "detail": "the order is published",
+      "precise": "antidumping/countervailing duty order",
+      "due": null
+    }
+  ],
+  "curve": [],
+  "target": {
+    "date": "2023-11-15",
+    "label": "before your 15 Nov order",
+    "own": true
+  },
+  "why": null,
+  "evidence": {
+    "official": [],
+    "news": [
+      {
+        "first_seen": "2023-01-02T12:00:00+00:00",
+        "source": "jdsupra.com (Husch Blackwell)",
+        "title": "Petition Summary: Gas Powered Pressure Washers from China and Vietnam",
+        "url": null,
+        "linked_by": "hand (design brief, Appendix A)"
+      }
+    ],
+    "news_lead_days": null,
+    "last_news": "2023-01-02"
+  },
+  "history": [],
+  "calibration": {
+    "bins": [
+      {
+        "label": "2% or less",
+        "lo": 0.0,
+        "hi": 0.02,
+        "n": 1738,
+        "said": 0.0004,
+        "observed": 0.0,
+        "note": null
+      },
+      {
+        "label": "2–10%",
+        "lo": 0.02,
+        "hi": 0.1,
+        "n": 125,
+        "said": 0.0575,
+        "observed": 0.072,
+        "note": null
+      },
+      {
+        "label": "10–20%",
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 178,
+        "said": 0.1475,
+        "observed": 0.2191,
+        "note": "Where we are weak: we called these too low."
+      },
+      {
+        "label": "20–40%",
+        "lo": 0.2,
+        "hi": 0.4,
+        "n": 128,
+        "said": 0.3033,
+        "observed": 0.1953,
+        "note": "Where we are weak: we called these too high."
+      },
+      {
+        "label": "40–60%",
+        "lo": 0.4,
+        "hi": 0.6,
+        "n": 141,
+        "said": 0.5076,
+        "observed": 0.4468,
+        "note": "Where we are weak: we called these too high."
+      },
+      {
+        "label": "More than 60%",
+        "lo": 0.6,
+        "hi": 1.0,
+        "n": 262,
+        "said": 0.6865,
+        "observed": 0.7137,
+        "note": null
+      }
+    ],
+    "band": null,
+    "second_band": null,
+    "rows": 2572
+  },
+  "settled_view": null,
+  "models": {
+    "main": {
+      "label": "Learns from how long past cases spent at each step."
+    },
+    "second": {
+      "label": "Also reads Commerce's statutory deadlines, which the main model does not."
+    },
+    "baseline": {
+      "label": "Past rate by step and weeks at that step."
+    }
+  },
+  "provenance": {
+    "official_records": 0,
+    "news": 1,
+    "train_cases": null,
+    "folds": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+    ],
+    "export_created_at": "2026-11-13T18:00:17+00:00",
+    "code_version": "1b31d7e",
+    "investigations": [
+      "701-TA-684",
+      "731-TA-1597",
+      "731-TA-1598"
+    ],
+    "news_linking": "hand-linked for this measure"
+  }
+}
