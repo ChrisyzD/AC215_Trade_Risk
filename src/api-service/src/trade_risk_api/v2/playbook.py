@@ -43,9 +43,12 @@ def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
             out.append("It is an input: work out the effect on your unit cost, and whether to tell customers now.")
         else:
             out.append("Look at whether an exclusion process or a classification review applies to your exact product.")
-    elif c == "landed_cost":
+    elif c == "landed_cost" and s == "cost_down":
         out.append(f"Lower duty on {g} from {o}: non-urgent orders may be worth timing for the effective date.")
         out.append("Your competitors get the same cut: expect price pressure; renegotiate with your supplier now.")
+    elif c == "landed_cost":   # talks, a review: the duty may go either way
+        out.append(f"The duty on {g} from {o} may change either way: know which open orders would land after a deal.")
+        out.append("Keep new contracts flexible on duty: who pays if the rate moves, and from which date.")
     elif c == "supply":
         out.append(f"Ask your {o} supplier how the curb affects your allocation and lead time, in writing.")
         out.append(f"Raise safety stock of {g} while supply lasts, and start qualifying a second source.")
