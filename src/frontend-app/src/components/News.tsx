@@ -38,10 +38,13 @@ const VERDICTS: { v: StoryVerdict; label: string }[] = [
 
 /** Recent GDELT stories the fine-tuned model judged to matter to this user, with why, and a way to say it was wrong. */
 export function NewsForYou({ profile }: { profile: Profile }) {
-  const { live, now } = useLive(profile);
-  // a new batch asks for the stories again; the list stays on screen while it loads
+  const { live, now, settled } = useLive(profile);
+  // The stories are asked for once the feed's state is known (or its request has failed), and again when a new
+  // batch arrives; the list stays on screen while it loads. Waiting for the feed avoids asking twice on first load,
+  // which would send every shortlisted story to the model twice before either answer is cached.
   const newest = live?.latest?.batch ?? null;
-  const { data, error, loading } = useAsync(() => api.stories(profile), [JSON.stringify(profile), newest]);
+  const { data, error, loading } = useAsync(
+    () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled]);
   if (error) return null;   // the news is extra: the brief stands without it
   return (
     <section className="stack" style={{ gap: 14 }} aria-label="From the news">

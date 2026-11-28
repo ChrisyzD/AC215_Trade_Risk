@@ -1,25 +1,59 @@
 # Trade Risk
 
-Detects trade-risk signals in global news. The product has two lines (a working decision, [docs/policy-and-disruption.md](docs/policy-and-disruption.md)):
+Trade Risk Weekly reads GDELT news every 15 minutes and tells a small importer or exporter which of it matters to
+their business. The user describes
+the business in one sentence; the app returns the few developing stories that touch it, each with what happened, why
+it matters to them, how likely the next step is, and what an experienced trader would check.
 
-- **Policy line, the main line:** forecasts trade-policy measures, checked against Global Trade Alert.
-- **Disruption line, a lighter add-on:** detects and summarises supply and transport disruptions.
+It has three parts:
 
-The data pipeline collects GDELT GKG 2.0 batches every 15 min and runs the first two layers of the news filter, one UTC day at a time:
+- **A news pipeline.** It collects GDELT GKG 2.0 every 15 minutes and filters it in three layers: keyword rules
+  (layer 1, keeps 10 to 15%), a scoring model, Jev (layer 2, keeps about 12% of those), and Gemini reading the full
+  article (layer 3: who acts on whom, on which goods, at what stage). It runs one UTC day at a time, or after each
+  batch (`make live`).
+- **An app.** A FastAPI service and a React web app: describe your business, the brief, the news matched to you,
+  alerts, the measure explorer and the track record.
+- **An ML workflow.** Training, evaluation and registration of the models the pipeline uses, on Vertex AI.
 
-- **Layer 1** keeps the articles worth sending to Jev, about 15% of them.
-- **Layer 2** asks Jev about each of those articles. It keeps about 12% of them, and stores every article's score and category (policy, disruption or none).
+Milestone 4 documents: [application design](docs/milestone4/design.md) (architecture, data flow, sequence diagram, API
+contract, code organization), [testing](docs/milestone4/testing.md) (strategy, how to run, CI), and the
+[plan and progress](docs/milestone4/README.md) of the live path. The product covers policy measures and supply
+disruptions ([docs/policy-and-disruption.md](docs/policy-and-disruption.md)); the news line is the main one
+([docs/ambition/PLAN.md](docs/ambition/PLAN.md), top section).
 
-The LLM layer and the steps after it are not built yet. Every step runs in its own container, and the whole pipeline runs with one command.
+## Run the app
 
-The app (milestone 3 skeleton) is a FastAPI service and a React web app: profile setup, the weekly brief, alerts, the event explorer and the report card. Wireframes and the API contract are in [docs/app-mockup/](docs/app-mockup/). The API is deployed on Cloud Run: see [src/api-service](src/api-service/README.md#cloud-run).
+Prerequisites: Docker with Compose v2.24+ and `make`. Nothing else: no credentials, no data download, no `.env`.
+
+```bash
+make app            # builds and starts the API and the web app
+```
+
+| | Address |
+|---|---|
+| Web app | http://localhost:3000 |
+| API | http://localhost:8000 (interactive docs at http://localhost:8000/docs) |
+
+Open the web app, describe a business (or press "Try the worked example"), and confirm the profile to get a brief.
+The app serves committed data, so it works offline. With Google Cloud credentials on the machine
+(`gcloud auth application-default login`) profiles are read by Gemini and the news is judged by the fine-tuned
+relevance model; without them a rule-based parser and the matched shortlist are used.
+
+```bash
+make live           # the app plus the live path: each new batch in data/clean/gkg reaches the page
+make test           # unit and integration tests of every Python service
+make down           # stop the containers
+```
+
+`make live` calls Jev and Gemini for new articles (about $0.05 to $0.10 a batch) and needs `TYPESAFE_API_KEY` in
+`.env` and Google Cloud credentials. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
 
 ## Pipeline
 
 ```
-data-collector ──> data-processor ──────────────> data-processor-layer2
-GDELT → raw zip     layer 1: dedupe the week so far,  layer 2: Jev scores every layer-1 article,
-+ clean Parquet     keep each day's articles for Jev   keeps score >= 0.605
+data-collector ──> data-processor ──────────────> data-processor-layer2 ───────────> data-processor-layer3
+GDELT → raw zip     layer 1: dedupe the week so far,  layer 2: Jev scores every layer-1    layer 3: fetch the page, Gemini
++ clean Parquet     keep each day's articles for Jev   article, keeps score >= 0.605        reads it: label and tags
 ```
 
 | Container | Image | Reads | Writes |
@@ -27,10 +61,12 @@ GDELT → raw zip     layer 1: dedupe the week so far,  layer 2: Jev scores ever
 | `data-collector` | `trade-risk/data-collector:local` | GDELT, every batch in the window | `data/raw/gkg/{ts}.gkg.csv.zip`, `data/clean/gkg/{ts}.parquet` |
 | `data-processor` | `trade-risk/data-processor:local` | clean Parquet from the Monday of each day's week to the day | `data/processed/layer1/<YYYYMMDD>/runs/<run_id>/{articles.parquet,manifest.json}`, selected by `CURRENT.json` |
 | `data-processor-layer2` | `trade-risk/data-processor:local` | layer 1's selected run of each day; Jev (`TYPESAFE_API_KEY`) | `data/processed/layer2/<YYYYMMDD>/runs/<run_id>/{scores.parquet,manifest.json}`, selected by `CURRENT.json`; `data/processed/layer2/weekly/<monday>.json` |
+| `data-processor-layer3` | `trade-risk/data-processor:local` | layer 2's kept articles of each day; the articles' pages; Gemini on Vertex AI | `data/processed/layer3/<YYYYMMDD>/runs/<run_id>/{judgments.parquet,texts.parquet,manifest.json}`, selected by `CURRENT.json` |
+| `processor-live` (profile `live`) | `trade-risk/data-processor:local` | the day in progress, up to its newest batch, through the three layers | the same runs, marked partial until the day's last batch; `data/live/` for the API |
 
 Each step is a one-shot container that starts only after the previous one exits 0 (`depends_on: service_completed_successfully`), so a failed step stops the pipeline instead of feeding bad data forward. Details per service: [data-collector](src/data-collector/README.md), [data-processor](src/data-processor/README.md).
 
-## Quick start
+## Run the pipeline
 
 Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB of memory; 4 GB is comfortable), `make`, and [uv](https://docs.astral.sh/uv/) for `make test` and `make api`.
 
@@ -128,20 +164,25 @@ Never commit `.env` or service account keys (both are gitignored).
 
 ```
 .
-├── Makefile                  # make run / status / test / down / clean
-├── docker-compose.yml        # Pipeline + ChromaDB + PostgreSQL (neither used by it yet); app services under profile "app"
+├── Makefile                  # make app / live / run / status / test / down / clean
+├── docker-compose.yml        # Pipeline, app (profile "app"), live path (profile "live"), dev and model containers
 ├── .env.example              # Environment variables template
+├── .github/workflows/ci.yml  # CI: lint, tests, coverage, browser tests
+├── docs/milestone4/          # Application design, testing, plan and screenshots
 ├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
 ├── docs/milestone3/          # Evidence: screenshots of the deployed API
 ├── docs/app-mockup/          # Wireframes, user flows and API contract for the app
 └── src/
     ├── data-collector/       # GDELT GKG ingestion (also a Cloud Run Job)
-    ├── data-processor/       # Layer 1 of the news filter; the Jev lab and layer-1 evaluation
+    ├── data-processor/       # Layers 1 to 3 of the news filter, the live path, and each layer's evaluation
     ├── deployment/           # GCP: pipeline VM
     ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
     ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, report card (also a Cloud Run service)
     ├── mcp-service/          # MCP server (not built yet)
-    ├── frontend-app/         # React web app (Vite + TypeScript)
+    ├── frontend-app/         # React web app (Vite + TypeScript); component tests and browser tests (e2e/)
+    ├── relevance-tuner/      # The fine-tuned relevance judge: data, teacher labels, Vertex AI tuning, evaluation
+    ├── measure-registry/     # The registry behind the measure pages
+    ├── forecaster/           # The forecasts on the measure pages and the track record
     ├── model-training/       # The Jev student: training (local or a Vertex AI job), evaluation, registry, W&B
     ├── model-deploy/         # The Jev student API (Cloud Run, ONNX Runtime on CPU)
     └── ml-workflow/          # The Jev student's Vertex AI pipelines: build snapshot, train, evaluate, register past a gate

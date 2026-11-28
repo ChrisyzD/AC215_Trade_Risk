@@ -3,6 +3,22 @@
 2026-11-28。这份计划覆盖两件事：让 GDELT 每 15 分钟的新批次在几分钟内出现在 app 里；把整套东西部署到 Kubernetes。
 计划的取舍背景在 [docs/ambition/PLAN.md](../ambition/PLAN.md) 开头的状态表。
 
+## Milestone 4 交付清单（截止 12/1 晚 10 点美东，提交 `milestone4` 分支的 commit hash）
+
+课程原文：<https://harvard-iacs.github.io/2026-AC215/milestone4/>。Kubernetes 和云端部署属于 Milestone 5。
+
+| 要求 | 在哪 | 状态 |
+|---|---|---|
+| 设计文档：线框图和用户流程、方案架构、技术架构、数据流图、时序图、API 约定、代码组织 | [design.md](design.md) | 完成 |
+| 一条命令启动，无需手动配置，本地地址写明 | 根 [README](../../README.md)：`make app`，3000 和 8000 | 完成；无凭证的机器上也验证过 |
+| 前端容器化，加载、出错、空状态，端到端截图 | `src/frontend-app`，[screenshots/](screenshots/) | 完成 |
+| CI：每次 push 构建、lint、测试 | `.github/workflows/ci.yml` | 已改完，**要推到 GitHub 上跑一次才算验证** |
+| 单元、集成、系统测试；覆盖率 ≥ 50% 且在 CI 里报告 | 同上；10 个 Python 服务最低 66% | 同上 |
+| 测试文档 | [testing.md](testing.md) | 完成 |
+| TF 展示（15 分钟，带幻灯片） | [ms4-deck.html](ms4-deck.html)，11 页，英文 | 初稿 |
+
+还要做的：把 PR #27 合进 `milestone4`；全组过一遍幻灯片和仓库（TF 会向每个人提问所有部分）。
+
 ## 进度（2026-11-28）
 
 | 阶段 | 状态 | 证据 |

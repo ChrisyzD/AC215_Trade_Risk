@@ -302,3 +302,4 @@ details.card { padding: 18px 28px; }
   .live-dot:not(.late):not(.off) { animation: live-pulse 2.4s ease-in-out infinite; }
 }
 @keyframes live-pulse { 50% { opacity: 0.35; } }
+p.live-strip { display: block; }

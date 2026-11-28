@@ -85,15 +85,37 @@ LIVE_CHECK_S = float(os.environ.get("API_LIVE_CHECK_S", "20"))   # how often LAT
 FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
 
 
+def adc_available() -> bool:
+    """Whether Google credentials can be found without waiting for them.
+
+    Vertex AI is on by default, so on a machine with no credentials every call would first wait for
+    google-auth to look for a metadata server (about 30 s each, measured: 95 s for one news request)
+    before failing. This answers at once from what is on disk and in the environment: a key file,
+    gcloud's Application Default Credentials file, or a Google runtime (Cloud Run, GKE). When it says
+    no, Vertex AI is not tried at all and the rule-based paths answer. Set API_ASSUME_ADC=1 where
+    credentials come from a metadata server this cannot see (a plain Compute Engine VM).
+    """
+    if os.environ.get("API_ASSUME_ADC", "").strip().lower() in {"1", "true", "yes"}:
+        return True
+    key = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    if key and os.path.isfile(key):
+        return True
+    sdk = Path(os.environ.get("CLOUDSDK_CONFIG") or Path.home() / ".config" / "gcloud")
+    if (sdk / "application_default_credentials.json").is_file():
+        return True
+    return any(os.environ.get(k) for k in ("K_SERVICE", "CLOUD_RUN_JOB", "KUBERNETES_SERVICE_HOST"))
+
+
 def gemini_backends() -> list[str]:
     """Configured Gemini backends in the order to try them: "vertex" first, then "api_key".
 
-    A call that fails on Vertex AI (no ADC, no IAM role) is retried with the API key when one is
-    set, so a teammate without GCP access still gets Gemini. Read at call time, so tests can switch
-    it by setting the module attributes.
+    A call that fails on Vertex AI (no IAM role) is retried with the API key when one is set, so a
+    teammate without GCP access still gets Gemini. Vertex AI is skipped when no credentials are on
+    the machine (adc_available). Read at call time, so tests can switch it by setting the module
+    attributes.
     """
     out = []
-    if GEMINI_USE_VERTEX and GOOGLE_CLOUD_PROJECT:
+    if GEMINI_USE_VERTEX and GOOGLE_CLOUD_PROJECT and adc_available():
         out.append("vertex")
     if GEMINI_API_KEY:
         out.append("api_key")

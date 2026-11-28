@@ -198,3 +198,40 @@ def test_model_version_recorded_and_change_alerts(monkeypatch, caplog):
 def test_default_model_is_flash_lite():
     if "GEMINI_MODEL" not in os.environ:
         assert config.GEMINI_MODEL == "gemini-3.5-flash-lite"
+
+
+def test_without_google_credentials_vertex_is_not_tried(monkeypatch, tmp_path):
+    """Vertex AI is on by default. On a machine with no credentials each call would wait for google-auth to give up
+    (95 s for one news request, measured), so the settings alone must not select it."""
+    from trade_risk_api.v2 import stories
+
+    monkeypatch.undo()                                           # the real adc_available
+    for k in ("API_ASSUME_ADC", "GOOGLE_APPLICATION_CREDENTIALS", "K_SERVICE", "CLOUD_RUN_JOB",
+              "KUBERNETES_SERVICE_HOST"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("CLOUDSDK_CONFIG", str(tmp_path))         # an empty gcloud folder
+    monkeypatch.setattr(config, "GEMINI_USE_VERTEX", True)
+    monkeypatch.setattr(config, "GOOGLE_CLOUD_PROJECT", "p")
+    monkeypatch.setattr(config, "GEMINI_API_KEY", None)
+    monkeypatch.setattr(config, "RELEVANCE_ENDPOINT", "projects/p/locations/us/endpoints/1")
+    assert not config.adc_available()
+    assert config.gemini_backends() == [] and stories.endpoint() is None
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "k")
+    assert config.gemini_backends() == ["api_key"]              # the key still works without Google credentials
+
+    (tmp_path / "application_default_credentials.json").write_text("{}")     # after `gcloud auth application-default login`
+    assert config.adc_available() and config.gemini_backends() == ["vertex", "api_key"]
+    assert stories.endpoint() == "projects/p/locations/us/endpoints/1"
+    (tmp_path / "application_default_credentials.json").unlink()
+    key = tmp_path / "key.json"
+    key.write_text("{}")
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(key))
+    assert config.adc_available()
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS")
+    assert not config.adc_available()
+    monkeypatch.setenv("K_SERVICE", "trade-risk-api")            # Cloud Run: the metadata server answers
+    assert config.adc_available()
+    monkeypatch.delenv("K_SERVICE")
+    monkeypatch.setenv("API_ASSUME_ADC", "1")
+    assert config.adc_available()
+

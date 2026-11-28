@@ -15,6 +15,8 @@ def offline(monkeypatch):
     monkeypatch.setattr(config, "GEMINI_API_KEY", None)
     monkeypatch.setattr(config, "GEMINI_USE_VERTEX", False)
     monkeypatch.setattr(config, "DEFAULT_AS_OF", None)
+    # as on a machine with Google credentials: which backend is chosen then depends only on the settings a test makes
+    monkeypatch.setattr(config, "adc_available", lambda: True)
 
 
 @pytest.fixture

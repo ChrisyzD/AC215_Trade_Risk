@@ -102,6 +102,7 @@ describe("the live feed on the brief", () => {
     renderAt("/?as_of=2023-09-04");
     expect(await screen.findByText("First story")).toBeInTheDocument();
     const before = calls.filter((c) => c.path === "/v2/stories").length;
+    expect(before).toBe(1);                                   // once on load, after the feed's state is known
 
     await act(() => vi.advanceTimersByTimeAsync(60_000));     // same batch: the stories are not asked for again
     expect(calls.filter((c) => c.path === "/v2/stories").length).toBe(before);
