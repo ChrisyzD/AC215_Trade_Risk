@@ -32,6 +32,15 @@ export function ago(seconds: number): string {
   return `${d} day${d === 1 ? "" : "s"} ago`;
 }
 
+/** A length of time in the largest unit that fits: "under a minute", "4 min", "2 h", "3 days". */
+export function span(seconds: number): string {
+  if (seconds < 60) return "under a minute";
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  if (seconds < 86400) return `${Math.round(seconds / 3600)} h`;
+  const d = Math.round(seconds / 86400);
+  return `${d} day${d === 1 ? "" : "s"}`;
+}
+
 /** "2026-11-28T14:45:00+00:00" -> "14:45 UTC" */
 export function utcTime(isoTime: string): string {
   return `${isoTime.slice(11, 16)} UTC`;

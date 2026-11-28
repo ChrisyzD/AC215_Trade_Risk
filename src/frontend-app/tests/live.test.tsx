@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ago, utcTime } from "../src/format";
+import { ago, span, utcTime } from "../src/format";
 import brief from "./fixtures/brief-2023-09-04.json";
 import { renderAt, stubApi } from "./helpers";
 
@@ -79,6 +79,20 @@ describe("the live feed on the brief", () => {
     expect(within(items[1]).queryByText(/Updated/)).toBeNull();
   });
 
+  it("shows a few storylines per batch and counts the rest", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
+    const lines = [...Array(8)].map((_, i) => line(`Mine ${i}`, true)).concat([...Array(6)].map((_, i) => line(`Other ${i}`, false)));
+    const feed = live([batch("14:45", lines)]);
+    stubApi((_m, p) => (p === "/v2/brief" ? brief : p === "/v2/live" ? feed
+      : p === "/v2/stories" ? { days: [], stories: 0, checked: 0, method: "rules", model: null, items: [] } : undefined));
+    renderAt("/?as_of=2023-09-04");
+    const strip = await screen.findByRole("status", { name: "News feed" });
+    const rows = within(strip).getAllByRole("listitem").filter((li) => li.className === "live-line");
+    expect(rows.map((r) => within(r).getByRole("link").textContent)).toEqual(
+      ["Mine 0", "Mine 1", "Mine 2", "Mine 3", "Mine 4", "Other 0", "Other 1", "Other 2"]);
+    expect(strip).toHaveTextContent("and 6 more storylines");
+  });
+
   it("asks for the stories again when a new batch arrives, without a reload", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
     let feed = live([batch("14:45", [])]);
@@ -129,5 +143,6 @@ describe("times", () => {
     expect([0, 59, 60, 3599, 3600, 86399, 86400, 3 * 86400].map(ago)).toEqual(
       ["just now", "just now", "1 min ago", "59 min ago", "1 h ago", "23 h ago", "1 day ago", "3 days ago"]);
     expect(utcTime("2026-11-28T14:45:00+00:00")).toBe("14:45 UTC");
+    expect([20, 240, 5400, 86400, 3 * 86400].map(span)).toEqual(["under a minute", "4 min", "2 h", "1 day", "3 days"]);
   });
 });

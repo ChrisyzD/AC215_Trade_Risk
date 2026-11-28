@@ -149,3 +149,7 @@ docs/tasks/
 
 # relevance-tuner: profiles, pairs, labels, datasets, evaluations and the answer cache (datasets go to GCS)
 src/relevance-tuner/work/
+
+# Playwright
+src/frontend-app/test-results/
+src/frontend-app/playwright-report/
