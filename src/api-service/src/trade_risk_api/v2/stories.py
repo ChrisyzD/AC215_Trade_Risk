@@ -197,7 +197,9 @@ _LOCK = threading.Lock()
 
 
 def endpoint() -> str | None:
-    return config.RELEVANCE_ENDPOINT if config.GOOGLE_CLOUD_PROJECT else None
+    """The tuned model's endpoint, or None when it is not configured or the machine has no Google credentials (then
+    the shortlist is returned at once instead of after every call has failed)."""
+    return config.RELEVANCE_ENDPOINT if config.GOOGLE_CLOUD_PROJECT and config.adc_available() else None
 
 
 def _client():
