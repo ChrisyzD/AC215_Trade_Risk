@@ -45,7 +45,7 @@ make test           # unit and integration tests of every Python service
 make down           # stop the containers
 ```
 
-`make live` calls Jev and Gemini for new articles (about $0.05 to $0.10 a batch) and needs `TYPESAFE_API_KEY` in
+`make live` calls Jev and Gemini for new articles ($0.02 to $0.17 a batch at list price, capped per day by `LIVE_DAY_BUDGET_USD`, default $12) and needs `TYPESAFE_API_KEY` in
 `.env` and Google Cloud credentials. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
 
 ## Pipeline

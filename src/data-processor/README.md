@@ -183,7 +183,7 @@ Rules:
 
 - **The week's batches since Monday must be on disk**, as for any day: layer 1 keeps a story once a week. A day of the
   week that was left partial is processed whole first. Starting in the middle of a week therefore means collecting
-  and processing that week's earlier days (about $4 a day in Jev and Gemini calls).
+  and processing that week's earlier days (about $7 a day in Jev and Gemini calls).
 - **Layer 2 is strict, layer 3 is not.** Without Jev's scores nothing new is published and the run fails with the
   selected runs as they were. An article Gemini could not answer is left out of the stories and asked again on the
   next run.
@@ -197,10 +197,18 @@ Measured on eight real batches (two hours of 1 September 2026, real Jev and Gemi
 | Articles collected | 920 to 1,300 |
 | Past layer 1, past layer 2, stories | 69 to 131, 2 to 24, 2 to 21 |
 | Run time | 7.5 to 10.3 s |
-| Cost | $0.01 to $0.09; $0.40 for the eight |
+| Cost at list price | $0.02 to $0.17; $0.72 for the eight |
 
 These are the first two hours of a week, when every story is new to the week; later in a week fewer articles pass
-layer 1. Tests: `tests/test_live.py` (a day processed batch by batch ends with the same articles, scores, judgments
+layer 1. At this rate a day costs about $8.70 and a week about $60. Costs use the standard online price of
+gemini-3.8-flash ($1.50 / $7.50 per million tokens, Cloud Billing Catalog, read 2026-11-28); the run itself recorded
+half of that, because `config.PRICES` then held the batch price. The `economy` profile (gemini-3.5-flash-lite) costs
+about a quarter per call.
+
+**Daily budget.** `LIVE_DAY_BUDGET_USD` (default 12) caps what one UTC day spends on new calls, catch-up of earlier
+days included. Before each paid step the day's spending so far plus the step's planned cost must fit; otherwise the
+run stops before the step, nothing is sent, and the page shows the feed as behind. Each line of `batches.jsonl`
+records `usd`, `day_usd` and `day_budget_usd`. Tests: `tests/test_live.py` (a day processed batch by batch ends with the same articles, scores, judgments
 and stories as the day processed whole, and costs the same calls).
 
 ## Configuration and credentials

@@ -92,11 +92,14 @@ LLM_RETRY_WAIT_S = 10.0            # before pass 2; doubled before each later pa
 LLM_CALL_ATTEMPTS = 4              # per call on 429, 5xx and timeouts, with exponential backoff and jitter
 LLM_TIMEOUT_S = 60.0
 LLM_MAX_NEW_CALLS_PER_DAY = 4000   # about three times a normal day: more means something upstream changed
-# USD per million tokens, from feat/ambition-plan's docs/ambition/PLAN.md (checked 2026-11-02). Thinking tokens are
-# billed as output. gemini-3.8-flash's prices double from 2027-01-01
+# USD per million tokens of standard online calls on Vertex AI's global endpoint, which is what layer 3 makes: Cloud
+# Billing Catalog, service C7E2-9256-1C43, SKUs "<model> Global Text Input - Predictions", "... Text Output -
+# Predictions" and "... Text Input Caching", read 2026-11-28. Thinking tokens are billed as output. Until that day this
+# table held 0.75 / 0.075 / 3.75 for gemini-3.8-flash, which is its batch, flex and off-peak price: manifests with
+# price_version 2026-11-02 record half of what that model's calls cost.
 PRICES = {"gemini-3.5-flash-lite": {"in": 0.30, "cached_in": 0.03, "out": 2.50},
-          "gemini-3.8-flash": {"in": 0.75, "cached_in": 0.075, "out": 3.75}}
-PRICE_VERSION = "2026-11-02"
+          "gemini-3.8-flash": {"in": 1.50, "cached_in": 0.15, "out": 7.50}}
+PRICE_VERSION = "2026-11-28"
 TOKENS_IN_PER_CALL = _PROFILE["tokens_in"]     # for --plan
 TOKENS_OUT_PER_CALL = _PROFILE["tokens_out"]
 # Explicit context caching (gemini.py): the system instruction (v1: 1,667 tokens; v2: 1,982) is cached once per chunk
@@ -123,4 +126,9 @@ FETCH_RETRY_WINDOW_H = 72          # from the URL's first attempt: later runs of
 FETCH_OK_MIN_SHARE = 0.75          # 35 of 40 sampled kept articles gave a body (95% interval ~74-95%)
 MAX_UNJUDGED_SHARE = 0.005
 MAX_TERMINAL_SHARE = 0.01          # blocked and invalid answers
-WEEK_BUDGET_USD = 30.0            # quality at the 2026 price is ~$22 a week; raise it when 2027 prices apply
+WEEK_BUDGET_USD = 30.0            # set when a week was thought to cost ~$22; at the online price (PRICES) it is ~$45,
+                                  # so the weekly record now raises this alert until the budget or the profile changes
+# The live path (live.py): what one UTC day may spend on new Jev and Gemini calls, earlier days it has to catch up
+# included. A run whose calls would pass it is not started. About $8.70 a day at the rate measured on the first two
+# hours of a week ($0.72 for eight batches), the busiest hours; the default leaves room above that.
+LIVE_DAY_BUDGET_USD = float(os.environ.get("LIVE_DAY_BUDGET_USD", "12"))

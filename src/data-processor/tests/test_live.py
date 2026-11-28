@@ -163,6 +163,61 @@ def test_without_jev_nothing_is_published(clean):
     assert len(stories.read(live.root() / "stories" / f"{MON}.jsonl")) == 1
 
 
+def test_the_day_budget_stops_a_run_before_its_paid_step(clean, monkeypatch):
+    """Prices a thousand times the real ones, so that a handful of calls costs dollars: about $6.41 planned and
+    $4.05 charged per Gemini call."""
+    price = config.PRICES["gemini-3.8-flash"]
+    monkeypatch.setattr(config, "PRICES", {"gemini-3.8-flash": {k: v * 1000 for k, v in price.items()}})
+    _batch(clean, MON + AM, list(MORNING))
+    f = Fakes()
+
+    monkeypatch.setattr(config, "COST_PER_TOKEN", 1e-3)              # Jev: 3 calls planned at $7.87
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 5.0)
+    with pytest.raises(SystemExit, match="day budget: layer 2 of 20261019 would cost about .7.87; .0.00 of .5.00"):
+        f.run()
+    assert f.calls() == (0, 0) and live.done() is None               # nothing sent, nothing published
+
+    monkeypatch.undo()
+    monkeypatch.setattr(config, "PRICES", {"gemini-3.8-flash": {k: v * 1000 for k, v in price.items()}})
+    for name, sub in (("DATA_DIR", ""), ("CLEAN_DIR", "clean/gkg"), ("OUT_DIR", "processed/layer1"),
+                      ("OUT2_DIR", "processed/layer2"), ("OUT3_DIR", "processed/layer3")):
+        monkeypatch.setattr(config, name, clean.parents[1] / sub if sub else clean.parents[1])
+    monkeypatch.setattr(config, "BATCH_MINUTES", 720)
+    monkeypatch.setattr(config, "JEV_RETRY_WAIT_S", 0.0)
+    monkeypatch.setattr(config, "LLM_RETRY_WAIT_S", 0.0)
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 5.0)          # Jev fits now; Gemini's 2 calls are $12.82
+    with pytest.raises(SystemExit, match="day budget: layer 3 of 20261019 would cost about .12.8"):
+        f.run()
+    assert f.calls() == (3, 0) and live.done() is None               # Jev was asked and is cached; Gemini was not
+
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 20.0)
+    a = f.run()
+    assert f.calls() == (3, 2)                                       # Jev's answers came from the cache
+    assert a["usd"] == pytest.approx(8.10, abs=0.01) and a["usd_catch_up"] == 0
+    assert a["day_usd"] == a["usd"] and a["day_budget_usd"] == 20.0
+
+    _batch(clean, MON + PM, list(NOON))                              # two more Gemini calls: 8.10 spent + 12.82 > 20
+    with pytest.raises(SystemExit, match="8.10 of .20.00 is spent for 20261019"):
+        f.run()
+    assert f.calls()[1] == 2 and live.done() == MON + AM
+    assert live.Budget(TUE).before == 0 and live.Budget(MON).before == a["usd"]      # the next UTC day starts at zero
+
+
+def test_catching_up_an_earlier_day_counts_toward_the_day(clean, monkeypatch):
+    price = config.PRICES["gemini-3.8-flash"]
+    monkeypatch.setattr(config, "PRICES", {"gemini-3.8-flash": {k: v * 1000 for k, v in price.items()}})
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 100.0)
+    _batch(clean, MON + AM, [(TRADE, "a.com")])
+    _batch(clean, MON + PM, [(PORT, "c.com")])
+    _batch(clean, TUE + AM, [(GRAIN, "d.com")])
+    f = Fakes()
+    r = f.run()                                                      # Monday whole (2 calls), then Tuesday (1)
+    assert r["batch"] == TUE + AM and r["usd_catch_up"] == pytest.approx(8.10, abs=0.01)
+    assert r["usd"] == pytest.approx(12.15, abs=0.01) == r["day_usd"]
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 1.0)
+    assert f.run()["usd"] == 0                                       # nothing new to pay for: a spent budget does not stop it
+
+
 def test_watch_runs_once_per_new_batch(clean, monkeypatch):
     ran = []
     monkeypatch.setattr(live, "run", lambda b, allow_missing=False: ran.append(b))

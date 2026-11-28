@@ -16,6 +16,11 @@ Layer 3 runs with allow_unjudged: an article Gemini could not answer is left out
 the next run, so one stuck article does not hold back the rest. Layer 2 stays strict: without Jev's scores nothing new
 is published, and the run fails with the selected runs as they were.
 
+A day's spending is capped (config.LIVE_DAY_BUDGET_USD): before each paid step, what the UTC day has spent so far
+(the runs recorded in batches.jsonl, catch-up of earlier days included) plus what the step would cost (the step's own
+plan: the calls not in its cache, at the list price) must fit, or the run stops before the step with nothing sent. The
+next day starts at zero. Jev's and Gemini's answers so far stay cached, so nothing is paid twice.
+
 Written under <data>/live/, for the API:
 
     stories/<day>.jsonl   the day's stories so far (stories.rows), replaced atomically after each run
@@ -64,11 +69,45 @@ def _behind(day: str) -> bool:
     return c3 is None or c3[1]["layer1"]["articles_sha256"] != c1[1]["outputs"]["articles.parquet"]["sha256"]
 
 
-def _day(day: str, through: str | None, allow_missing: bool, jev, gemini, transport) -> tuple[dict, dict, dict]:
+class Budget:
+    """What the UTC day of a run may still spend: the day's limit less what its earlier runs recorded."""
+
+    def __init__(self, day: str, limit: float | None = None):
+        self.day, self.limit = day, config.LIVE_DAY_BUDGET_USD if limit is None else limit
+        self.before = round(sum(r.get("usd", 0.0) for r in stories.read(root() / "batches.jsonl")
+                                if r.get("day") == day), 4)
+        self.now = 0.0                       # spent by this run so far
+
+    def spent(self) -> float:
+        return round(self.before + self.now, 4)
+
+    def check(self, step: str, day: str, calls: int, usd: float) -> None:
+        """Refuse a step whose new calls do not fit. A step with nothing to call always passes: it costs nothing."""
+        if calls and self.spent() + usd > self.limit + 1e-9:
+            raise SystemExit(f"day budget: {step} of {day} would cost about ${usd:.2f}; ${self.spent():.2f} of "
+                             f"${self.limit:.2f} is spent for {self.day}. Nothing is sent. Raise LIVE_DAY_BUDGET_USD "
+                             "to go on, or wait for the next UTC day")
+
+
+def _day(day: str, through: str | None, allow_missing: bool, jev, gemini, transport, budget: Budget
+         ) -> tuple[dict, dict, dict, float]:
+    """The three layers of one day, each paid step checked against the budget first. Returns the manifests and what
+    the run's new calls cost (0 for a layer that kept its selected run: its manifest's counts are that run's)."""
+    was = {c[1]["run_id"] for c in (steps_layer2.current(day), steps_layer3.current(day)) if c}
     m1 = steps.run_day(day, allow_missing, through)
+    p2 = steps_layer2.plan(day, day)             # the plans' own usd is rounded to cents: too coarse for one batch
+    budget.check("layer 2", day, p2["to_call"], p2["to_call"] * config.TOKENS_PER_CALL * config.COST_PER_TOKEN)
     m2 = steps_layer2.run_day(day, call=jev)
+    usd = m2["jev"]["new_usd"] if m2["run_id"] not in was else 0.0
+    budget.now += usd
+    p3 = steps_layer3.plan(day, day)
+    price = config.PRICES.get(p3["model"], {"in": 0.0, "out": 0.0})
+    budget.check("layer 3", day, p3["to_call"], p3["to_call"] * (
+        config.TOKENS_IN_PER_CALL * price["in"] + config.TOKENS_OUT_PER_CALL * price["out"]) / 1e6)
     m3 = steps_layer3.run_day(day, allow_unjudged=True, call=gemini, transport=transport)
-    return m1, m2, m3
+    new3 = m3["llm"]["new_usd"] if m3["run_id"] not in was else 0.0
+    budget.now += new3
+    return m1, m2, m3, round(usd + new3, 4)
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -101,13 +140,15 @@ def run(through: str | None = None, allow_missing: bool = False, jev=None, gemin
         raise SystemExit(f"no batch in {config.CLEAN_DIR}; run the collector first")
     started = datetime.now(timezone.utc)
     day = batch[:8]
+    budget = Budget(day)
+    caught_up = 0.0
     for d in steps.week_so_far(day)[:-1]:
         if _behind(d):
             log.info("%s: an earlier day of the week, processed whole first", d)
-            _day(d, None, allow_missing, jev, gemini, transport)
+            caught_up += _day(d, None, allow_missing, jev, gemini, transport, budget)[3]
             _write(root() / "stories" / f"{d}.jsonl", stories.rows(d))
     was = {c[1]["run_id"] for c in (steps_layer2.current(day), steps_layer3.current(day)) if c}
-    m1, m2, m3 = _day(day, batch, allow_missing, jev, gemini, transport)
+    m1, m2, m3, usd = _day(day, batch, allow_missing, jev, gemini, transport, budget)
     # a layer that kept its selected run made no call now: its manifest's counts are that earlier run's
     jev_new = m2["jev"] if m2["run_id"] not in was else {"new_calls": 0, "new_usd": 0.0}
     llm_new = m3["llm"] if m3["run_id"] not in was else {"new_calls": 0, "new_usd": 0.0}
@@ -127,7 +168,9 @@ def run(through: str | None = None, allow_missing: bool = False, jev=None, gemin
         "new": [r["id"] for r in rows if r["id"] not in before],
         "updated": [r["id"] for r in rows if r["id"] in before and before[r["id"]] != r["card"]],
         "calls": {"jev": jev_new["new_calls"], "gemini": llm_new["new_calls"], "fetches": fetched},
-        "usd": round(jev_new["new_usd"] + llm_new["new_usd"], 4),
+        # this run's new calls at list price, earlier days it caught up included; the day's total and its limit
+        "usd": round(usd + caught_up, 4), "usd_catch_up": round(caught_up, 4),
+        "day_usd": budget.spent(), "day_budget_usd": budget.limit,
         "runs": {"layer1": m1["run_id"], "layer2": m2["run_id"], "layer3": m3["run_id"]},
         "code_version": config.CODE_VERSION,
     }
@@ -137,8 +180,8 @@ def run(through: str | None = None, allow_missing: bool = False, jev=None, gemin
         os.fsync(fh.fileno())
     runs.write_json(root() / "LATEST.json", rec)
     log.info("batch %s: %d collected, %d past layer 1, %d past layer 2, %d stories; %d new and %d updated today; "
-             "%.1fs, $%.4f", batch, rec["in_batch"]["collected"], rec["in_batch"]["layer1"], rec["in_batch"]["layer2"],
-             rec["in_batch"]["stories"], len(rec["new"]), len(rec["updated"]), rec["seconds"], rec["usd"])
+             "%.1fs, $%.4f ($%.2f of the day's $%.2f)", batch, rec["in_batch"]["collected"], rec["in_batch"]["layer1"], rec["in_batch"]["layer2"],
+             rec["in_batch"]["stories"], len(rec["new"]), len(rec["updated"]), rec["seconds"], rec["usd"], rec["day_usd"], rec["day_budget_usd"])
     return rec
 
 

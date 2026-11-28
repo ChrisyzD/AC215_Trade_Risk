@@ -417,7 +417,9 @@ def test_cli_plan_fetches_and_calls_nothing(clean, monkeypatch, capsys):
     cli.main()
     out = json.loads(capsys.readouterr().out)
     assert out["to_call"] == 4 and out["to_fetch"] == 4 and out["days"][MON]["articles"] == 4
-    assert out["usd"] == round(4 * (config.TOKENS_IN_PER_CALL * 0.75 + config.TOKENS_OUT_PER_CALL * 3.75) / 1e6, 2)
+    price = config.PRICES["gemini-3.8-flash"]
+    assert (price["in"], price["cached_in"], price["out"]) == (1.50, 0.15, 7.50)      # standard online, not batch
+    assert out["usd"] == round(4 * (config.TOKENS_IN_PER_CALL * 1.50 + config.TOKENS_OUT_PER_CALL * 7.50) / 1e6, 2)
     assert not steps_layer3.day_dir(MON).exists()
 
 
