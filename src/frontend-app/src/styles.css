@@ -288,3 +288,17 @@ details.card { padding: 18px 28px; }
 .how-verdict.fail { background: #c0392b; color: #fff; }
 .how-io { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
 @media (max-width: 760px) { .how-io { grid-template-columns: 1fr; } .how-step { grid-template-columns: 1fr; } }
+
+/* The live feed: how fresh the news is, and what each 15-minute batch changed */
+.live-strip { display: grid; gap: 8px; margin: 0; padding: 12px 18px; background: var(--surface); border-radius: 16px; }
+.live-dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--flag); }
+.live-dot.late, .live-dot.off { background: var(--muted); }
+.live-strip summary { cursor: pointer; }
+.live-batches, .live-lines { list-style: none; margin: 0; padding: 0; }
+.live-batches { display: grid; gap: 14px; margin-top: 12px; }
+.live-lines { display: grid; gap: 10px; margin-top: 8px; padding-left: 14px; border-left: 2px solid var(--line); }
+.live-line .chips { margin-bottom: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot:not(.late):not(.off) { animation: live-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes live-pulse { 50% { opacity: 0.35; } }

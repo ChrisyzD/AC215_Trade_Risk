@@ -23,6 +23,20 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((parse(b).getTime() - parse(a).getTime()) / 86400000);
 }
 
+/** How long ago, in the largest unit that fits: "just now", "3 min ago", "2 h ago", "5 days ago". */
+export function ago(seconds: number): string {
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  const d = Math.floor(seconds / 86400);
+  return `${d} day${d === 1 ? "" : "s"} ago`;
+}
+
+/** "2026-11-28T14:45:00+00:00" -> "14:45 UTC" */
+export function utcTime(isoTime: string): string {
+  return `${isoTime.slice(11, 16)} UTC`;
+}
+
 /** "4 Sep 2023"; "4 Sep" when ``ref`` is in the same year. */
 export function fmt(isoDate: string, ref?: string): string {
   const d = parse(isoDate);

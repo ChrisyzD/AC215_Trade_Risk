@@ -302,9 +302,48 @@ export interface Storyline {
   odds?: { next: string; stage: string; days: number; p: number; p_day_ago: number | null; base: number; drivers: string[] } | null;
 }
 
+/** One storyline a batch's new reports started or joined. */
+export interface LiveLine {
+  storyline: string;
+  started: boolean;
+  reports: number;
+  reports_before: number;
+  stage_before: string | null;
+  stage: string | null;
+  for_you: StoryMatch | null;
+  new: { id: string; title: string; source: string; url: string; category: string; stage: string | null }[];
+}
+
+export interface LiveBatch {
+  batch: string;
+  finished_at: string;
+  in_batch: { collected: number; layer1: number; layer2: number; stories: number };
+  new_stories: number;
+  updated_stories: number;
+  for_you: number;
+  stage_changes: number;
+  storylines: LiveLine[];
+}
+
+/** GET or POST /v2/live: where the 15-minute feed stands and what its last batches changed. */
+export interface Live {
+  source: "live" | "seed";
+  stories: number;
+  days: string[];
+  storylines: number;
+  check_every_s: number;
+  latest: {
+    batch: string; finished_at: string; age_seconds: number; delay_seconds: number; run_seconds: number;
+    in_batch: LiveBatch["in_batch"]; day_so_far: { layer1: number; layer2: number; stories: number; unjudged: number };
+  } | null;
+  batches: LiveBatch[];
+}
+
 export interface Stories {
   days: string[];
   stories: number;
+  source?: "live" | "seed";
+  as_of?: string | null;
   checked: number;
   method: "tuned" | "rules";
   model: string | null;
