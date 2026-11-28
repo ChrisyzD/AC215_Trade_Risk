@@ -15,6 +15,11 @@ Only complete days are processed (every batch from Monday to the day, unless all
 days must have been processed on the same batches and the same rule. When a batch was added or changed since (a
 backfill), or the rule changed, the week is processed again from Monday. week_problems() tells whether a day's
 selected run still agrees with the selected runs of the days before it.
+
+The day in progress can be processed up to one of its batches (`through`, used by live.py after each new batch): the
+run holds the day so far and its manifest says partial, with the batch it goes up to. The definition above already
+uses only batches up to the article's own, so a partial run's articles are exactly the first rows of the whole day's.
+The next day still needs this one processed whole.
 """
 
 import logging
@@ -64,12 +69,17 @@ def method() -> dict:
             "disruption_fingerprint": config.DISRUPTION_FINGERPRINT}
 
 
-def run_day(day: str, allow_missing: bool = False) -> dict:
+def run_day(day: str, allow_missing: bool = False, through: str | None = None) -> dict:
     """Process one day into a new run and select it; or, when the selected run was made on the same batches and rule,
-    keep it. A failed run leaves the selected one as it was."""
+    keep it. A failed run leaves the selected one as it was. `through`: a batch of the day to stop at (a partial run
+    of the day in progress); the day's last batch, or None, is the whole day."""
     days = week_so_far(day)
     monday = days[0]
-    files = {ts: config.CLEAN_DIR / f"{ts}.parquet" for d in days for ts in day_batches(d)}
+    if through is not None and (through[:8] != day or through not in day_batches(day)):
+        raise SystemExit(f"--through {through} is not a batch of {day}")
+    partial = through is not None and through != day_batches(day)[-1]
+    files = {ts: config.CLEAN_DIR / f"{ts}.parquet" for d in days for ts in day_batches(d)
+             if not partial or ts <= through}
     missing = [ts for ts, p in files.items() if not p.exists()]
     if missing and not allow_missing:
         raise SystemExit(f"{len(missing)} of {len(files)} batches from {monday} to {day} are not collected "
@@ -113,6 +123,7 @@ def run_day(day: str, allow_missing: bool = False) -> dict:
             "inputs": [{"batch": ts, "file": str(p.relative_to(config.DATA_DIR)), "sha256": hashes[ts], "rows": n}
                        for (ts, p), n in zip(inputs, counts)],
             "missing": missing,
+            **({"partial": True, "through": through} if partial else {}),
             "checked_against": prev,
             "stories": len(first),
             "outputs": {"articles.parquet": {"rows": kept, "sha256": _sha256(tmp / "articles.parquet")}},
@@ -217,6 +228,8 @@ def _check_earlier_days(day: str, monday: str, hashes: dict[str, str]) -> dict:
     if (m["method"], m["dedupe"]) != (method(), DEDUPE):
         raise SystemExit(f"{prev} was processed with rule {m['method']['fingerprint']}, not {config.FINGERPRINT}; "
                          f"process the week again from Monday: {rerun}")
+    if m.get("partial"):
+        raise SystemExit(f"{prev} is processed only up to batch {m['through']}; process it whole first: {rerun}")
     seen = {i["batch"]: i["sha256"] for i in m["inputs"]}
     now = {ts: h for ts, h in hashes.items() if ts[:8] <= prev}
     if seen != now:

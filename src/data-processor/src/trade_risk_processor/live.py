@@ -1,0 +1,158 @@
+"""The live path: after each new 15-minute batch, the day so far through layers 1, 2 and 3, and the stories the app
+reads.
+
+    uv run processor live                    the newest batch on disk
+    uv run processor live --through TS       up to one batch (replays a past moment)
+    uv run processor live --watch 30         stay up: look for a newer batch every 30 seconds
+
+One run processes the day in progress up to a batch with the same three steps as a whole day, so nothing here judges
+an article differently. Layer 1 makes a partial run of the day (steps.run_day, `through`); layers 2 and 3 read it as
+they read any day. Each layer caches its answers per article, so a run pays only for the articles of the new batch,
+plus the fetches and calls that failed before and are due again. Earlier days of the week that were left partial are
+processed whole first, as the next day needs them. The day's last batch gives the whole day's run, the same one
+`processor layer1/2/3` would write.
+
+Layer 3 runs with allow_unjudged: an article Gemini could not answer is left out of the stories and asked again on
+the next run, so one stuck article does not hold back the rest. Layer 2 stays strict: without Jev's scores nothing new
+is published, and the run fails with the selected runs as they were.
+
+Written under <data>/live/, for the API:
+
+    stories/<day>.jsonl   the day's stories so far (stories.rows), replaced atomically after each run
+    batches.jsonl         one line per run: the batch, when the run started and ended, what the batch held at each
+                          layer, the stories that are new and the ones whose card changed, calls and cost
+    LATEST.json           the last line of batches.jsonl, for a cheap "is there anything new" check
+"""
+
+import json
+import logging
+import os
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from trade_risk_processor import config, runs, steps, steps_layer2, steps_layer3, stories
+
+log = logging.getLogger(__name__)
+
+
+def root() -> Path:
+    return config.DATA_DIR / "live"
+
+
+def latest_batch() -> str | None:
+    """The newest collected batch, by name."""
+    ts = sorted(p.stem for p in config.CLEAN_DIR.glob("*.parquet") if p.stem.isdigit() and len(p.stem) == 14)
+    return ts[-1] if ts else None
+
+
+def done() -> str | None:
+    """The batch the last finished run went up to."""
+    p = root() / "LATEST.json"
+    return json.loads(p.read_text())["batch"] if p.exists() else None
+
+
+def _behind(day: str) -> bool:
+    """Whether an earlier day still needs a whole run: layer 1 has none or a partial one, or layer 3 has not read
+    layer 1's selected articles."""
+    c1 = steps.current(day)
+    if c1 is None or c1[1].get("partial"):
+        return True
+    c3 = steps_layer3.current(day)
+    return c3 is None or c3[1]["layer1"]["articles_sha256"] != c1[1]["outputs"]["articles.parquet"]["sha256"]
+
+
+def _day(day: str, through: str | None, allow_missing: bool, jev, gemini, transport) -> tuple[dict, dict, dict]:
+    m1 = steps.run_day(day, allow_missing, through)
+    m2 = steps_layer2.run_day(day, call=jev)
+    m3 = steps_layer3.run_day(day, allow_unjudged=True, call=gemini, transport=transport)
+    return m1, m2, m3
+
+
+def _write(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+
+
+def _batch_counts(day: str, batch: str, m1: dict, rows: list[dict]) -> dict:
+    """What this one batch held at each layer: rows collected, articles layer 1 passed, articles layer 2 kept, and
+    stories."""
+    t = pd.Timestamp(batch, tz="UTC")
+    A = pd.read_parquet(steps.current(day)[0] / "articles.parquet", columns=["GKGRECORDID", "crawl_time"])
+    ids = set(A.loc[A["crawl_time"] == t, "GKGRECORDID"])
+    S = pd.read_parquet(steps_layer2.current(day)[0] / "scores.parquet", columns=["GKGRECORDID", "kept"])
+    return {"collected": next((i["rows"] for i in m1["inputs"] if i["batch"] == batch), 0),
+            "layer1": len(ids), "layer2": int(S.loc[S["GKGRECORDID"].isin(ids), "kept"].sum()),
+            "stories": sum(r["id"] in ids for r in rows)}
+
+
+def run(through: str | None = None, allow_missing: bool = False, jev=None, gemini=None, transport=None) -> dict:
+    """One run up to a batch (the newest on disk by default). Returns its line of batches.jsonl."""
+    batch = through or latest_batch()
+    if batch is None:
+        raise SystemExit(f"no batch in {config.CLEAN_DIR}; run the collector first")
+    started = datetime.now(timezone.utc)
+    day = batch[:8]
+    for d in steps.week_so_far(day)[:-1]:
+        if _behind(d):
+            log.info("%s: an earlier day of the week, processed whole first", d)
+            _day(d, None, allow_missing, jev, gemini, transport)
+            _write(root() / "stories" / f"{d}.jsonl", stories.rows(d))
+    was = {c[1]["run_id"] for c in (steps_layer2.current(day), steps_layer3.current(day)) if c}
+    m1, m2, m3 = _day(day, batch, allow_missing, jev, gemini, transport)
+    # a layer that kept its selected run made no call now: its manifest's counts are that earlier run's
+    jev_new = m2["jev"] if m2["run_id"] not in was else {"new_calls": 0, "new_usd": 0.0}
+    llm_new = m3["llm"] if m3["run_id"] not in was else {"new_calls": 0, "new_usd": 0.0}
+    fetched = m3["fetch"]["attempted"] if m3["run_id"] not in was else 0
+
+    path = root() / "stories" / f"{day}.jsonl"
+    before = {r["id"]: r["card"] for r in stories.read(path)}
+    rows = stories.rows(day)
+    _write(path, rows)
+    rec = {
+        "batch": batch, "day": day, "partial": bool(m1.get("partial")),
+        "started_at": started.isoformat(timespec="seconds"), "finished_at": runs.now(),
+        "seconds": round((datetime.now(timezone.utc) - started).total_seconds(), 1),
+        "in_batch": _batch_counts(day, batch, m1, rows),
+        "day_so_far": {"layer1": m2["counts"]["articles"], "layer2": m2["counts"]["kept"], "stories": len(rows),
+                       "unjudged": m3["counts"]["unjudged"]},
+        "new": [r["id"] for r in rows if r["id"] not in before],
+        "updated": [r["id"] for r in rows if r["id"] in before and before[r["id"]] != r["card"]],
+        "calls": {"jev": jev_new["new_calls"], "gemini": llm_new["new_calls"], "fetches": fetched},
+        "usd": round(jev_new["new_usd"] + llm_new["new_usd"], 4),
+        "runs": {"layer1": m1["run_id"], "layer2": m2["run_id"], "layer3": m3["run_id"]},
+        "code_version": config.CODE_VERSION,
+    }
+    with (root() / "batches.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    runs.write_json(root() / "LATEST.json", rec)
+    log.info("batch %s: %d collected, %d past layer 1, %d past layer 2, %d stories; %d new and %d updated today; "
+             "%.1fs, $%.4f", batch, rec["in_batch"]["collected"], rec["in_batch"]["layer1"], rec["in_batch"]["layer2"],
+             rec["in_batch"]["stories"], len(rec["new"]), len(rec["updated"]), rec["seconds"], rec["usd"])
+    return rec
+
+
+def watch(every_s: float, allow_missing: bool = False, once=None) -> None:
+    """Run whenever a batch newer than the last finished one is on disk. A failed run is logged and tried again at
+    the next look: answers so far are cached. `once` is for tests: how many looks to take."""
+    n = 0
+    while once is None or n < once:
+        n += 1
+        b = latest_batch()
+        if b and b != done():
+            try:
+                run(b, allow_missing)
+            except SystemExit as e:
+                log.error("batch %s: %s", b, e)
+        if once is None or n < once:
+            time.sleep(every_s)
