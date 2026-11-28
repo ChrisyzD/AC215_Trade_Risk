@@ -157,6 +157,52 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   invalid, a week above `WEEK_BUDGET_USD` ($30), several model versions or prompts in a week, or layer 2 changed since
   a day was processed.
 
+## Live: after each 15-minute batch
+
+```bash
+uv run processor live                    # the newest batch on disk
+uv run processor live --through TS       # up to one batch (replays a past moment)
+uv run processor live --watch 30         # stay up: look for a newer batch every 30 seconds
+make live                                # from the repo root: the app plus this, in Docker
+```
+
+One run takes the day in progress, up to a batch, through layers 1, 2 and 3 with the same code as a whole day, and
+writes the stories the app reads. Layer 1 makes a partial run of the day (its manifest says `partial` and the batch it
+goes `through`); layers 2 and 3 read it as they read any day. Every layer caches its answers per article, so a run
+pays only for the articles of the new batch. The day's last batch gives the whole day's run.
+
+Written under `data/live/`, which the API reads (`API_LIVE_DIR`):
+
+| File | What |
+|---|---|
+| `stories/<day>.jsonl` | The day's stories so far: layer 3's relevant and borderline rows, one per dedupe key, each with the card the relevance model reads (`stories.py`). Replaced atomically after each run |
+| `batches.jsonl` | One line per run: the batch, when the run started and ended, what the batch held at each layer, the stories that are new and the ones whose card changed, calls and cost |
+| `LATEST.json` | The last line, so the API can tell cheaply that there is something new |
+
+Rules:
+
+- **The week's batches since Monday must be on disk**, as for any day: layer 1 keeps a story once a week. A day of the
+  week that was left partial is processed whole first. Starting in the middle of a week therefore means collecting
+  and processing that week's earlier days (about $4 a day in Jev and Gemini calls).
+- **Layer 2 is strict, layer 3 is not.** Without Jev's scores nothing new is published and the run fails with the
+  selected runs as they were. An article Gemini could not answer is left out of the stories and asked again on the
+  next run.
+- A page that fails to load is read from its GKG card first and read again from the full text when a later run
+  fetches it: the story's card changes, and `batches.jsonl` lists it under `updated`.
+
+Measured on eight real batches (two hours of 1 September 2026, real Jev and Gemini calls, on a laptop):
+
+| | Per batch |
+|---|---|
+| Articles collected | 920 to 1,300 |
+| Past layer 1, past layer 2, stories | 69 to 131, 2 to 24, 2 to 21 |
+| Run time | 7.5 to 10.3 s |
+| Cost | $0.01 to $0.09; $0.40 for the eight |
+
+These are the first two hours of a week, when every story is new to the week; later in a week fewer articles pass
+layer 1. Tests: `tests/test_live.py` (a day processed batch by batch ends with the same articles, scores, judgments
+and stories as the day processed whole, and costs the same calls).
+
 ## Configuration and credentials
 
 | Variable | Default | Meaning |

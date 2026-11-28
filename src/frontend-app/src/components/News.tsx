@@ -1,8 +1,10 @@
 import { useState } from "react";
 
 import { api } from "../api";
+import { utcTime } from "../format";
 import { useAsync } from "../state";
 import type { Profile, Story, StoryVerdict } from "../types";
+import { LiveStrip, useLive } from "./Live";
 
 const RELEVANCE = { direct: "Hits your trade", indirect: "Knock-on effect" } as const;
 const NEXT: Record<string, string> = { proposal: "formally proposed", passed: "adopted", in_force: "in force" };
@@ -36,7 +38,10 @@ const VERDICTS: { v: StoryVerdict; label: string }[] = [
 
 /** Recent GDELT stories the fine-tuned model judged to matter to this user, with why, and a way to say it was wrong. */
 export function NewsForYou({ profile }: { profile: Profile }) {
-  const { data, error, loading } = useAsync(() => api.stories(profile), [JSON.stringify(profile)]);
+  const { live, now } = useLive(profile);
+  // a new batch asks for the stories again; the list stays on screen while it loads
+  const newest = live?.latest?.batch ?? null;
+  const { data, error, loading } = useAsync(() => api.stories(profile), [JSON.stringify(profile), newest]);
   if (error) return null;   // the news is extra: the brief stands without it
   return (
     <section className="stack" style={{ gap: 14 }} aria-label="From the news">
@@ -48,19 +53,22 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           </span>
         )}
       </div>
+      <LiveStrip live={live} now={now} />
       {loading && !data && <p className="muted" style={{ margin: 0 }}>Reading the latest stories for you…</p>}
       {data && !data.items.length && (
         <p className="muted" style={{ margin: 0, padding: "0 4px" }}>No recent story touches your goods or routes.</p>
       )}
       {data && data.items.length > 0 && (
-        <ul className="list">{data.items.map((s) => <li key={s.id}><StoryRow s={s} profile={profile} /></li>)}</ul>
+        <ul className="list">{data.items.map((s) => <li key={s.id}><StoryRow s={s} profile={profile} newest={newest} /></li>)}</ul>
       )}
       {data?.note && <p className="muted s15" style={{ margin: 0 }}>{data.note}</p>}
     </section>
   );
 }
 
-function StoryRow({ s, profile }: { s: Story; profile: Profile }) {
+function StoryRow({ s, profile, newest }: { s: Story; profile: Profile; newest: string | null }) {
+  // the storyline got a report in the newest batch
+  const fresh = newest != null && s.storyline != null && Date.parse(s.storyline.last_seen.replace(" ", "T")) >= Date.parse(newest);
   const [sent, setSent] = useState<StoryVerdict | null>(null);
   const send = (v: StoryVerdict) => {
     setSent(v);
@@ -73,6 +81,7 @@ function StoryRow({ s, profile }: { s: Story; profile: Profile }) {
           <span className={`chip ${s.relevance === "direct" ? "flag" : "outline"}`}>{RELEVANCE[s.relevance]}</span>
         )}
         {s.urgency === "high" && <span className="chip ink">Act soon</span>}
+        {fresh && <span className="chip outline">Updated {utcTime(newest)}</span>}
         {s.stage && <span className="chip inset">{s.stage}</span>}
         <span className="muted s15">{s.source} · {s.crawl_time.slice(0, 16).replace("T", " ")} UTC</span>
       </div>

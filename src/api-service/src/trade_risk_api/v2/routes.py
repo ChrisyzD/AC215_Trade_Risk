@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import matching, onboard, stories, views
+from trade_risk_api.v2 import live, matching, onboard, stories, views
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -26,9 +26,12 @@ def store() -> Store:
     return Store.load()
 
 
-@lru_cache(maxsize=1)
+feed = live.Feed()
+
+
 def story_store() -> stories.Stories:
-    return stories.Stories.load()
+    """The stories being served: the live feed when the processor writes one, the committed export otherwise."""
+    return feed.get()
 
 
 def as_of_or_default(as_of: date | None) -> date:
@@ -96,6 +99,13 @@ class StoriesIn(BaseModel):
     text: str = Field(default="", max_length=2000, description="The user's own words, as they signed up")
     limit: int = Field(default=10, ge=1, le=50)
     show_none: bool = False
+
+
+class LiveIn(BaseModel):
+    profile: ProfileIn | None = None
+    matching: dict | None = None
+    text: str = Field(default="", max_length=2000)
+    batches: int = Field(default=8, ge=1, le=96)
 
 
 class ExplainIn(BaseModel):
@@ -250,6 +260,21 @@ def stories_for_user(body: StoriesIn) -> dict:
     urgency, what of theirs it touches and why. Without the model configured, the overlap shortlist alone."""
     p = matching.Profile.from_read(body.matching) if body.matching else _user(body.profile, body.text)
     return stories.for_user(story_store(), p, body.limit, config.RELEVANCE_SHORTLIST, body.show_none)
+
+
+@router.get("/live")
+def live_status(batches: int = Query(8, ge=1, le=96)) -> dict:
+    """Where the live feed stands: the newest 15-minute batch, how long it took to reach the app, and what the last
+    batches changed (the storylines their reports started or joined)."""
+    return live.status(story_store(), None, batches)
+
+
+@router.post("/live")
+def live_for_user(body: LiveIn) -> dict:
+    """The same, with each storyline marked when it lands on one of this user's lanes (rules; no model call)."""
+    p = (matching.Profile.from_read(body.matching) if body.matching
+         else _user(body.profile, body.text) if body.profile else None)
+    return live.status(story_store(), p, body.batches)
 
 
 @router.post("/stories/feedback", status_code=204)

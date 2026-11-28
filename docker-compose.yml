@@ -181,6 +181,34 @@ services:
     networks:
       - mlops-network
 
+  # The live path (profile "live"): stays up and, whenever a newer batch is in data/clean/gkg, runs the day so far
+  # through layers 1, 2 and 3 and rewrites data/live/ (the stories the API serves; src/data-processor/README.md,
+  # "Live"). It pays only for the new batch's articles: about $0.05 a batch at the 2026 prices. The week's batches
+  # since Monday must be on disk. `make live` starts it with the app
+  processor-live:
+    profiles: ["live"]
+    build:
+      context: ./src/data-processor
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/data-processor:local
+    container_name: trade-risk-processor-live
+    command: ["live", "--watch", "30"]
+    restart: unless-stopped
+    environment:
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LAYER3_PROFILE: ${LAYER3_PROFILE:-quality}
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    mem_limit: 2g
+    networks:
+      - mlops-network
+
   # Processor development container (profile "dev", like dev-collector): layer 1, layer 2 --plan and the tests, with
   # the source bind-mounted at its repo path (/repo/src/data-processor) so code edits need no rebuild. The collector's
   # dev/ folder is mounted read-only beside it: the tests and jev-lab read its scripts and gold weeks. No API key.
@@ -390,10 +418,13 @@ services:
       - GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-global}
       # The fine-tuned relevance model behind /v2/stories (src/relevance-tuner). Empty: the overlap shortlist only.
       - RELEVANCE_ENDPOINT=${RELEVANCE_ENDPOINT-projects/462709302248/locations/us/endpoints/6233861493582987264}
+      # The live feed: what processor-live writes after each batch. Empty folder: the committed export is served.
+      - API_LIVE_DIR=/live
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./src/api-service:/app  # live code; the venv lives in /opt/venv so the mount does not hide it
+      - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m
     networks:

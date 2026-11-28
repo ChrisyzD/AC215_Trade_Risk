@@ -1,0 +1,185 @@
+"""The live feed: the stories the processor's live path writes after each 15-minute GDELT batch, and what each batch
+changed.
+
+The processor (`processor live`, src/data-processor) writes, under API_LIVE_DIR:
+
+    stories/<day>.jsonl   the day's stories so far, replaced after each batch
+    batches.jsonl         one line per run: the batch, what it held at each layer, the stories new or changed
+    LATEST.json           the last line
+
+Feed serves the last LIVE_DAYS days of stories and looks at LATEST.json at most every LIVE_CHECK_S seconds: when it
+has changed, the stories are read again, so a new batch reaches /v2/stories without a restart. Without API_LIVE_DIR,
+or before the first batch, the committed export (seed/stories.jsonl.gz) is served and `source` says "seed".
+
+status() is the page's "what just changed": per batch, the storylines its new reports started or joined, with the
+storyline's stage before and after the batch and, for a policy storyline, the odds of its next stage before and
+after. With a user, each storyline says whether it lands on one of their lanes (matching.recall: rules, no model
+call). A story is listed under the batch it was seen in, whichever run first reported it: a run that starts with
+several batches on disk, or one that gets an answer Gemini failed to give earlier, reports stories of earlier
+batches too.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from trade_risk_api import config
+from trade_risk_api.v2 import matching, odds, stories
+
+STAGES = {v: k for k, v in odds.LADDER.items() if k != "threatened"}
+
+
+def root() -> Path | None:
+    return Path(config.LIVE_DIR) if config.LIVE_DIR else None
+
+
+def _jsonl(p: Path) -> list[dict]:
+    if not p.exists():
+        return []
+    with p.open(encoding="utf-8") as fh:
+        return [json.loads(x) for x in fh if x.strip()]
+
+
+def load(seed: stories.Stories) -> stories.Stories | None:
+    """The live stories of the last LIVE_DAYS days, oldest first, one per dedupe key (its earliest report). The tuned
+    model's instruction comes with the committed export, which the model was tuned with. None when there are none."""
+    r = root()
+    files = sorted((r / "stories").glob("[0-9]*.jsonl"))[-config.LIVE_DAYS:] if r else []
+    rows, seen = [], set()
+    for p in files:
+        for s in _jsonl(p):
+            if s["dkey"] not in seen:
+                seen.add(s["dkey"])
+                rows.append(s)
+    if not rows:
+        return None
+    meta = {**seed.meta, "days": [p.stem for p in files], "source": "live"}
+    return stories.Stories(meta=meta, rows=rows)
+
+
+class Feed:
+    """The stories being served. Thread-safe; reloads when LATEST.json changes."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._seed: stories.Stories | None = None
+        self._stories: stories.Stories | None = None
+        self._sig: tuple | None = None
+        self._checked = float("-inf")
+
+    def _signature(self) -> tuple | None:
+        r = root()
+        p = r / "LATEST.json" if r else None
+        if p is None or not p.exists():
+            return None
+        st = p.stat()
+        return (str(p), st.st_mtime_ns, st.st_size)
+
+    def get(self) -> stories.Stories:
+        with self._lock:
+            if self._seed is None:
+                self._seed = stories.Stories.load()
+            now = time.monotonic()
+            if self._stories is None or now - self._checked >= config.LIVE_CHECK_S:
+                self._checked = now
+                sig = self._signature()
+                if self._stories is None or sig != self._sig:
+                    self._sig = sig
+                    self._stories = (load(self._seed) if sig else None) or self._seed
+            return self._stories
+
+    def reset(self) -> None:
+        with self._lock:
+            self._seed = self._stories = self._sig = None
+            self._checked = float("-inf")
+
+
+def batches(n: int) -> list[dict]:
+    """The last n batches, newest first. A batch run more than once is one entry: its last run, with every story any
+    of its runs reported new or changed."""
+    r = root()
+    by: dict[str, dict] = {}
+    for rec in _jsonl(r / "batches.jsonl") if r else []:
+        old = by.get(rec["batch"])
+        if old:
+            rec = {**rec, "new": list(dict.fromkeys(old["new"] + rec["new"])),
+                   "updated": list(dict.fromkeys(old["updated"] + rec["updated"])), "started_at": old["started_at"]}
+        by[rec["batch"]] = rec
+    return [by[b] for b in sorted(by, reverse=True)[:n]]
+
+
+def _when(batch: str) -> datetime:
+    return datetime.strptime(batch, "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+
+
+def _stage(reports: list[dict]) -> str | None:
+    pol = [r for r in reports if r.get("category") == "policy"]
+    c = odds.confirmed(pol)
+    return STAGES.get(c) if c is not None else None
+
+
+def _touched(st: stories.Stories, batch: str, new: list[dict], p: matching.Profile | None, days: int) -> list[dict]:
+    """The storylines a batch's new reports started or joined, the ones that land on the user's lanes first."""
+    t = _when(batch)
+    lines: dict[int, list[dict]] = {}
+    for s in new:
+        lines.setdefault(st.lines.of_story[s["id"]], []).append(s)
+    m = stories.odds_model()
+    out = []
+    for li, new in lines.items():
+        reps = [x for e in st.lines.lines[li] for x in st.lines.events[e].members]
+        upto = [x for x in reps if odds._t(x) <= t]
+        before = [x for x in upto if odds._t(x) < t]
+        hits = [h for s in new if p and (h := matching.recall(p, s))] if p else []
+        hit = min(hits, key=lambda h: h.rank()) if hits else None
+        o1 = m.odds(upto, t, days) if m else None
+        o0 = m.odds(before, t - timedelta(seconds=1), days) if m and before else None
+        same = o0 and o1 and o0["next"] == o1["next"]
+        out.append({
+            "storyline": st.lines.summary(li)["id"], "started": not before, "reports": len(upto),
+            "reports_before": len(before), "stage_before": _stage(before), "stage": _stage(upto),
+            "odds": o1 and {"next": o1["next"], "days": days, "p": o1["p"], "base": o1["base"],
+                            "p_before": o0["p"] if same else None},
+            "for_you": hit.public() if hit else None,
+            "new": [{k: s.get(k) for k in ("id", "title", "source", "url", "category", "stage", "summary",
+                                           "crawl_time", "available_at", "text_source")} for s in new]})
+    out.sort(key=lambda x: (x["for_you"] is None, x["stage"] == x["stage_before"], -len(x["new"])))
+    return out
+
+
+def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, now: datetime | None = None) -> dict:
+    """Where the feed stands and what its last n batches changed."""
+    recs = batches(n) if st.meta.get("source") == "live" else []
+    now = now or datetime.now(UTC)
+    days = p.horizon_days if p else 56
+    latest = recs[0] if recs else None
+    out = {"source": "live" if recs else "seed", "stories": len(st.rows), "days": st.meta.get("days", []),
+           "storylines": len(st.lines.lines), "check_every_s": config.LIVE_CHECK_S, "latest": None, "batches": []}
+    if latest:
+        t = _when(latest["batch"])
+        done = datetime.fromisoformat(latest["finished_at"])
+        out["latest"] = {"batch": t.isoformat(), "finished_at": latest["finished_at"],
+                         "age_seconds": int((now - t).total_seconds()),
+                         # from the batch's own time to its stories being readable: GDELT's publishing delay, the
+                         # collector, and the three layers
+                         "delay_seconds": int((done - t).total_seconds()), "run_seconds": latest["seconds"],
+                         "in_batch": latest["in_batch"], "day_so_far": latest["day_so_far"]}
+    by_id = {s["id"]: s for s in st.rows}
+    seen_in: dict[str, list[dict]] = {}
+    for i in dict.fromkeys(i for rec in recs for i in rec["new"]):
+        if i in by_id:
+            seen_in.setdefault(odds._t(by_id[i]).strftime("%Y%m%d%H%M%S"), []).append(by_id[i])
+    for rec in recs:
+        new = seen_in.get(rec["batch"], [])
+        touched = _touched(st, rec["batch"], new, p, days)
+        out["batches"].append({
+            "batch": _when(rec["batch"]).isoformat(), "finished_at": rec["finished_at"], "in_batch": rec["in_batch"],
+            "new_stories": len(new), "updated_stories": len(rec["updated"]),
+            "for_you": sum(x["for_you"] is not None for x in touched),
+            "stage_changes": sum(x["stage"] != x["stage_before"] and not x["started"] for x in touched),
+            "storylines": touched})
+    return out

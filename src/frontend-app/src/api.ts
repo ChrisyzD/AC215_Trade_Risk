@@ -1,5 +1,5 @@
 import type {
-  AlertItem, Brief, Explain, Country, ListResult, Measure, Meta, Preview, Profile, ProfileDraft, SearchResult, Status, Stories, Story, StoryVerdict, TrackRecord,
+  AlertItem, Brief, Explain, Country, ListResult, Measure, Meta, Preview, Profile, Live, ProfileDraft, SearchResult, Status, Stories, Story, StoryVerdict, TrackRecord,
 } from "./types";
 
 /** Same-origin "/api" behind nginx (Docker); VITE_API_URL overrides it (e.g. http://localhost:8000 for `npm run dev`). */
@@ -64,6 +64,7 @@ export const api = {
   search: (query: string, p: Profile | null, asOf: string) =>
     post<SearchResult>("/v2/measures/search", { query, profile: wire(p), as_of: asOf, limit: 60 }),
   stories: (p: Profile, limit = 8) => post<Stories>("/v2/stories", { profile: wire(p), text: p.raw_text ?? "", limit }),
+  live: (p: Profile | null, batches = 8) => post<Live>("/v2/live", { profile: wire(p), text: p?.raw_text ?? "", batches }),
   storyFeedback: (p: Profile, s: Story, verdict: StoryVerdict) =>
     call<void>("/v2/stories/feedback", {
       method: "POST",

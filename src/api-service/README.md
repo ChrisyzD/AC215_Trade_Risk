@@ -27,6 +27,7 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `GOOGLE_GENAI_USE_VERTEXAI` | unset | `true` sends Gemini calls to Vertex AI, billed to the team's GCP credits. Needs `GOOGLE_CLOUD_PROJECT` and Application Default Credentials. |
 | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | unset, `global` | The Vertex AI project and location. |
 | `GEMINI_API_KEY` | unset | Fallback for teammates without GCP access. Used on its own, or after a failed Vertex AI call. With neither set, a keyword parser runs. |
+| `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for both calls. Vertex AI has no versioned ids, so each call logs the served `model_version` and a change logs `ALERT gemini model version changed`; `/health` shows the versions seen. |
 | `API_SEED_PATH` | `seed/events.jsonl` | Events to serve |
 | `API_AS_OF` | unset | Default as-of date. Unset means the Monday after the newest real data in the seed. |
@@ -295,6 +296,25 @@ is in [src/relevance-tuner](../relevance-tuner/README.md).
 | `RELEVANCE_SHORTLIST`, `RELEVANCE_CONCURRENCY` | 24, 8 | stories judged per request, calls in flight |
 | `API_STORIES_PATH` | `seed/stories.jsonl.gz` | the tuner's export |
 | `API_FEEDBACK_PATH` | `data/story_feedback.jsonl` | users' reactions, the next round's real labels |
+
+## The live feed (`/v2/live`)
+
+With `API_LIVE_DIR` set to the folder the processor's live path writes (`<processor data>/live`, see
+[data-processor](../data-processor/README.md#live-after-each-15-minute-batch)), `/v2/stories` serves the last
+`API_LIVE_DAYS` (7) days of live stories instead of the committed export. The API looks at `LATEST.json` every
+`API_LIVE_CHECK_S` (20) seconds and reads the stories again when it has changed, so a new batch is served without a
+restart. Unset, or before the first batch, the export is served and responses say `"source": "seed"`.
+
+`GET /v2/live?batches=8`, or `POST /v2/live` with a profile, returns where the feed stands and what its last batches
+changed:
+
+- `latest`: the newest batch, its age, and `delay_seconds`, the time from the batch's own timestamp to its stories
+  being readable (GDELT's publishing delay, the collector and the three layers).
+- `batches`: per batch, what it held at each layer and the storylines its new reports started or joined, each with
+  its stage before and after the batch and, with a profile, the lane it lands on (rules; no model call).
+
+The web app shows this above the news: how fresh it is, what the last batches changed, and it asks for the stories
+again when a new batch arrives. Tests: `tests/test_live.py`.
 
 ## Rebuild the seed
 

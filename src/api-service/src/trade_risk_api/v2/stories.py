@@ -251,7 +251,8 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
     cands = shortlist(p, stories, k)
     u = card_user(p)
     base = {"days": stories.meta.get("days", []), "stories": len(stories.rows), "checked": len(cands),
-            "guideline": stories.meta.get("guideline")}
+            "guideline": stories.meta.get("guideline"), "source": stories.meta.get("source", "seed"),
+            "as_of": stories.now.isoformat() if stories.now else None}
     ep = endpoint()
     system = stories.meta.get("student_system", "")
 
