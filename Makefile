@@ -5,7 +5,7 @@ LOG_DIR := logs
 # bash for pipefail, so `make run` fails when a step fails
 SHELL := /bin/bash
 
-.PHONY: help run status test test-docker registry train down clean api web seed app app-data
+.PHONY: help run status test test-docker registry train down clean api web seed app app-data live
 
 help:  ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -59,6 +59,9 @@ seed:  ## rebuild the API's demo seed from the local baseline run
 
 app:  ## build and run the API and web app in Docker (profile "app"): http://localhost:3000
 	docker compose --profile app up --build api-service frontend-app
+
+live:  ## the app plus the live path: each new batch in data/clean/gkg reaches the page (needs TYPESAFE_API_KEY and gcloud ADC)
+	docker compose --profile app --profile live up --build api-service frontend-app processor-live
 
 app-data:  ## rebuild the app's data (seed/measures.json.gz) from the AD/CVD registry and the hazard models, in Docker
 	docker compose --profile model run --build --rm forecaster-export
