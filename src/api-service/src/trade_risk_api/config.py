@@ -76,6 +76,11 @@ RELEVANCE_LOCATION = os.environ.get("RELEVANCE_LOCATION", "us")
 RELEVANCE_BASE_URL = os.environ.get("RELEVANCE_BASE_URL", "https://aiplatform.us.rep.googleapis.com")
 RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "24"))   # stories judged per request, at most
 RELEVANCE_CONCURRENCY = int(os.environ.get("RELEVANCE_CONCURRENCY", "8"))
+# The live feed (v2/live.py): the folder the processor's live path writes after each 15-minute batch
+# (<processor data>/live). Unset: the committed export, seed/stories.jsonl.gz, is served.
+LIVE_DIR = os.environ.get("API_LIVE_DIR") or None
+LIVE_DAYS = int(os.environ.get("API_LIVE_DAYS", "7"))            # days of stories served
+LIVE_CHECK_S = float(os.environ.get("API_LIVE_CHECK_S", "20"))   # how often LATEST.json is looked at
 # Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
 FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
 
