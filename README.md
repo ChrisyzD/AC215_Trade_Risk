@@ -1,6 +1,7 @@
 # Trade Risk
 
-Trade Risk Weekly tells a small importer or exporter which trade news matters to their business. The user describes
+Trade Risk Weekly reads GDELT news every 15 minutes and tells a small importer or exporter which of it matters to
+their business. The user describes
 the business in one sentence; the app returns the few developing stories that touch it, each with what happened, why
 it matters to them, how likely the next step is, and what an experienced trader would check.
 
@@ -180,8 +181,8 @@ Never commit `.env` or service account keys (both are gitignored).
     ├── mcp-service/          # MCP server (not built yet)
     ├── frontend-app/         # React web app (Vite + TypeScript); component tests and browser tests (e2e/)
     ├── relevance-tuner/      # The fine-tuned relevance judge: data, teacher labels, Vertex AI tuning, evaluation
-    ├── measure-registry/     # Official notices (Federal Register, ITC) into a registry of measures
-    ├── forecaster/           # A hazard model on that registry: the measure pages and the track record
+    ├── measure-registry/     # The registry behind the measure pages
+    ├── forecaster/           # The forecasts on the measure pages and the track record
     ├── model-training/       # The Jev student: training (local or a Vertex AI job), evaluation, registry, W&B
     ├── model-deploy/         # The Jev student API (Cloud Run, ONNX Runtime on CPU)
     └── ml-workflow/          # The Jev student's Vertex AI pipelines: build snapshot, train, evaluate, register past a gate

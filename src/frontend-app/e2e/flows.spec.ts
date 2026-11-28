@@ -16,7 +16,10 @@ test("a new user describes their business and gets their brief", async ({ page }
   await start.click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tell us what you import." })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "From the news" })).toBeVisible({ timeout: 60_000 });
+  const news = page.getByRole("region", { name: "From the news" });
+  await expect(news).toBeVisible({ timeout: 60_000 });
+  // the stories have loaded: cards, or the sentence that says none touches this user
+  await expect(news.getByRole("article").first().or(news.getByText(/No recent story/))).toBeVisible({ timeout: 60_000 });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("trw.profile.v2") ?? "null"));
   expect(saved.products.length).toBeGreaterThan(0);
   await page.screenshot({ path: `${SHOTS}/flow-2-brief.png`, fullPage: true });

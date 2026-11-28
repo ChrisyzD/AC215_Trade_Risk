@@ -1,6 +1,7 @@
 # Application design (milestone 4)
 
-Trade Risk Weekly tells a small importer or exporter which trade news matters to their business. The user describes
+Trade Risk Weekly reads GDELT news every 15 minutes and tells a small importer or exporter which of it matters to
+their business. The user describes
 the business in one sentence. The app returns the few developing stories that touch it, each with what happened, why
 it matters to them, how likely the next step is, and what an experienced trader would check.
 
@@ -15,7 +16,7 @@ Wireframes and the first design are in [docs/app-mockup](../app-mockup/README.md
 | Screen | Route | What the user does there |
 |---|---|---|
 | Onboarding | `/` without a profile | Describes the business in one box; sees the profile the app read, with the words each item came from, and corrects it |
-| Brief | `/` | Reads what touches them now: the measures on their goods, then the news matched to them |
+| Brief | `/` | Reads what touches them now: the news matched to them, refreshed with every GDELT batch, then the measures on their goods |
 | Alerts | `/alerts` | Sees what changed in the last weeks |
 | Explore | `/explore` | Browses and searches every measure |
 | Measure | `/measures/:id` | Reads one measure: timeline, probability over time, sources |
@@ -38,7 +39,7 @@ The system tests walk these flows in a browser and take the screenshots below (`
 | Step | Screenshot |
 |---|---|
 | The sentence read into a profile | [flow-1-onboarding.png](screenshots/flow-1-onboarding.png) |
-| The brief, with the news under it | [flow-2-brief.png](screenshots/flow-2-brief.png) |
+| The brief: the news first, then the measures | [flow-2-brief.png](screenshots/flow-2-brief.png) |
 
 **Flow 2: browse the measures.** Explore → open a measure.
 [flow-3-explore.png](screenshots/flow-3-explore.png), [flow-4-measure.png](screenshots/flow-4-measure.png).
@@ -158,8 +159,7 @@ Two ways the stories reach the API:
 - **Export**: a committed file of two days of stories (`src/api-service/seed/stories.jsonl.gz`), served when there is
   no live folder. This is what a fresh checkout shows.
 
-The measure pages and the track record come from a second, smaller source: official notices (Federal Register and
-ITC) and a hazard model fitted on them, exported to `seed/measures.json.gz`.
+The measure pages and the track record read a separate committed export, `seed/measures.json.gz`.
 
 ## 5. One request, step by step
 
@@ -254,8 +254,8 @@ src/
   ml-workflow/         Data science. Vertex AI pipelines: snapshot, train, evaluate, gate, register
   model-deploy/        Backend. The registered student behind an API
   relevance-tuner/     Data science. Data, teacher labels, tuning and evaluation of the relevance judge
-  measure-registry/    Data. Official notices into a registry of measures
-  forecaster/          Data science. The hazard model on that registry
+  measure-registry/    Data. The registry behind the measure pages
+  forecaster/          Data science. The forecasts on the measure pages
   rag-baseline/        Data science. The milestone 2 baseline, kept for comparison
   deployment/          Infrastructure. The pipeline VM
 docs/                  Design, plans and evidence per milestone

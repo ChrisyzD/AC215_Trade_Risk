@@ -21,13 +21,15 @@ export function BriefPage() {
 function BriefFor({ profile }: { profile: Profile }) {
   const { asOf } = useApp();
   const { data, error } = useAsync(() => api.brief(profile, asOf), [asOf, JSON.stringify(profile)]);
-  if (error) return <Problem message={error} />;
-  if (!data) return <Loading label="Loading your brief" />;
-  const first = profile.created_week === data.week;
+  // The news comes first: it is what changes every 15 minutes. It loads on its own, so a slow or failed brief does
+  // not hold it back.
   return (
     <>
-      {first ? <FirstBrief b={data} profile={profile} /> : <WeeklyBrief b={data} profile={profile} />}
       <NewsForYou profile={profile} />
+      {error ? <Problem message={error} />
+        : !data ? <Loading label="Loading your brief" />
+        : profile.created_week === data.week ? <FirstBrief b={data} profile={profile} />
+        : <WeeklyBrief b={data} profile={profile} />}
     </>
   );
 }

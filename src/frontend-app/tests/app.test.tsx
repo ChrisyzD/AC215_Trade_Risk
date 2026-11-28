@@ -25,7 +25,7 @@ describe("Monday brief", () => {
     expect(screen.getByText("26%")).toBeInTheDocument();
     expect(screen.getByText(/Ask your broker if cash deposits already apply/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "5 of 7 steps done, the sixth is next" })).toBeInTheDocument();
-    expect(calls[0].body).toEqual({ profile: { role: "importer", home: "US", origins: ["VN"], products: [{ label: "pressure washers", hs: ["8424"], match: "any" }], order: { date: "2023-11-15" }, follow: [], mute: [] }, as_of: "2023-09-04" });
+    expect(calls.find((c) => c.path === "/v2/brief")?.body).toEqual({ profile: { role: "importer", home: "US", origins: ["VN"], products: [{ label: "pressure washers", hs: ["8424"], match: "any" }], order: { date: "2023-11-15" }, follow: [], mute: [] }, as_of: "2023-09-04" });
   });
 
   it("says so with confidence in a quiet week", async () => {
