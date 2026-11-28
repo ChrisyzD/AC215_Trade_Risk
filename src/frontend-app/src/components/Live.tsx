@@ -8,20 +8,23 @@ const POLL_MS = 60_000;
 const MINE = 5;      // storylines shown per batch, at most: on the user's lanes, and the others
 const OTHERS = 3;
 
-/** The feed's state, asked again every minute. `null` until the first answer; stays as it was when a poll fails. */
-export function useLive(profile: Profile | null): { live: Live | null; now: number } {
+/** The feed's state, asked again every minute. `live` is null until the first answer and stays as it was when a poll
+ *  fails; `settled` turns true once the first request has answered or failed. */
+export function useLive(profile: Profile | null): { live: Live | null; now: number; settled: boolean } {
   const [live, setLive] = useState<Live | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [settled, setSettled] = useState(false);
   const key = JSON.stringify(profile);
   useEffect(() => {
     let on = true;
-    const load = () => api.live(profile).then((d) => { if (on) { setLive(d); setNow(Date.now()); } }, () => on && setNow(Date.now()));
+    const done = () => { if (on) { setNow(Date.now()); setSettled(true); } };
+    const load = () => api.live(profile).then((d) => { if (on) setLive(d); done(); }, done);
     load();
     const id = setInterval(load, POLL_MS);
     return () => { on = false; clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return { live, now };
+  return { live, now, settled };
 }
 
 function day(d: string): string {
