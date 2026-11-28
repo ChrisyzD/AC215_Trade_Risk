@@ -158,6 +158,22 @@ def test_what_each_batch_changed(api, folder):
     assert api.post("/v2/live", json={"profile": PROFILE, "text": TEXT, "batches": 3}).json()["batches"][2]["for_you"] == 1
 
 
+def test_a_story_is_listed_under_the_batch_it_was_seen_in(api, folder):
+    """A run that starts with two batches on disk reports both batches' stories; so does a run that gets an answer
+    the model failed to give a batch earlier."""
+    b1, b2, b3 = DAY + "000000", DAY + "001500", DAY + "003000"
+    folder.batch(b2, [steel(b1, 0, "proposal", "proposes"), strike(b2, 0)])       # the first run: b1 has no entry
+    d = api.get("/v2/live").json()
+    (only,) = d["batches"]
+    assert only["new_stories"] == 1 and [x["new"][0]["id"] for x in only["storylines"]] == [b2 + "-0"]
+    assert d["stories"] == 2                                                       # both are served all the same
+    late = story(b2, 5, "EU opens a safeguard probe on aluminium", implementers=["EU"], stage="proposal")
+    folder.batch(b3, [late])                                                       # answered one run late
+    newest, earlier = api.get("/v2/live").json()["batches"]
+    assert newest["new_stories"] == 0 and newest["storylines"] == []
+    assert earlier["new_stories"] == 2 and {x["new"][0]["id"] for x in earlier["storylines"]} == {b2 + "-0", b2 + "-5"}
+
+
 def test_a_batch_run_twice_is_one_entry(api, folder):
     b = DAY + "000000"
     folder.batch(b, [strike(b, 0)])

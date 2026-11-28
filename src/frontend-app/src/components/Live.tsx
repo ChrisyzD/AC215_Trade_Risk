@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 
 import { api } from "../api";
-import { ago, fmt, utcTime } from "../format";
+import { ago, fmt, span, utcTime } from "../format";
 import type { Live, LiveBatch, LiveLine, Profile } from "../types";
 
 const POLL_MS = 60_000;
+const MINE = 5;      // storylines shown per batch, at most: on the user's lanes, and the others
+const OTHERS = 3;
 
 /** The feed's state, asked again every minute. `null` until the first answer; stays as it was when a poll fails. */
 export function useLive(profile: Profile | null): { live: Live | null; now: number } {
@@ -51,6 +53,7 @@ function Batch({ b }: { b: LiveBatch }) {
   const c = b.in_batch;
   const mine = b.storylines.filter((x) => x.for_you);
   const rest = b.storylines.filter((x) => !x.for_you);
+  const more = Math.max(0, mine.length - MINE) + Math.max(0, rest.length - OTHERS);
   return (
     <li className="live-batch">
       <p className="s15" style={{ margin: 0 }}>
@@ -61,9 +64,9 @@ function Batch({ b }: { b: LiveBatch }) {
       </p>
       {b.storylines.length > 0 && (
         <ul className="live-lines">
-          {mine.map((x) => <Line key={x.storyline + x.new[0].id} x={x} />)}
-          {rest.slice(0, mine.length ? 2 : 4).map((x) => <Line key={x.storyline + x.new[0].id} x={x} />)}
-          {rest.length > (mine.length ? 2 : 4) && <li className="muted s15">and {rest.length - (mine.length ? 2 : 4)} more storylines</li>}
+          {mine.slice(0, MINE).map((x) => <Line key={x.storyline + x.new[0].id} x={x} />)}
+          {rest.slice(0, OTHERS).map((x) => <Line key={x.storyline + x.new[0].id} x={x} />)}
+          {more > 0 && <li className="muted s15">and {more} more storyline{more === 1 ? "" : "s"}</li>}
         </ul>
       )}
     </li>
@@ -89,7 +92,7 @@ export function LiveStrip({ live, now }: { live: Live | null; now: number }) {
       <p className="s15" style={{ margin: 0 }}>
         <span className={`live-dot ${late ? "late" : ""}`} aria-hidden="true" />
         <b>{late ? "Behind" : "Live"}</b> · newest batch {utcTime(l.batch)}, {ago(age)}
-        <span className="muted"> · {l.in_batch.collected.toLocaleString()} articles read, {l.in_batch.stories} kept · on the page {Math.max(1, Math.round(l.delay_seconds / 60))} min after the batch</span>
+        <span className="muted"> · {l.in_batch.collected.toLocaleString()} articles read, {l.in_batch.stories} kept · on the page {span(l.delay_seconds)} after the batch</span>
       </p>
       <details>
         <summary className="s15 semibold">

@@ -11,10 +11,12 @@ Feed serves the last LIVE_DAYS days of stories and looks at LATEST.json at most 
 has changed, the stories are read again, so a new batch reaches /v2/stories without a restart. Without API_LIVE_DIR,
 or before the first batch, the committed export (seed/stories.jsonl.gz) is served and `source` says "seed".
 
-changes() is the page's "what just changed": per batch, the storylines its new reports started or joined, with the
+status() is the page's "what just changed": per batch, the storylines its new reports started or joined, with the
 storyline's stage before and after the batch and, for a policy storyline, the odds of its next stage before and
 after. With a user, each storyline says whether it lands on one of their lanes (matching.recall: rules, no model
-call).
+call). A story is listed under the batch it was seen in, whichever run first reported it: a run that starts with
+several batches on disk, or one that gets an answer Gemini failed to give earlier, reports stories of earlier
+batches too.
 """
 
 from __future__ import annotations
@@ -120,15 +122,12 @@ def _stage(reports: list[dict]) -> str | None:
     return STAGES.get(c) if c is not None else None
 
 
-def _touched(st: stories.Stories, rec: dict, p: matching.Profile | None, days: int) -> list[dict]:
+def _touched(st: stories.Stories, batch: str, new: list[dict], p: matching.Profile | None, days: int) -> list[dict]:
     """The storylines a batch's new reports started or joined, the ones that land on the user's lanes first."""
-    t = _when(rec["batch"])
-    by_id = {s["id"]: s for s in st.rows}
+    t = _when(batch)
     lines: dict[int, list[dict]] = {}
-    for i in rec["new"]:
-        s = by_id.get(i)
-        if s is not None:
-            lines.setdefault(st.lines.of_story[i], []).append(s)
+    for s in new:
+        lines.setdefault(st.lines.of_story[s["id"]], []).append(s)
     m = stories.odds_model()
     out = []
     for li, new in lines.items():
@@ -169,11 +168,17 @@ def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, n
                          # collector, and the three layers
                          "delay_seconds": int((done - t).total_seconds()), "run_seconds": latest["seconds"],
                          "in_batch": latest["in_batch"], "day_so_far": latest["day_so_far"]}
+    by_id = {s["id"]: s for s in st.rows}
+    seen_in: dict[str, list[dict]] = {}
+    for i in dict.fromkeys(i for rec in recs for i in rec["new"]):
+        if i in by_id:
+            seen_in.setdefault(odds._t(by_id[i]).strftime("%Y%m%d%H%M%S"), []).append(by_id[i])
     for rec in recs:
-        touched = _touched(st, rec, p, days)
+        new = seen_in.get(rec["batch"], [])
+        touched = _touched(st, rec["batch"], new, p, days)
         out["batches"].append({
             "batch": _when(rec["batch"]).isoformat(), "finished_at": rec["finished_at"], "in_batch": rec["in_batch"],
-            "new_stories": len(rec["new"]), "updated_stories": len(rec["updated"]),
+            "new_stories": len(new), "updated_stories": len(rec["updated"]),
             "for_you": sum(x["for_you"] is not None for x in touched),
             "stage_changes": sum(x["stage"] != x["stage_before"] and not x["started"] for x in touched),
             "storylines": touched})

@@ -7,11 +7,18 @@
 
 | 阶段 | 状态 | 证据 |
 |---|---|---|
-| 0. 基线 | **未做**：Docker 没有运行 | API 测试 310 个、前端测试 20 个、processor 测试 167 个在本机通过 |
+| 0. 基线 | **完成** | Docker 里 `docker compose --profile app up --build` 起前后端；截图 [brief-seed.png](screenshots/brief-seed.png) |
 | 1. 本地 live 处理 | **完成** | `processor live`；8 个真实批次用真实的 Jev 和 Gemini 跑通，每批 7.5–10.3 秒，共 $0.40 |
 | 2. API 读活数据 | **完成** | 同一个 API 进程，放入第 8 批后 3 秒内 `/v2/stories` 从 79 条变成 81 条；新增 `/v2/live` |
-| 3. 页面 | **代码完成，未在浏览器里看过** | 组件测试覆盖新鲜度一行、"刚刚变了什么"、新批次到达后自动刷新；截图要等 Docker |
+| 3. 页面 | **完成** | `make live` 的三个容器里：`processor-live` 自己发现新批次并处理，页面经 nginx 拿到更新。Playwright 端到端检查（`npm run e2e`）通过，截图 [news-live.png](screenshots/news-live.png)、[brief-live.png](screenshots/brief-live.png)、[news-phone.png](screenshots/news-phone.png) |
 | 4–6 | 未开始 | |
+
+截图说明：`*-live.png` 用的是重放数据，即 2026-09-01 头两小时的 8 个真实批次，时间戳挪到了周一（8 月 31 日）以便从一周的开头跑起，
+所以页面上显示 "Behind … 89 days ago"，这是如实显示。`*-seed.png` 和手机截图是没有 live 数据时的状态（"Not live"）。
+用当天的真实批次截图要等 live 处理正式启动。
+
+已知问题：API 容器被重建而前端容器没有重建时，nginx 还指着旧地址，`/api` 返回 502，重启前端容器即可（`docker restart trade-risk-frontend-app`）。
+这是原有的 nginx 配置行为，Kubernetes 里 Service 地址固定，不受影响。
 
 实测和原估算的两处出入：
 
