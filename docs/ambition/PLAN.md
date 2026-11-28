@@ -2,6 +2,35 @@
 
 Status: **draft 5**, 2026-11-01. Written before any code, as the brief asks. A one-page version for the team is [SUMMARY.md](SUMMARY.md). Draft 5 records the team's decisions on budget and the pilot (§6), takes path (a)'s stage and dates from the Federal Register first (§3.6), adds a title-and-timestamp fallback to H1 (§5), starts the post-cutoff window in May 2026 with an expected sample size (§7), and adds a cut list and a minimum demoable version (§9.4). Draft 4 made Gemini a core stage (layer 2 → full-text fetch → Gemini), runs two probability paths side by side, and evaluates Gemini's own judgment only after its training cutoff (§0, §3.3–§3.6, §7). Draft 3 added the news pipeline's role, the split of LLM uses and the demo-backwards schedule (§9). Draft 1 was attacked by an independent reviewer from a different model family (GPT-6 Astra); its eight objections and what changed are in [LOG.md](LOG.md). Decisions and evidence go there too.
 
+## Status on 2026-11-28: what is cut, what is reduced, what stays
+
+The plan below is kept as written on 2026-11-01. This section overrides it where they differ. C3 (11/24) was not
+delivered, and two weeks are left, so the work is now ordered as: milestone 4 (11/30) on the news line, then
+milestone 5 (Kubernetes, deploy on merge), then the news line: each 15-minute GDELT batch reaching the page, and
+Gemini's judgment of a storyline's next stage. The side track gets no further work. Reasons are in [LOG.md](LOG.md).
+
+**The main line is the GDELT news stream.** GDELT → layer 1 → layer 2 (Jev) → layer 3 (fetch, Gemini) → storylines →
+a user's lanes → the odds of a storyline's next stage → the card (`docs/matching`). This is what the demo leads with
+and what remaining effort goes to first. The official-records forecaster (path (a), fitted on Federal Register and ITC
+notices for AD/CVD and Section 301) is a side track: it stays in the app as the measure pages and the report card,
+and gets no further work.
+
+| Item | Plan | Now |
+|---|---|---|
+| Disruption test (H4), PO-scenario dollar evaluation, Section 232, non-US news-only candidates | §5, §3.2, cuts 1–4 | **Cut.** Their decision dates passed with no work started |
+| News linked to candidates; news features in path (a) (`news_gkg`, `news_llm`) | C3, cut 8 | **Cut as a link into the official registry.** The news stream no longer feeds path (a), which is official-only. News reaches the user through storylines and matching instead. The clustering model (PR #24) replaces the interim `storylines.py` when it is ready; the contract is the same |
+| Layer 1 as SQL on GKG history; end-to-end replay of a 2024 week | C3 | **Cut** |
+| Human adjudication of the 69 queued Section 301 cases; leakage spot-check | §4.1, §3.4 | **Cut.** No reviewer was named. The Section 301 registry is labelled "not adjudicated". The spot-check guarded extracted news fields, which no longer enter a model |
+| Weekly retrain of the forecaster with a gate; live weekly forecasts from three paths since 11/09 | C5 | **Cut.** The course's "deploy only past a metric threshold" is met by the Jev student pipeline's gate (`src/ml-workflow`) |
+| Gemini report writing with the editor check | C4, cut 6 | **Reduced.** The app shows template text and the matching cards (`docs/matching`). The Gemini report with the numbers check exists for one worked example (`src/forecaster/scripts/e2e`) |
+| Path (b), Gemini's own probability | §3.6, C4, cut 7 | **Moved to the news line.** Gemini reads a storyline's reports as of now and judges whether it reaches its next stage within the user's window, with the evidence it relied on. It is no longer a forecast on official cases, and it is not scored on the post-cutoff window. Its output format and its test are designed before it is built (LOG) |
+| Sealed 2025 (Sealed A and B) | §7, C5 | **Not opened.** It is side-track work. 2025 stays sealed and the report card says so |
+| News on the page within minutes of GDELT's 15-minute batch | not in the plan | **Added, and second only to milestone 4.** Today the app serves a fixed export of two days (26–27 September 2026); the collector's 15-minute batches never reach it |
+| Minimum demoable version | §9.4 | **Changed.** Public URL on Kubernetes with deploy on merge. First screen: the user's sentence → matched GDELT storylines, each with next-stage odds, trader checks and sources. The measure pages and the report card (path (a) against the official-only baseline) are the second and third screens |
+
+Not changed: 2025 stays sealed, the official-only baseline stays on the report card, underpowered results say
+"inconclusive", and CI runs on every push.
+
 ## 0. The brief, deeper
 
 The product, as a verb: *give a busy small importer enough warning, and enough confidence, to change a purchase order before a cost lands.*
