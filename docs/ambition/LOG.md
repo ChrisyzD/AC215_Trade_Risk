@@ -2,6 +2,16 @@
 
 Decisions, evidence, what was tried and dropped. Newest first.
 
+## 2026-11-28: the plan cut to what two weeks allow
+
+- **Where we are.** C1 and C2 are done. C3 (11/24) was not delivered: layer 3 fetches text and extracts with Gemini, but nothing links a story to a candidate, and the clustering model (PR #24) is a draft. No commit landed between 11/19 and 11/28. Milestone 4 is due 11/30 and milestone 5 on 12/12; the repo has no Kubernetes configuration yet.
+- **Order of work from here.** Milestone 4 on the news line, then milestone 5, then the news line: each 15-minute GDELT batch reaching the page (today the app serves a fixed export of 26–27 September 2026), and Gemini's judgment of a storyline's next stage. The side track gets no further work.
+- **Cut** (the table at the top of PLAN.md has each item): H4, the PO dollar evaluation, Section 232, non-US candidates, the news linker and news features in path (a), layer 1 as SQL, the 2024 replay, human adjudication and the leakage spot-check, the forecaster's weekly retrain and the live three-path forecasts.
+- **Reduced.** Gemini report writing: templates and the matching cards in the app, the checked Gemini report for one worked example.
+- **Path (b) moved to the news line.** Gemini judges whether a storyline reaches its next stage within the user's window, and shows the evidence it relied on. The output format (a number, or a few named levels) and the test are to be agreed before it is built.
+- **The main line is the GDELT news stream**: layers 1–3, storylines, matching to the user's lanes, next-stage odds, the card. The official-records forecaster (path (a) on Federal Register and ITC notices; in practice AD/CVD with 446 event rows, Section 301 with 13) is a side track. It keeps its measure pages and report card and gets no further work. The news stream no longer feeds it.
+- **Sealed 2025 is not opened.** It is side-track work. 2025 stays sealed and the report card says so.
+
 ## 2026-11-12: path (a) A/B search; per-stage duration bins beat every baseline
 
 - **Protocol** as written in `experiments.py`. Each test year from 2020 to 2024 is forecast by a model fitted only on rows settled before that year. The out-of-fold rows are pooled. A challenger is promoted only if the 95% bootstrap upper bound of its paired log-loss difference against the champion is below 0 (resampling candidates) and its Brier is no worse. 2025 is not read. All 103 runs are in `src/forecaster/data/experiments/<track>/runs.jsonl`, losers included. AD/CVD registry: 142 cases (99 effective, 16 terminated, 27 open), after the "Determinations" ⊃ "termination" and "materially retarded" parser fixes.

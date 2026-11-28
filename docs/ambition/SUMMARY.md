@@ -1,6 +1,12 @@
 # Trade Risk Weekly: the plan on one page
 
-Full plan: [PLAN.md](PLAN.md). Decisions and evidence: [LOG.md](LOG.md). Branch `feat/ambition-plan`, no PR yet.
+Full plan: [PLAN.md](PLAN.md). Decisions and evidence: [LOG.md](LOG.md).
+
+> **Status on 2026-11-28.** This page describes the plan of 2026-11-01. C3 was not delivered and the plan has been
+> cut: the main line is the GDELT news stream (storylines matched to the user, `docs/matching`); the official-records
+> forecaster (path (a)) is a side track and gets no further work, so 2025 stays sealed; path (b) becomes Gemini's
+> judgment of a storyline's next stage; and getting each 15-minute GDELT batch onto the page is added. The full list is at
+> the top of [PLAN.md](PLAN.md#status-on-2026-11-28-what-is-cut-what-is-reduced-what-stays).
 
 ## The goal
 
