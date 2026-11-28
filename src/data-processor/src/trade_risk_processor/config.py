@@ -27,6 +27,16 @@ DISRUPTION_FINGERPRINT = "24bed135eb3b"
 # layer 1 passes, and an article is kept when its score reaches THRESHOLD. The fingerprint covers the questions, the
 # inputs and the Jev model; the score source covers score(). tests/test_layer2.py fails when either changes.
 LAYER2_SET = "v2_mean"
+# Who scores layer 2: "student", the model distilled from Jev's answers and served by src/model-deploy (student.py), or
+# "jev", the TypeSafe service it imitates (TYPESAFE_API_KEY). The student is the default since 2026-11-28. The two
+# write runs and caches under different fingerprints, so switching never reuses the other's scores.
+LAYER2_SCORER = os.environ.get("LAYER2_SCORER", "student")
+if LAYER2_SCORER not in ("student", "jev"):
+    raise SystemExit(f"LAYER2_SCORER={LAYER2_SCORER!r}: student or jev")
+STUDENT_URL = os.environ.get("LAYER2_STUDENT_URL", "https://trade-risk-student-api-ytkqp4ug3a-uc.a.run.app")
+STUDENT_TIMEOUT_S = 60.0           # a cold start of the Cloud Run service takes a few seconds
+STUDENT_ATTEMPTS = 4
+STUDENT_RETRY_WAIT_S = 2.0         # doubled before each later attempt
 LAYER2_FINGERPRINT = "5dcdcfe96ff5"
 LAYER2_SCORE_SOURCE = "9dc0a629cbcc"
 BUDGET = 0.12                      # share of layer 1's pass set the threshold was set to keep
@@ -132,3 +142,6 @@ WEEK_BUDGET_USD = 30.0            # set when a week was thought to cost ~$22; at
 # included. A run whose calls would pass it is not started. About $8.70 a day at the rate measured on the first two
 # hours of a week ($0.72 for eight batches), the busiest hours; the default leaves room above that.
 LIVE_DAY_BUDGET_USD = float(os.environ.get("LIVE_DAY_BUDGET_USD", "12"))
+# And what the live path may spend in all, over every day in its batches.jsonl: when it is reached the live path
+# stops until this is raised. 150 covers about 17 days at the measured rate (to the 2026-12-15 showcase).
+LIVE_TOTAL_BUDGET_USD = float(os.environ.get("LIVE_TOTAL_BUDGET_USD", "150"))

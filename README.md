@@ -8,7 +8,8 @@ it matters to them, how likely the next step is, and what an experienced trader 
 It has three parts:
 
 - **A news pipeline.** It collects GDELT GKG 2.0 every 15 minutes and filters it in three layers: keyword rules
-  (layer 1, keeps 10 to 15%), a scoring model, Jev (layer 2, keeps about 12% of those), and Gemini reading the full
+  (layer 1, keeps 10 to 15%), a scoring model (layer 2, keeps about 12% of those: our own model distilled from Jev,
+  or Jev itself), and Gemini reading the full
   article (layer 3: who acts on whom, on which goods, at what stage). It runs one UTC day at a time, or after each
   batch (`make live`).
 - **An app.** A FastAPI service and a React web app: describe your business, the brief, the news matched to you,
@@ -45,8 +46,9 @@ make test           # unit and integration tests of every Python service
 make down           # stop the containers
 ```
 
-`make live` calls Jev and Gemini for new articles ($0.02 to $0.17 a batch at list price, capped per day by `LIVE_DAY_BUDGET_USD`, default $12) and needs `TYPESAFE_API_KEY` in
-`.env` and Google Cloud credentials. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
+`make live` calls our scoring model and Gemini for new articles ($0.02 to $0.17 a batch at list price; it stops at
+`LIVE_DAY_BUDGET_USD`, default $12 a day, and at `LIVE_TOTAL_BUDGET_USD`, default $150 in all) and needs Google Cloud
+credentials. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
 
 ## Pipeline
 
@@ -129,7 +131,7 @@ See [data-collector](src/data-collector/README.md#local-development) and [data-p
 
 **Cloud Run service (API).** The API runs as `trade-risk-api` in `us-east4`, public; `src/api-service/deploy/gcp.sh` builds, deploys and checks it. See [src/api-service/README.md](src/api-service/README.md#cloud-run).
 
-**The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. For now it is a learning exercise: production layer 2 is Jev, and the student's results are not used to change it. Its parts:
+**The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. Since 2026-11-28 the student scores layer 2 by default (`LAYER2_SCORER=student`, `src/data-processor/src/trade_risk_processor/student.py`); Jev is one setting away (`LAYER2_SCORER=jev`). Its parts:
 
 - [model-training](src/model-training/README.md): trains on Vertex AI, MiniLM on a Spot T4 in our own image, with every run tracked in W&B.
 - [ml-workflow](src/ml-workflow/README.md): Vertex AI pipelines that build the snapshot (in data-processor's image), train one model, evaluate it, and register it in the Vertex AI Model Registry as the `champion` only past a gate. Each step also runs as a pipeline of its own. Data collection is not in them: the collector's Cloud Run Job runs every 15 minutes on its own.

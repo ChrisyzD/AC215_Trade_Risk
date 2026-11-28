@@ -13,13 +13,15 @@ processed whole first, as the next day needs them. The day's last batch gives th
 `processor layer1/2/3` would write.
 
 Layer 3 runs with allow_unjudged: an article Gemini could not answer is left out of the stories and asked again on
-the next run, so one stuck article does not hold back the rest. Layer 2 stays strict: without Jev's scores nothing new
-is published, and the run fails with the selected runs as they were.
+the next run, so one stuck article does not hold back the rest. Layer 2 stays strict: without its scores (the
+student's by default, Jev's with LAYER2_SCORER=jev) nothing new is published, and the run fails with the selected runs
+as they were.
 
 A day's spending is capped (config.LIVE_DAY_BUDGET_USD): before each paid step, what the UTC day has spent so far
 (the runs recorded in batches.jsonl, catch-up of earlier days included) plus what the step would cost (the step's own
 plan: the calls not in its cache, at the list price) must fit, or the run stops before the step with nothing sent. The
-next day starts at zero. Jev's and Gemini's answers so far stay cached, so nothing is paid twice.
+next day starts at zero. A second limit (config.LIVE_TOTAL_BUDGET_USD) holds over all days and never resets. Answers
+so far stay cached, so nothing is paid twice.
 
 Written under <data>/live/, for the API:
 
@@ -74,30 +76,41 @@ class Budget:
 
     def __init__(self, day: str, limit: float | None = None):
         self.day, self.limit = day, config.LIVE_DAY_BUDGET_USD if limit is None else limit
-        self.before = round(sum(r.get("usd", 0.0) for r in stories.read(root() / "batches.jsonl")
-                                if r.get("day") == day), 4)
+        recs = stories.read(root() / "batches.jsonl")
+        self.before = round(sum(r.get("usd", 0.0) for r in recs if r.get("day") == day), 4)
+        self.total_before = round(sum(r.get("usd", 0.0) for r in recs), 4)      # every day the live path has run
+        self.total_limit = config.LIVE_TOTAL_BUDGET_USD
         self.now = 0.0                       # spent by this run so far
 
     def spent(self) -> float:
         return round(self.before + self.now, 4)
 
+    def total(self) -> float:
+        return round(self.total_before + self.now, 4)
+
     def check(self, step: str, day: str, calls: int, usd: float) -> None:
-        """Refuse a step whose new calls do not fit. A step with nothing to call always passes: it costs nothing."""
+        """Refuse a step whose new calls do not fit the day's limit or the limit over all days. A step with nothing to
+        call always passes: it costs nothing."""
+        if calls and self.total() + usd > self.total_limit + 1e-9:
+            raise SystemExit(f"total budget: {step} of {day} would cost about ${usd:.2f}; ${self.total():.2f} of "
+                             f"${self.total_limit:.2f} is spent over all days. Nothing is sent. Raise "
+                             "LIVE_TOTAL_BUDGET_USD to go on")
         if calls and self.spent() + usd > self.limit + 1e-9:
             raise SystemExit(f"day budget: {step} of {day} would cost about ${usd:.2f}; ${self.spent():.2f} of "
                              f"${self.limit:.2f} is spent for {self.day}. Nothing is sent. Raise LIVE_DAY_BUDGET_USD "
                              "to go on, or wait for the next UTC day")
 
 
-def _day(day: str, through: str | None, allow_missing: bool, jev, gemini, transport, budget: Budget
+def _day(day: str, through: str | None, allow_missing: bool, jev, gemini, transport, budget: Budget, student=None
          ) -> tuple[dict, dict, dict, float]:
     """The three layers of one day, each paid step checked against the budget first. Returns the manifests and what
     the run's new calls cost (0 for a layer that kept its selected run: its manifest's counts are that run's)."""
     was = {c[1]["run_id"] for c in (steps_layer2.current(day), steps_layer3.current(day)) if c}
     m1 = steps.run_day(day, allow_missing, through)
-    p2 = steps_layer2.plan(day, day)             # the plans' own usd is rounded to cents: too coarse for one batch
-    budget.check("layer 2", day, p2["to_call"], p2["to_call"] * config.TOKENS_PER_CALL * config.COST_PER_TOKEN)
-    m2 = steps_layer2.run_day(day, call=jev)
+    if config.LAYER2_SCORER == "jev":            # the student's scores cost nothing per call
+        p2 = steps_layer2.plan(day, day)         # the plans' own usd is rounded to cents: too coarse for one batch
+        budget.check("layer 2", day, p2["to_call"], p2["to_call"] * config.TOKENS_PER_CALL * config.COST_PER_TOKEN)
+    m2 = steps_layer2.run_day(day, call=jev, transport=student)
     usd = m2["jev"]["new_usd"] if m2["run_id"] not in was else 0.0
     budget.now += usd
     p3 = steps_layer3.plan(day, day)
@@ -133,8 +146,10 @@ def _batch_counts(day: str, batch: str, m1: dict, rows: list[dict]) -> dict:
             "stories": sum(r["id"] in ids for r in rows)}
 
 
-def run(through: str | None = None, allow_missing: bool = False, jev=None, gemini=None, transport=None) -> dict:
-    """One run up to a batch (the newest on disk by default). Returns its line of batches.jsonl."""
+def run(through: str | None = None, allow_missing: bool = False, jev=None, gemini=None, transport=None,
+        student=None) -> dict:
+    """One run up to a batch (the newest on disk by default). Returns its line of batches.jsonl. jev, gemini,
+    transport (the web) and student (the student API) are fakes, for tests."""
     batch = through or latest_batch()
     if batch is None:
         raise SystemExit(f"no batch in {config.CLEAN_DIR}; run the collector first")
@@ -145,10 +160,10 @@ def run(through: str | None = None, allow_missing: bool = False, jev=None, gemin
     for d in steps.week_so_far(day)[:-1]:
         if _behind(d):
             log.info("%s: an earlier day of the week, processed whole first", d)
-            caught_up += _day(d, None, allow_missing, jev, gemini, transport, budget)[3]
+            caught_up += _day(d, None, allow_missing, jev, gemini, transport, budget, student)[3]
             _write(root() / "stories" / f"{d}.jsonl", stories.rows(d))
     was = {c[1]["run_id"] for c in (steps_layer2.current(day), steps_layer3.current(day)) if c}
-    m1, m2, m3, usd = _day(day, batch, allow_missing, jev, gemini, transport, budget)
+    m1, m2, m3, usd = _day(day, batch, allow_missing, jev, gemini, transport, budget, student)
     # a layer that kept its selected run made no call now: its manifest's counts are that earlier run's
     jev_new = m2["jev"] if m2["run_id"] not in was else {"new_calls": 0, "new_usd": 0.0}
     llm_new = m3["llm"] if m3["run_id"] not in was else {"new_calls": 0, "new_usd": 0.0}
@@ -167,10 +182,13 @@ def run(through: str | None = None, allow_missing: bool = False, jev=None, gemin
                        "unjudged": m3["counts"]["unjudged"]},
         "new": [r["id"] for r in rows if r["id"] not in before],
         "updated": [r["id"] for r in rows if r["id"] in before and before[r["id"]] != r["card"]],
+        "layer2_scorer": m2.get("scorer", "jev"),
+        # "jev" counts layer 2's calls whoever scores: Jev's, one per article, or the student's, one per 256
         "calls": {"jev": jev_new["new_calls"], "gemini": llm_new["new_calls"], "fetches": fetched},
         # this run's new calls at list price, earlier days it caught up included; the day's total and its limit
         "usd": round(usd + caught_up, 4), "usd_catch_up": round(caught_up, 4),
         "day_usd": budget.spent(), "day_budget_usd": budget.limit,
+        "total_usd": budget.total(), "total_budget_usd": budget.total_limit,
         "runs": {"layer1": m1["run_id"], "layer2": m2["run_id"], "layer3": m3["run_id"]},
         "code_version": config.CODE_VERSION,
     }

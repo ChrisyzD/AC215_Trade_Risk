@@ -78,9 +78,16 @@ article on two weeks).
 ## Layer 2
 
 ```bash
-processor layer2 START END --plan              # the Jev calls and cost a run would need; calls nothing
-processor layer2 START END [--allow-unscored]  # asks Jev; needs TYPESAFE_API_KEY (see below)
+processor layer2 START END --plan              # the calls and cost a run would need; scores nothing
+processor layer2 START END [--allow-unscored]  # scores with the student; LAYER2_SCORER=jev asks Jev (TYPESAFE_API_KEY)
 ```
+
+**Who scores.** `LAYER2_SCORER=student` (the default since 2026-11-28) calls the Jev student, the model this project
+distilled from Jev's answers and serves on Cloud Run (`student.py`, `LAYER2_STUDENT_URL`): one call per 256 articles,
+no key, no cost per call, and its own keep threshold. `LAYER2_SCORER=jev` asks Jev as described below. The two write
+separate runs and caches. Results and a comparison on new data:
+[experiments/student](experiments/student/README.md#in-production-since-2026-11-28). The steps below describe Jev;
+with the student, step 2 is one request per batch of articles and the tags are empty.
 
 Each day layer 1 has processed, in order:
 

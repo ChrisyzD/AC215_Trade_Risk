@@ -2,8 +2,9 @@
 
 A small model trained to imitate layer 2 (Jev, question set `v2_mean`) from the same article fields, using only Jev
 answers that are already cached: no new Jev calls. It exists for AC215 milestone 3 (experiment tracking, training on
-Vertex AI, a Vertex AI pipeline, a deployed model API with monitoring). **For now it is a learning exercise:
-production layer 2 is Jev, and the student's results are not used to change it.**
+Vertex AI, a Vertex AI pipeline, a deployed model API with monitoring). **Since 2026-11-28 the student scores layer 2 by
+default** (`LAYER2_SCORER=student`; see [In production](#in-production-since-2026-11-28)); before that it was a
+learning exercise and production layer 2 was Jev.
 
 Code: the snapshot builder is `layer2_eval/student.py` (`layer2-eval student-snapshot`); training, evaluation and the
 Vertex jobs are in `src/model-training`; the pipeline in `src/ml-workflow`; the API in `src/model-deploy`.
@@ -105,5 +106,45 @@ pass rows; the run is in [final_runs.jsonl](final_runs.jsonl) and
 - To reach recall 0.95 the student keeps 11.2% of the pass set, v2_mean 10.7%.
 - The recall rests on 161 labelled relevant articles in the pass set (97 policy, 64 disruption), so the intervals
   are wide: each includes no difference.
-- For now this is a learning report: production layer 2 is Jev, and this result is not used to change it.
+- When written this was a learning report. On 2026-11-28 the team lead decided to score layer 2 with the student, on
+  this result and the check below.
 
+## In production since 2026-11-28
+
+`LAYER2_SCORER` (data-processor `config.py`) chooses who scores layer 2: `student`, the default, or `jev`. The
+processor calls the deployed API (`src/model-deploy`, `POST /v1/score/batch`, up to 256 articles a call), keeps an
+article when its score reaches the model's own threshold (0.6084 for the champion, the score that keeps 12% of the
+validation week), and caches scores per model run. Runs and caches of the two scorers are separate, so switching
+never mixes them. The student gives the score and the three category probabilities, not Jev's tags; layer 3 reads
+those from the article.
+
+Why: the processor no longer depends on an outside service for layer 2 (a Jev outage stopped the whole live path),
+one call scores a whole 15-minute batch, and the model this project trained is the one in use. It does not change
+the cost much: Jev was under a dollar a day; Gemini in layer 3 is the cost.
+
+**A check on new data.** The 766 articles layer 1 passed in eight consecutive batches of 1 September 2026, scored by
+both (Jev's answers from its cache):
+
+| | Jev | Student |
+|---|---|---|
+| Kept | 97 (12.7%) | 93 (12.1%) |
+| Kept by both / by one only | 82 | 15 only Jev, 11 only the student |
+| Same keep decision | 96.6% of the 766 | |
+| Rank correlation of the scores | 0.92 | |
+
+Layer 3 then read every article either of them kept (108), so both are judged on the same ground:
+
+| Of the articles layer 3 labelled | Jev keeps | Student keeps |
+|---|---|---|
+| relevant (63) | 59 (93.7%) | 58 (92.1%) |
+| relevant or borderline (87) | 81 (93.1%) | 77 (88.5%) |
+
+- Of the 15 only Jev kept, layer 3 called 5 relevant, 5 borderline and 5 not trade; of the 11 only the student kept,
+  4 relevant, 2 borderline and 5 not trade.
+- The relevant articles the student dropped include "Syria No Longer Designated State Sponsor of Terrorism" (Jev
+  0.89, student 0.24); the ones Jev dropped include "Iran War Triggers Billions in New Oil Pipeline and Port
+  Investment" (Jev 0.53, student 0.75).
+- The student scored the 766 in three requests. A live run with it took 9.5 seconds for the batch.
+- The denominator is what either model kept: articles both dropped were not read, so these are not recall figures.
+
+Not checked: a whole week, and the student's recall against labels made after its training weeks.

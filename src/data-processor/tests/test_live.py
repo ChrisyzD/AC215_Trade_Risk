@@ -185,6 +185,7 @@ def test_the_day_budget_stops_a_run_before_its_paid_step(clean, monkeypatch):
     monkeypatch.setattr(config, "BATCH_MINUTES", 720)
     monkeypatch.setattr(config, "JEV_RETRY_WAIT_S", 0.0)
     monkeypatch.setattr(config, "LLM_RETRY_WAIT_S", 0.0)
+    monkeypatch.setattr(config, "LAYER2_SCORER", "jev")
     monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 5.0)          # Jev fits now; Gemini's 2 calls are $12.82
     with pytest.raises(SystemExit, match="day budget: layer 3 of 20261019 would cost about .12.8"):
         f.run()
@@ -201,6 +202,13 @@ def test_the_day_budget_stops_a_run_before_its_paid_step(clean, monkeypatch):
         f.run()
     assert f.calls()[1] == 2 and live.done() == MON + AM
     assert live.Budget(TUE).before == 0 and live.Budget(MON).before == a["usd"]      # the next UTC day starts at zero
+    assert a["total_usd"] == a["usd"] and a["total_budget_usd"] == config.LIVE_TOTAL_BUDGET_USD
+
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 1000.0)       # the day would allow it; the limit over all days
+    monkeypatch.setattr(config, "LIVE_TOTAL_BUDGET_USD", 15.0)       # does not: 8.10 spent + 12.82
+    with pytest.raises(SystemExit, match="total budget: layer 3 of 20261019 .*8.10 of .15.00 is spent over all days"):
+        f.run()
+    assert f.calls()[1] == 2 and live.Budget(TUE).total_before == a["usd"]           # and it does not reset the next day
 
 
 def test_catching_up_an_earlier_day_counts_toward_the_day(clean, monkeypatch):
