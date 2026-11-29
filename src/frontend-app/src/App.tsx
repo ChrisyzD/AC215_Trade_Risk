@@ -13,7 +13,7 @@ import { AppProvider, useApp } from "./state";
 import type { Meta } from "./types";
 
 const TITLES: [RegExp, string][] = [
-  [/^\/$/, "Monday brief"], [/^\/alerts/, "Alerts"], [/^\/explore/, "Explore"], [/^\/track-record/, "Track record"],
+  [/^\/$/, "News"], [/^\/alerts/, "Alerts"], [/^\/explore/, "Duty cases"], [/^\/track-record/, "Track record"],
   [/^\/measures\//, "Measure"], [/^\/profile/, "Your profile"], [/^\/how/, "How it works"],
 ];
 
@@ -21,7 +21,7 @@ function ScrollAndTitle() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     const t = TITLES.find(([rx]) => rx.test(pathname))?.[1];
-    document.title = t ? `${t} · Trade Risk Weekly` : "Trade Risk Weekly";
+    document.title = t ? `${t} · Trade Risk` : "Trade Risk";
     if (!hash) window.scrollTo?.(0, 0);
   }, [pathname, hash]);
   return null;
@@ -32,7 +32,7 @@ function NotFound() {
   return (
     <section className="stack" style={{ gap: 16, paddingTop: 16 }}>
       <h1 className="h1">Nothing here.</h1>
-      <p><Link to={link("/")}>Back to the Monday brief</Link></p>
+      <p><Link to={link("/")}>Back to the news</Link></p>
     </section>
   );
 }

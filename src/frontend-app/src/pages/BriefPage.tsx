@@ -250,29 +250,23 @@ function FirstBrief({ b, profile }: { b: Brief; profile: Profile }) {
   );
 }
 
-/** No duty case touches this user: the news above is the page. What we understood stays in view; the duty cases
- *  fold into one closed line. */
+/** No duty case touches this user: the news above is the page (it says what we understood); the duty cases fold
+ *  into one closed line. */
 function NoMeasures({ profile }: { profile: Profile }) {
-  const { link } = useApp();
+  const { link, meta } = useApp();
   return (
     <>
-      <h1 className="sr-only">Your brief</h1>
-      <section className="card" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px 24px", padding: "20px 28px" }}>
-        <div className="stack" style={{ gap: 8 }}>
-          <div className="eyebrow">What we understood</div>
-          <div className="chips"><ProfileChips profile={profile} withRole /></div>
-        </div>
-        <Link to={link("/profile")} className="btn-outline">Correct anything</Link>
-      </section>
+      <h1 className="sr-only">News for your trade</h1>
       <details className="fold">
-        <summary>No US duty case touches your goods</summary>
+        <summary>US duty cases: none of the {meta.cases} we hold (to {fmt(meta.data_ends)}) matches your goods. Not a clearance.</summary>
         <p className="muted" style={{ margin: 0 }}>
-          We also follow US anti-dumping and countervailing duty cases, from the first official notice to the duty order.
-          {profile.home !== "US" ? " These are US measures only." : ""} None matches your goods and origins.
+          A separate, older dataset: US anti-dumping and countervailing duty cases from official notices, ending on{" "}
+          {fmt(meta.data_ends)}.{profile.home !== "US" ? " These are US measures only." : ""} No match here does not mean your
+          goods are outside a duty order: confirm AD/CVD scope with your broker.
         </p>
         <div className="row" style={{ gap: 10 }}>
-          <Link to={link("/profile")} className="btn-outline">Edit profile</Link>
-          <Link to={link("/explore")} className="btn-outline">Browse all measures</Link>
+          <Link to={link("/profile")} className="btn-outline">Change your trade</Link>
+          <Link to={link("/explore")} className="btn-outline">Browse all duty cases</Link>
         </div>
       </details>
     </>

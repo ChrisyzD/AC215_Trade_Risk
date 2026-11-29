@@ -26,6 +26,8 @@ export interface Profile {
   raw_text: string;
   created_week?: string;
   order_from?: string | null;
+  /** The trade as read from the words (POST /v2/profile/read): what the news is matched on. */
+  matching?: MatchingProfile;
   /** Measures followed whatever the goods, and measures the user said do not touch them. */
   follow?: string[];
   mute?: string[];
@@ -279,15 +281,26 @@ export interface Story {
   countries: string[];
   stage: string | null;
   chokepoint: string | null;
+  /** Layer 3's reading of the shown report: the facts a row's key-facts block prints. */
+  instrument?: string | null;
+  implementers?: string[] | null;
+  affected?: string[] | null;
+  products?: string | null;
+  hs_codes?: string[] | null;
+  effective_date?: string | null;
+  place?: string | null;
+  disruption_type?: string | null;
   relevance: "direct" | "indirect" | "none" | null;
   urgency: "high" | "medium" | "low" | null;
   touches: string;
   why: string;
   match: StoryMatch;
+  /** The user's other goods and routes the report touches. */
+  also?: StoryMatch[];
   storyline: Storyline;
   /** What an experienced trader would check, for this user and this storyline. */
   consider?: string[];
-  similar: { id: string; title: string; source: string; url: string }[];
+  similar: { id: string; title: string; source: string; url: string; crawl_time?: string }[];
 }
 
 /** Reports of one development grouped into events, the events at different stages linked. */
@@ -303,8 +316,20 @@ export interface Storyline {
   /** How many sources in all; `sources` lists at most twelve. */
   sources_n?: number;
   odds?: Odds | null;
-  /** Reports in the last 24 hours and in the 24 before. */
-  activity?: { last24h: number; prev24h: number } | null;
+  /** Reports in the last 24 hours and in the 24 before, and per `step_hours` over the last two days, oldest first. */
+  activity?: { last24h: number; prev24h: number; series?: number[]; step_hours?: number } | null;
+  /** The storyline in a few words, countries as `{CODE}`; empty when its reports do not say. */
+  topic?: string;
+  /** Where it stands: the shown report's own stage. */
+  stage?: string | null;
+  /** The effective dates the reports give, each with how many state it: the next still to come, and the one passed. */
+  /** The data's "now": the time of its newest report. */
+  as_of?: string | null;
+  upcoming?: { date: string; reports: number } | null;
+  since?: { date: string; reports: number } | null;
+  /** The report that stands for the thread, the same for every reader: its title, summary and facts. */
+  lead?: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "stage" | "instrument"
+    | "implementers" | "affected" | "products" | "hs_codes" | "effective_date" | "place" | "disruption_type"> | null;
 }
 
 export type OddsBand = "much_more" | "more" | "usual" | "less";

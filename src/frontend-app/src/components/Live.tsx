@@ -82,7 +82,7 @@ export function LiveStrip({ live, now }: { live: Live | null; now: number }) {
   if (live.source === "seed" || !live.latest) {
     return (
       <p className="live-strip muted s15" role="status" aria-label="News feed">
-        <span className="live-dot off" aria-hidden="true" /> Not live. These are saved stories from {live.days.length ? `${day(live.days[0])} to ${day(live.days[live.days.length - 1])}` : "an earlier run"}.
+        <span className="live-dot off" aria-hidden="true" /> Not live: a saved sample of reports from {live.days.length ? `${day(live.days[0])} to ${day(live.days[live.days.length - 1])}` : "an earlier run"}. “Latest” and “last 24 hours” on this page are counted to the end of the sample; your next order is counted from today.
       </p>
     );
   }

@@ -71,7 +71,7 @@ def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
     h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
     lines = playbook.actions(h, {"p": 0.2, "days": 7, "next": "in_force", "band": "much_more"}, "passed")
     text = " ".join(lines)
-    assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than CN" in text
+    assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than {CN}" in text
     assert "unit cost" in text   # plywood is an input to their furniture
     calm = " ".join(playbook.actions(h, {"p": 0.01, "days": 7, "next": "passed", "band": "usual"}, "proposal"))
     assert "No need to move orders yet (about as likely as usual to be passed within a week)" in calm and "%" not in calm

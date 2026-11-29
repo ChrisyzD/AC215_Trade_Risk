@@ -33,10 +33,28 @@ export function HowPage() {
   }, []);
   return (
     <>
-      <section className="stack" style={{ gap: 12, paddingTop: 16 }}>
-        <div className="eyebrow">How it works</div>
-        <h1 className="h1">From your words to the news that matters to you</h1>
-        <p className="lede">Type how you would describe your business. Each step below shows what the system read and decided.</p>
+      <section className="stack" style={{ gap: 12, paddingTop: 8 }}>
+        <h1 className="h1">How it works</h1>
+        <dl className="kv how-plain">
+          <dt>What we read</dt>
+          <dd>News from around the world as it is published, every 15 minutes, through GDELT: a public index that lists new online news articles in over 100 languages. Not official notices: we do not read the Federal Register or customs messages for the news page.</dd>
+          <dt>What we keep</dt>
+          <dd>Reports on trade policy (tariffs, import and export limits, sanctions, trade agreements) and on disruptions to supply routes (ports, straits, strikes, attacks, disasters). Reports on the same thing are grouped and counted.</dd>
+          <dt>What you see</dt>
+          <dd>Only what lands on your goods and routes: a measure by or on a country you trade with on goods like yours, or a disruption at one end of your route or on a strait it passes. A model reads each match and writes why it matters to you.</dd>
+          <dt>What the statuses mean</dt>
+          <dd><b>In force</b>: reports say it applies now. <b>Adopted, not yet in force</b>: decided, with a later effective date. <b>Agreement in force</b>, <b>Agreed, not yet in force</b>: the same, for a trade agreement. <b>Proposed</b>, <b>Rumoured</b>, <b>In talks</b>: not law. <b>Ongoing</b>, <b>Resolved</b>: a disruption under way, or over. <b>Reported suspended or lifted</b>: reports say a measure was paused or removed. A stage counts once two reports say it.</dd>
+          <dt>What the groups mean</dt>
+          <dd><b>Reported once, not confirmed</b>: only one report so far, whatever it claims. <b>Possibly related</b>: the reports name other goods in the same HS chapter or sector as yours, not your goods.</dd>
+          <dt>The “next step” estimate</dt>
+          <dd>For a measure that is not yet in force, how often cases like it moved to the next stage within a week, in a month of past news: for example “Unlikely (about 1 in 8; usually 1 in 50)”. A rough guide, checked for one week ahead only. Not given for talks or disruptions.</dd>
+          <dt>What it cannot tell you</dt>
+          <dd>The exact duty rate, the legal reference, or whether goods already in transit are covered: these are in the linked reports and the official notice. A report can be wrong, and so can our reading of it. Confirm with your broker before you act.</dd>
+        </dl>
+      </section>
+      <section className="stack" style={{ gap: 12 }}>
+        <h2 className="h2">For engineers: one description, step by step</h2>
+        <p className="muted" style={{ margin: 0, maxWidth: "72ch" }}>Not needed to use the product. Type a business and see what the system read from it, which reports it matched, and what the model answered for each report (a thread is shown when any of its reports is judged to matter).</p>
         <textarea aria-label="Your business, in your words" value={text} onChange={(e) => setText(e.target.value)} rows={3}
           className="how-input" />
         <div className="chips">
