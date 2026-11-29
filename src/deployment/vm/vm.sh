@@ -68,7 +68,7 @@ run_pipeline() { on_vm "cd $REMOTE_DIR && sudo make run GIT_SHA=\$(cat .git-sha)
 
 grant() {
   run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --project="$PROJECT" \
-    --member="serviceAccount:$SA" --role=roles/storage.objectViewer
+    --member="serviceAccount:$SA" --role=roles/storage.objectViewer --condition=None
   run gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/aiplatform.user \
     --condition=None
 }
