@@ -3,7 +3,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 
 import { Shell } from "./components/Shell";
 import { AlertsPage } from "./pages/AlertsPage";
-import { BriefPage } from "./pages/BriefPage";
+import { BriefPage, DutyBriefPage } from "./pages/BriefPage";
 import { ExplorePage } from "./pages/ExplorePage";
 import { HowPage } from "./pages/HowPage";
 import { MeasurePage } from "./pages/MeasurePage";
@@ -13,7 +13,7 @@ import { AppProvider, useApp } from "./state";
 import type { Meta } from "./types";
 
 const TITLES: [RegExp, string][] = [
-  [/^\/$/, "News"], [/^\/alerts/, "Alerts"], [/^\/explore/, "Duty cases"], [/^\/track-record/, "Track record"],
+  [/^\/$/, "News"], [/^\/brief/, "Duty cases for your goods"], [/^\/alerts/, "Alerts"], [/^\/explore/, "Duty cases"], [/^\/track-record/, "Track record"],
   [/^\/measures\//, "Measure"], [/^\/profile/, "Your profile"], [/^\/how/, "How it works"],
 ];
 
@@ -44,6 +44,7 @@ export function App({ meta }: { meta?: Meta }) {
       <Shell>
         <Routes>
           <Route path="/" element={<BriefPage />} />
+          <Route path="/brief" element={<DutyBriefPage />} />
           <Route path="/measures/:id" element={<MeasurePage />} />
           <Route path="/alerts" element={<AlertsPage />} />
           <Route path="/explore" element={<ExplorePage />} />

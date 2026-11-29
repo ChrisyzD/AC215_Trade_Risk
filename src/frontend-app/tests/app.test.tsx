@@ -13,10 +13,10 @@ import { PROFILE, renderAt, stubApi } from "./helpers";
 const ID = "adcvd-701-TA-684";
 const measures: Record<string, unknown> = { "2023-09-04": active, "2023-01-02": news, "2023-10-23": settled };
 
-describe("Monday brief", () => {
+describe("Duty cases for the reader's goods", () => {
   it("leads with the one change, the number for the user's date and what to do", async () => {
     const calls = stubApi((_m, p) => (p === "/v2/brief" ? brief : undefined));
-    renderAt("/?as_of=2023-09-04");
+    renderAt("/brief?as_of=2023-09-04");
     expect(await screen.findByRole("heading", { level: 1, name: "One change this week touches your orders." })).toBeInTheDocument();
     expect(screen.getByText("Before your 15 Nov order")).toBeInTheDocument();
     expect(screen.getByText("26%")).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe("Monday brief", () => {
 
   it("says so with confidence in a quiet week", async () => {
     stubApi((_m, p) => (p === "/v2/brief" ? quiet : undefined));
-    renderAt("/?as_of=2023-04-17");
+    renderAt("/brief?as_of=2023-04-17");
     expect(await screen.findByRole("heading", { level: 1, name: "Nothing changed this week." })).toBeInTheDocument();
     expect(screen.getByText("You do not need to do anything this week.")).toBeInTheDocument();
     expect(screen.getByText("Nothing has settled in the last four weeks.")).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("Monday brief", () => {
 
   it("shows the first-week version on the week the profile was made", async () => {
     stubApi((_m, p) => (p === "/v2/brief" ? brief : undefined));
-    renderAt("/?as_of=2023-09-04", { ...PROFILE, created_week: "2023-09-04" });
+    renderAt("/brief?as_of=2023-09-04", { ...PROFILE, created_week: "2023-09-04" });
     expect(await screen.findByText("Your first brief · 4 Sep 2023")).toBeInTheDocument();
     expect(screen.getByText("What we understood")).toBeInTheDocument();
     expect(screen.getByText("First reading. No change to show yet.")).toBeInTheDocument();

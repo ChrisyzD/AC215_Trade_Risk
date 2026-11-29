@@ -116,7 +116,7 @@ describe("The news page", () => {
     stubApi(api([story("s1")]));
     renderAt("/", TRADER);
     expect(await screen.findByRole("heading", { name: "One update affects your trade." })).toBeInTheDocument();
-    expect(screen.getByText(/1 in effect or under way\. We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 in effect or under way\./).closest("p")).toHaveTextContent("1 in effect or under way. We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026 against your goods and routes.");
     expect(screen.getByText(/you buy/).closest("p")).toHaveTextContent("Your trade: you buy auto parts from Mexico and Canada; you sell used machinery to Mexico · next order or shipment 29 Dec 2026");
     const group = screen.getByRole("region", { name: "In effect or under way" });
     const row = group.querySelector<HTMLElement>("details.upd")!;
@@ -154,12 +154,14 @@ describe("The news page", () => {
       lane: { good: "auto parts", use: "resale", origin: "CA", dest: "US", side: "buy" } }, why: "This directly raises the duty on your auto parts." });
     stubApi(api([loose]));
     renderAt("/", TRADER);
-    const group = await screen.findByRole("region", { name: "Possibly related: your goods are not named" });
+    // nothing names the reader's goods, so the headline does not say "affects"
+    expect(await screen.findByRole("heading", { name: "Nothing confirmed on your goods or routes. One to watch." })).toBeInTheDocument();
+    const group = screen.getByRole("region", { name: "Possibly related: your goods are not named" });
     expect(group).toHaveTextContent("Your goods are not named; the reports name other goods in the same HS chapter");
     await userEvent.click(within(group).getByText("Details and reports"));
     expect(group).not.toHaveTextContent("This directly raises the duty");
     // and the advice is in proportion: confirm scope, not the importer's full checklist
-    expect(group).toHaveTextContent("Ask your broker whether auto parts from Canada are in scope before you change any order");
+    expect(group).toHaveTextContent("Ask your broker whether the measure covers auto parts from Canada before you change any order");
     expect(group).not.toHaveTextContent("Ask for quotes on auto parts");
     expect(group).toHaveTextContent("If it does cover auto parts from Canada: could cost more to import, or be restricted. Check the goods in the reports.");
   });

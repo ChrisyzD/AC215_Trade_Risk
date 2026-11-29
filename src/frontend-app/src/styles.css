@@ -433,7 +433,8 @@ details.live-strip > summary { cursor: pointer; }
 .lanes th { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; color: var(--ink); width: 34%; vertical-align: top; border-top: 1px solid var(--line); padding: 10px 12px 10px 0; }
 .lanes td { vertical-align: top; }
 @media (max-width: 720px) {
-  .news-tracking { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lede-read { display: none; }
   .onboard-side .btn-hero { position: sticky; bottom: 8px; z-index: 5; }
   .lanes th { width: 45%; }
 }
+.switch-trade select { font: inherit; font-size: 13px; color: var(--link); background: transparent; border: 0; padding: 0; cursor: pointer; max-width: 16ch; }

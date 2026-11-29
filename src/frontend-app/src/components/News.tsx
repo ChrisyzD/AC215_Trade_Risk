@@ -5,6 +5,7 @@ import { api } from "../api";
 import { country, countWord, fmt, joinNames, named, plural, stamp, topicText, utcTime } from "../format";
 import { presets } from "../presets";
 import { useApp, useAsync } from "../state";
+import { savedTrades } from "../trades";
 import type { Odds, OddsBand, Profile, Stories, Story, StoryMatch, StoryVerdict } from "../types";
 import { LiveStrip, useLive } from "./Live";
 
@@ -66,7 +67,7 @@ const MATCHED: Record<string, string> = {
 /** A match that does not name the reader's goods must say so where the effect is stated, not in small print. */
 const LOOSE: Record<string, string> = {
   hs2: "your goods are not named; the reports name other goods in the same HS chapter",
-  sector: "your goods are not named; the reports name the same sector",
+  sector: "your goods are not named; the match is on the broad sector only",
   all_goods: "your goods are not named; the measure is reported as covering all goods",
 };
 
@@ -103,7 +104,7 @@ function checks(s: Story): string[] {
   const t = status(s).tier;
   if (t === "single") return s.consider ?? [];
   if (t === "over") return [];
-  if (t === "loose") return [`Ask your broker whether ${laneText(s.match.lane, false)} are in scope before you change any order: the reports do not name your goods.`];
+  if (t === "loose") return [`Ask your broker whether the measure covers ${laneText(s.match.lane, false)} before you change any order: the reports do not name your goods.`];
   return (s.consider ?? []).map(named);
 }
 
@@ -180,7 +181,10 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
 
 /** The thread's title: built from its facts; without them, what happened in one sentence (not a raw headline). */
 function title(s: Story): string {
-  return s.storyline.topic ? topicText(s.storyline.topic) : lead(s).summary || lead(s).title;
+  if (s.storyline.topic) return topicText(s.storyline.topic);
+  const t = lead(s).summary || lead(s).title;
+  const cut = t.split(/[,;:]| amid | as | while /)[0];
+  return cut.length >= 30 && cut.length < t.length ? `${cut.trim()}…` : t;
 }
 
 /** The dates the reports give, as the reader plans by them: what is still to come against their next order, and
@@ -343,7 +347,8 @@ function whyText(s: Story): string {
   if (s.match.channel === "route") return `It is on the sea route of your ${lane}${effect ? `: ${effect}` : ""}.`;
   if (s.match.channel === "local_disruption") return `It is at one end of the route of your ${lane}${effect ? `: ${effect}` : ""}.`;
   const loose = looseText(s);
-  return `${loose ? `${loose[0].toUpperCase()}${loose.slice(1)}. ` : ""}If it does cover ${lane}${effect ? `: ${effect}` : ", it would affect you"}. Check the goods in the reports.`;
+  if (!loose) return `It concerns your ${lane}${effect ? `: ${effect}` : ""}. Check the goods and the dates in the reports.`;
+  return `${loose[0].toUpperCase()}${loose.slice(1)}. If it does cover ${lane}${effect ? `: ${effect}` : ", it would affect you"}. Check the goods in the reports.`;
 }
 
 const CAVEAT = "Read from news reports, not from an official notice. The duty rate and whether goods already in transit are covered are not extracted: check the reports and ask your broker.";
@@ -367,8 +372,10 @@ function nextStep(s: Story): string {
 /** The reports of a thread, newest first, the one that stands for it included. */
 function reportsOf(s: Story) {
   const L = lead(s);
-  return [{ id: L.id, title: L.title, source: L.source, url: L.url, crawl_time: L.crawl_time as string | undefined }, ...s.similar]
+  const all = [{ id: L.id, title: L.title, source: L.source, url: L.url, crawl_time: L.crawl_time as string | undefined }, ...s.similar]
     .sort((a, b) => String(b.crawl_time ?? "").localeCompare(String(a.crawl_time ?? "")));
+  // the report that was matched to the reader is always there to open
+  return all.some((r) => r.id === s.id) ? all : [...all, { id: s.id, title: s.title, source: s.source, url: s.url, crawl_time: s.crawl_time }];
 }
 
 /** One update as plain text, for an email to a broker or the weekly update: where this reader's work happens. */
@@ -432,6 +439,7 @@ function briefText(data: Stories, items: Story[], profile: Profile, nothing: str
       return xs.length ? [`== ${t} ==`, ...xs.map((s) => `${asText(s, profile)}\n`)] : [];
     }),
     nothing.length ? `Checked, nothing found in these reports for: ${nothing.join("; ")}.\n` : "",
+    data.items.length > items.length ? `${data.items.length - items.length} more on the page, hidden by the reader as not relevant, left out here.\n` : "",
     "Compiled from news reports by Trade Risk. Check the linked reports and official notices before acting.",
   ].join("\n");
 }
@@ -440,8 +448,8 @@ const TIERS: { tier: Tier; title: string; note: string }[] = [
   { tier: "now", title: "In effect or under way", note: "In force, or a disruption that is happening" },
   { tier: "soon", title: "Adopted, not yet in force", note: "Decided; watch the effective date" },
   { tier: "early", title: "Proposed or in talks", note: "Not law: rumoured, proposed, threatened or being negotiated" },
+  { tier: "loose", title: "Possibly related: your goods are not named", note: "The reports name other goods, or only a broad sector" },
   { tier: "single", title: "Reported once, not confirmed", note: "A single report each: wait for a second source before acting" },
-  { tier: "loose", title: "Possibly related: your goods are not named", note: "The reports name other goods in the same HS chapter or sector" },
   { tier: "over", title: "Resolved, lifted or unclear", note: "For information" },
 ];
 
@@ -451,7 +459,7 @@ const VERDICTS: { v: StoryVerdict; label: string }[] = [
   { v: "already_knew", label: "Already knew" },
 ];
 
-function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: () => void }) {
+function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; onHide: () => void; onAnswer: () => void }) {
   const sl = s.storyline;
   const L = lead(s);
   const [sent, setSentState] = useState<StoryVerdict | null>(() => readVerdicts()[sl.id] ?? null);
@@ -461,6 +469,7 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
     const all = readVerdicts();
     if (v) all[sl.id] = v; else delete all[sl.id];
     localStorage.setItem(VERDICT_KEY + scope(), JSON.stringify(all));
+    onAnswer();
   };
   const send = (v: StoryVerdict) => {
     setSent(v);
@@ -505,13 +514,10 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
                   : s.products ? `${s.products} (in ${s.source})` : "Not listed separately: see the summary and the reports"}
                 <span className="muted"> · as the reports word them, not the legal scope</span>
               </dd>
-              {!talks && (
+              {!talks && dated.length > 0 && (
                 <>
-                  <dt>Effective</dt>
-                  <dd>
-                    {effectiveText(s, profile, "Not stated in the reports")}
-                    {dated.length > 0 && <span className="muted"> · {dated.map((d) => `${fmt(d.date)} is stated in ${d.reports} of ${sl.reports} ${plural(sl.reports, "report")}`).join("; ")}</span>}
-                  </dd>
+                  <dt>Dates stated</dt>
+                  <dd>{dated.map((d) => `${fmt(d.date)} is stated in ${d.reports} of ${sl.reports} ${plural(sl.reports, "report")}`).join("; ")}</dd>
                 </>
               )}
             </>
@@ -623,6 +629,7 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
   const loose = looseText(s);
   const also = (s.also ?? []).map((m) => laneText(m.lane, false));
   const newer = latest(s);
+  const [, bump] = useState(0);
   const v = readVerdicts()[sl.id];
   const marked = v === "useful" || v === "already_knew" ? v : null;
   return (
@@ -637,10 +644,11 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
             {marked && <span className="muted">You marked this {marked === "useful" ? "useful" : "already known"}</span>}
           </div>
           <h3 className="upd-title">{title(s)}</h3>
-          {L.summary && L.summary !== title(s) && <p className="upd-deck">{L.summary}</p>}
+          {L.summary && <p className="upd-deck">{L.summary}</p>}
           {newer && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
+          {s.id !== L.id && st.tier !== "over" && <p className="upd-latest"><span className="lbl">Matched on</span>{s.title} <span className="muted">· {s.source}</span></p>}
           <p className="upd-you">
-            <span className="lbl">Affects</span>{affects(s)}
+            <span className="lbl">{st.tier === "over" ? "Concerns" : "Affects"}</span>{affects(s)}
             {also.length > 0 && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
             {loose && <span className="upd-loose"> · {loose[0].toUpperCase() + loose.slice(1)}</span>}
           </p>
@@ -666,13 +674,15 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
           </div>
         </dl>
       </summary>
-      <Detail s={s} profile={profile} onHide={onHide} />
+      <Detail s={s} profile={profile} onHide={onHide} onAnswer={() => bump((x) => x + 1)} />
     </details>
   );
 }
 
 /** What the reader told us, in a line. It is changed under "Your trade" in the header. */
 function Tracking({ profile }: { profile: Profile }) {
+  const { setProfile } = useApp();
+  const others = savedTrades().filter((t) => t.raw_text !== profile.raw_text);
   const m = profile.matching;
   const names = (cs: string[]) => joinNames([...new Set(cs)].map(country));
   const o = profile.order;
@@ -694,6 +704,18 @@ function Tracking({ profile }: { profile: Profile }) {
         </>
       )}
       {(o.date || o.lead_weeks) && <> · next order or shipment <b>{o.date ? fmt(o.date) : `in about ${o.lead_weeks} weeks`}</b></>}
+      {others.length > 0 && (
+        <>
+          {" · "}
+          <label className="switch-trade">
+            <span className="sr-only">Switch to another saved trade</span>
+            <select value="" onChange={(e) => { const t = others.find((x) => x.raw_text === e.target.value); if (t) setProfile(t); }}>
+              <option value="">Switch trade…</option>
+              {others.map((t) => <option key={t.raw_text} value={t.raw_text}>{tradeLine(t).slice(0, 70) || t.raw_text.slice(0, 70)}</option>)}
+            </select>
+          </label>
+        </>
+      )}
     </p>
   );
 }
@@ -709,14 +731,19 @@ function checked(data: Stories): string {
   return `${data.stories.toLocaleString()} trade reports${span}`;
 }
 
-function headline(data: Stories, shown: Story[]): { title: string; lede: string } {
-  const n = shown.length;
+function headline(data: Stories, shown: Story[]): { title: string; lede: string; read: string } {
   const read = `We checked ${checked(data)} against your goods and routes.`;
-  if (!n) return { title: "No update affects your trade in these reports.", lede: read };
   const count = (t: Tier) => shown.filter((s) => status(s).tier === t).length;
-  const parts = [[count("now"), "in effect or under way"], [count("soon"), "adopted, not yet in force"], [count("early"), "proposed or in talks"], [count("single"), "reported once, not confirmed"], [count("loose"), "possibly related"], [count("over"), "resolved, lifted or unclear"]]
+  const strong = count("now") + count("soon") + count("early");
+  const watch = count("loose") + count("single");
+  const info = count("over");
+  if (!strong && !watch && !info) return { title: "No update affects your trade in these reports.", lede: "", read };
+  const parts = [[count("now"), "in effect or under way"], [count("soon"), "adopted, not yet in force"], [count("early"), "proposed or in talks"], [count("loose"), "possibly related"], [count("single"), "reported once, not confirmed"], [info, "for information only"]]
     .filter(([c]) => c).map(([c, t]) => `${c} ${t}`);
-  return { title: `${countWord(n)} ${plural(n, "update")} ${n === 1 ? "affects" : "affect"} your trade.`, lede: `${parts.join(", ")}. ${read}` };
+  const title = strong
+    ? `${countWord(strong)} ${plural(strong, "update")} ${strong === 1 ? "affects" : "affect"} your trade.`
+    : watch ? `Nothing confirmed on your goods or routes. ${countWord(watch)} to watch.` : "Nothing confirmed on your goods or routes.";
+  return { title, lede: `${parts.join(", ")}.`, read };
 }
 
 /** A business to start onboarding with, handed over when the reader picks one here. */
@@ -831,8 +858,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   if (error) return null;   // the news is extra: the duty cases stand without it
   const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
   const h = data ? headline(data, shown) : null;
-  const nothing = data ? quiet(profile, data.items) : [];
-  const lanes = data ? lanesOf(profile, shown) : [];
+  const nothing = data ? quiet(profile, shown.filter((s) => status(s).tier !== "over")) : [];
+  const lanes = data ? lanesOf(profile, shown.filter((s) => status(s).tier !== "over")) : [];
   const truncated = data ? Math.max(0, (data.candidates ?? 0) - data.checked) : 0;
   const flash = (k: "all" | "short") => {
     setCopied(k);
@@ -852,7 +879,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
         {h ? (
           <>
             <h2 className="h1">{h.title}</h2>
-            <p className="lede">{h.lede}</p>
+            <p className="lede">{h.lede} <span className="lede-read">{h.read}</span></p>
           </>
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
       </div>

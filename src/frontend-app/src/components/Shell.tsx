@@ -33,13 +33,13 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 /** The duty-case pages: a second line of the product, with its own navigation and its date. */
-const DUTY = /^\/(explore|alerts|track-record|measures)(\/|$)/;
+const DUTY = /^\/(explore|brief|alerts|track-record|measures)(\/|$)/;
 
 function Header() {
   const { profile, link, meta } = useApp();
   const { pathname } = useLocation();
   const duty = DUTY.test(pathname);
-  const sub: [string, string][] = [["/explore", "All cases"], ...(profile ? ([["/alerts", "Alerts"]] as [string, string][]) : []),
+  const sub: [string, string][] = [["/explore", "All cases"], ...(profile ? ([["/brief", "For your goods"], ["/alerts", "Alerts"]] as [string, string][]) : []),
     ["/track-record", "Track record"]];
   return (
     <>

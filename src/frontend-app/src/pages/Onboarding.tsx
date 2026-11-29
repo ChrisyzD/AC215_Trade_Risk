@@ -7,6 +7,7 @@ import { country, fmt, joinNames, mondayOf } from "../format";
 import { goodName, TRY_KEY } from "../components/News";
 import { presets } from "../presets";
 import { useApp } from "../state";
+import { forgetTrade, savedTrades, saveTrade } from "../trades";
 import type { MatchingProfile, Profile } from "../types";
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -51,23 +52,6 @@ function sellTo(to: string[], home: string, place: (c: string) => string = count
   return parts.length ? parts.join(" and ") : "market not stated";
 }
 
-/** The trades described in this browser, newest first: someone who looks after several clients switches, not retypes. */
-const TRADES_KEY = "trw.trades";
-
-function savedTrades(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(TRADES_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveTrade(text: string, drop = false): string[] {
-  const next = [...(drop ? [] : [text]), ...savedTrades().filter((t) => t !== text)].slice(0, 8);
-  localStorage.setItem(TRADES_KEY, JSON.stringify(next));
-  return next;
-}
-
 /** Does the reading cross a border anywhere? A bakery that sells bread in its own town is not a trade we can watch. */
 function crossesBorder(m: MatchingProfile): boolean {
   return m.buys.some((b) => b.from.some((c) => c !== m.home)) || m.sells.some((s) => s.to.some((c) => c !== m.home));
@@ -90,7 +74,8 @@ function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingPr
   // a country as the reader wrote it, when we filed it under a bloc: "Germany (EU)"
   const place = (c: string) => {
     const wrote = m.country_spans?.[c];
-    return c === "EU" && wrote && !/^(the )?(eu|europe|european union)$/i.test(wrote) ? `${wrote} (EU)` : country(c);
+    if (c !== "EU" || !wrote || /^(the )?(eu|europe|european union)$/i.test(wrote)) return country(c);
+    return `${/^[A-Za-z]{2}$/.test(wrote) ? country(wrote.toUpperCase()) : wrote} (EU)`;
   };
   return (
     <div className="card" aria-live="polite">
@@ -196,8 +181,8 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
 
   const m = useMemo(() => (read ? without(read, removed) : null), [read, removed]);
   const ready = !!m && m.buys.length + m.sells.length > 0 && crossesBorder(m);
-  const [trades, setTrades] = useState<string[]>(savedTrades);
-  const others = trades.filter((t) => t !== text);
+  const [trades, setTrades] = useState(savedTrades);
+  const others = trades.filter((t) => t.raw_text !== text);
   const all = presets(meta);
   const fill = (t: string) => {
     setRemoved([]);
@@ -206,8 +191,9 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
   };
   const start = () => {
     if (!m) return;
-    saveTrade(text);
-    setProfile({ ...toProfile({ ...m, raw_text: text }, asOf), dropped: removed, follow: profile?.follow ?? [], mute: profile?.mute ?? [] });
+    const next = { ...toProfile({ ...m, raw_text: text }, asOf), dropped: removed, follow: profile?.follow ?? [], mute: profile?.mute ?? [] };
+    saveTrade(next);
+    setProfile(next);
     navigate(link("/"));
   };
 
@@ -240,9 +226,9 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
             <h2 id="saved-trades" className="h2">Trades described in this browser</h2>
             <ul className="trade-items" aria-label="Saved trades">
               {others.map((t) => (
-                <li key={t}>
-                  <button type="button" className="linkish saved-trade" onClick={() => fill(t)}>{t}</button>
-                  <button type="button" className="x" aria-label={`Forget: ${t.slice(0, 40)}`} onClick={() => setTrades(saveTrade(t, true))}>×</button>
+                <li key={t.raw_text}>
+                  <button type="button" className="linkish saved-trade" onClick={() => { setProfile(t); navigate(link("/")); }}>{t.raw_text}</button>
+                  <button type="button" className="x" aria-label={`Forget: ${t.raw_text.slice(0, 40)}`} onClick={() => setTrades(forgetTrade(t.raw_text))}>×</button>
                 </li>
               ))}
             </ul>
