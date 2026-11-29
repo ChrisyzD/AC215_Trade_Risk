@@ -79,7 +79,7 @@ function headline(n: number): string {
 
 function WeeklyBrief({ b, profile }: { b: Brief; profile: Profile }) {
   const n = b.changed.length;
-  if (!n && !b.watching.length && !b.settled.length) return <NothingMatches b={b} profile={profile} />;
+  if (!n && !b.watching.length && !b.settled.length) return <NoMeasures profile={profile} />;
   if (n === 0) return <QuietBrief b={b} profile={profile} />;
   if (n >= 2) return <ManyBrief b={b} profile={profile} />;
   return (
@@ -219,11 +219,12 @@ function FirstBrief({ b, profile }: { b: Brief; profile: Profile }) {
   const { link } = useApp();
   const all = [...b.changed, ...b.watching];
   const n = all.length;
+  if (!n) return <NoMeasures profile={profile} />;
   return (
     <>
       <section className="stack" style={{ gap: 16, paddingTop: 16 }}>
         <div className="eyebrow">Your first brief · {fmt(b.week)}</div>
-        <h1 className="h1">{n ? `${countWord(n)} ${plural(n, "measure")} ${n === 1 ? "touches" : "touch"} what you import.` : "Nothing we follow touches what you import today."}</h1>
+        <h1 className="h1">{`${countWord(n)} ${plural(n, "measure")} ${n === 1 ? "touches" : "touch"} what you import.`}</h1>
         <p className="lede">This is where it stands today. From next Monday, this page leads with what changed.</p>
       </section>
       <section className="card" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px 24px", padding: "20px 28px" }}>
@@ -243,35 +244,37 @@ function FirstBrief({ b, profile }: { b: Brief; profile: Profile }) {
           {n > 1 && <ul className="list">{all.slice(1).map((s) => <li key={s.id}><WatchRow s={s} /></li>)}</ul>}
         </section>
       )}
-      {n === 0 && <NoMatchHelp />}
       <Settled items={b.settled} />
       <TrackNote b={b} first />
     </>
   );
 }
 
-function NothingMatches({ b, profile }: { b: Brief; profile: Profile }) {
+/** No duty case touches this user: the news above is the page. What we understood stays in view; the duty cases
+ *  fold into one closed line. */
+function NoMeasures({ profile }: { profile: Profile }) {
+  const { link } = useApp();
   return (
     <>
-      <Header b={b} profile={profile} title="Nothing we follow touches your goods this week." />
-      <NoMatchHelp />
+      <h1 className="sr-only">Your brief</h1>
+      <section className="card" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px 24px", padding: "20px 28px" }}>
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="eyebrow">What we understood</div>
+          <div className="chips"><ProfileChips profile={profile} withRole /></div>
+        </div>
+        <Link to={link("/profile")} className="btn-outline">Correct anything</Link>
+      </section>
+      <details className="fold">
+        <summary>No US duty case touches your goods</summary>
+        <p className="muted" style={{ margin: 0 }}>
+          We also follow US anti-dumping and countervailing duty cases, from the first official notice to the duty order.
+          {profile.home !== "US" ? " These are US measures only." : ""} None matches your goods and origins.
+        </p>
+        <div className="row" style={{ gap: 10 }}>
+          <Link to={link("/profile")} className="btn-outline">Edit profile</Link>
+          <Link to={link("/explore")} className="btn-outline">Browse all measures</Link>
+        </div>
+      </details>
     </>
-  );
-}
-
-function NoMatchHelp() {
-  const { link, profile } = useApp();
-  return (
-    <section className="card">
-      <h2 className="h2">What we follow</h2>
-      <p className="muted" style={{ margin: 0 }}>
-        US anti-dumping and countervailing duty cases, from the first official notice to the duty order.
-        {profile && profile.home !== "US" ? " We follow US measures only for now." : ""} Check that your goods and origins are right, or browse every case.
-      </p>
-      <div className="row" style={{ gap: 10 }}>
-        <Link to={link("/profile")} className="btn-outline">Edit profile</Link>
-        <Link to={link("/explore")} className="btn-ink">Browse all measures</Link>
-      </div>
-    </section>
   );
 }

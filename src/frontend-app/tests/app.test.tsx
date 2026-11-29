@@ -64,6 +64,30 @@ describe("Monday brief", () => {
     expect(saved.products[0]).toMatchObject({ label: "pressure washers", match: "name" });
   });
 
+  it("says how to use it and offers businesses to start from; one click fills the box", async () => {
+    stubApi((_m, p) => (p === "/v2/profile/parse" ? parse : p === "/v2/profile/preview" ? preview : p === "/v2/countries" ? { items: [] } : undefined));
+    renderAt("/", null);
+    const how = screen.getByRole("region", { name: "How to use" });
+    expect(within(how).getAllByRole("listitem").slice(0, 3).map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^Describe your business/), expect.stringMatching(/^Check what we understood/), expect.stringMatching(/^Read the news that touches you/)]);
+    const list = within(how).getByRole("list", { name: "Preset businesses" });
+    expect(within(list).getAllByRole("button")).toHaveLength(4);
+    await userEvent.click(within(list).getByRole("button", { name: /Energy importer, Japan/ }));
+    expect(screen.getByLabelText(/What do you buy/)).toHaveValue("We import LNG and crude oil from Qatar and Saudi Arabia into Japan.");
+    expect(screen.queryByRole("region", { name: "How to use" })).not.toBeInTheDocument();   // out of the way once there is text
+  });
+
+  it("folds the duty cases into one closed line when none touches the user", async () => {
+    const none = { ...brief, changed: [], watching: [], settled: [] };
+    stubApi((_m, p) => (p === "/v2/brief" ? none : undefined));
+    renderAt("/?as_of=2023-09-04", { ...PROFILE, created_week: "2023-09-04" });
+    const fold = (await screen.findByText("No US duty case touches your goods")).closest("details")!;
+    expect(fold).not.toHaveAttribute("open");
+    expect(screen.getByText("What we understood")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your brief");    // no headline about nothing
+    expect(screen.queryByText(/Nothing we follow/)).not.toBeInTheDocument();
+  });
+
   it("asks only a question whose answer changes the brief, and applies the answer", async () => {
     const calls = stubApi((_m, p, b) => (p === "/v2/profile/parse" ? parse
       : p === "/v2/profile/preview" ? (b.skip.length ? preview : question) : p === "/v2/countries" ? { items: [] } : undefined));

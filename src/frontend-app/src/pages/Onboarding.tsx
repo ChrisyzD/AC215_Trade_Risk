@@ -5,6 +5,7 @@ import { api } from "../api";
 import { Problem } from "../components/Shell";
 import { StepDots } from "../components/steps";
 import { fmt, mondayOf, pct, plural } from "../format";
+import { presets } from "../presets";
 import { useApp, useAsync } from "../state";
 import type { Country, Order, Patch, Preview, Product, Profile, ProfileDraft } from "../types";
 
@@ -62,12 +63,6 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-const EXAMPLES = [
-  "We buy disposable food trays and paper plates from Vietnam and Thailand. Next order early March.",
-  "Aluminum extrusions from China and Mexico for our window frames, about 10 weeks lead time.",
-  "We import melamine and epoxy resins.",
-];
-
 /** One box for everything; what it means appears beside it as you type, and only questions that change it are asked. */
 export function Onboarding() {
   const { asOf, setAsOf, setProfile, meta, link } = useApp();
@@ -116,11 +111,13 @@ export function Onboarding() {
     setProfile({ ...profile, raw_text: text, created_week: mondayOf(asOf), follow: [], mute: [] });
     navigate(link("/"));
   };
-  const example = () => {
+  const all = presets(meta);
+  const fill = (t: string) => {
     setEdits(NO_EDITS);
-    setText(`${meta.example.text} Next order ${meta.example.order_text}.`);
+    setText(t);
     setAsOf(meta.example.as_of);
   };
+  const example = () => fill(all[0].text);
 
   return (
     <section className="onboard">
@@ -140,12 +137,30 @@ export function Onboarding() {
             </span>
             <button type="button" className="linkish" onClick={example}>Try the worked example</button>
           </div>
-          {!text && (
-            <div className="chips" aria-label="Examples">
-              {EXAMPLES.map((x) => <button key={x} type="button" className="chip btn" onClick={() => setText(x)}>{x}</button>)}
-            </div>
-          )}
         </div>
+        {!text && (
+          <section className="card how-use" aria-labelledby="how-use">
+            <h2 id="how-use" className="h2" style={{ fontSize: 22 }}>How to use</h2>
+            <ol className="how-use-steps">
+              <li><span className="semibold">Describe your business</span> in a sentence or two: what you buy or sell, from where, to where.</li>
+              <li><span className="semibold">Check what we understood.</span> Your goods, countries and sea routes appear beside the box; correct anything.</li>
+              <li><span className="semibold">Read the news that touches you.</span> New reports from around the world are checked against your trade every 15 minutes.</li>
+            </ol>
+            <div className="stack" style={{ gap: 8 }}>
+              <div className="eyebrow">Or start from one of these</div>
+              <ul className="presets" aria-label="Preset businesses">
+                {all.map((p) => (
+                  <li key={p.label}>
+                    <button type="button" className="preset" onClick={() => fill(p.text)}>
+                      <span className="semibold">{p.label}</span>
+                      <span className="small muted">{p.text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
         {error && <Problem message={error} />}
         {preview?.questions.map((q) => (
           <div key={q.id} className="card question" role="group" aria-labelledby={`q-${q.id}`}>

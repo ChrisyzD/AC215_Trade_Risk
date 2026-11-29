@@ -14,7 +14,7 @@ test("a new user describes their business and gets their brief", async ({ page }
   await expect(start).toBeEnabled({ timeout: 30_000 });                // the API read the sentence into a profile
   await page.screenshot({ path: `${SHOTS}/flow-1-onboarding.png`, fullPage: true });
   await start.click();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Tell us what you import." })).toHaveCount(0);
   const news = page.getByRole("region", { name: "From the news" });
   await expect(news).toBeVisible({ timeout: 60_000 });
