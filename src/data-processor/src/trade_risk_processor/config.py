@@ -145,3 +145,7 @@ LIVE_DAY_BUDGET_USD = float(os.environ.get("LIVE_DAY_BUDGET_USD", "12"))
 # And what the live path may spend in all, over every day in its batches.jsonl: when it is reached the live path
 # stops until this is raised. 150 covers about 17 days at the measured rate (to the 2026-12-15 showcase).
 LIVE_TOTAL_BUDGET_USD = float(os.environ.get("LIVE_TOTAL_BUDGET_USD", "150"))
+# Where the live path gets its batches when the collector does not write to this disk: the collector's clean folder in
+# Cloud Storage, e.g. gs://trade-risk-data/clean/gkg. Before each look the batches of the week so far that are not on
+# disk are copied to CLEAN_DIR, oldest first. Unset: only what is on disk is read.
+LIVE_SOURCE = os.environ.get("LIVE_SOURCE", "")

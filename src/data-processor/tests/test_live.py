@@ -296,3 +296,30 @@ def test_the_card_is_the_tuners(clean, monkeypatch):
                   "hs_codes", "instrument", "direction", "products", "effective_date", "measure_name",
                   "disruption_type", "disruption_countries", "place"):
             assert r[k] == getattr(e, k), k
+
+
+def test_pull_copies_the_weeks_missing_batches_oldest_first(clean, monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+
+    class Blob:
+        def __init__(self, name): self.name = name
+        def download_to_filename(self, path): Path(path).write_bytes(b"x")
+
+    class Bucket:
+        def __init__(self): self.asked = []
+        def list_blobs(self, prefix):
+            self.asked.append(prefix)
+            names = ["20261130001500", "20261130000000", "20261201000000", "20261129234500"]
+            return [Blob(f"clean/gkg/{n}.parquet") for n in names if f"clean/gkg/{n}".startswith(prefix)] + \
+                   [Blob(prefix + "notes.txt")]
+
+    monkeypatch.setattr(config, "CLEAN_DIR", tmp_path / "pulled")
+    (tmp_path / "pulled").mkdir()
+    (tmp_path / "pulled" / "20261130000000.parquet").write_bytes(b"have")
+    b = Bucket()
+    now = datetime(2026, 12, 1, 0, 20, tzinfo=timezone.utc)      # a Tuesday: the week began on 30 November
+    assert live.pull("gs://bucket/clean/gkg", now, b) == ["20261130001500", "20261201000000"]
+    assert b.asked == ["clean/gkg/20261130", "clean/gkg/20261201"]
+    assert (tmp_path / "pulled" / "20261130000000.parquet").read_bytes() == b"have"
+    assert not list((tmp_path / "pulled").glob("*.part"))
+    assert live.pull("", now, b) == [] and live.pull("gs://bucket/clean/gkg", now, b) == []

@@ -55,6 +55,36 @@ def latest_batch() -> str | None:
     return ts[-1] if ts else None
 
 
+def pull(source: str | None = None, now: datetime | None = None, bucket=None) -> list[str]:
+    """Copy the week's batches that the collector wrote to Cloud Storage (config.LIVE_SOURCE) and that are not on
+    disk, oldest first, so what is on disk never runs ahead of a batch still to come. Each file lands under a name the
+    processor does not read and is renamed when whole. Returns the batches copied. `bucket` is a fake, for tests."""
+    source = config.LIVE_SOURCE if source is None else source
+    if not source:
+        return []
+    name, _, prefix = source.removeprefix("gs://").partition("/")
+    prefix = prefix.rstrip("/") + "/" if prefix else ""
+    if bucket is None:
+        from google.cloud import storage
+        bucket = storage.Client().bucket(name)
+    today = (now or datetime.now(timezone.utc)).strftime("%Y%m%d")
+    got = []
+    config.CLEAN_DIR.mkdir(parents=True, exist_ok=True)
+    for day in steps.week_so_far(today):
+        for blob in sorted(bucket.list_blobs(prefix=prefix + day), key=lambda b: b.name):
+            ts = Path(blob.name).stem
+            dest = config.CLEAN_DIR / f"{ts}.parquet"
+            if not blob.name.endswith(".parquet") or not (ts.isdigit() and len(ts) == 14) or dest.exists():
+                continue
+            part = dest.with_suffix(".part")
+            blob.download_to_filename(str(part))
+            os.replace(part, dest)
+            got.append(ts)
+    if got:
+        log.info("copied %d batches from %s (%s to %s)", len(got), source, got[0], got[-1])
+    return got
+
+
 def done() -> str | None:
     """The batch the last finished run went up to."""
     p = root() / "LATEST.json"
@@ -209,6 +239,10 @@ def watch(every_s: float, allow_missing: bool = False, once=None) -> None:
     n = 0
     while once is None or n < once:
         n += 1
+        try:
+            pull()
+        except Exception as e:      # the bucket is unreachable: go on with what is on disk, and look again
+            log.error("copying batches from %s: %s", config.LIVE_SOURCE, e)
         b = latest_batch()
         if b and b != done():
             try:

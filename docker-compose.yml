@@ -205,6 +205,9 @@ services:
       LAYER3_PROFILE: ${LAYER3_PROFILE:-quality}
       LIVE_DAY_BUDGET_USD: ${LIVE_DAY_BUDGET_USD:-12}
       LIVE_TOTAL_BUDGET_USD: ${LIVE_TOTAL_BUDGET_USD:-150}
+      # the collector's clean folder in Cloud Storage (gs://trade-risk-data/clean/gkg): the week's batches not on
+      # disk are copied before each look. Empty: only batches already in data/clean/gkg are read
+      LIVE_SOURCE: ${LIVE_SOURCE:-}
       LAYER2_SCORER: ${LAYER2_SCORER:-student}   # the distilled model; "jev" needs TYPESAFE_API_KEY
     volumes:
       - ${PIPELINE_DATA_DIR:-./data}:/data

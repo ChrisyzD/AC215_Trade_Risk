@@ -52,10 +52,10 @@ WORKDIR /app
 
 # Dependencies first (cached layer), then our code. The uv cache is a build cache mount, so it stays out of the image
 COPY pyproject.toml uv.lock README.md ./
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group gcp --no-install-project
 ENV PATH="/app/.venv/bin:$PATH"
 COPY src ./src
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --group gcp
 
 ARG GIT_SHA=dev
 ENV PROCESSOR_DATA_DIR=/data CODE_VERSION=$GIT_SHA
