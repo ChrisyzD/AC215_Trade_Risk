@@ -2,19 +2,17 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
+import { presets } from "../presets";
+import { useApp } from "../state";
 import type { Explain, ExplainCall, StoryMatch } from "../types";
-
-const EXAMPLES = [
-  "We import steel pipes and aluminium extrusions from China and Vietnam into the US.",
-  "we export soybeans from brazil to china",
-  "Small German company, we buy solar panels and lithium batteries from China",
-];
 
 /** One query, taken apart: what we read from the words, how the relevance model sees the user, the shortlist and
  * why, every call to the fine-tuned model with its exact input and answer, and what the user is finally shown. */
 export function HowPage() {
   const [params] = useSearchParams();
-  const [text, setText] = useState(params.get("q") || EXAMPLES[0]);
+  const { meta } = useApp();
+  const all = presets(meta);
+  const [text, setText] = useState(params.get("q") || all[0].text);
   const [data, setData] = useState<Explain | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +43,8 @@ export function HowPage() {
           <button type="button" className="btn-ink" disabled={busy || !text.trim()} onClick={() => run()}>
             {busy ? "Working… (about 6 s)" : "Take it apart"}
           </button>
-          {EXAMPLES.map((q) => (
-            <button key={q} type="button" className="chip btn" onClick={() => { setText(q); run(q); }}>{q.length > 42 ? `${q.slice(0, 42)}…` : q}</button>
+          {all.map((p) => (
+            <button key={p.label} type="button" className="chip btn" title={p.text} onClick={() => { setText(p.text); run(p.text); }}>{p.label}</button>
           ))}
         </div>
         {error && <p className="how-error">{error}</p>}

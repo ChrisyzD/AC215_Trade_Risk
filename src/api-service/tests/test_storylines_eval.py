@@ -29,18 +29,39 @@ def test_pairwise_and_bcubed_on_small_cases():
     assert E.errors(split, gold, {k: k for k in gold})["wrongly_split"] == [("a", "b"), ("a", "c"), ("b", "c")]
 
 
-def test_the_labels_cover_every_story_once():
-    rows, gold = E.read(E.EVAL / "stories_20260901_0000_0145.jsonl"), E.read(E.EVAL / "gold_20260901_0000_0145.jsonl")
-    assert [r["id"] for r in rows] == [g["id"] for g in gold] and len({g["id"] for g in gold}) == 81
+SETS = {"first": ("stories_20260901_0000_0145.jsonl", "gold_20260901_0000_0145.jsonl", 81),
+        "held_out": ("stories_20260926_0600_20260927_1400.jsonl", "gold_20260926_0600_20260927_1400.jsonl", 87)}
+
+
+@pytest.mark.parametrize("name", SETS)
+def test_the_labels_cover_every_story_once(name):
+    st, gd, n = SETS[name]
+    rows, gold = E.read(E.EVAL / st), E.read(E.EVAL / gd)
+    assert [r["id"] for r in rows] == [g["id"] for g in gold] and len({g["id"] for g in gold}) == n
     assert all(g["event"].startswith(g["storyline"] + "/") for g in gold)       # an event sits inside its storyline
 
 
-def test_the_grouping_on_the_labelled_set():
-    """Where the rules stand on 81 labelled stories (two hours of 1 September 2026): they almost never put different
-    things together, and they split a lot. Precision is held high; recall is held at today's level, so it can only
-    go up."""
-    r = E.score(E.read(E.EVAL / "stories_20260901_0000_0145.jsonl"), E.read(E.EVAL / "gold_20260901_0000_0145.jsonl"))
-    ev, sl = r["event"]["all"], r["storyline"]["all"]
+def _score(name):
+    st, gd, _ = SETS[name]
+    r = E.score(E.read(E.EVAL / st), E.read(E.EVAL / gd))
+    return r["event"]["all"], r["storyline"]["all"]
+
+
+def test_the_grouping_on_the_first_labelled_set():
+    """81 stories, two hours of 1 September 2026; the rules were written looking at this set. Different things are
+    almost never put together. Events still split a lot (they ask for shared words); storylines, linked on what
+    layer 3 extracted, find most of what belongs together. Each number is held at today's level."""
+    ev, sl = _score("first")
     assert ev["pairwise"]["precision"] >= 0.95 and sl["pairwise"]["precision"] >= 0.95
-    assert ev["pairwise"]["recall"] >= 0.25 and sl["pairwise"]["recall"] >= 0.14
-    assert ev["bcubed"]["f1"] >= 0.79 and sl["bcubed"]["f1"] >= 0.67
+    assert ev["pairwise"]["recall"] >= 0.25 and sl["pairwise"]["recall"] >= 0.63
+    assert ev["bcubed"]["f1"] >= 0.79 and sl["bcubed"]["f1"] >= 0.86
+
+
+def test_the_grouping_on_the_held_out_set():
+    """87 stories, two hours on each of 26 and 27 September 2026, labelled by an annotator who never saw the rules,
+    and first scored after the storyline rule was written (pair F1 0.19 before it, 0.89 with it). It was scored
+    a second time after the chokepoint-name fallback (0.92), which came from reading the full two-day seed, not this
+    set's errors."""
+    ev, sl = _score("held_out")
+    assert sl["pairwise"]["precision"] >= 0.95 and sl["pairwise"]["recall"] >= 0.83 and sl["bcubed"]["f1"] >= 0.90
+    assert ev["bcubed"]["f1"] >= 0.85

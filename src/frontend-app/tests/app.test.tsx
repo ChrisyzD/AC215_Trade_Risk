@@ -47,7 +47,7 @@ describe("Monday brief", () => {
   it("reads one box as you type, shows the profile with where each item came from, and the brief it would show", async () => {
     const calls = stubApi((_m, p) => (p === "/v2/profile/parse" ? parse : p === "/v2/profile/preview" ? preview : p === "/v2/brief" ? brief : p === "/v2/countries" ? { items: [] } : undefined));
     renderAt("/?as_of=2023-09-04", null);
-    expect(screen.getByRole("heading", { name: "Tell us what you import." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tell us what you trade." })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Describe your goods to start" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText(/What do you buy/), "pressure washers from Vietnam, next order 15 Nov 2023");
     const side = screen.getByRole("complementary", { name: "Your profile and what it shows" });
@@ -62,6 +62,30 @@ describe("Monday brief", () => {
     const saved = JSON.parse(localStorage.getItem("trw.profile.v2")!);
     expect(saved.origins).toEqual([]);
     expect(saved.products[0]).toMatchObject({ label: "pressure washers", match: "name" });
+  });
+
+  it("says how to use it and offers businesses to start from; one click fills the box", async () => {
+    stubApi((_m, p) => (p === "/v2/profile/parse" ? parse : p === "/v2/profile/preview" ? preview : p === "/v2/countries" ? { items: [] } : undefined));
+    renderAt("/", null);
+    const how = screen.getByRole("region", { name: "How to use" });
+    expect(within(how).getAllByRole("listitem").slice(0, 3).map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^Describe your business/), expect.stringMatching(/^Check what we understood/), expect.stringMatching(/^Read the news that touches you/)]);
+    const list = within(how).getByRole("list", { name: "Preset businesses" });
+    expect(within(list).getAllByRole("button")).toHaveLength(4);
+    await userEvent.click(within(list).getByRole("button", { name: /Energy importer, Japan/ }));
+    expect(screen.getByLabelText(/What do you buy/)).toHaveValue("We import LNG and crude oil from Qatar and Saudi Arabia into Japan.");
+    expect(screen.queryByRole("region", { name: "How to use" })).not.toBeInTheDocument();   // out of the way once there is text
+  });
+
+  it("folds the duty cases into one closed line when none touches the user", async () => {
+    const none = { ...brief, changed: [], watching: [], settled: [] };
+    stubApi((_m, p) => (p === "/v2/brief" ? none : undefined));
+    renderAt("/?as_of=2023-09-04", { ...PROFILE, created_week: "2023-09-04" });
+    const fold = (await screen.findByText("No US duty case touches your goods")).closest("details")!;
+    expect(fold).not.toHaveAttribute("open");
+    expect(screen.getByText("What we understood")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your brief");    // no headline about nothing
+    expect(screen.queryByText(/Nothing we follow/)).not.toBeInTheDocument();
   });
 
   it("asks only a question whose answer changes the brief, and applies the answer", async () => {
@@ -176,7 +200,10 @@ describe("From the news", () => {
       lane: { good: "steel pipes", use: "", origin: "CN", dest: "US", side: "buy" } },
     storyline: { id: "sl-1", reports: 2, first_seen: "2026-09-26", last_seen: "2026-09-26", sources: ["reuters.com", "bloomberg.com"],
       events: [{ event_id: "ev-1", stage: "passed", first_seen: "2026-09-26", reports: 2, title: "t" }],
-      odds: { next: "in_force", stage: "passed", days: 56, p: 0.62, p_day_ago: 0.35, base: 0.4, drivers: ["date_within_14d"] } },
+      odds: { next: "in_force", stage: "passed", days: 7, p: 0.09, base: 0.026, ratio: 3.5, band: "much_more", band_day_ago: "usual",
+        track: { n: 543, moved: 66 }, usual: { n: 8652, moved: 127 },
+        factors: [{ factor: "date", multiple: 1.9, up: true }, { factor: "coverage", multiple: 1.6, up: true }, { factor: "age", multiple: 0.7, up: false }],
+        facts: { reports: 2, sources: 2, last24h: 2, prev24h: 0, days_at_stage: 3.2, effective_date: "2026-10-01", claims_next: 0, claim: null } } },
     consider: ["Check who carries the duty: on FOB or EXW terms it is yours."],
     similar: [{ id: "s2", title: "t", source: "bloomberg.com", url: "u" }],
   };
@@ -190,13 +217,31 @@ describe("From the news", () => {
     expect(await screen.findByText(story.why)).toBeInTheDocument();
     expect(screen.getByText("Hits your trade")).toBeInTheDocument();
     expect(screen.getByText(/2 reports from 2 sources · passed/)).toBeInTheDocument();
-    expect(screen.getByText(/chance it is in force within 8 weeks/)).toBeInTheDocument();
-    expect(screen.getByText(/up 27 points since yesterday: a date within two weeks was given/)).toBeInTheDocument();
+    // how likely: a comparison, what that rating went on to do, and why with the facts; no bare percentage
+    const odds = screen.getByRole("group", { name: "How likely the next step is" });
+    expect(odds).toHaveTextContent("Much more likely than usual to go from adopted to in force within a week · yesterday: about as likely as usual");
+    expect(odds).toHaveTextContent("Usually about 1 in 40 adopted measures move on within a week.");
+    expect(odds).toHaveTextContent("Of 543 times we gave this rating to a storyline the model had not seen, it moved on 66 times (about 1 in 8, about 8× as often as usual).");
+    expect(within(odds).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "↑Raises it: a date is given: 1 Oct 2026", "↑Raises it: 2 reports in the last 24 hours (0 the day before)",
+      "↓Lowers it: at this stage for 3 days; the longer one sits, the less often it moves"]);
+    expect(odds).not.toHaveTextContent("%");
     expect(screen.getByText("What a trader would look at")).toBeInTheDocument();
     expect(calls.find((c) => c.path === "/v2/stories")?.body).toMatchObject({ text: PROFILE.raw_text, limit: 8 });
     await userEvent.click(screen.getByRole("button", { name: "Not relevant" }));
     expect(calls.find((c) => c.path === "/v2/stories/feedback")?.body).toMatchObject({ story_id: "s1", verdict: "not_relevant" });
     expect(screen.getByText(/We use this to get better/)).toBeInTheDocument();
+  });
+
+  it("says whether a storyline with no stages is being written about more than yesterday, and claims no likelihood", async () => {
+    const strait = { ...story, id: "d1", category: "disruption", stage: "ongoing", chokepoint: "hormuz",
+      storyline: { ...story.storyline, odds: null, activity: { last24h: 94, prev24h: 31 } } };
+    stubApi((_m, p) => (p === "/v2/brief" ? brief : p === "/v2/stories"
+      ? { days: ["20260926"], stories: 900, checked: 24, method: "tuned", model: "m", failed: 0, items: [strait] } : undefined));
+    renderAt("/?as_of=2023-09-04");
+    expect(await screen.findByText("Picking up")).toBeInTheDocument();
+    expect(screen.getByText("94 reports in the last 24 hours, 31 the day before")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "How likely the next step is" })).not.toBeInTheDocument();
   });
 
   it("leaves the brief alone when the news cannot load", async () => {

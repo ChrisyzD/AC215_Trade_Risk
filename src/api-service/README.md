@@ -239,7 +239,7 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 
 | Method and path | What it does |
 |---|---|
-| `GET /v2/meta` | Data window (ends 2024-12-30; later dates return 422, 2025 is sealed), models, the worked example |
+| `GET /v2/meta` | Data window (ends 2024-12-30; later dates return 422, 2025 is sealed), models, the worked example (a sentence that draws both trade-policy and disruption news) |
 | `POST /v2/profile/parse` | `{text, order_text, as_of}` to a draft profile: origins, products with HS, order date or lead time. Each item has `from`, the words it was read from. Gemini when configured (`method: "gemini"`), rules otherwise |
 | `POST /v2/profile/preview` | `{profile, as_of, skip}`: the open measures this draft would show, and at most two questions whose answers would change them (which product under a shared HS heading, which origins, when the order lands), each option with a patch the client applies |
 | `POST /v2/brief` | `{profile, as_of}`: `changed` (ranked), `watching`, `settled` (last 4 weeks), track-record note |
@@ -280,8 +280,8 @@ and the first line carries the model's instruction, so only the user is rendered
    the `RELEVANCE_SHORTLIST` (24) strongest: direct first, closest goods, newest;
 3. asks the tuned `gemini-3.1-flash-lite` on its Vertex AI endpoint (`RELEVANCE_ENDPOINT`, on the multi-region `us`
    endpoint) about each, 8 at a time; answers are cached in memory by their full input;
-4. drops `none`, puts direct before indirect and high urgency first, and adds the storyline's odds of its next stage
-   within the user's horizon (`v2/odds.py`, fitted by `scripts/odds_train.py` into `seed/odds.json`) and what a trader
+4. drops `none`, puts direct before indirect and high urgency first, and adds how the storyline's next stage compares with the usual
+   within a week (a band, the band's record and the signals behind it) (`v2/odds.py`, fitted by `scripts/odds_train.py` into `seed/odds.json`) and what a trader
    would check (`v2/playbook.py`).
 
 A cold request takes about 5 s; a repeated one is served from the cache. A failed call skips that story; if every

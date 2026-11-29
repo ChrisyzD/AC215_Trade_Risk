@@ -7,15 +7,15 @@ const SHOTS = "../../docs/milestone4/screenshots";
 
 test("a new user describes their business and gets their brief", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Tell us what you import." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tell us what you trade." })).toBeVisible();
   const start = page.getByRole("complementary", { name: "Your profile and what it shows" }).getByRole("button").last();
   await expect(start).toBeDisabled();                                  // nothing described yet
   await page.getByRole("button", { name: "Try the worked example" }).click();
   await expect(start).toBeEnabled({ timeout: 30_000 });                // the API read the sentence into a profile
   await page.screenshot({ path: `${SHOTS}/flow-1-onboarding.png`, fullPage: true });
   await start.click();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Tell us what you import." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Tell us what you trade." })).toHaveCount(0);
   const news = page.getByRole("region", { name: "From the news" });
   await expect(news).toBeVisible({ timeout: 60_000 });
   // the stories have loaded: cards, or the sentence that says none touches this user

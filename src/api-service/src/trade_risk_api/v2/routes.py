@@ -142,9 +142,11 @@ def meta() -> dict:
             "data_ends": s.data_ends.isoformat(), "sealed_from": s.meta["sealed_from"], "cases": len(s.cases),
             "track": s.meta["track"], "models": s.meta["models"], "export_created_at": s.meta["created_at"],
             "code_version": s.meta["code_version"],
-            "example": {"as_of": "2023-09-04", "measure": "adcvd-701-TA-684",
-                        "text": "We import gas-powered pressure washers from Vietnam into the US.",
-                        "order_text": "15 Nov 2023"}}
+            # one business on two kinds of news: trade policy (its Mexican and Canadian parts) and a physical
+            # disruption (the Gulf route its oil comes by). No date: the example runs on the latest news.
+            "example": {"as_of": None,
+                        "text": "We supply auto repair shops across the US. We import auto parts from Mexico and Canada, and motor oil refined from Saudi crude oil.",
+                        "order_text": "in a month"}}
 
 
 @router.post("/profile/parse")

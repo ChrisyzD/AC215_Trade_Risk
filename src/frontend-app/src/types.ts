@@ -247,7 +247,7 @@ export interface Meta {
   models: Record<string, { name: string; label: string }>;
   export_created_at: string;
   code_version: string;
-  example: { as_of: string; measure: string; text: string; order_text: string };
+  example: { as_of: string | null; measure?: string; text: string; order_text: string };
 }
 
 export interface ListResult { as_of: string; total: number; items: Summary[]; limit?: number; offset?: number }
@@ -298,8 +298,35 @@ export interface Storyline {
   last_seen: string;
   sources: string[];
   events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string }[];
-  /** P(the next stage within the user's horizon), now and a day ago; null when there is no ladder to climb. */
-  odds?: { next: string; stage: string; days: number; p: number; p_day_ago: number | null; base: number; drivers: string[] } | null;
+  /** How likely the next stage is within `days`, as a comparison with the usual for the stage; null when there is no
+   *  ladder to climb. */
+  /** How many sources in all; `sources` lists at most twelve. */
+  sources_n?: number;
+  odds?: Odds | null;
+  /** Reports in the last 24 hours and in the 24 before. */
+  activity?: { last24h: number; prev24h: number } | null;
+}
+
+export type OddsBand = "much_more" | "more" | "usual" | "less";
+export interface Odds {
+  next: string;
+  stage: string;
+  days: number;
+  p: number;
+  base: number;
+  ratio: number | null;
+  band: OddsBand;
+  band_day_ago: OddsBand | null;
+  /** What storylines given this band went on to do, each rated by a model that had not seen it. */
+  track: { n: number; moved: number } | null;
+  /** The same over every rating: the usual. */
+  usual?: { n: number; moved: number } | null;
+  /** The signals that set it apart from a typical storyline at its stage, strongest first. */
+  factors: { factor: "coverage" | "breadth" | "date" | "claimed" | "age"; multiple: number; up: boolean }[];
+  facts: {
+    reports: number; sources: number; last24h: number; prev24h: number; days_at_stage: number | null;
+    effective_date: string | null; claims_next: number; claim: string | null;
+  } | null;
 }
 
 /** One storyline a batch's new reports started or joined. */

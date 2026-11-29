@@ -276,6 +276,6 @@ and `types.ts` mirrors its responses.
   committed export.
 - Storylines are grouped by rules on layer 3's fields. A clustering model is in development (PR #24); no method has
   yet been shown to be better on labelled data.
-- The odds of a storyline's next stage are fitted on one month of data and are overconfident above 50%.
+- How likely a storyline's next stage is comes from one month of data: shown as a band against the usual with the band's record, not as a percentage, and only for one week ahead.
 - A week cannot be started in the middle: layer 1 keeps a story once per week, so a day needs the week's earlier
   days.
