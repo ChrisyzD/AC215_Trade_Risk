@@ -138,7 +138,7 @@ function Footer() {
   return (
     <footer className="footer">
       <span>
-        News from the GDELT stream, read every 15 minutes. Duty cases from the US Federal Register ({meta.cases} cases).
+        News from the GDELT index of online news, read every 15 minutes when the feed is live. Duty cases from the US Federal Register ({meta.cases} cases, to {fmt(meta.data_ends)}).
       </span>
       <label className="row" style={{ alignItems: "center", gap: 8 }}>
         Theme

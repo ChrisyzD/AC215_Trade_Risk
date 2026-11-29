@@ -474,23 +474,29 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
     for (j, r), a in zip(asks, answers):
         if a is not None and (j not in best or _better(a, best[j][0])):
             best[j] = (a, r)
-    items, failed = [], 0
+    items, failed, aside = [], 0, []
     for j, (s, h, li) in enumerate(cands):
         if j not in best:
             failed += 1
             continue
         a, r = best[j]
+        # a strait on the sea route between the two countries of a lane is decided by the route, not by how the model
+        # read the goods: the same trade typed two ways must not gain or lose a closed strait
+        if a.relevance == "none" and h.channel == "route":
+            a = a.model_copy(update={"relevance": h.relevance, "why": ""})
         if a.relevance == "none" and not show_none:
+            aside.append(h.public()["lane"])
             continue
         line = _line(stories, li, r["id"], p.horizon_days, h)
         # one report that layer 3 itself was not sure is about trade (commentary, a round-up): not an update
         if line["storyline"]["distinct"] == 1 and line["storyline"]["lead_label"] != "relevant" and not show_none:
+            aside.append(h.public()["lane"])
             continue
         items.append({**_public(r), **a.model_dump(), "match": h.public(), "also": _also(p, r, h), "_rank": h.rank(),
                       **line})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
     return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit],
-            "set_aside": len(cands) - failed - len(items)}
+            "set_aside": len(cands) - failed - len(items), "aside": aside}
 
 
 def trace(stories: Stories, p: matching.Profile, k: int) -> dict:

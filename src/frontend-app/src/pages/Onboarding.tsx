@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { Problem } from "../components/Shell";
 import { country, fmt, joinNames, mondayOf } from "../format";
+import { LiveStrip, useLive } from "../components/Live";
 import { goodName, TRY_KEY } from "../components/News";
 import { presets } from "../presets";
 import { useApp } from "../state";
@@ -126,7 +127,7 @@ function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingPr
           {m.horizon_from && <span className="src"> · you wrote “{m.horizon_from}”</span>}
         </span>
       </div>}
-      {m.notes.length > 0 && <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>{m.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      {m.notes.length > 0 && (m.buys.length > 0 || m.sells.length > 0) && <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>{m.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {(m.buys.length > 0 || m.sells.length > 0) && (
         <p className="small muted" style={{ margin: 0 }}>
           HS codes are our reading of your words, not a classification. Ports, sea lanes and delivery terms you name
@@ -162,6 +163,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const typed = useDebounced(text.trim(), 700);
+  const feed = useLive(null);
 
   useEffect(() => {
     if (!typed) {
@@ -200,10 +202,11 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
   return (
     <section className="onboard">
       <div className="stack" style={{ flex: "3 1 460px", minWidth: 0, gap: 16 }}>
+        <LiveStrip live={feed.live} now={feed.now} />
         <h1 className="h1-onboard">{initial ? "Change your trade." : "Tell us what you trade."}</h1>
         <p className="lede" style={{ margin: 0 }}>
-          We read trade news around the clock and show you only what affects your goods and routes: tariffs,
-          sanctions, export limits, port and shipping-lane disruptions.
+          We read trade news and show you only what affects your goods and routes: tariffs, sanctions, export limits,
+          port and shipping-lane disruptions.
         </p>
         <div className="form">
           <label htmlFor="imports" className="label">What do you buy or sell, from where to where, and when is your next order?</label>
@@ -212,7 +215,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
             placeholder={all[0].text} />
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <span className="small muted" aria-live="polite">
-              {reading ? "Reading…" : read ? "Check what we understood before you continue." : "In your own words, as you would tell a partner."}
+              {reading ? "Reading… this usually takes a few seconds, sometimes up to a minute." : read ? "Check what we understood before you continue." : "In your own words, as you would tell a partner."}
             </span>
           </div>
         </div>
@@ -240,7 +243,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
             <ol className="how-use-steps">
               <li><span className="semibold">Describe your business</span> in a sentence or two: what you buy or sell, from where, to where.</li>
               <li><span className="semibold">Check what we understood.</span> Your goods, countries and next order appear as you type; drop anything wrong.</li>
-              <li><span className="semibold">Read the updates that affect you.</span> New reports from around the world are checked against your trade every 15 minutes.</li>
+              <li><span className="semibold">Read the updates that affect you.</span> When the feed is live, new reports from around the world are checked against your trade every 15 minutes.</li>
             </ol>
             <div className="stack" style={{ gap: 8 }}>
               <div className="label">Or start from one of these</div>

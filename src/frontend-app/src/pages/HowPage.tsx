@@ -52,6 +52,8 @@ export function HowPage() {
           <dd>They are counted, not ranked: a blog and a wire each count as one report. Reports from news wires and the shipping and trade press are tagged “wire or trade press”, and each update says how many of its newest reports carry that tag. We have not measured an error rate for the statuses; on a labelled sample, reports we grouped as one thing belonged together 99 times in 100, and about one in six that belonged together was missed.</dd>
           <dt>The “next step” estimate</dt>
           <dd>For a measure that is not yet in force, how often cases like it moved to the next stage within a week, in a month of past news: for example “Unlikely (about 1 in 8; usually 1 in 50)”. A rough guide, checked for one week ahead only. Not given for talks or disruptions.</dd>
+          <dt>Where it can differ or miss</dt>
+          <dd>Your sentence is read by a language model: typed another way, the goods and HS codes it reads can differ, and so can which policy items match. A strait or port on the route between your two countries is matched by rule and does not depend on wording. An item can be missed; “nothing found” covers only the reports and days stated on the page. When the banner says “Not live”, the page runs on a saved sample.</dd>
           <dt>Who runs it</dt>
           <dd>A university course project team, as a working demonstration. It is not a commercial service and not advice.</dd>
           <dt>What it cannot tell you</dt>

@@ -173,7 +173,7 @@ describe("The news page", () => {
     renderAt("/", TRADER);
     const group = await screen.findByRole("region", { name: "Reported once, not confirmed" });
     expect(within(group).getByText("Single report, unconfirmed")).toBeInTheDocument();
-    expect(group).toHaveTextContent("Reported as in force");                        // what one report claims, said quietly
+    expect(group).toHaveTextContent("One report says: in force");                      // what one report claims, said quietly
     expect(within(group).queryByRole("group", { name: "Where it stands" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "In effect or under way" })).not.toBeInTheDocument();
   });

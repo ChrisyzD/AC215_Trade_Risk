@@ -408,6 +408,8 @@ export interface Stories {
   candidates?: number;
   /** Threads read and judged not to matter to this reader. */
   set_aside?: number;
+  /** The lane each set-aside thread was matched to. */
+  aside?: StoryMatch["lane"][];
   method: "tuned" | "rules";
   model: string | null;
   note?: string | null;

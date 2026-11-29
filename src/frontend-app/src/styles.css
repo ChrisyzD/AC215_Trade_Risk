@@ -441,3 +441,5 @@ details.live-strip > summary { cursor: pointer; }
 .status.done i { background: var(--ink); }
 .lane-tag { font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; white-space: nowrap; }
 .switch-trade select { max-width: 22ch; }
+.switch-trade { display: inline-flex; align-items: center; min-height: 32px; }
+.switch-trade select { max-width: 30ch; }

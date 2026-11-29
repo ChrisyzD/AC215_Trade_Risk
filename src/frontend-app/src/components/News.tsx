@@ -71,7 +71,7 @@ const LOOSE: Record<string, string> = {
   all_goods: "your goods are not named; the measure is reported as covering all goods",
 };
 
-const ACRONYM = new Set(["lng", "lpg", "pvc", "led", "lcd", "pet", "hdpe", "ldpe", "lfp", "ev", "evs", "pcb", "pcbs", "tv", "tvs", "dram", "cpu", "gpu"]);
+const ACRONYM = new Set(["pes", "rmg", "lng", "lpg", "pvc", "led", "lcd", "pet", "hdpe", "ldpe", "lfp", "ev", "evs", "pcb", "pcbs", "tv", "tvs", "dram", "cpu", "gpu"]);
 
 /** A good's name as written in a sentence: acronyms in capitals, the first letter raised when it starts one. */
 export function goodName(label: string, first = false): string {
@@ -88,6 +88,9 @@ function laneText(l: StoryMatch["lane"], first = true): string {
 
 /** What it does to the lane, worded to the severity the reports give: a route reported closed is not "slower". */
 function effectOf(s: Story): string {
+  if (s.match.goods === "all_goods" && s.match.channel !== "route" && s.match.channel !== "local_disruption") {
+    return "reported as covering all goods: customs formalities or costs may change; ask your broker";
+  }
   if (s.match.channel === "route" && lead(s).disruption_type === "route_or_port_closure") return "shipments may be blocked or rerouted, and freight could cost more";
   return EFFECT[`${s.match.channel}/${s.match.sign}`] ?? "";
 }
@@ -134,7 +137,8 @@ const PRODUCTION = new Set(["natural_disaster", "output_or_export_halt", "shorta
 /** The estimate of the next stage, where there is one to give: not for talks or an agreement, which do not climb
  *  the ladder a measure does. */
 function oddsOf(s: Story): Odds | null {
-  return lead(s).instrument === "trade_agreement" ? null : s.storyline.odds ?? null;
+  if (lead(s).instrument === "trade_agreement" || one(s)) return null;   // nor on one report: nothing to estimate from
+  return s.storyline.odds ?? null;
 }
 
 /** For a measure on goods: say when the reader's goods are not the ones named. A closed strait or port affects
@@ -180,7 +184,7 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
   })();
   if (base.tier === "over") return base;
   // one report is not a fact yet: it is shown apart and quietly, whatever stage it claims
-  if (one(s)) return { word: `Reported as ${base.word[0].toLowerCase()}${base.word.slice(1)}`, tone: "info", tier: "single" };
+  if (one(s)) return { word: `One report says: ${base.word[0].toLowerCase()}${base.word.slice(1)}`, tone: "info", tier: "single" };
   // goods like the reader's are not the ones named: it is shown, apart, as possibly related
   if (s.match.goods !== "all_goods" && looseText(s)) return { ...base, tier: "loose" };
   return base;
@@ -326,14 +330,14 @@ function isPress(source: string): boolean {
 function reported(s: Story): string {
   const sl = s.storyline;
   const sources = sl.sources_n ?? sl.sources.length;
+  if (one(s) && sl.reports > 1) return `1 report (${sl.reports} copies)`;
   return `${sl.reports.toLocaleString()} ${plural(sl.reports, "report")} from ${sources.toLocaleString()} ${plural(sources, "source")}`;
 }
 
 /** The newest report, when it is not the one the thread is described by. */
 function latest(s: Story) {
-  const rs = reportsOf(s);
-  const r = rs.slice(0, 5).find((x) => isPress(x.source)) ?? rs[0];   // the newest from a wire or the trade press, if close
-  return r && r.id !== lead(s).id ? r : null;
+  const r = reportsOf(s)[0];
+  return r && r.id !== lead(s).id && r.id !== s.id ? r : null;
 }
 
 /** May the model's sentence be shown as it is? Only where the report names the reader's goods, or the update is a
@@ -409,14 +413,6 @@ function asText(s: Story, profile: Profile): string {
   ].filter(Boolean).join("\n");
 }
 
-/** A saved trade in a few words, cut at a word: "buys copper cathodes, aluminium ingots; sells LED lighting…". */
-function shortLabel(t: Profile): string {
-  const m = t.matching;
-  const full = m ? [m.buys.length ? `buys ${m.buys.map((b) => goodName(b.label)).join(", ")}` : "", m.sells.length ? `sells ${m.sells.map((x) => goodName(x.label)).join(", ")}` : ""].filter(Boolean).join("; ") : t.raw_text;
-  if (full.length <= 60) return full;
-  return `${full.slice(0, 60).replace(/[\s,;]+\S*$/, "")}…`;
-}
-
 /** The reader's trade in one line, as the page and the copied text say it. */
 function tradeLine(profile: Profile): string {
   const m = profile.matching;
@@ -437,14 +433,14 @@ function shortText(data: Stories, items: Story[], profile: Profile): string {
     ...TIERS.flatMap(({ tier }) => items.filter((s) => status(s).tier === tier).map((s) => {
       const eff = lead(s).category === "policy" && lead(s).instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
       const more = s.also?.length ?? 0;
-      return `- [${status(s).word}] ${title(s)}. ${status(s).tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${more ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
+      return `- [${status(s).word}${one(s) ? ` · UNCONFIRMED, ${lead(s).source} only` : ""}] ${title(s)}. ${status(s).tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${more ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
     })),
     `From news reports, not official notices${data.source === "seed" ? "; a saved sample, not live" : ""}. Confirm before acting.`,
   ].join("\n");
 }
 
 /** The whole page as text, in the page's order: what was checked, for whom, as of when, then each update. */
-function briefText(data: Stories, items: Story[], profile: Profile, lanes: ReturnType<typeof lanesOf>): string {
+function briefText(data: Stories, items: Story[], profile: Profile, lanes: ReturnType<typeof lanesOf>["rows"]): string {
   const asOf = data.as_of ? stamp(data.as_of) : "";
   return [
     `Trade Risk: trade news that affects a business that ${tradeLine(profile)}`,
@@ -452,9 +448,10 @@ function briefText(data: Stories, items: Story[], profile: Profile, lanes: Retur
     "",
     ...TIERS.flatMap(({ tier, title: t }) => {
       const xs = items.filter((s) => status(s).tier === tier);
-      return xs.length ? [`== ${t} ==`, ...xs.map((s) => `${asText(s, profile)}\n`)] : [];
+      return xs.length ? [`== ${t} ==`, ...xs.map((s) => `${asText(s, profile).replace(/\nData as of [^\n]+$/, "")}\n`)] : [];
     }),
-    lanes.length ? ["Your lanes:", ...lanes.map((l) => `- ${l.text}: ${l.hits.length ? l.hits.map((x) => `[${x.word}] ${x.title}`).join("; ") : "checked, nothing found in these reports"}`), ""].join("\n") : "",
+    lanes.length ? ["Your lanes:", ...lanes.map((l) => `- ${l.text}: ${l.hits.length ? l.hits.map((x) => `[${x.word}] ${x.title}${x.hidden ? " (hidden by you)" : ""}`).join("; ") : laneNone(l.aside, false).toLowerCase()}`), ""].join("\n") : "",
+    `${data.candidates ?? data.checked} groups of reports touch these lanes; ${data.checked} were read, ${data.items.length} are on the page${data.set_aside != null ? `, ${data.set_aside} were set aside as not relevant` : ""}.\n`,
     data.items.length > items.length ? `${data.items.length - items.length} more on the page, hidden by the reader as not relevant, left out here.\n` : "",
     "Compiled from news reports by Trade Risk. Check the linked reports and official notices before acting.",
   ].join("\n");
@@ -724,12 +721,12 @@ function Tracking({ profile }: { profile: Profile }) {
       {(o.date || o.lead_weeks) && <> · next order or shipment <b>{o.date ? fmt(o.date) : `in about ${o.lead_weeks} weeks`}</b></>}
       {others.length > 0 && (
         <>
-          {" · "}
+          {" "}
           <label className="switch-trade">
             <span className="sr-only">Switch to another saved trade</span>
             <select value="" onChange={(e) => { const t = others.find((x) => x.raw_text === e.target.value); if (t) setProfile(t); }}>
               <option value="">Switch trade…</option>
-              {others.map((t) => <option key={t.raw_text} value={t.raw_text}>{shortLabel(t)}</option>)}
+              {others.map((t) => <option key={t.raw_text} value={t.raw_text}>{t.raw_text.length > 56 ? `${t.raw_text.slice(0, 56).replace(/\s+\S*$/, "")}…` : t.raw_text}</option>)}
             </select>
           </label>
         </>
@@ -812,25 +809,44 @@ function readHidden(): string[] {
 
 /** Every lane of the reader's trade with the updates that touch it, or none: "checked, nothing" must not look like
  *  "not checked", and a lane must not be both hit and clean. */
-function lanesOf(profile: Profile, items: Story[]): { text: string; hits: { title: string; word: string; firm: boolean }[] }[] {
+type LaneHit = { title: string; word: string; firm: boolean; loose: boolean; hidden: boolean; rank: number };
+
+/** A lane with nothing on it: say whether nothing touched it, or reports did and were set aside. */
+function laneNone(aside: number, more: boolean): string {
+  if (aside) return `Nothing shown: ${aside} ${plural(aside, "group")} of reports ${aside === 1 ? "was" : "were"} read and set aside as not relevant`;
+  return more ? "Nothing else found in these reports" : "Checked, nothing found in these reports";
+}
+
+function lanesOf(profile: Profile, items: Story[], hidden: string[], aside: StoryMatch["lane"][]): { rows: { text: string; hits: LaneHit[]; aside: number }[]; everywhere: LaneHit[] } {
   const m = profile.matching;
-  if (!m) return [];
+  if (!m) return { rows: [], everywhere: [] };
   const key = (good: string, c: string | null) => `${good}|${c ?? ""}`;
+  const laneKey = (l: StoryMatch["lane"]) => key(l.good, l.side === "sell" ? l.dest : l.origin);
   const order: Tier[] = ["now", "soon", "early", "loose", "single", "over"];
-  const hit = new Map<string, { title: string; word: string; firm: boolean; rank: number }[]>();
+  const hit = new Map<string, LaneHit[]>();
   for (const s of items) {
     const st = status(s);
-    const e = { title: title(s), word: st.word, firm: st.tier !== "single" && st.tier !== "loose", rank: order.indexOf(st.tier) };
+    if (st.tier === "over") continue;
+    const e: LaneHit = { title: title(s), word: st.word, firm: st.tier !== "single" && st.tier !== "loose", loose: st.tier === "loose",
+      hidden: hidden.includes(s.storyline.id), rank: order.indexOf(st.tier) };
     for (const x of [s.match, ...(s.also ?? [])]) {
-      const k = key(x.lane.good, x.lane.side === "sell" ? x.lane.dest : x.lane.origin);
+      const k = laneKey(x.lane);
       if (!(hit.get(k) ?? []).some((y) => y.title === e.title)) hit.set(k, [...(hit.get(k) ?? []), e]);
     }
   }
+  const setAside = new Map<string, number>();
+  for (const l of aside) setAside.set(laneKey(l), (setAside.get(laneKey(l)) ?? 0) + 1);
   const lanes = [
     ...m.buys.flatMap((b) => (b.from.length ? b.from : [null]).map((c) => ({ k: key(b.label, c), text: `${goodName(b.label, true)}${c ? ` from ${country(c)}` : ""}` }))),
     ...m.sells.flatMap((x) => x.to.filter((c) => c !== m.home).map((c) => ({ k: key(x.label, c), text: `${goodName(x.label, true)} to ${country(c)}` }))),
   ];
-  return lanes.map((l) => ({ text: l.text, hits: [...(hit.get(l.k) ?? [])].sort((a, b) => a.rank - b.rank) }));
+  // what touches every lane is said once above the table, not on each row
+  const all = lanes.length >= 4 ? [...new Map([...hit.values()].flat().map((e) => [e.title, e])).values()].filter((e) => lanes.every((l) => (hit.get(l.k) ?? []).some((y) => y.title === e.title))) : [];
+  const skip = new Set(all.map((e) => e.title));
+  return {
+    everywhere: all,
+    rows: lanes.map((l) => ({ text: l.text, aside: setAside.get(l.k) ?? 0, hits: (hit.get(l.k) ?? []).filter((e) => !skip.has(e.title)).sort((a, b) => a.rank - b.rank) })),
+  };
 }
 
 /** Nothing matched: say what was checked and against what, how to widen it, and offer a business that does match. */
@@ -889,7 +905,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   if (error) return null;   // the news is extra: the duty cases stand without it
   const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
   const h = data ? headline(data, shown) : null;
-  const lanes = data ? lanesOf(profile, shown.filter((s) => status(s).tier !== "over")) : [];
+  const { rows: lanes, everywhere } = data ? lanesOf(profile, data.items, hidden, data.aside ?? []) : { rows: [], everywhere: [] };
   const truncated = data ? Math.max(0, (data.candidates ?? 0) - data.checked) : 0;
   const flash = (k: "all" | "short") => {
     setCopied(k);
@@ -948,13 +964,20 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           </div>
           <table className="data-table lanes">
             <tbody>
+              {everywhere.length > 0 && (
+                <tr>
+                  <th scope="row">Every lane</th>
+                  <td>{everywhere.map((x, i) => <span key={x.title} className={x.firm ? "" : "muted"}>{i > 0 && "; "}<span className="lane-tag">{x.word}</span> {x.title}{x.hidden ? " (hidden by you)" : ""}</span>)}</td>
+                </tr>
+              )}
               {lanes.map((l) => (
                 <tr key={l.text}>
                   <th scope="row">{l.text}</th>
                   <td>
-                    {!l.hits.some((x) => x.firm) && <span className="muted">{l.hits.length ? "Nothing confirmed. " : "Checked, nothing found in these reports"}</span>}
+                    {!l.hits.length && <span className="muted">{laneNone(l.aside, everywhere.length > 0)}</span>}
+                    {l.hits.length > 0 && !l.hits.some((x) => x.firm) && <span className="muted">{l.hits.some((x) => x.loose) ? "Your goods are not named: " : "Not confirmed: "}</span>}
                     {l.hits.map((x, i) => (
-                      <span key={x.title} className={x.firm ? "" : "muted"}>{i > 0 && "; "}<span className="lane-tag">{x.word}</span> {x.title}</span>
+                      <span key={x.title} className={x.firm && !x.hidden ? "" : "muted"}>{i > 0 && "; "}<span className="lane-tag">{x.word}</span> {x.title}{x.hidden ? " (hidden by you)" : ""}</span>
                     ))}
                   </td>
                 </tr>
@@ -964,7 +987,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <p className="small muted" style={{ margin: 0 }}>
             How the count is reached: {data.candidates ?? data.checked} groups of reports touch your lanes in some way
             {truncated > 0 ? `; we read the ${data.checked} strongest (at least three for each lane) and left ${truncated} weaker ones` : `; we read all ${data.checked}`}.
-            {" "}Of those, {data.items.length} are on this page{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}.
+            {" "}Of those, {data.items.length} are on this page{data.items.length > shown.length ? ` (${data.items.length - shown.length} hidden by you)` : ""}{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}.
           </p>
           <p className="small muted" style={{ margin: 0 }}>Sea lanes, ports and delivery terms you name are not used yet: routes are worked out from the two countries.</p>
         </section>
