@@ -427,6 +427,10 @@ services:
       - RELEVANCE_ENDPOINT=${RELEVANCE_ENDPOINT-projects/462709302248/locations/us/endpoints/6233861493582987264}
       # The live feed: what processor-live writes after each batch. Empty folder: the committed export is served.
       - API_LIVE_DIR=/live
+      # What the API's own model calls may cost in one UTC day; past it the rule-based paths answer (spend.py)
+      - API_DAY_BUDGET_USD=${API_DAY_BUDGET_USD:-3}
+      # 1 on a Compute Engine VM, where credentials come from the metadata server (config.adc_available)
+      - API_ASSUME_ADC=${API_ASSUME_ADC:-}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:

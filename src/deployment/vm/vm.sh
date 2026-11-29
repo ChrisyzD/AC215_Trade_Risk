@@ -6,6 +6,10 @@
 #   deploy    copy the committed tree to the VM (~/trade-risk), wait until Docker is ready
 #   run       make run on the VM (builds the images there, runs the pipeline, saves the log under logs/)
 #   ssh       open a shell on the VM
+#   grant     give the VM's service account what the live app needs: read the collector's bucket, call Vertex AI
+#   open      let the internet reach the web app on port 80 (a firewall rule for this VM's tag only)
+#   live      start the app and the live path on the VM (after deploy): http://<external IP>/
+#   logs      the live path's last lines
 #   status    VM state and the containers on it
 #   stop      stop the VM (disk and data kept; no compute charges while stopped)
 #   start     start it again
@@ -21,6 +25,8 @@ VM=trade-risk-vm
 MACHINE=${MACHINE:-e2-standard-2}  # 2 vCPU / 8 GB; the pipeline peaks under 1 GB, image builds need the rest
 SA=trade-risk-vm@$PROJECT.iam.gserviceaccount.com
 REMOTE_DIR=trade-risk
+BUCKET=trade-risk-data  # the collector's
+FIREWALL=trade-risk-web
 
 run() {
   if [[ -n ${DRY_RUN:-} ]]; then printf '+'; printf ' %q' "$@"; printf '\n'; else "$@"; fi
@@ -60,6 +66,30 @@ deploy() {
 
 run_pipeline() { on_vm "cd $REMOTE_DIR && sudo make run GIT_SHA=\$(cat .git-sha)"; }
 
+grant() {
+  run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --project="$PROJECT" \
+    --member="serviceAccount:$SA" --role=roles/storage.objectViewer
+  run gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/aiplatform.user \
+    --condition=None
+}
+
+open_web() {
+  if ! gcloud compute firewall-rules describe "$FIREWALL" --project="$PROJECT" >/dev/null 2>&1; then
+    run gcloud compute firewall-rules create "$FIREWALL" --project="$PROJECT" --network=default --direction=INGRESS \
+      --allow=tcp:80 --source-ranges=0.0.0.0/0 --target-tags="$FIREWALL"
+  fi
+  run gcloud compute instances add-tags "$VM" --project="$PROJECT" --zone="$ZONE" --tags="$FIREWALL"
+}
+
+# The app (API, web on port 80) and the live path. Credentials come from the metadata server (API_ASSUME_ADC); the
+# live path copies the week's batches from the collector's bucket (LIVE_SOURCE). Spending stops at the limits in
+# docker-compose.yml: LIVE_DAY_BUDGET_USD and LIVE_TOTAL_BUDGET_USD for news, API_DAY_BUDGET_USD for visitors' calls
+live() {
+  on_vm "cd $REMOTE_DIR && sudo env GIT_SHA=\$(cat .git-sha) GOOGLE_CLOUD_PROJECT=$PROJECT API_ASSUME_ADC=1 WEB_PORT=80 \
+    LIVE_SOURCE=gs://$BUCKET/clean/gkg docker compose --profile app --profile live up -d --build \
+    api-service frontend-app processor-live"
+}
+
 status() {
   gcloud compute instances describe "$VM" --project="$PROJECT" --zone="$ZONE" \
     --format='table(name,status,machineType.basename(),networkInterfaces[0].accessConfigs[0].natIP)'
@@ -72,6 +102,10 @@ case "${1:-}" in
   deploy) deploy ;;
   run) run_pipeline ;;
   ssh) run gcloud compute ssh "$VM" --project="$PROJECT" --zone="$ZONE" ;;
+  grant) grant ;;
+  open) open_web ;;
+  live) live ;;
+  logs) on_vm "sudo docker logs --tail ${LINES_N:-30} trade-risk-processor-live" ;;
   status) status ;;
   stop) run gcloud compute instances stop "$VM" --project="$PROJECT" --zone="$ZONE" ;;
   start) run gcloud compute instances start "$VM" --project="$PROJECT" --zone="$ZONE" ;;

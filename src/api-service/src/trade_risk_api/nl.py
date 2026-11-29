@@ -10,7 +10,7 @@ import logging
 import os
 import re
 
-from trade_risk_api import config, hs
+from trade_risk_api import config, hs, spend
 from trade_risk_api.models import (
     EventFilter,
     HSCodeLabel,
@@ -161,6 +161,8 @@ def _generate(prompt: str, schema: type):
     backends = config.gemini_backends()
     if not backends:
         raise RuntimeError("Gemini is not configured")
+    if not spend.left():
+        raise RuntimeError("the day's budget for model calls is spent")
     for i, backend in enumerate(backends):
         try:
             return _generate_with(backend, prompt, schema)
@@ -182,6 +184,7 @@ def _generate_with(backend: str, prompt: str, schema: type):
             response_mime_type="application/json", response_schema=schema, temperature=0.0,
         ),
     )
+    spend.add(resp)
     _record_model_version(config.GEMINI_MODEL, backend, resp)
     parsed = getattr(resp, "parsed", None)
     if isinstance(parsed, schema):

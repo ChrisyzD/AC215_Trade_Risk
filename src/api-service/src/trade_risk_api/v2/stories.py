@@ -30,7 +30,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from trade_risk_api import config, nl
+from trade_risk_api import config, nl, spend
 from trade_risk_api.v2 import matching, odds, playbook, storylines
 from trade_risk_api.v2.data import EU
 
@@ -379,7 +379,9 @@ _LOCK = threading.Lock()
 def endpoint() -> str | None:
     """The tuned model's endpoint, or None when it is not configured or the machine has no Google credentials (then
     the shortlist is returned at once instead of after every call has failed)."""
-    return config.RELEVANCE_ENDPOINT if config.GOOGLE_CLOUD_PROJECT and config.adc_available() else None
+    if not (config.GOOGLE_CLOUD_PROJECT and config.adc_available() and spend.left()):
+        return None
+    return config.RELEVANCE_ENDPOINT
 
 
 def _client():
@@ -399,11 +401,14 @@ def _judge_one(client, system: str, msg: str) -> Judgment | None:
             return _CACHE[key]
     from google.genai import types
 
+    if not spend.left():
+        return None
     try:
         resp = client.models.generate_content(
             model=config.RELEVANCE_ENDPOINT, contents=msg,
             config=types.GenerateContentConfig(system_instruction=system, temperature=0.0, max_output_tokens=256,
                                                response_mime_type="application/json", response_schema=Judgment))
+        spend.add(resp)
         out = Judgment.model_validate(json.loads(resp.text))
     except Exception as exc:  # noqa: BLE001 - network, quota, a malformed answer: that story is skipped
         log.warning("relevance call failed: %s", exc)
