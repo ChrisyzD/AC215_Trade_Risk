@@ -406,6 +406,8 @@ export interface Stories {
   checked: number;
   /** How many threads touch the reader's lanes at all; `checked` of them, the strongest, were read. */
   candidates?: number;
+  /** Threads read and judged not to matter to this reader. */
+  set_aside?: number;
   method: "tuned" | "rules";
   model: string | null;
   note?: string | null;

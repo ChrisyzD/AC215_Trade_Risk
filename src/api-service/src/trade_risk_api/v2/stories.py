@@ -128,23 +128,37 @@ def card_user(p: matching.Profile) -> User:
 CHANNEL_CAP = {"route": 3, "local_disruption": 2}
 
 
+LANE_FLOOR = 3   # storylines read for each lane before the rest compete: a lane's result must not depend on the others
+
+
 def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict, matching.Hit, int]]:
-    """One story per storyline that touches the user's lanes in a direction that matters (docs/matching/SPEC.md),
-    strongest first: direct before indirect, the closest goods match, then the newest; disruption channels capped
-    (CHANNEL_CAP). The story is the storyline's strongest match; the model judges the storyline through it."""
+    """One story per storyline that touches the user's lanes in a direction that matters (docs/matching/SPEC.md).
+    First every lane gets its LANE_FLOOR strongest storylines, so adding a product cannot push another lane's news
+    out; then the rest by strength (direct before indirect, the closest goods match, then the newest), disruption
+    channels capped (CHANNEL_CAP), up to k. The story is the storyline's strongest match; the model judges the
+    storyline through it."""
     hits = [(s, h) for s in stories.rows if (h := matching.recall(p, s))]
     hits.sort(key=lambda x: x[0]["crawl_time"], reverse=True)   # stable: newest first among equals
     hits.sort(key=lambda x: x[1].rank())
-    out, seen, per = [], set(), Counter()
-    for s, h in hits:
-        li = stories.lines.of_story[s["id"]]
-        if li in seen or per[h.channel] >= CHANNEL_CAP.get(h.channel, k):
-            continue
-        seen.add(li)
+    out, seen, per, lane = [], set(), Counter(), Counter()
+
+    def take(s: dict, h: matching.Hit) -> None:
+        seen.add(stories.lines.of_story[s["id"]])
         per[h.channel] += 1
-        out.append((s, h, li))
-        if len(out) == k:
+        out.append((s, h, stories.lines.of_story[s["id"]]))
+
+    for s, h in hits:                       # the floor for each lane
+        key = (h.lane.good.label, h.lane.origin, h.lane.dest)
+        if stories.lines.of_story[s["id"]] not in seen and lane[key] < LANE_FLOOR and len(out) < k:
+            lane[key] += 1
+            take(s, h)
+    for s, h in hits:                       # then the strongest of the rest
+        if len(out) >= k:
             break
+        if stories.lines.of_story[s["id"]] in seen or per[h.channel] >= CHANNEL_CAP.get(h.channel, k):
+            continue
+        take(s, h)
+    out.sort(key=lambda x: x[1].rank())
     return out
 
 
@@ -247,6 +261,15 @@ def series(reps: list[dict], now: datetime) -> list[int]:
     return out
 
 
+def _headline(m: dict) -> str:
+    """A report's headline reduced to what a reprint keeps: its first six words, letters and digits only ("U.S." and
+    "US" the same, a site's suffix after the headline gone)."""
+    import re
+
+    words = re.sub(r"[^a-z0-9 ]", "", str(m.get("title") or m["id"]).lower().replace("u.s.", "us")).split()
+    return " ".join(words[:6])
+
+
 def thread_of(stories: Stories, li: int, shown: str) -> list[dict]:
     """The reports of a storyline that are on the shown report's own thread: those that share its chokepoint or its
     pair of countries and instrument (its event, when it has neither). A storyline can hold more than one thing (the grouping
@@ -327,7 +350,7 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
                 "crawl_time": str(m["crawl_time"])} for m in others[:30]]
     sm["lead_label"] = me.get("label")
     # a wire story reprinted is one witness: how many different reports there are, by title
-    sm["distinct"] = len({" ".join(str(m.get("title") or m["id"]).lower().split())[:80] for m in reps})
+    sm["distinct"] = len({_headline(m) for m in reps})
     sm["direction"] = _most(reps, "direction")
     # how likely the next stage is: only where there is a ladder to climb. Talks are not a measure on its way to
     # applying.
@@ -466,7 +489,8 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
         items.append({**_public(r), **a.model_dump(), "match": h.public(), "also": _also(p, r, h), "_rank": h.rank(),
                       **line})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
-    return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit]}
+    return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit],
+            "set_aside": len(cands) - failed - len(items)}
 
 
 def trace(stories: Stories, p: matching.Profile, k: int) -> dict:

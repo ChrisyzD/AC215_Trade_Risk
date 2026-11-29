@@ -40,16 +40,20 @@ export function HowPage() {
           <dd>News from around the world as it is published, every 15 minutes, through GDELT: a public index that lists new online news articles in over 100 languages. Not official notices: we do not read the Federal Register or customs messages for the news page.</dd>
           <dt>What we keep</dt>
           <dd>Reports on trade policy (tariffs, import and export limits, sanctions, trade agreements) and on disruptions to supply routes (ports, straits, strikes, attacks, disasters). Reports on the same thing are grouped and counted.</dd>
+          <dt>How reports are grouped</dt>
+          <dd>Reports on the same thing (the same strait; the same pair of countries and kind of measure) are one item, with a count. A story reprinted by several sites counts once. For each line of your trade we read at least the three strongest groups, then the strongest of the rest; the results page says how many were read and how many were set aside.</dd>
           <dt>What you see</dt>
           <dd>Only what lands on your goods and routes: a measure by or on a country you trade with on goods like yours, or a disruption at one end of your route or on a strait it passes. A model reads each match and writes why it matters to you.</dd>
           <dt>What the statuses mean</dt>
-          <dd><b>In force</b>: reports say it applies now. <b>Adopted, not yet in force</b>: decided, with a later effective date. <b>Agreement in force</b>, <b>Agreed, not yet in force</b>: the same, for a trade agreement. <b>Proposed</b>, <b>Rumoured</b>, <b>In talks</b>: not law. <b>Ongoing</b>, <b>Resolved</b>: a disruption under way, or over. <b>Reported suspended or lifted</b>: reports say a measure was paused or removed. A stage counts once two reports say it.</dd>
+          <dd><b>In force</b>: reports say it applies now. <b>Adopted, not yet in force</b>: decided, with a later effective date. <b>Agreement in force</b>, <b>Agreed, not yet in force</b>: the same, for a trade agreement. <b>Proposed</b>, <b>Rumoured</b>, <b>In talks</b>: not law. <b>Ongoing</b>, <b>Resolved</b>: a disruption under way, or over. <b>Reported suspended or lifted</b>: reports say a measure was paused or removed. A stage counts once two different reports say it; one report, or one reprinted, is shown as “Reported as …”.</dd>
           <dt>What the groups mean</dt>
           <dd><b>In effect or under way</b>: in force, or a disruption that is happening. <b>Adopted, not yet in force</b>: decided, with the date ahead. <b>Proposed or in talks</b>: not law. <b>Reported once, not confirmed</b>: only one report so far, whatever it claims. <b>Possibly related</b>: the reports name other goods in the same HS chapter or sector as yours, not your goods. <b>Resolved, lifted or unclear</b>: for information; we state no effect on you.</dd>
           <dt>How sources are weighed</dt>
           <dd>They are counted, not ranked: a blog and a wire each count as one report. Reports from news wires and the shipping and trade press are tagged “wire or trade press”, and each update says how many of its newest reports carry that tag. We have not measured an error rate for the statuses; on a labelled sample, reports we grouped as one thing belonged together 99 times in 100, and about one in six that belonged together was missed.</dd>
           <dt>The “next step” estimate</dt>
           <dd>For a measure that is not yet in force, how often cases like it moved to the next stage within a week, in a month of past news: for example “Unlikely (about 1 in 8; usually 1 in 50)”. A rough guide, checked for one week ahead only. Not given for talks or disruptions.</dd>
+          <dt>Who runs it</dt>
+          <dd>A university course project team, as a working demonstration. It is not a commercial service and not advice.</dd>
           <dt>What it cannot tell you</dt>
           <dd>The exact duty rate, the legal reference, or whether goods already in transit are covered: these are in the linked reports and the official notice. A report can be wrong, and so can our reading of it. Confirm with your broker before you act.</dd>
         </dl>

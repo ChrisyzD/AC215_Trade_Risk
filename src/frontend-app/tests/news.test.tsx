@@ -245,7 +245,7 @@ describe("The news page", () => {
     const lanes = await screen.findByRole("region", { name: "Your lanes" });           // every lane: what touches it, or nothing
     expect(within(lanes).getAllByRole("row").map((r) => r.textContent)).toEqual([
       "Auto parts from MexicoChecked, nothing found in these reports",
-      "Auto parts from CanadaTariffs and import limits by the US on Canada: alcohol, dairy and motorcycles",
+      "Auto parts from CanadaIn force; more from 29 Sep 2026 Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles",
       "Used machinery to MexicoChecked, nothing found in these reports"]);
     expect(lanes).toHaveTextContent("Sea lanes, ports and delivery terms you name are not used yet");
     await userEvent.click(screen.getByRole("button", { name: "Copy all as text" }));
@@ -255,10 +255,10 @@ describe("The news page", () => {
     expect(copied).toContain("[In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");
     expect(copied).toContain("Effective: From 29 Sep 2026, before your next order (29 Dec 2026)");
     expect(copied).toContain("Latest reports (14 more not listed here):");
-    expect(copied).toContain("Checked, nothing found in these reports for: auto parts from Mexico; used machinery to Mexico.");
+    expect(copied).toContain("Your lanes:\n- Auto parts from Mexico: checked, nothing found in these reports\n- Auto parts from Canada: [In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");
     expect(copied).not.toContain(READ.raw_text);                                     // the tidy trade line, not the reader's raw words
     await userEvent.click(screen.getByRole("button", { name: "Copy short list" }));  // one line per update, for a client email
-    await waitFor(() => expect(copied).toContain("- [In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles. Affects auto parts from Canada: could cost more to import, or be restricted. From 29 Sep 2026, before your next order (29 Dec 2026). (16 reports from 12 sources, latest 27 Sep 2026)"));
+    await waitFor(() => expect(copied).toContain("- [In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles. Affects: Auto parts from Canada: could cost more to import, or be restricted. From 29 Sep 2026, before your next order (29 Dec 2026). (16 reports from 12 sources, latest 27 Sep 2026)"));
   });
 
   it("says what was checked when nothing matches, and does not read as a clearance for duty cases", async () => {

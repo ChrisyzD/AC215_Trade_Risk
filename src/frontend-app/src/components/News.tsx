@@ -104,11 +104,18 @@ function checks(s: Story): string[] {
   const t = status(s).tier;
   if (t === "single") return s.consider ?? [];
   if (t === "over") return [];
+  if (s.match.channel === "route") {
+    return lead(s).disruption_type === "route_or_port_closure"
+      ? ["Ask your forwarder whether bookings on this route are still accepted, and which route or port is used instead.",
+        "Ask about war-risk and diversion surcharges on your open shipments, and who pays them under your terms."]
+      : ["Ask your forwarder whether your sailings are being rerouted, and how many days that adds.",
+        "Check your freight contract for surcharges on this route, and who pays them under your terms."];
+  }
   if (t === "loose") return [`Ask your broker whether the measure covers ${laneText(s.match.lane, false)} before you change any order: the reports do not name your goods.`];
   return (s.consider ?? []).map(named);
 }
 
-type Tone = "act" | "soon" | "watch" | "info";
+type Tone = "act" | "soon" | "watch" | "info" | "done";
 type Tier = "now" | "soon" | "early" | "single" | "loose" | "over";
 
 /** The report that stands for the thread: the same title, summary and facts for every reader. */
@@ -153,14 +160,14 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
       return { word: "Ongoing", tone: "act", tier: "now" };
     }
     if (L.instrument === "trade_agreement") {
-      if (st === "in_force") return { word: "Agreement in force", tone: "act", tier: "now" };
+      if (st === "in_force") return { word: "Agreement in force", tone: "done", tier: "now" };
       if (st === "passed") return { word: "Agreed, not yet in force", tone: "soon", tier: "soon" };
       return { word: "In talks", tone: "watch", tier: "early" };
     }
     // in force with a further change dated ahead: both are said, or the tag would contradict the reports
     const up = s.storyline.upcoming;
     if ((s.storyline.direction ?? L.direction) === "liberalising") {   // a measure being eased or removed
-      if (st === "in_force") return { word: "Eased or removed", tone: "info", tier: "now" };
+      if (st === "in_force") return { word: "Eased or removed", tone: "done", tier: "now" };
       if (st === "passed") return { word: "Easing decided, not yet in force", tone: "soon", tier: "soon" };
       if (st === "proposal" || st === "rumor" || st === "threatened") return { word: "Easing proposed", tone: "watch", tier: "early" };
     }
@@ -398,7 +405,16 @@ function asText(s: Story, profile: Profile): string {
     `Latest reports${more > 0 ? ` (${more.toLocaleString()} more not listed here)` : ""}:`,
     ...reports.slice(0, 3).map((r) => `- ${r.crawl_time ? `${stamp(r.crawl_time)} · ` : ""}${r.source} · ${r.title}\n  ${r.url}`),
     L.category === "policy" ? CAVEAT : CAVEAT_ROUTE,
+    s.storyline.as_of ? `Data as of ${stamp(s.storyline.as_of)}.` : "",
   ].filter(Boolean).join("\n");
+}
+
+/** A saved trade in a few words, cut at a word: "buys copper cathodes, aluminium ingots; sells LED lighting…". */
+function shortLabel(t: Profile): string {
+  const m = t.matching;
+  const full = m ? [m.buys.length ? `buys ${m.buys.map((b) => goodName(b.label)).join(", ")}` : "", m.sells.length ? `sells ${m.sells.map((x) => goodName(x.label)).join(", ")}` : ""].filter(Boolean).join("; ") : t.raw_text;
+  if (full.length <= 60) return full;
+  return `${full.slice(0, 60).replace(/[\s,;]+\S*$/, "")}…`;
 }
 
 /** The reader's trade in one line, as the page and the copied text say it. */
@@ -421,14 +437,14 @@ function shortText(data: Stories, items: Story[], profile: Profile): string {
     ...TIERS.flatMap(({ tier }) => items.filter((s) => status(s).tier === tier).map((s) => {
       const eff = lead(s).category === "policy" && lead(s).instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
       const more = s.also?.length ?? 0;
-      return `- [${status(s).word}] ${title(s)}. Affects ${affects(s).replace(/^./, (c) => c.toLowerCase())}${more ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
+      return `- [${status(s).word}] ${title(s)}. ${status(s).tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${more ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
     })),
     `From news reports, not official notices${data.source === "seed" ? "; a saved sample, not live" : ""}. Confirm before acting.`,
   ].join("\n");
 }
 
 /** The whole page as text, in the page's order: what was checked, for whom, as of when, then each update. */
-function briefText(data: Stories, items: Story[], profile: Profile, nothing: string[]): string {
+function briefText(data: Stories, items: Story[], profile: Profile, lanes: ReturnType<typeof lanesOf>): string {
   const asOf = data.as_of ? stamp(data.as_of) : "";
   return [
     `Trade Risk: trade news that affects a business that ${tradeLine(profile)}`,
@@ -438,7 +454,7 @@ function briefText(data: Stories, items: Story[], profile: Profile, nothing: str
       const xs = items.filter((s) => status(s).tier === tier);
       return xs.length ? [`== ${t} ==`, ...xs.map((s) => `${asText(s, profile)}\n`)] : [];
     }),
-    nothing.length ? `Checked, nothing found in these reports for: ${nothing.join("; ")}.\n` : "",
+    lanes.length ? ["Your lanes:", ...lanes.map((l) => `- ${l.text}: ${l.hits.length ? l.hits.map((x) => `[${x.word}] ${x.title}`).join("; ") : "checked, nothing found in these reports"}`), ""].join("\n") : "",
     data.items.length > items.length ? `${data.items.length - items.length} more on the page, hidden by the reader as not relevant, left out here.\n` : "",
     "Compiled from news reports by Trade Risk. Check the linked reports and official notices before acting.",
   ].join("\n");
@@ -511,7 +527,9 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
               <dt>Goods mentioned</dt>
               <dd>
                 {L.products ? `${L.products}${L.hs_codes?.length ? ` (HS ${L.hs_codes.slice(0, 6).join(", ")})` : ""}`
-                  : s.products ? `${s.products} (in ${s.source})` : "Not listed separately: see the summary and the reports"}
+                  : s.products ? `${s.products} (in ${s.source})`
+                  : s.hs_codes?.length ? `HS ${s.hs_codes.slice(0, 6).join(", ")} (read from the matched report, ${s.source})`
+                  : "Not listed separately: see the summary and the reports"}
                 <span className="muted"> · as the reports word them, not the legal scope</span>
               </dd>
               {!talks && dated.length > 0 && (
@@ -527,7 +545,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
               {L.place && <><dt>Where</dt><dd>{L.place}</dd></>}
             </>
           )}
-          <dt>In our reports</dt><dd>first {stamp(sl.first_seen)}, latest {stamp(sl.last_seen)}</dd>
+          <dt>In our reports</dt><dd>since at least {stamp(sl.first_seen)}; latest {stamp(sl.last_seen)}</dd>
           {one(s) && <><dt>Evidence</dt><dd>{sl.reports === 1 ? "A single report" : `One report, reprinted by ${sl.reports} sites`}: treat it as unconfirmed</dd></>}
           {!one(s) && (
             <>
@@ -587,9 +605,9 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
             </li>
           ))}
         </ul>
-        {!all && reports.length > listed.length && (
-          <button type="button" className="linkish small" style={{ marginTop: 8 }} onClick={() => setAll(true)}>
-            Show {reports.length === sl.reports ? `all ${reports.length}` : `the ${reports.length} newest of ${sl.reports.toLocaleString()}`}
+        {reports.length > 8 && (
+          <button type="button" className="linkish small" style={{ marginTop: 8 }} onClick={() => setAll(!all)}>
+            {all ? "Show fewer" : `Show ${reports.length === sl.reports ? `all ${reports.length}` : `the ${reports.length} newest of ${sl.reports.toLocaleString()} (we keep links to the newest only)`}`}
           </button>
         )}
       </section>
@@ -711,7 +729,7 @@ function Tracking({ profile }: { profile: Profile }) {
             <span className="sr-only">Switch to another saved trade</span>
             <select value="" onChange={(e) => { const t = others.find((x) => x.raw_text === e.target.value); if (t) setProfile(t); }}>
               <option value="">Switch trade…</option>
-              {others.map((t) => <option key={t.raw_text} value={t.raw_text}>{tradeLine(t).slice(0, 70) || t.raw_text.slice(0, 70)}</option>)}
+              {others.map((t) => <option key={t.raw_text} value={t.raw_text}>{shortLabel(t)}</option>)}
             </select>
           </label>
         </>
@@ -766,9 +784,16 @@ function clearVerdict(id: string) {
 }
 
 /** What was hidden or answered belongs to one trade: a broker with three clients keeps three sets. */
+let TRADE = "";
+
+/** Set by the page for the trade on screen: storage is written a moment after the page first renders. */
+function useScope(profile: Profile) {
+  TRADE = profile.raw_text ?? "";
+}
+
 function scope(): string {
   try {
-    const text: string = JSON.parse(localStorage.getItem("trw.profile.v2") ?? "{}").raw_text ?? "";
+    const text: string = TRADE || (JSON.parse(localStorage.getItem("trw.profile.v2") ?? "{}").raw_text ?? "");
     let h = 0;
     for (let i = 0; i < text.length; i += 1) h = (h * 31 + text.charCodeAt(i)) | 0;
     return `:${h}`;
@@ -787,26 +812,25 @@ function readHidden(): string[] {
 
 /** Every lane of the reader's trade with the updates that touch it, or none: "checked, nothing" must not look like
  *  "not checked", and a lane must not be both hit and clean. */
-function lanesOf(profile: Profile, items: Story[]): { text: string; hits: string[] }[] {
+function lanesOf(profile: Profile, items: Story[]): { text: string; hits: { title: string; word: string; firm: boolean }[] }[] {
   const m = profile.matching;
   if (!m) return [];
   const key = (good: string, c: string | null) => `${good}|${c ?? ""}`;
-  const hit = new Map<string, string[]>();
+  const order: Tier[] = ["now", "soon", "early", "loose", "single", "over"];
+  const hit = new Map<string, { title: string; word: string; firm: boolean; rank: number }[]>();
   for (const s of items) {
+    const st = status(s);
+    const e = { title: title(s), word: st.word, firm: st.tier !== "single" && st.tier !== "loose", rank: order.indexOf(st.tier) };
     for (const x of [s.match, ...(s.also ?? [])]) {
       const k = key(x.lane.good, x.lane.side === "sell" ? x.lane.dest : x.lane.origin);
-      hit.set(k, [...(hit.get(k) ?? []), title(s)]);
+      if (!(hit.get(k) ?? []).some((y) => y.title === e.title)) hit.set(k, [...(hit.get(k) ?? []), e]);
     }
   }
   const lanes = [
     ...m.buys.flatMap((b) => (b.from.length ? b.from : [null]).map((c) => ({ k: key(b.label, c), text: `${goodName(b.label, true)}${c ? ` from ${country(c)}` : ""}` }))),
     ...m.sells.flatMap((x) => x.to.filter((c) => c !== m.home).map((c) => ({ k: key(x.label, c), text: `${goodName(x.label, true)} to ${country(c)}` }))),
   ];
-  return lanes.map((l) => ({ text: l.text, hits: [...new Set(hit.get(l.k) ?? [])] }));
-}
-
-function quiet(profile: Profile, items: Story[]): string[] {
-  return lanesOf(profile, items).filter((l) => !l.hits.length).map((l) => l.text.replace(/^./, (c) => c.toLowerCase()));
+  return lanes.map((l) => ({ text: l.text, hits: [...(hit.get(l.k) ?? [])].sort((a, b) => a.rank - b.rank) }));
 }
 
 /** Nothing matched: say what was checked and against what, how to widen it, and offer a business that does match. */
@@ -841,6 +865,7 @@ function Empty({ data, profile }: { data: Stories; profile: Profile }) {
 
 /** The updates in the news that affect this reader: what is in effect first, then what is decided, then talk. */
 export function NewsForYou({ profile }: { profile: Profile }) {
+  useScope(profile);
   const { live, now, settled } = useLive(profile);
   // The stories are asked for once the feed's state is known (or its request has failed), and again when a new
   // batch arrives; the list stays on screen while it loads. Waiting for the feed avoids asking twice on first load,
@@ -850,6 +875,12 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled]);
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
   const [hidden, setHidden] = useState<string[]>(readHidden);
+  const tradeText = profile.raw_text;
+  const [hiddenFor, setHiddenFor] = useState(tradeText);
+  if (hiddenFor !== tradeText) {            // another trade: its own hidden items
+    setHiddenFor(tradeText);
+    setHidden(readHidden());
+  }
   const [copied, setCopied] = useState<"" | "all" | "short">("");
   const setHiddenStored = (next: string[]) => {
     setHidden(next);
@@ -858,7 +889,6 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   if (error) return null;   // the news is extra: the duty cases stand without it
   const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
   const h = data ? headline(data, shown) : null;
-  const nothing = data ? quiet(profile, shown.filter((s) => status(s).tier !== "over")) : [];
   const lanes = data ? lanesOf(profile, shown.filter((s) => status(s).tier !== "over")) : [];
   const truncated = data ? Math.max(0, (data.candidates ?? 0) - data.checked) : 0;
   const flash = (k: "all" | "short") => {
@@ -866,7 +896,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     setTimeout(() => setCopied(""), 2500);
   };
   const copyAll = () => {
-    if (data) navigator.clipboard?.writeText(briefText(data, shown, profile, nothing)).then(() => flash("all"), () => setCopied(""));
+    if (data) navigator.clipboard?.writeText(briefText(data, shown, profile, lanes)).then(() => flash("all"), () => setCopied(""));
   };
   const copyShort = () => {
     if (data) navigator.clipboard?.writeText(shortText(data, shown, profile)).then(() => flash("short"), () => setCopied(""));
@@ -921,16 +951,21 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               {lanes.map((l) => (
                 <tr key={l.text}>
                   <th scope="row">{l.text}</th>
-                  <td>{l.hits.length ? l.hits.join("; ") : <span className="muted">Checked, nothing found in these reports</span>}</td>
+                  <td>
+                    {!l.hits.some((x) => x.firm) && <span className="muted">{l.hits.length ? "Nothing confirmed. " : "Checked, nothing found in these reports"}</span>}
+                    {l.hits.map((x, i) => (
+                      <span key={x.title} className={x.firm ? "" : "muted"}>{i > 0 && "; "}<span className="lane-tag">{x.word}</span> {x.title}</span>
+                    ))}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {truncated > 0 && (
-            <p className="small muted" style={{ margin: 0 }}>
-              {data.candidates} threads touch your lanes in some way; we read the {data.checked} strongest. The other {truncated} are weaker matches and are not shown.
-            </p>
-          )}
+          <p className="small muted" style={{ margin: 0 }}>
+            How the count is reached: {data.candidates ?? data.checked} groups of reports touch your lanes in some way
+            {truncated > 0 ? `; we read the ${data.checked} strongest (at least three for each lane) and left ${truncated} weaker ones` : `; we read all ${data.checked}`}.
+            {" "}Of those, {data.items.length} are on this page{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}.
+          </p>
           <p className="small muted" style={{ margin: 0 }}>Sea lanes, ports and delivery terms you name are not used yet: routes are worked out from the two countries.</p>
         </section>
       )}

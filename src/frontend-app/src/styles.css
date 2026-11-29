@@ -438,3 +438,6 @@ details.live-strip > summary { cursor: pointer; }
   .lanes th { width: 45%; }
 }
 .switch-trade select { font: inherit; font-size: 13px; color: var(--link); background: transparent; border: 0; padding: 0; cursor: pointer; max-width: 16ch; }
+.status.done i { background: var(--ink); }
+.lane-tag { font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; white-space: nowrap; }
+.switch-trade select { max-width: 22ch; }

@@ -74,7 +74,7 @@ GEMINI_TIMEOUT_S = float(os.environ.get("API_GEMINI_TIMEOUT_S", "20"))
 RELEVANCE_ENDPOINT = os.environ.get("RELEVANCE_ENDPOINT") or None
 RELEVANCE_LOCATION = os.environ.get("RELEVANCE_LOCATION", "us")
 RELEVANCE_BASE_URL = os.environ.get("RELEVANCE_BASE_URL", "https://aiplatform.us.rep.googleapis.com")
-RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "48"))   # stories judged per request, at most
+RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "60"))   # stories judged per request, at most
 RELEVANCE_CONCURRENCY = int(os.environ.get("RELEVANCE_CONCURRENCY", "8"))
 # The live feed (v2/live.py): the folder the processor's live path writes after each 15-minute batch
 # (<processor data>/live). Unset: the committed export, seed/stories.jsonl.gz, is served.
