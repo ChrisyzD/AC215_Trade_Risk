@@ -280,8 +280,8 @@ and the first line carries the model's instruction, so only the user is rendered
    the `RELEVANCE_SHORTLIST` (24) strongest: direct first, closest goods, newest;
 3. asks the tuned `gemini-3.1-flash-lite` on its Vertex AI endpoint (`RELEVANCE_ENDPOINT`, on the multi-region `us`
    endpoint) about each, 8 at a time; answers are cached in memory by their full input;
-4. drops `none`, puts direct before indirect and high urgency first, and adds the storyline's odds of its next stage
-   within the user's horizon (`v2/odds.py`, fitted by `scripts/odds_train.py` into `seed/odds.json`) and what a trader
+4. drops `none`, puts direct before indirect and high urgency first, and adds how the storyline's next stage compares with the usual
+   within a week (a band, the band's record and the signals behind it) (`v2/odds.py`, fitted by `scripts/odds_train.py` into `seed/odds.json`) and what a trader
    would check (`v2/playbook.py`).
 
 A cold request takes about 5 s; a repeated one is served from the cache. A failed call skips that story; if every

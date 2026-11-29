@@ -19,7 +19,7 @@ Canada. Next big order ships in about 6 weeks."*
 | 3. Recall | Fixed rules, no model call: does a story hit a lane, and in which direction? | `v2/matching.py` (`recall`) | 974 stories → 139 |
 | 4. Storylines | Reports of one event are merged; events of one development are linked (another stage, or the same chokepoint or country pair as layer 3 read it) | `v2/storylines.py` | 139 → 46 storylines; 24 go on |
 | 5. Judge | The fine-tuned model reads (user card, story card) and answers relevance, urgency, what it touches, why | `v2/stories.py` (`for_user`, `judge`) | 24 → 4 shown |
-| 6. Odds | P(the storyline reaches its next stage within the user's horizon), vs the stage base rate | `v2/odds.py`, `seed/odds.json` | "23% passed within your 61 days (base 10%)" |
+| 6. How likely | Whether the storyline is more or less likely than usual to reach its next stage within a week, what that rating went on to do, and why | `v2/odds.py`, `seed/odds.json` | "Much more likely than usual to go from adopted to in force within a week" |
 | 7. Checks | 2–4 trader checks, picked by the lane, the direction and the stage | `v2/playbook.py` | "Map open orders by customs-entry date" |
 
 **What a lane is.** It is one good flowing from one country to another, with the user at one end of it. News matters
@@ -104,7 +104,8 @@ curl -s localhost:8000/v2/explain -H 'content-type: application/json' \
 | Recall of teacher-relevant news (random pairs) | 24.5% | 91.2% (precision 15% → 37%) |
 | Judge: agreement with the teacher (unseen days and users) | 0.894 (untuned, full guideline) | 0.946 |
 | Judge: false alarms (of 872 "none") | 72 | 14 |
-| Odds: 7-day Brier skill vs stage base rate (held-out month) | — | +8% |
+| How likely: 7-day Brier skill vs the stage's usual rate (last 10 days held out) | — | +16% |
+| How likely: storylines rated "much more likely than usual" that moved within a week (rated by a model that had not seen them) | — | 66 of 543 (1 in 8); all ratings: 127 of 8,652 (1 in 68) |
 
 ## How good is the storyline grouping
 
@@ -186,10 +187,55 @@ Events matter less to the user than storylines (a card is a storyline), but the 
 
 `tests/test_storylines_eval.py` holds today's scores on both sets as a floor.
 
+## How likely is the next stage
+
+A policy storyline climbs a ladder: rumoured, proposed, adopted, in force. The card says how likely the next step is
+within a week. It does not print a percentage.
+
+Why not. In the month of 2024 the model is fitted on, about 1 storyline in 68 moves up within a week. The first
+version printed the model's probability for the user's own horizon ("68% within 8 weeks"). Checked on days the model
+had not seen, the storylines it gave about 26% for a week moved 11% of the time (9 cases), each higher bin held one
+or two cases, and nothing in a month of data can check eight weeks. The number looked exact and was not.
+
+What the data does support is an ordering. So the card gives three things, each of which can be traced:
+
+1. **A band**, from the model's probability over the stage's usual rate (`odds.BANDS`: much more likely than usual at
+   3 times or more, more likely at 1.5, about as likely, less likely below two thirds). The cuts are round numbers,
+   fixed before the record below was computed.
+2. **What that rating went on to do.** Every storyline is rated by a model fitted without it (five folds, by
+   storyline), on each day whose following week is inside the month:
+
+   | Rating | Times given | Moved within the week | |
+   |---|---|---|---|
+   | Much more likely than usual | 543 | 66 | 1 in 8 |
+   | More likely than usual | 656 | 21 | 1 in 31 |
+   | About as likely as usual | 1,375 | 17 | 1 in 81 |
+   | Less likely than usual | 6,078 | 23 | 1 in 264 |
+   | All | 8,652 | 127 | 1 in 68 |
+
+   The card quotes its band's row, and says how many times as often as usual that is. That multiple comes from this
+   table, not from the model.
+3. **Why**, as the signals that set this storyline apart from a typical one at its stage, each with the fact behind
+   it: reports in the last 24 hours against the day before, reports and sources so far, a stated effective date, a
+   report that already says the next stage (quoted), and how long it has sat at this stage. A signal is named when
+   it multiplies the model's daily odds by 1.25 or more either way (`odds.FACTORS`); the card shows the direction and
+   the fact, not the multiple.
+
+Out of time (fitted on the first 21 days, scored on the last 10): 7-day Brier skill against the stage's usual rate
++16%, and the same rising order across the bands (0.4%, 2.3%, 7.5%, 14%; 16 moves in 1,797 ratings).
+
+The model was refitted because the storyline grouping changed: a storyline now holds more reports, and the first
+model had learnt its report counts on the old, smaller ones. "What a trader would look at" reads the band: only "much
+more likely than usual" turns the advice from "no need to move orders yet" to "map your open orders".
+
+A storyline with no ladder (a disruption, or a measure already in force) gets no likelihood: nothing in the data says
+how a disruption ends. Its card says whether it is being written about more or less than yesterday, with both counts.
+
 ## Known limits
 
-- **Odds.** A month has few stage changes (about 1 in 300 storyline-days), so the model is weakly identified and
-  overconfident above 50%.
+- **How likely.** One month of 2024 and 127 moves. The bands are checked; a percentage is not, and no horizon beyond
+  a week is. Ratings are per storyline per day, so one storyline counts several times. A storyline the grouping got
+  wrong is rated on reports that are not all its own.
 - **Storylines.** Scored on 81 labelled stories (below), the grouping rules almost never put different events
   together, and they split one development into many storylines: 19 reports of one day's fighting around the Strait
   of Hormuz became 11 storylines. On the two-day export they were also seen to chain different measures between the

@@ -14,15 +14,14 @@ from trade_risk_api.v2.matching import Hit
 def _when(odds: dict | None) -> str:
     if not odds:
         return ""
-    pct = round(odds["p"] * 100)
-    weeks = odds["days"] // 7
-    span = f"{weeks} weeks" if odds["days"] % 7 == 0 else f"{odds['days']} days"
-    return f"{pct}% chance it is {odds['next'].replace('_', ' ')} within your {span}"
+    band = {"much_more": "much more likely than usual", "more": "more likely than usual",
+            "usual": "about as likely as usual", "less": "less likely than usual"}[odds["band"]]
+    return f"{band} to be {odds['next'].replace('_', ' ')} within a week"
 
 
 def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
     g, o, d = h.lane.good.label, h.lane.origin, h.lane.dest
-    likely = bool(odds and odds["p"] >= 0.5)
+    likely = bool(odds and odds["band"] == "much_more")   # the one band whose record says: act as if it will
     early = stage in ("rumor", "threatened", "proposal")   # known to be early; an unknown stage claims nothing
     out: list[str] = []
     c, s = h.channel, h.sign

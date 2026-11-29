@@ -142,8 +142,9 @@ def _touched(st: stories.Stories, batch: str, new: list[dict], p: matching.Profi
         out.append({
             "storyline": st.lines.summary(li)["id"], "started": not before, "reports": len(upto),
             "reports_before": len(before), "stage_before": _stage(before), "stage": _stage(upto),
-            "odds": o1 and {"next": o1["next"], "days": days, "p": o1["p"], "base": o1["base"],
-                            "p_before": o0["p"] if same else None},
+            "odds": o1 and {"next": o1["next"], "days": o1["days"], "p": o1["p"], "base": o1["base"],
+                            "band": o1["band"], "p_before": o0["p"] if same else None,
+                            "band_before": o0["band"] if same else None},
             "for_you": hit.public() if hit else None,
             "new": [{k: s.get(k) for k in ("id", "title", "source", "url", "category", "stage", "summary",
                                            "crawl_time", "available_at", "text_source")} for s in new]})

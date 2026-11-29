@@ -1,10 +1,19 @@
-"""Odds that a storyline moves to its next stage before the user's decision: a first, light attempt.
+"""How likely a storyline is to move to its next stage within a week, said as a comparison that was checked.
 
 A policy storyline climbs a ladder, rumor -> proposal -> passed -> in_force, and can be suspended or lifted. Each day,
 from the reports seen so far, a discrete-time hazard model gives h = P(the storyline confirms a higher stage tomorrow);
-over a horizon of H days with today's signals held, P(by then) = 1 - (1 - h)^H, so it answers any lead time. Like a
-prediction market it moves with each new report and can jump: a stated effective date, a burst of reports, a first
-report of the next stage.
+over H days with today's signals held, P(by then) = 1 - (1 - h)^H. It moves with each new report: a stated effective
+date, a burst of reports, a first report of the next stage.
+
+What the user is told is not that number. A month of data holds too few advances to check a percentage (about 1 in
+90 storylines moves in a week), and nothing in it can check a horizon longer than a week. What the data does support
+is an ordering, so the answer has three parts, each of which can be traced:
+
+- a band: how the storyline compares with the usual rate for its stage (`BANDS`, on p / base);
+- what happened: of the storylines rated in that band by a model that had not seen them, how many did move within
+  the week (`track`, written by scripts/odds_train.py);
+- why: the signals that push this storyline above or below a typical one at its stage, each with the fact behind it
+  (`factors`).
 
 A stage counts as confirmed when two reports carry it (layer 3 reads the stage of each article on its own, and one
 article can be wrong). The features and the model are in this file so training (scripts/odds_train.py, on ~1 month of
@@ -29,6 +38,22 @@ NEXT = {0: "proposal", 1: "passed", 2: "in_force"}
 INSTRUMENT = {"import_barrier": "tariff", "trade_defence": "tariff", "export_barrier": "export_curb",
               "trade_agreement": "deal", "sanctions": "sanctions"}
 MAJOR = ("US", "EU", "CN")
+HORIZON = 7   # days: the horizon the bands were checked at
+# p / base: (lowest ratio, band). The cuts are round numbers fixed before the track record was computed.
+BANDS = ((3.0, "much_more"), (1.5, "more"), (2 / 3, "usual"), (0.0, "less"))
+# Signals as the user reads them: each groups the model's features that say one thing.
+FACTORS = {
+    "coverage": ("log_last24h", "growth"),
+    "breadth": ("log_reports", "log_sources"),
+    "date": ("date_stated", "date_within_14d", "date_passed"),
+    "claimed": ("higher_claimed",),
+    "age": ("log_days_at_stage", "log_days_open"),
+}
+FACTOR_MIN = 1.25   # a factor is named when it multiplies the daily odds by at least this, either way
+
+
+def band(ratio: float) -> str:
+    return next(b for lo, b in BANDS if ratio >= lo)
 DEFAULT_PATH = config.SERVICE_DIR / "seed" / "odds.json"
 
 
@@ -58,6 +83,7 @@ class State:
 
     stage: int | None
     x: dict[str, float]
+    facts: dict | None = None    # the counts and dates behind the signals, for the reader
 
 
 def state(reports: list[dict], t: datetime) -> State:
@@ -91,7 +117,12 @@ def state(reports: list[dict], t: datetime) -> State:
         "date_within_14d": float(any(t.date() < d <= t.date() + timedelta(days=14) for d in eff)),
         "date_passed": float(any(d <= t.date() for d in eff)),
     }
-    return State(st, x)
+    claims = [r for r in pol if LADDER.get(r.get("stage") or "", -1) > st]
+    facts = {"reports": len(pol), "sources": len({r["source"] for r in pol}), "last24h": len(last), "prev24h": len(prev),
+             "days_at_stage": round((t - _t(at[0])).total_seconds() / 86400, 1) if at else None,
+             "effective_date": min(eff).isoformat() if eff else None,
+             "claims_next": len(claims), "claim": claims[-1].get("title") if claims else None}
+    return State(st, x, facts)
 
 
 def advanced(reports: list[dict], t: datetime, until: datetime, stage: int) -> bool:
@@ -112,6 +143,8 @@ class Model:
     intercept: float
     base: dict[str, float]          # daily hazard by stage, the baseline
     meta: dict
+    typical: dict | None = None     # stage -> the average signals of a storyline at that stage (training rows)
+    track: dict | None = None       # band -> {"n", "moved"}: what storylines rated in that band went on to do
 
     @classmethod
     def load(cls, path: Path | str | None = None) -> Model | None:
@@ -119,7 +152,8 @@ class Model:
         if not p.exists():
             return None
         d = json.loads(p.read_text())
-        return cls(coef=d["coef"], intercept=d["intercept"], base=d["base"], meta=d.get("meta", {}))
+        return cls(coef=d["coef"], intercept=d["intercept"], base=d["base"], meta=d.get("meta", {}),
+                   typical=d.get("typical"), track=d.get("track"))
 
     def hazard(self, s: State) -> float:
         z = self.intercept + sum(self.coef.get(k, 0.0) * v for k, v in s.x.items())
@@ -128,18 +162,41 @@ class Model:
     def by(self, s: State, days: int) -> float:
         return 1 - (1 - self.hazard(s)) ** max(days, 1)
 
-    def odds(self, reports: list[dict], t: datetime, days: int) -> dict | None:
-        """P(next stage within `days`), now and a day ago, and what moved it. None when there is no ladder to climb
-        (a disruption, a stage not read, or already in force)."""
+    def rating(self, s: State) -> tuple[float, float, str]:
+        """P(next stage within HORIZON days), the usual for the stage, and the band the comparison falls in."""
+        p = self.by(s, HORIZON)
+        base = 1 - (1 - self.base.get(str(s.stage), 0.0)) ** HORIZON
+        return p, base, band(p / base if base else 1.0)
+
+    def factors(self, s: State) -> list[dict]:
+        """What sets this storyline apart from a typical one at its stage: for each signal, how much it multiplies
+        the daily odds (exp of its share of the model's score), largest first."""
+        typ = (self.typical or {}).get(str(s.stage))
+        if not typ:
+            return []
+        out = []
+        for name, keys in FACTORS.items():
+            z = sum(self.coef.get(k, 0.0) * (s.x.get(k, 0.0) - typ.get(k, 0.0)) for k in keys)
+            m = math.exp(z)
+            if m >= FACTOR_MIN or m <= 1 / FACTOR_MIN:
+                out.append({"factor": name, "multiple": round(m, 2), "up": m > 1})
+        return sorted(out, key=lambda f: -abs(math.log(f["multiple"])))[:3]
+
+    def odds(self, reports: list[dict], t: datetime, days: int = HORIZON) -> dict | None:
+        """How a storyline compares with the usual for its stage, now and a day ago, what the comparison rests on and
+        why. None when there is no ladder to climb (a disruption, a stage not read, or already in force). `days` is
+        kept for callers that pass the user's horizon; the answer is for HORIZON days, the only horizon checked."""
         s = state(reports, t)
         if s.stage is None or not s.x:
             return None
         then = state(reports, t - timedelta(days=1))
-        p = self.by(s, days)
-        p0 = self.by(then, days) if then.stage == s.stage and then.x else None
-        moved = sorted(((k, self.coef.get(k, 0.0) * (v - then.x.get(k, 0.0))) for k, v in s.x.items()),
-                       key=lambda kv: -abs(kv[1]))
+        p, base, b = self.rating(s)
+        before = self.rating(then) if then.stage == s.stage and then.x else None
+        tr = (self.track or {}).get(b)
         return {"next": NEXT[s.stage], "stage": [k for k, v in LADDER.items() if v == s.stage and k != "threatened"][0],
-                "days": days, "p": round(p, 3), "p_day_ago": round(p0, 3) if p0 is not None else None,
-                "base": round(1 - (1 - self.base.get(str(s.stage), 0.0)) ** max(days, 1), 3),
-                "drivers": [k for k, d in moved[:3] if abs(d) > 0.05]}
+                "days": HORIZON, "p": round(p, 3), "base": round(base, 3), "ratio": round(p / base, 1) if base else None,
+                "band": b, "band_day_ago": before[2] if before else None,
+                "p_day_ago": round(before[0], 3) if before else None,
+                "track": tr and {"n": tr["n"], "moved": tr["moved"]},
+                "usual": (self.track or {}).get("all"),
+                "factors": self.factors(s), "facts": s.facts}

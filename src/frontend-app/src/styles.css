@@ -315,3 +315,11 @@ p.live-strip { display: block; }
 .fold > summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 .fold[open] { display: flex; flex-direction: column; gap: 12px; }
 .fold[open] > summary { color: var(--ink); }
+
+/* how likely the next step is: a band, its record, and why */
+.odds { display: flex; flex-direction: column; gap: 4px; }
+.odds-band { font-weight: 700; padding: 1px 8px; border-radius: 8px; background: var(--inset); }
+.odds-band.much_more, .odds-band.more { background: var(--flag); color: var(--on-flag); }
+.odds-why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.odds-why li { display: flex; gap: 6px; }
+.odds-why .up, .odds-why .down { font-weight: 700; }

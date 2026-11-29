@@ -221,7 +221,8 @@ class Storylines:
                            "reports": len(e.members), "title": e.members[0]["title"]})
         return {"id": "sl-" + hashlib.sha256("\n".join(sorted(e.id for e in evs)).encode()).hexdigest()[:12],
                 "reports": len(ms), "events": ladder, "first_seen": str(ms[0]["crawl_time"]),
-                "last_seen": str(ms[-1]["crawl_time"]), "sources": sorted({m["source"] for m in ms})[:12]}
+                "last_seen": str(ms[-1]["crawl_time"]), "sources": sorted({m["source"] for m in ms})[:12],
+                "sources_n": len({m["source"] for m in ms})}
 
 
 def _keys(s: dict) -> set[str]:

@@ -183,6 +183,9 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     m = odds_model()
     now = stories.now
     sm["odds"] = m.odds(reps, now, days) if m and now else None
+    # how much is being written, today against yesterday: a fact every storyline has, ladder or not
+    age = [(now - odds._t(r)).total_seconds() / 86400 for r in reps] if now else []
+    sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age)}
     # where the storyline stands: its highest stage, not its newest event's (a late proposal in a storyline already in
     # force is a side note, not the storyline going back to early)
     stage = max((e["stage"] for e in sm["events"] if e["stage"] in odds.LADDER), key=odds.LADDER.get, default=None)
