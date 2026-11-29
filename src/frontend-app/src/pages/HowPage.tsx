@@ -45,7 +45,9 @@ export function HowPage() {
           <dt>What the statuses mean</dt>
           <dd><b>In force</b>: reports say it applies now. <b>Adopted, not yet in force</b>: decided, with a later effective date. <b>Agreement in force</b>, <b>Agreed, not yet in force</b>: the same, for a trade agreement. <b>Proposed</b>, <b>Rumoured</b>, <b>In talks</b>: not law. <b>Ongoing</b>, <b>Resolved</b>: a disruption under way, or over. <b>Reported suspended or lifted</b>: reports say a measure was paused or removed. A stage counts once two reports say it.</dd>
           <dt>What the groups mean</dt>
-          <dd><b>Reported once, not confirmed</b>: only one report so far, whatever it claims. <b>Possibly related</b>: the reports name other goods in the same HS chapter or sector as yours, not your goods.</dd>
+          <dd><b>In effect or under way</b>: in force, or a disruption that is happening. <b>Adopted, not yet in force</b>: decided, with the date ahead. <b>Proposed or in talks</b>: not law. <b>Reported once, not confirmed</b>: only one report so far, whatever it claims. <b>Possibly related</b>: the reports name other goods in the same HS chapter or sector as yours, not your goods. <b>Resolved, lifted or unclear</b>: for information; we state no effect on you.</dd>
+          <dt>How sources are weighed</dt>
+          <dd>They are counted, not ranked: a blog and a wire each count as one report. Reports from news wires and the shipping and trade press are tagged “wire or trade press”, and each update says how many of its newest reports carry that tag. We have not measured an error rate for the statuses; on a labelled sample, reports we grouped as one thing belonged together 99 times in 100, and about one in six that belonged together was missed.</dd>
           <dt>The “next step” estimate</dt>
           <dd>For a measure that is not yet in force, how often cases like it moved to the next stage within a week, in a month of past news: for example “Unlikely (about 1 in 8; usually 1 in 50)”. A rough guide, checked for one week ahead only. Not given for talks or disruptions.</dd>
           <dt>What it cannot tell you</dt>

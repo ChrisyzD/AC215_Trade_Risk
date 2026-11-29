@@ -81,9 +81,15 @@ export function LiveStrip({ live, now }: { live: Live | null; now: number }) {
   if (!live) return null;
   if (live.source === "seed" || !live.latest) {
     return (
-      <p className="live-strip muted s15" role="status" aria-label="News feed">
-        <span className="live-dot off" aria-hidden="true" /> Not live: a saved sample of reports from {live.days.length ? `${day(live.days[0])} to ${day(live.days[live.days.length - 1])}` : "an earlier run"}. “Latest” and “last 24 hours” on this page are counted to the end of the sample; your next order is counted from today.
-      </p>
+      <details className="live-strip muted s15" role="status" aria-label="News feed">
+        <summary>
+          <span className="live-dot off" aria-hidden="true" /> Not live: a saved sample of reports from {live.days.length ? `${day(live.days[0])} to ${day(live.days[live.days.length - 1])}` : "an earlier run"}.
+        </summary>
+        <p style={{ margin: "6px 0 0" }}>
+          “Latest” and “latest 24 hours” on this page are counted to the end of the sample, and so is “within a week”.
+          Your next order is counted from today. When the feed is live, new reports are read every 15 minutes.
+        </p>
+      </details>
     );
   }
   const l = live.latest;

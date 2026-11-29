@@ -393,6 +393,8 @@ p.live-strip { display: block; }
 .trade-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .trade-items li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .trade-items .x { flex: none; width: 28px; height: 28px; border-radius: 6px; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.saved-trade { text-align: left; font-weight: 400; text-decoration: none; }
+.saved-trade:hover { text-decoration: underline; }
 .trade-items .x:hover { background: var(--inset); color: var(--ink); }
 .status.soon i { background: var(--watch); }
 .status.watch i { background: transparent; border: 2px solid var(--watch); }
@@ -424,6 +426,6 @@ p.live-strip { display: block; }
 @media (max-width: 899px) { .upd-main { display: flex; flex-direction: column; gap: 8px; } }
 .upd-latest { margin: 0; max-width: 72ch; font-size: 14px; }
 .upd-latest .lbl { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: var(--muted); margin-right: 8px; }
-.steps .done::after { content: " ✓"; white-space: pre; color: var(--muted); }
-.steps li:not(.done):not(.now) { opacity: 0.7; }
 .steps .now { background: var(--inset); padding: 1px 8px; border-radius: 4px; }
+details.live-strip { display: block; }
+details.live-strip > summary { cursor: pointer; }

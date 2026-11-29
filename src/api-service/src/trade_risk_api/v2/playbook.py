@@ -45,9 +45,13 @@ def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
         else:
             out.append("Look at whether an exclusion process or a classification review applies to your exact product.")
     elif c == "landed_cost" and s == "cost_down":
-        out.append(f"If a lower duty on {g} from {o} is confirmed, non-urgent orders may be worth timing for its "
-                   "effective date; ask your broker whether duty already paid can be refunded.")
-        out.append("Your competitors get the same cut: expect price pressure; renegotiate with your supplier now.")
+        if stage in ("passed", "in_force"):
+            out.append(f"A lower duty on {g} from {o}: non-urgent orders may be worth timing for its effective date; ask "
+                       "your broker whether duty already paid can be refunded.")
+            out.append("Your competitors get the same cut: expect price pressure; raise it with your supplier.")
+        else:
+            out.append(f"Nothing to change yet: a lower duty on {g} from {o} is not decided. Note which orders could wait "
+                       "if it is.")
     elif c == "landed_cost":   # talks, a review: the duty may go either way
         out.append(f"The duty on {g} from {o} may change either way: know which open orders would land after a deal.")
         out.append("Keep new contracts flexible on duty: who pays if the rate moves, and from which date.")

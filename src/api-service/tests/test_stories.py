@@ -83,7 +83,7 @@ def test_one_item_per_storyline_with_the_other_reports_under_it(api, monkeypatch
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "limit": 50}).json()
     lines = [i["storyline"]["id"] for i in d["items"]]
     assert len(lines) == len(set(lines))
-    assert all(i["storyline"]["reports"] == 1 + len(i["similar"]) or len(i["similar"]) == 8 for i in d["items"])
+    assert all(i["storyline"]["reports"] == 1 + len(i["similar"]) or len(i["similar"]) == 30 for i in d["items"])
 
 
 def test_storylines_link_stages_and_keep_the_event_ids_contract():

@@ -51,6 +51,28 @@ function sellTo(to: string[], home: string, place: (c: string) => string = count
   return parts.length ? parts.join(" and ") : "market not stated";
 }
 
+/** The trades described in this browser, newest first: someone who looks after several clients switches, not retypes. */
+const TRADES_KEY = "trw.trades";
+
+function savedTrades(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(TRADES_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveTrade(text: string, drop = false): string[] {
+  const next = [...(drop ? [] : [text]), ...savedTrades().filter((t) => t !== text)].slice(0, 8);
+  localStorage.setItem(TRADES_KEY, JSON.stringify(next));
+  return next;
+}
+
+/** Does the reading cross a border anywhere? A bakery that sells bread in its own town is not a trade we can watch. */
+function crossesBorder(m: MatchingProfile): boolean {
+  return m.buys.some((b) => b.from.some((c) => c !== m.home)) || m.sells.some((s) => s.to.some((c) => c !== m.home));
+}
+
 const ROLE: Record<MatchingProfile["role"], string> = { importer: "You import", exporter: "You export", both: "You import and export" };
 
 /** What we understood, in the terms of a trade: who you are, what you buy from where, what you sell to where, and
@@ -109,8 +131,11 @@ function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingPr
         </div>
       )}
       {!m.buys.length && !m.sells.length && <p style={{ margin: 0 }}>We could not read a trade in that. Name what you buy or sell, and the countries.</p>}
+      {(m.buys.length > 0 || m.sells.length > 0) && !crossesBorder(m) && (
+        <p style={{ margin: 0 }}>This does not look like cross-border trade: we found no other country you buy from or sell to. Name the countries.</p>
+      )}
       {(m.buys.length > 0 || m.sells.length > 0) && <div className="stack" style={{ gap: 2 }}>
-        <div className="label">Next order</div>
+        <div className="label">Next order or shipment</div>
         <span>
           {h.date ? fmt(h.date) : h.lead_weeks ? `${h.lead_weeks} weeks lead time` : <span className="muted">Not stated; we look 8 weeks ahead</span>}
           {m.horizon_from && <span className="src"> · you wrote “{m.horizon_from}”</span>}
@@ -169,15 +194,18 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
   }, [typed]);
 
   const m = useMemo(() => (read ? without(read, removed) : null), [read, removed]);
-  const ready = !!m && m.buys.length + m.sells.length > 0;
+  const ready = !!m && m.buys.length + m.sells.length > 0 && crossesBorder(m);
+  const [trades, setTrades] = useState<string[]>(savedTrades);
+  const others = trades.filter((t) => t !== text);
   const all = presets(meta);
   const fill = (t: string) => {
     setRemoved([]);
     setText(t);
-    setAsOf(meta.example.as_of);
+    if (meta.example.as_of) setAsOf(meta.example.as_of);
   };
   const start = () => {
     if (!m) return;
+    saveTrade(text);
     setProfile({ ...toProfile({ ...m, raw_text: text }, asOf), follow: profile?.follow ?? [], mute: profile?.mute ?? [] });
     navigate(link("/"));
   };
@@ -206,6 +234,19 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
           (Google Gemini); leave out customer names and anything confidential.
         </p>
         {error && <Problem message={error} />}
+        {others.length > 0 && (
+          <section className="card" aria-labelledby="saved-trades">
+            <h2 id="saved-trades" className="h2">Trades described in this browser</h2>
+            <ul className="trade-items" aria-label="Saved trades">
+              {others.map((t) => (
+                <li key={t}>
+                  <button type="button" className="linkish saved-trade" onClick={() => fill(t)}>{t}</button>
+                  <button type="button" className="x" aria-label={`Forget: ${t.slice(0, 40)}`} onClick={() => setTrades(saveTrade(t, true))}>×</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {!text && (
           <section className="card how-use" aria-labelledby="how-use">
             <h2 id="how-use" className="h2">How to use</h2>

@@ -15,7 +15,7 @@ function story(id: string, title: string, lastSeen: string) {
     touches: "your pressure washers", why: "It would raise your landed cost.",
     match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "exact", reason: "",
       lane: { good: "pressure washers", use: "resale", origin: "VN", dest: "US", side: "buy" } },
-    storyline: { id: "sl-1", reports: 3, first_seen: "2026-11-28 09:00:00+00:00", last_seen: lastSeen, sources: ["example.com"], events: [], odds: null },
+    storyline: { id: "sl-1", topic: title, reports: 3, first_seen: "2026-11-28 09:00:00+00:00", last_seen: lastSeen, sources: ["example.com"], events: [], odds: null },
     similar: [],
   };
 }

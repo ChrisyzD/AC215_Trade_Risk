@@ -34,7 +34,7 @@ const DISRUPTION: Record<string, string> = {
 
 /** What an update does to the reader's lane, by how it touches it and which way. */
 const EFFECT: Record<string, string> = {
-  "landed_cost/cost_up": "could cost more to import",
+  "landed_cost/cost_up": "could cost more to import, or be restricted",
   "landed_cost/cost_down": "could cost less to import",
   "landed_cost/changes": "the duty you pay may change",
   "supply/supply_cut": "supply could be cut",
@@ -86,8 +86,19 @@ function laneText(l: StoryMatch["lane"]): string {
 }
 
 function affects(s: Story): string {
-  const effect = EFFECT[`${s.match.channel}/${s.match.sign}`];
+  // what is resolved, lifted or unclear says only what it concerns: the reports do not support an effect
+  const effect = status(s).tier === "over" ? "" : EFFECT[`${s.match.channel}/${s.match.sign}`];
   return `${laneText(s.match.lane)}${effect ? `: ${effect}` : ""}${s.relevance === "indirect" ? " (indirect)" : ""}`;
+}
+
+/** What to check, in proportion to the evidence: the trader's checklist only for an update on the reader's own goods
+ *  that more than one report carries; otherwise one line, to confirm scope first. */
+function checks(s: Story): string[] {
+  const t = status(s).tier;
+  if (t === "single") return s.consider ?? [];
+  if (t === "over") return [];
+  if (t === "loose") return [`Ask your broker whether ${laneText(s.match.lane).replace(/^./, (c) => c.toLowerCase())} are in scope before you change any order: the reports do not name your goods.`];
+  return (s.consider ?? []).map(named);
 }
 
 type Tone = "act" | "soon" | "watch" | "info";
@@ -137,15 +148,16 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
     return { word: "Stage not stated", tone: "info", tier: "over" };
   })();
   if (base.tier === "over") return base;
-  // one report is not a fact yet: it is shown apart, whatever stage it claims
-  if (s.storyline.reports === 1) return { ...base, tier: "single" };
+  // one report is not a fact yet: it is shown apart and quietly, whatever stage it claims
+  if (s.storyline.reports === 1) return { word: `Reported as ${base.word[0].toLowerCase()}${base.word.slice(1)}`, tone: "info", tier: "single" };
   // goods like the reader's are not the ones named: it is shown, apart, as possibly related
   if ((s.match.goods === "hs2" || s.match.goods === "sector") && looseText(s)) return { ...base, tier: "loose" };
   return base;
 }
 
+/** The thread's title: built from its facts; without them, what happened in one sentence (not a raw headline). */
 function title(s: Story): string {
-  return s.storyline.topic ? topicText(s.storyline.topic) : lead(s).title;
+  return s.storyline.topic ? topicText(s.storyline.topic) : lead(s).summary || lead(s).title;
 }
 
 /** The dates the reports give, as the reader plans by them: what is still to come against their next order, and
@@ -293,15 +305,21 @@ function latest(s: Story) {
  *  place on their route. Elsewhere the model has been seen to write "directly affects your …" about goods the report
  *  never names, so a sentence built from the match is shown instead. */
 function modelSentenceOk(s: Story): boolean {
-  if (s.match.channel === "route" || s.match.channel === "local_disruption") return true;
+  const t = status(s).tier;
+  if (t === "over" || t === "single" || lead(s).category !== "policy") return false;
   return s.match.goods === "hs4" || s.match.goods === "words";
 }
 
 function whyText(s: Story): string {
   if (s.why && modelSentenceOk(s)) return s.why;
   const effect = EFFECT[`${s.match.channel}/${s.match.sign}`];
+  const lane = laneText(s.match.lane).replace(/^./, (c) => c.toLowerCase());
+  const t = status(s).tier;
+  if (t === "over") return `The reports concern a measure or an event that touches ${lane}. Whether anything changes for you is not clear from them.`;
+  if (s.match.channel === "route") return `It is on the sea route of your ${lane}${effect ? `: ${effect}` : ""}.`;
+  if (s.match.channel === "local_disruption") return `It is at one end of the route of your ${lane}${effect ? `: ${effect}` : ""}.`;
   const loose = looseText(s);
-  return `${loose ? `${loose[0].toUpperCase()}${loose.slice(1)}. ` : ""}If it does cover ${laneText(s.match.lane).replace(/^./, (c) => c.toLowerCase())}${effect ? `: ${effect}` : ", it would affect you"}. Check the goods in the reports.`;
+  return `${loose ? `${loose[0].toUpperCase()}${loose.slice(1)}. ` : ""}If it does cover ${lane}${effect ? `: ${effect}` : ", it would affect you"}. Check the goods in the reports.`;
 }
 
 const CAVEAT = "Read from news reports, not from an official notice. The duty rate and whether goods already in transit are covered are not extracted: check the reports and ask your broker.";
@@ -345,7 +363,7 @@ function asText(s: Story, profile: Profile): string {
     nextStep(s) ? `Next step: ${nextStep(s)}` : "",
     `Reported: ${reported(s)}; first ${stamp(s.storyline.first_seen)}, latest ${stamp(s.storyline.last_seen)}`,
     `Why it matters: ${whyText(s)}`,
-    ...(s.consider?.length ? ["To check:", ...s.consider.map((c, i) => `${i + 1}. ${named(c)}`)] : []),
+    ...(checks(s).length ? ["To check:", ...checks(s).map((c, i) => `${i + 1}. ${named(c)}`)] : []),
     `Latest reports${more > 0 ? ` (${more.toLocaleString()} more not listed here)` : ""}:`,
     ...reports.slice(0, 3).map((r) => `- ${r.crawl_time ? `${stamp(r.crawl_time)} · ` : ""}${r.source} · ${r.title}\n  ${r.url}`),
     L.category === "policy" ? CAVEAT : CAVEAT_ROUTE,
@@ -364,6 +382,19 @@ function tradeLine(profile: Profile): string {
   ].filter(Boolean).join("; ");
 }
 
+/** One line per update, in the page's order: what a broker pastes into a client email. */
+function shortText(data: Stories, items: Story[], profile: Profile): string {
+  const asOf = data.as_of ? stamp(data.as_of) : "";
+  return [
+    `Trade news for a business that ${tradeLine(profile)}${asOf ? ` (data as of ${asOf})` : ""}:`,
+    ...TIERS.flatMap(({ tier }) => items.filter((s) => status(s).tier === tier).map((s) => {
+      const eff = lead(s).category === "policy" && lead(s).instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
+      return `- [${status(s).word}] ${title(s)}. Affects ${affects(s).replace(/^./, (c) => c.toLowerCase())}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
+    })),
+    "From news reports, not official notices. Confirm before acting.",
+  ].join("\n");
+}
+
 /** The whole page as text, in the page's order: what was checked, for whom, as of when, then each update. */
 function briefText(data: Stories, items: Story[], profile: Profile, nothing: string[]): string {
   const asOf = data.as_of ? stamp(data.as_of) : "";
@@ -373,7 +404,7 @@ function briefText(data: Stories, items: Story[], profile: Profile, nothing: str
     "",
     ...TIERS.flatMap(({ tier, title: t }) => {
       const xs = items.filter((s) => status(s).tier === tier);
-      return xs.length ? [`== ${t} ==`, ...xs.map((s) => `${asText(s, profile).replace(/\byour\b/g, "our").replace(/\bYour\b/g, "Our")}\n`)] : [];
+      return xs.length ? [`== ${t} ==`, ...xs.map((s) => `${asText(s, profile)}\n`)] : [];
     }),
     nothing.length ? `Checked, nothing found in these reports for: ${nothing.join("; ")}.\n` : "",
     "Compiled from news reports by Trade Risk. Check the linked reports and official notices before acting.",
@@ -404,7 +435,7 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
     setSentState(v);
     const all = readVerdicts();
     if (v) all[sl.id] = v; else delete all[sl.id];
-    localStorage.setItem(VERDICT_KEY, JSON.stringify(all));
+    localStorage.setItem(VERDICT_KEY + scope(), JSON.stringify(all));
   };
   const send = (v: StoryVerdict) => {
     setSent(v);
@@ -418,7 +449,7 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
   const policy = L.category === "policy";
   const talks = L.instrument === "trade_agreement";
   const stage = sl.stage ?? null;
-  const at = stage != null && policy && !talks ? STEP[stage] : undefined;
+  const at = stage != null && policy && !talks && sl.reports > 1 ? STEP[stage] : undefined;
   const reports = reportsOf(s);
   const by = (L.implementers ?? []).filter((c) => c !== "ALL").map(country);
   const on = (L.affected ?? []).filter((c) => c !== "ALL" && !(L.implementers ?? []).includes(c)).map(country);
@@ -427,6 +458,9 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
   const also = alsoText(s);
   const route = s.match.channel === "route" || s.match.channel === "local_disruption";
   const press = reports.filter((r) => isPress(r.source)).length;
+  const todo = checks(s);
+  const [all, setAll] = useState(false);
+  const listed = all ? reports : reports.slice(0, 8);
   return (
     <div className="upd-detail">
       <section>
@@ -437,10 +471,11 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
               <dt>Measure</dt><dd>{INSTRUMENT[L.instrument ?? ""] ?? "Trade measure"}</dd>
               {by.length > 0 && <><dt>{talks ? "Parties" : "Applied by"}</dt><dd>{joinNames(by)}</dd></>}
               {on.length > 0 && <><dt>Applies to</dt><dd>{joinNames(on)}</dd></>}
-              <dt>Goods named</dt>
+              <dt>Goods mentioned</dt>
               <dd>
                 {L.products ? `${L.products}${L.hs_codes?.length ? ` (HS ${L.hs_codes.slice(0, 6).join(", ")})` : ""}`
-                  : s.products ? `${s.products} (as named by ${s.source})` : "Not named in the reports we read in full"}
+                  : s.products ? `${s.products} (in ${s.source})` : "Not listed separately: see the summary and the reports"}
+                <span className="muted"> · as the reports word them, not the legal scope</span>
               </dd>
               <dt>Status</dt><dd>{st.word}</dd>
               {!talks && (
@@ -466,9 +501,19 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
           <dd>
             {reported(s)}
             {sl.reports === 1 && <span className="muted"> · a single report: treat it as unconfirmed</span>}
-            {sl.reports > 1 && <span className="muted"> · {press ? `${press} of the ${reports.length} newest are from news wires or trade press` : `none of the ${reports.length} newest is from a news wire or the trade press`}</span>}
-            {a && a.last24h + a.prev24h >= 4 && <span className="muted">: {a.last24h} in the latest 24 hours of reports, {a.prev24h} in the 24 before</span>}
           </dd>
+          {sl.reports > 1 && (
+            <>
+              <dt>Kind of source</dt>
+              <dd>{press ? `${press} of the ${reports.length} newest ${press === 1 ? "is" : "are"} from a news wire or the trade press` : `None of the ${reports.length} newest is from a news wire or the trade press`}</dd>
+            </>
+          )}
+          {a && a.last24h + a.prev24h >= 4 && (
+            <>
+              <dt>Pace</dt>
+              <dd>{a.last24h} reports in the latest 24 hours, {a.prev24h} in the 24 before</dd>
+            </>
+          )}
         </dl>
         <p className="small muted" style={{ marginTop: 8 }}>{policy ? CAVEAT : CAVEAT_ROUTE}</p>
       </section>
@@ -490,7 +535,7 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
           <h4>Where it stands</h4>
           <ol className="steps" aria-label={`${LADDER[at][1]}: step ${at + 1} of 4`}>
             {LADDER.map(([k, label], i) => (
-              <li key={k} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>
+              <li key={k} className={i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>
             ))}
           </ol>
         </section>
@@ -498,23 +543,28 @@ function Detail({ s, profile, onHide }: { s: Story; profile: Profile; onHide: ()
 
       {oddsOf(s) && <OddsBlock s={s} />}
 
-      {s.consider && s.consider.length > 0 && (
+      {todo.length > 0 && (
         <section>
           <h4>What to check</h4>
-          <ol className="checks">{s.consider.map((c) => <li key={c}>{named(c)}</li>)}</ol>
+          <ol className="checks">{todo.map((c) => <li key={c}>{named(c)}</li>)}</ol>
         </section>
       )}
 
       <section>
-        <h4>Reports, newest first{sl.reports > reports.length ? ` (${reports.length} of ${sl.reports.toLocaleString()})` : ""}</h4>
+        <h4>Reports, newest first{sl.reports > listed.length ? ` (${listed.length} of ${sl.reports.toLocaleString()})` : ""}</h4>
         <ul className="reports">
-          {reports.map((r) => (
+          {listed.map((r) => (
             <li key={r.id}>
               <span className="when">{r.crawl_time ? stamp(r.crawl_time) : ""}</span>
               <span><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a> <span className="muted">· {r.source}{isPress(r.source) ? " · wire or trade press" : ""}</span></span>
             </li>
           ))}
         </ul>
+        {!all && reports.length > listed.length && (
+          <button type="button" className="linkish small" style={{ marginTop: 8 }} onClick={() => setAll(true)}>
+            Show {reports.length === sl.reports ? `all ${reports.length}` : `the ${reports.length} newest of ${sl.reports.toLocaleString()}`}
+          </button>
+        )}
       </section>
 
       <div className="upd-foot">
@@ -552,6 +602,8 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
   const loose = looseText(s);
   const also = (s.also ?? []).map((m) => laneText(m.lane).replace(/^./, (c) => c.toLowerCase()));
   const newer = latest(s);
+  const v = readVerdicts()[sl.id];
+  const marked = v === "useful" || v === "already_knew" ? v : null;
   return (
     <details className="upd">
       <summary>
@@ -561,9 +613,10 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
             <span>{L.category === "policy" ? "Trade policy" : "Disruption"}</span>
             {sl.reports === 1 && <span className="chip outline">Single report, unconfirmed</span>}
             {fresh && <span className="chip flag">New report {utcTime(newest)}</span>}
+            {marked && <span className="muted">You marked this {marked === "useful" ? "useful" : "already known"}</span>}
           </div>
           <h3 className="upd-title">{title(s)}</h3>
-          <p className="upd-deck">{L.summary}</p>
+          {L.summary && L.summary !== title(s) && <p className="upd-deck">{L.summary}</p>}
           {newer && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
           <p className="upd-you">
             <span className="lbl">Affects</span>{affects(s)}
@@ -579,7 +632,7 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
           )}
           {o && rec?.tr?.moved ? (
             <div>
-              <dt>Next step: {NEXT[o.next] ?? o.next}{weekOn(s) ? ` by ${weekOn(s)}` : ""}</dt>
+              <dt>Chance it is {NEXT[o.next] ?? o.next}{weekOn(s) ? ` by ${weekOn(s)}` : " within a week"}</dt>
               <dd>{verbal(rec.tr.moved / rec.tr.n)} ({rec.rate}; usually {oneIn(o.base).replace("about ", "")})</dd>
             </div>
           ) : null}
@@ -619,7 +672,7 @@ function Tracking({ profile }: { profile: Profile }) {
           {profile.origins.length > 0 && <> from <b>{names(profile.origins.map((c) => c.code))}</b></>}
         </>
       )}
-      {(o.date || o.lead_weeks) && <> · next order <b>{o.date ? fmt(o.date) : `in about ${o.lead_weeks} weeks`}</b></>}
+      {(o.date || o.lead_weeks) && <> · next order or shipment <b>{o.date ? fmt(o.date) : `in about ${o.lead_weeks} weeks`}</b></>}
     </p>
   );
 }
@@ -640,7 +693,7 @@ function headline(data: Stories, shown: Story[]): { title: string; lede: string 
   const read = `We checked ${checked(data)} against your goods and routes.`;
   if (!n) return { title: "No update affects your trade in these reports.", lede: read };
   const count = (t: Tier) => shown.filter((s) => status(s).tier === t).length;
-  const parts = [[count("now"), "in effect or under way"], [count("soon"), "adopted, not yet in force"], [count("early"), "proposed or in talks"], [count("single"), "reported once"], [count("loose"), "possibly related"], [count("over"), "resolved or unclear"]]
+  const parts = [[count("now"), "in effect or under way"], [count("soon"), "adopted, not yet in force"], [count("early"), "proposed or in talks"], [count("single"), "reported once, not confirmed"], [count("loose"), "possibly related"], [count("over"), "resolved, lifted or unclear"]]
     .filter(([c]) => c).map(([c, t]) => `${c} ${t}`);
   return { title: `${countWord(n)} ${plural(n, "update")} ${n === 1 ? "affects" : "affect"} your trade.`, lede: `${parts.join(", ")}. ${read}` };
 }
@@ -652,15 +705,27 @@ const VERDICT_KEY = "trw.verdicts";
 
 function readVerdicts(): Record<string, StoryVerdict> {
   try {
-    return JSON.parse(localStorage.getItem(VERDICT_KEY) ?? "{}");
+    return JSON.parse(localStorage.getItem(VERDICT_KEY + scope()) ?? "{}");
   } catch {
     return {};
   }
 }
 
+/** What was hidden or answered belongs to one trade: a broker with three clients keeps three sets. */
+function scope(): string {
+  try {
+    const text: string = JSON.parse(localStorage.getItem("trw.profile.v2") ?? "{}").raw_text ?? "";
+    let h = 0;
+    for (let i = 0; i < text.length; i += 1) h = (h * 31 + text.charCodeAt(i)) | 0;
+    return `:${h}`;
+  } catch {
+    return "";
+  }
+}
+
 function readHidden(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]");
+    return JSON.parse(localStorage.getItem(HIDDEN_KEY + scope()) ?? "[]");
   } catch {
     return [];
   }
@@ -720,17 +785,20 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled]);
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
   const [hidden, setHidden] = useState<string[]>(readHidden);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "all" | "short">("");
   const setHiddenStored = (next: string[]) => {
     setHidden(next);
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    localStorage.setItem(HIDDEN_KEY + scope(), JSON.stringify(next));
   };
   if (error) return null;   // the news is extra: the duty cases stand without it
   const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
   const h = data ? headline(data, shown) : null;
   const nothing = data ? quiet(profile, data.items) : [];
   const copyAll = () => {
-    if (data) navigator.clipboard?.writeText(briefText(data, shown, profile, nothing)).then(() => setCopied(true), () => setCopied(false));
+    if (data) navigator.clipboard?.writeText(briefText(data, shown, profile, nothing)).then(() => setCopied("all"), () => setCopied(""));
+  };
+  const copyShort = () => {
+    if (data) navigator.clipboard?.writeText(shortText(data, shown, profile)).then(() => setCopied("short"), () => setCopied(""));
   };
   return (
     <section className="stack" style={{ gap: 24 }} aria-label="From the news">
@@ -778,8 +846,9 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       )}
       {shown.length > 0 && (
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
-          <button type="button" className="btn-outline sm" onClick={copyAll}>{copied ? "Copied" : "Copy all as text"}</button>
-          <span className="small muted">The whole page, for an email to your broker or your team.</span>
+          <button type="button" className="btn-outline sm" onClick={copyShort}>{copied === "short" ? "Copied" : "Copy short list"}</button>
+          <button type="button" className="btn-outline sm" onClick={copyAll}>{copied === "all" ? "Copied" : "Copy all as text"}</button>
+          <span className="small muted">One line per update, or the whole page, for an email.</span>
         </div>
       )}
       {data?.note && <p className="muted s15" style={{ margin: 0 }}>{data.note}</p>}

@@ -188,7 +188,8 @@ SERIES_HOURS, SERIES_STEP = 48, 4
 
 def _names(codes: list[str]) -> str:
     """Countries as `{CODE}` marks: the page writes the names (it has every country's; this service does not)."""
-    ns = [f"{{{c}}}" for c in codes if c != "ALL"]
+    codes = [c for c in codes if c != "ALL" and not (c in EU and "EU" in codes)]   # "the EU and Ireland" is the EU
+    ns = [f"{{{c}}}" for c in codes]
     if not ns:
         return ""
     if len(ns) > 3:
@@ -226,6 +227,9 @@ def topic(reps: list[dict]) -> str:
         return f"{'Trade agreement' if agreed else 'Trade talks'}: {_names(sorted(set(imp) | set(aff)))}"
     who, on = _names(list(imp)), _names([a for a in aff if a not in imp])
     what = _INSTRUMENT.get(instr or "", "trade measure")
+    # which way it goes is part of what it is: a request to cut a tariff must not read as a new tariff
+    easing = _most(reps, "direction") == "liberalising"
+    what = f"easing of {what}" if easing else what
     goods = _most(reps, "products") or ""
     goods = f": {goods}" if goods and len(goods) <= 70 and "," in goods or 0 < len(goods) <= 40 else ""
     return f"{what[0].upper()}{what[1:]} by {who}" + (f" on {on}" if on else "") + goods
@@ -319,7 +323,8 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     sm["as_of"] = now.isoformat() if now else None
     others = sorted((m for m in reps if m["id"] != me["id"]), key=lambda m: m["crawl_time"], reverse=True)
     similar = [{"id": m["id"], "title": m["title"], "source": m["source"], "url": m["url"],
-                "crawl_time": str(m["crawl_time"])} for m in others[:8]]
+                "crawl_time": str(m["crawl_time"])} for m in others[:30]]
+    sm["lead_label"] = me.get("label")
     # how likely the next stage is: only where there is a ladder to climb. Talks are not a measure on its way to
     # applying.
     m = odds_model()
@@ -444,8 +449,12 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
         a, r = best[j]
         if a.relevance == "none" and not show_none:
             continue
+        line = _line(stories, li, r["id"], p.horizon_days, h)
+        # one report that layer 3 itself was not sure is about trade (commentary, a round-up): not an update
+        if line["storyline"]["reports"] == 1 and line["storyline"]["lead_label"] != "relevant" and not show_none:
+            continue
         items.append({**_public(r), **a.model_dump(), "match": h.public(), "also": _also(p, r, h), "_rank": h.rank(),
-                      **_line(stories, li, r["id"], p.horizon_days, h)})
+                      **line})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
     return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit]}
 

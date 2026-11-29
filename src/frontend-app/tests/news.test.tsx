@@ -117,13 +117,13 @@ describe("The news page", () => {
     renderAt("/", TRADER);
     expect(await screen.findByRole("heading", { name: "One update affects your trade." })).toBeInTheDocument();
     expect(screen.getByText(/1 in effect or under way\. We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/you buy/).closest("p")).toHaveTextContent("Your trade: you buy auto parts from Mexico and Canada; you sell used machinery to Mexico · next order 29 Dec 2026");
+    expect(screen.getByText(/you buy/).closest("p")).toHaveTextContent("Your trade: you buy auto parts from Mexico and Canada; you sell used machinery to Mexico · next order or shipment 29 Dec 2026");
     const group = screen.getByRole("region", { name: "In effect or under way" });
     const row = group.querySelector<HTMLElement>("details.upd")!;
     // in force already, with a further change dated ahead: both are said, and the date is set against the next order
     expect(row).toHaveTextContent("In force; more from 29 Sep 2026");
     expect(within(row).getByRole("heading", { level: 3 })).toHaveTextContent("Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles");
-    expect(row).toHaveTextContent("AffectsAuto parts from Canada: could cost more to import");
+    expect(row).toHaveTextContent("AffectsAuto parts from Canada: could cost more to import, or be restricted");
     expect(row).toHaveTextContent("EffectiveFrom 29 Sep 2026, before your next order (29 Dec 2026)");
     expect(row).toHaveTextContent("Reported by16 reports from 12 sources");
   });
@@ -137,7 +137,7 @@ describe("The news page", () => {
     const facts = within(row).getByText("Key facts").parentElement!;
     expect(facts).toHaveTextContent("Applied bythe US");
     expect(facts).toHaveTextContent("Applies toCanada");
-    expect(facts).toHaveTextContent("Goods namedalcohol, dairy and motorcycles (HS 2208)");
+    expect(facts).toHaveTextContent("Goods mentionedalcohol, dairy and motorcycles (HS 2208) · as the reports word them, not the legal scope");
     expect(facts).toHaveTextContent("29 Sep 2026 is stated in 4 of 16 reports");
     expect(facts).toHaveTextContent("The duty rate and whether goods already in transit are covered are not extracted");
     const why = within(row).getByText("Why you are shown this").parentElement!;
@@ -158,7 +158,10 @@ describe("The news page", () => {
     expect(group).toHaveTextContent("Your goods are not named; the reports name other goods in the same HS chapter");
     await userEvent.click(within(group).getByText("Details and reports"));
     expect(group).not.toHaveTextContent("This directly raises the duty");
-    expect(group).toHaveTextContent("If it does cover auto parts from Canada: could cost more to import. Check the goods in the reports.");
+    // and the advice is in proportion: confirm scope, not the importer's full checklist
+    expect(group).toHaveTextContent("Ask your broker whether auto parts from Canada are in scope before you change any order");
+    expect(group).not.toHaveTextContent("Ask for quotes on auto parts");
+    expect(group).toHaveTextContent("If it does cover auto parts from Canada: could cost more to import, or be restricted. Check the goods in the reports.");
   });
 
   it("keeps a single report apart, marked unconfirmed, with one thing to do: find a second source", async () => {
@@ -168,6 +171,8 @@ describe("The news page", () => {
     renderAt("/", TRADER);
     const group = await screen.findByRole("region", { name: "Reported once, not confirmed" });
     expect(within(group).getByText("Single report, unconfirmed")).toBeInTheDocument();
+    expect(group).toHaveTextContent("Reported as in force");                        // what one report claims, said quietly
+    expect(within(group).queryByRole("group", { name: "Where it stands" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "In effect or under way" })).not.toBeInTheDocument();
   });
 
@@ -191,7 +196,7 @@ describe("The news page", () => {
     stubApi(api([early]));
     renderAt("/", TRADER);
     const group = await screen.findByRole("region", { name: "Proposed or in talks" });
-    expect(group).toHaveTextContent("Next step: adopted by 4 Oct 2026Unlikely (about 1 in 8; usually 1 in 50)");
+    expect(group).toHaveTextContent("Chance it is adopted by 4 Oct 2026Unlikely (about 1 in 8; usually 1 in 50)");
     await userEvent.click(within(group).getByText("Details and reports"));
     const odds = within(group).getByRole("group", { name: "How likely the next step is" });
     expect(odds).toHaveTextContent("Unlikely to be adopted by 4 Oct 2026 (about 1 in 8 such cases were; usually 1 in 50).");
@@ -241,10 +246,12 @@ describe("The news page", () => {
     expect(copied).toContain("Trade Risk: trade news that affects a business that buys auto parts from Mexico and Canada; sells used machinery to Mexico");
     expect(copied).toContain("974 trade reports from 26 Sep 2026 to 27 Sep 2026; data as of 27 Sep 2026, 23:45 UTC (a saved sample, not live)");
     expect(copied).toContain("[In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");
-    expect(copied).toContain("Effective: From 29 Sep 2026, before our next order (29 Dec 2026)");
+    expect(copied).toContain("Effective: From 29 Sep 2026, before your next order (29 Dec 2026)");
     expect(copied).toContain("Latest reports (14 more not listed here):");
     expect(copied).toContain("Checked, nothing found in these reports for: auto parts from Mexico; used machinery to Mexico.");
     expect(copied).not.toContain(READ.raw_text);                                     // the tidy trade line, not the reader's raw words
+    await userEvent.click(screen.getByRole("button", { name: "Copy short list" }));  // one line per update, for a client email
+    await waitFor(() => expect(copied).toContain("- [In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles. Affects auto parts from Canada: could cost more to import, or be restricted. From 29 Sep 2026, before your next order (29 Dec 2026). (16 reports from 12 sources, latest 27 Sep 2026)"));
   });
 
   it("says what was checked when nothing matches, and does not read as a clearance for duty cases", async () => {
