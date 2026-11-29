@@ -9,6 +9,12 @@ the same two things that task does, under the same names, so its output can repl
 
 A storyline is a connected component of RELATED_EVENT links: what the user follows.
 
+Two measures, because they answer two questions. "Is this the same event" is strict and asks for shared words: two
+outlets on one happening. "Is this the same storyline" does not: a tanker struck, the strikes that followed and the
+oil price they moved share no words, but layer 3 read each article and named the same chokepoint. So events are
+also linked into a storyline on what layer 3 extracted (`thread`): the same chokepoint, or the same pair of countries
+under the same instrument with goods that agree, within THREAD_WINDOW of the thread's last report.
+
 The rule, applied in crawl order (so it runs online, batch by batch): a story joins an earlier event within 14 days
 when they are compatible (same kind; policy: overlapping implementers and affected countries, the same instrument
 unless one is unknown; disruption: the same chokepoint or a shared country) and their titles or layer-3 summaries
@@ -24,9 +30,22 @@ from datetime import datetime, timedelta
 from trade_risk_api.v2.data import words
 
 WINDOW = timedelta(days=14)
+THREAD_WINDOW = timedelta(days=3)   # a thread goes quiet: a later report on the same key starts a new storyline
+THREAD_LOOKBACK = 8                 # reports of a thread a new one is compared with
+_NO_INSTRUMENT = (None, "", "unknown", "other")
+# Layer 3 extracts fields only from the stories it calls relevant; a borderline report of the same crisis has none.
+# For those, the chokepoint is read from its name in the title, else the summary (layer 3's vocabulary).
+_CHOKEPOINT_NAMES = {
+    "hormuz": ("strait of hormuz", "hormuz"),
+    "red_sea_bab_el_mandeb": ("bab el-mandeb", "bab al-mandeb", "bab el mandeb", "bab al-mandab", "bab-el-mandeb", "red sea"),
+    "suez": ("suez canal", "suez"),
+    "panama": ("panama canal",),
+    "malacca": ("strait of malacca", "malacca strait", "malacca"),
+    "black_sea": ("black sea",),
+}
 TITLE_J = 0.3
 SUMMARY_J = 0.35
-METHOD = "interim_l3_rules_v1"
+METHOD = "interim_l3_rules_v2"
 _GENERIC = set(words("says said new report reports update news amid after over week day year us u s trade "
                      "tariff tariffs deal talks"))
 
@@ -112,6 +131,48 @@ def linked(a: dict, b: dict) -> bool:
     return (_j(ta, tb) >= 0.4 and len(ta & tb) >= 3) or _names(a, b) >= 0.5
 
 
+def _pairs(s: dict) -> set[frozenset[str]]:
+    """Who acts on whom, either way round: a tariff and the retaliation against it are one pair."""
+    return {frozenset((i, a)) for i in s.get("implementers") or [] for a in s.get("affected") or []
+            if i != a and "ALL" not in (i, a)}
+
+
+def _named_goods(s: dict) -> bool:
+    return bool(s.get("hs_codes") or _tokens(s.get("products")) or set(s.get("sectors") or []) - {"all_goods", "other"})
+
+
+def _named_chokepoint(s: dict) -> str | None:
+    """The one chokepoint a text names; none when it names two (a report on several straits would bridge them)."""
+    for text in (s.get("title"), s.get("summary")):
+        low = (text or "").lower()
+        found = {cp for cp, names in _CHOKEPOINT_NAMES.items() if any(n in low for n in names)}
+        if found:
+            return next(iter(found)) if len(found) == 1 else None
+    return None
+
+
+def thread_keys(s: dict) -> set[tuple]:
+    """What a story can share a storyline on: layer 3's fields, and for a disruption without them the chokepoint
+    its text names."""
+    if s["category"] == "disruption":
+        cp = s.get("chokepoint")
+        if cp in (None, "", "none", "other"):
+            cp = _named_chokepoint(s)
+        return {("cp", cp)} if cp else set()
+    pairs = _pairs(s)
+    if s.get("instrument") in _NO_INSTRUMENT or len(pairs) != 1:
+        return set()   # a report on several pairs of countries (a round-up, a summit) would bridge their storylines
+    return {("pp", p, s["instrument"]) for p in pairs}
+
+
+def thread(a: dict, b: dict) -> bool:
+    """Two stories on one key belong to one storyline: always for a chokepoint; for a policy pair when their goods
+    agree (both name goods that overlap, or neither names any: a general tariff dispute)."""
+    if a["category"] == "disruption":
+        return True
+    return same_goods(a, b) and _named_goods(a) == _named_goods(b)
+
+
 def _stage(s: dict) -> str | None:
     st = s.get("stage")
     return None if st in (None, "unknown", "ongoing") else st
@@ -178,6 +239,7 @@ def build(rows: list[dict]) -> Storylines:
     events: list[Event] = []
     related: set[tuple[int, int]] = set()
     index: dict[str, list[int]] = {}      # block -> events with a member in it: space for time
+    threads: dict[tuple, list[tuple[dict, int]]] = {}   # thread key -> its recent reports and their events
     for s in sorted(rows, key=_t):
         t = _t(s)
         same, rel = None, set()
@@ -205,6 +267,11 @@ def build(rows: list[dict]) -> Storylines:
             if not index.setdefault(k, []) or index[k][-1] != same:
                 if same not in index[k][-8:]:
                     index[k].append(same)
+        for k in thread_keys(s):
+            recent = threads.setdefault(k, [])
+            rel |= {i for m, i in recent if t - _t(m) <= THREAD_WINDOW and thread(s, m)}
+            recent.append((s, same))
+            del recent[:-THREAD_LOOKBACK]
         related |= {(min(i, same), max(i, same)) for i in rel if i != same}
     # storylines: connected components over RELATED_EVENT
     parent = list(range(len(events)))
