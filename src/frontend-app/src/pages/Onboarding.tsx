@@ -122,12 +122,12 @@ export function Onboarding() {
   return (
     <section className="onboard">
       <div className="stack" style={{ flex: "3 1 460px", minWidth: 0, gap: 20 }}>
-        <h1 className="h1-onboard">Tell us what you import.</h1>
+        <h1 className="h1-onboard">Tell us what you trade.</h1>
         <p className="lede" style={{ maxWidth: 560, margin: 0 }}>
-          In your own words, as you would tell a supplier. What it means for you appears beside it as you type.
+          In your own words, as you would tell a partner. What it means for you appears beside it as you type.
         </p>
         <div className="form" style={{ gap: 12 }}>
-          <label htmlFor="imports" className="label">What do you buy, from where, and when is your next order?</label>
+          <label htmlFor="imports" className="label">What do you buy or sell, from where to where, and when is your next order?</label>
           <textarea id="imports" rows={4} className="input" value={text} autoFocus
             onChange={(e) => setText(e.target.value)}
             placeholder="We supply auto repair shops across the US. We import auto parts from Mexico and Canada, and motor oil refined from Saudi crude oil. Next order in a month." />

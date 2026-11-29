@@ -47,7 +47,7 @@ describe("Monday brief", () => {
   it("reads one box as you type, shows the profile with where each item came from, and the brief it would show", async () => {
     const calls = stubApi((_m, p) => (p === "/v2/profile/parse" ? parse : p === "/v2/profile/preview" ? preview : p === "/v2/brief" ? brief : p === "/v2/countries" ? { items: [] } : undefined));
     renderAt("/?as_of=2023-09-04", null);
-    expect(screen.getByRole("heading", { name: "Tell us what you import." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tell us what you trade." })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Describe your goods to start" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText(/What do you buy/), "pressure washers from Vietnam, next order 15 Nov 2023");
     const side = screen.getByRole("complementary", { name: "Your profile and what it shows" });
