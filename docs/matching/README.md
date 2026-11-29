@@ -106,12 +106,58 @@ curl -s localhost:8000/v2/explain -H 'content-type: application/json' \
 | Judge: false alarms (of 872 "none") | 72 | 14 |
 | Odds: 7-day Brier skill vs stage base rate (held-out month) | — | +8% |
 
+## How good is the storyline grouping
+
+`src/api-service/scripts/storylines_eval.py` scores `storylines.py` against labels: for every story, which event it
+reports and which storyline it belongs to.
+
+```bash
+cd src/api-service
+uv run python scripts/storylines_eval.py            # the scores
+uv run python scripts/storylines_eval.py --errors   # every pair wrongly merged or wrongly split
+```
+
+The labelled set is 81 stories from eight consecutive GDELT batches (1 September 2026, 00:00 to 01:45 UTC), every
+story labelled, 32 storylines and 40 events. The labels follow the team's event-identity guidelines (the same event:
+same actor, action and stage, object and occurrence; related: another stage, a response or a reaction on the same
+concrete thread). They were made by an LLM (Claude, not the Gemini that wrote the stories' fields) reading every
+story, before the grouping's output was looked at. They are not human-verified; 9 stories are marked uncertain.
+
+| Level | Groups, rules / labels | Pair precision | Pair recall | Pair F1 | B³ F1 |
+|---|---|---|---|---|---|
+| Event (the same event) | 56 / 40 | 0.98 | 0.26 | 0.41 | 0.80 |
+| Storyline (the same or a related event) | 56 / 32 | 1.00 | 0.14 | 0.25 | 0.68 |
+
+Without the 9 uncertain stories: event pair F1 0.55 and B³ F1 0.86; storyline pair F1 0.31 and B³ F1 0.72.
+
+What the numbers say:
+
+- **Precision is high.** Of 52 pairs the rules put in one event, 51 are right. No two stories of different
+  storylines were joined.
+- **Recall is low.** The rules found 52 of the 367 pairs that belong to one storyline. The three large developments
+  of those two hours were each split: Hormuz, 19 stories into 11 storylines; the US–Venezuela oil deal, 17 into 8;
+  the US–Canada tariffs, 11 into 6.
+- **No stage was linked.** The rules made 56 events and 56 storylines: not one `RELATED_EVENT` link in this set.
+- Why: two reports join only when their titles or summaries share enough words. Reports of one disruption at one
+  chokepoint on one day are worded differently ("tanker struck", "oil prices rise", "Trump vows retaliation").
+- What it costs the user: the shortlist takes one story per storyline, so a split development takes several places
+  (the cap on route news in `stories.py` exists because of this); a storyline's report count, sources and stage
+  history, which the odds read, are each a fraction of the real ones.
+
+Limits of this measurement: one annotator, an LLM; two hours of one day, dominated by three developments; B³ is
+flattered by the 24 stories that are alone in both the labels and the rules. Any change to the rules made with this
+set in view has to be scored on another labelled set before it is believed. `tests/test_storylines_eval.py` holds
+today's scores as a floor.
+
 ## Known limits
 
 - **Odds.** A month has few stage changes (about 1 in 300 storyline-days), so the model is weakly identified and
   overconfident above 50%.
-- **Storylines.** The interim clustering sometimes chains different measures between the same two countries
-  (US–China). The team's clustering model (PR #24) should replace `storylines.py`. Its output contract is the same.
+- **Storylines.** Scored on 81 labelled stories (below), the grouping rules almost never put different events
+  together, and they split one development into many storylines: 19 reports of one day's fighting around the Strait
+  of Hormuz became 11 storylines. On the two-day export they were also seen to chain different measures between the
+  same two countries (US–China); that set has no labels yet. The team's clustering methods (PR #24) write the same
+  contract and can be scored with the same script.
 - **Indirect cases.** The judge gets 8 of 49 indirect cases right. Users' thumbs up and down
   (`/v2/stories/feedback`) are kept as labels for the next round.
 - **Parse eval.** The 20 sentences were written by us, so the score guards against regressions; it does not measure

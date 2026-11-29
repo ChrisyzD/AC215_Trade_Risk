@@ -183,7 +183,8 @@ services:
 
   # The live path (profile "live"): stays up and, whenever a newer batch is in data/clean/gkg, runs the day so far
   # through layers 1, 2 and 3 and rewrites data/live/ (the stories the API serves; src/data-processor/README.md,
-  # "Live"). It pays only for the new batch's articles: about $0.05 a batch at the 2026 prices. The week's batches
+  # "Live"). It pays only for the new batch's articles: $0.02 to $0.17 a batch at list price, and stops for the day at
+  # LIVE_DAY_BUDGET_USD (default 12) and for good at LIVE_TOTAL_BUDGET_USD (default 150). The week's batches
   # since Monday must be on disk. `make live` starts it with the app
   processor-live:
     profiles: ["live"]
@@ -202,6 +203,9 @@ services:
       GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       LAYER3_PROFILE: ${LAYER3_PROFILE:-quality}
+      LIVE_DAY_BUDGET_USD: ${LIVE_DAY_BUDGET_USD:-12}
+      LIVE_TOTAL_BUDGET_USD: ${LIVE_TOTAL_BUDGET_USD:-150}
+      LAYER2_SCORER: ${LAYER2_SCORER:-student}   # the distilled model; "jev" needs TYPESAFE_API_KEY
     volumes:
       - ${PIPELINE_DATA_DIR:-./data}:/data
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro

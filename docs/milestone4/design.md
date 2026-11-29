@@ -65,7 +65,7 @@ flowchart LR
 
   subgraph pipe["The news pipeline"]
     col["Collector<br/>GDELT GKG, every 15 min"]
-    proc["Processor<br/>layer 1 rules<br/>layer 2 Jev<br/>layer 3 full text + Gemini"]
+    proc["Processor<br/>layer 1 rules<br/>layer 2 our distilled model<br/>layer 3 full text + Gemini"]
   end
 
   subgraph ml["ML workflow"]
@@ -79,7 +79,7 @@ flowchart LR
   user --> web -- "/api" --> api
   api -- "read the profile" --> gemini["Gemini<br/>Vertex AI"]
   api -- "judge relevance" --> judge["Tuned model<br/>Vertex AI endpoint"]
-  proc -- "score, extract" --> models["Jev, Gemini"]
+  proc -- "score, extract" --> models["Student API, Gemini"]
   store --> train --> flow
   proc --> tune --> judge
 ```
@@ -90,7 +90,8 @@ Four parts, each replaceable on its own:
 - **The news pipeline**: collects GDELT every 15 minutes and filters it in three layers. Its output is a set of
   stories, each with who acts, on whom, on which goods and at what stage.
 - **The ML workflow**: trains and registers the models the pipeline and the API use.
-- **Model services**: Jev, Gemini and the tuned relevance model, called over the network.
+- **Model services**: the Jev student (our distilled layer-2 model, on Cloud Run), Gemini and the tuned relevance
+  model, called over the network. Jev itself, the model the student imitates, is one setting away.
 
 What runs where today:
 
@@ -113,7 +114,7 @@ shortlist without the model's judgment, and the stories are a committed export. 
 | Web server | nginx 1.27 | Serves the static build and proxies `/api`, so no API address is baked into the build |
 | API | FastAPI, Pydantic 2, Uvicorn, Python 3.12 | Data is held in memory, loaded from files; no database yet |
 | Pipeline | Python 3.12, pandas, PyArrow (Parquet), httpx, trafilatura | One-shot containers; each step starts only after the one before it succeeds |
-| Models | Jev (TypeSafe), Gemini on Vertex AI (`google-genai`), a tuned Gemini endpoint, MiniLM and TF-IDF students | Every call is cached by the hash of what was sent |
+| Models | The Jev student (MiniLM, ONNX Runtime on Cloud Run) for layer 2, with Jev (TypeSafe) as its teacher and alternative; Gemini on Vertex AI (`google-genai`); a tuned Gemini endpoint | Every call is cached by the hash of what was sent |
 | ML workflow | Vertex AI custom jobs and Pipelines (KFP v2), Model Registry, Weights & Biases | The champion model is registered only past a gate |
 | Storage | Local disk or Google Cloud Storage | Immutable runs with a manifest (inputs, hashes, code version) |
 | Packaging | Docker, Docker Compose, uv with committed lockfiles, npm with a lockfile | One image per service |
@@ -136,7 +137,7 @@ Design patterns used throughout:
 flowchart TB
   A["GDELT GKG 2.0<br/>one batch every 15 minutes<br/>about 1,000 articles"] --> B["Collector<br/>raw zip, clean Parquet"]
   B --> C["Layer 1: keyword rules<br/>one copy of each story per week<br/>keeps 10 to 15%"]
-  C --> D["Layer 2: Jev scores each article<br/>keeps score at least 0.605<br/>about 12% of layer 1"]
+  C --> D["Layer 2: our distilled model scores each article<br/>keeps the top 12% by its threshold"]
   D --> E["Layer 3: fetch the page, Gemini reads it<br/>label, who acts on whom, goods, stage, dates"]
   E --> F["Stories<br/>relevant and borderline, one per story<br/>with the card the judge reads"]
   F --> G["API: storylines<br/>reports of one event merged,<br/>stages of one measure linked"]

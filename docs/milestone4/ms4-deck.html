@@ -119,7 +119,7 @@
   <div class="eyebrow">SOLUTION ARCHITECTURE</div>
   <h2>Four parts, joined by files and HTTP, never by shared code</h2>
   <div class="flow">
-    <div class="step"><b>News pipeline</b>Collector: GDELT every 15 min. Processor: rules, Jev, Gemini on the full text.</div><div class="arrow">→</div>
+    <div class="step"><b>News pipeline</b>Collector: GDELT every 15 min. Processor: rules, our distilled scoring model, Gemini on the full text.</div><div class="arrow">→</div>
     <div class="step"><b>Stories</b>Who acts on whom, on which goods, at what stage. A live folder or a committed export.</div><div class="arrow">→</div>
     <div class="step me"><b>API (FastAPI)</b>Profile, lanes, matching, storylines, the tuned judge, odds, checks.</div><div class="arrow">→</div>
     <div class="step me"><b>Web app (React)</b>nginx serves it and proxies <code>/api</code>.</div>
@@ -139,7 +139,7 @@
     <tr><th class="l">Step</th><th class="l">What it does</th><th>Per 15-minute batch</th></tr>
     <tr><td class="l">Collect</td><td class="l">GDELT GKG 2.0, raw zip and clean Parquet</td><td>920–1,300 articles</td></tr>
     <tr><td class="l">Layer 1</td><td class="l">Keyword rules; one copy of a story per week</td><td>69–131</td></tr>
-    <tr><td class="l">Layer 2</td><td class="l">Jev scores each article; keep score ≥ 0.605</td><td>2–24</td></tr>
+    <tr><td class="l">Layer 2</td><td class="l">Our model distilled from Jev scores each article; keeps about 12%</td><td>2–24</td></tr>
     <tr><td class="l">Layer 3</td><td class="l">Fetch the page; Gemini reads it: label, actors, goods, stage</td><td>2–21 stories</td></tr>
     <tr><td class="l">Storylines</td><td class="l">Reports of one event merged; stages of one measure linked</td><td></td></tr>
     <tr><td class="l">Match</td><td class="l">The user's lanes against each story, by rules; then the tuned model judges</td><td>≤ 24 judged per request</td></tr>
@@ -262,7 +262,7 @@
         <li>The live path runs locally, not yet in the cloud.</li>
         <li>Storylines are grouped by rules; no method is yet shown to be better on labelled data.</li>
         <li>The odds are fitted on one month of data and are overconfident above 50%.</li>
-        <li>The live path's cost is not settled: two price sources differ twofold.</li>
+        <li>The live path costs about $60 a week at list price; a daily cap stops it at $12.</li>
       </ul>
     </div>
     <div class="card">
