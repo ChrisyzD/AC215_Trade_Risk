@@ -247,7 +247,7 @@ export interface Meta {
   models: Record<string, { name: string; label: string }>;
   export_created_at: string;
   code_version: string;
-  example: { as_of: string; measure: string; text: string; order_text: string };
+  example: { as_of: string | null; measure?: string; text: string; order_text: string };
 }
 
 export interface ListResult { as_of: string; total: number; items: Summary[]; limit?: number; offset?: number }

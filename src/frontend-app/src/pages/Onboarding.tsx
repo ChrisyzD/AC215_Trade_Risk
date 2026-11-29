@@ -133,7 +133,7 @@ export function Onboarding() {
           <label htmlFor="imports" className="label">What do you buy, from where, and when is your next order?</label>
           <textarea id="imports" rows={4} className="input" value={text} autoFocus
             onChange={(e) => setText(e.target.value)}
-            placeholder="We import gas-powered pressure washers from Vietnam into the US. Next order mid-November." />
+            placeholder="We supply auto repair shops across the US. We import auto parts from Mexico and Canada, and motor oil refined from Saudi crude oil. Next order in a month." />
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <span className="small muted" aria-live="polite">
               {reading ? "Reading…" : draft ? (draft.method === "gemini" ? "Read by Gemini. Check the profile beside it." : "Read by our keyword parser. Check the profile beside it.") : "Nothing is stored on our side."}

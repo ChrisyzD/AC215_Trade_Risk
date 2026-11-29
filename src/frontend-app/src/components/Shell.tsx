@@ -97,9 +97,11 @@ export function AsOfPicker() {
             <button type="submit" className="btn-ink">Show</button>
           </form>
           <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn-outline sm" onClick={() => go(meta.example.as_of)}>
-              Worked example, {fmt(meta.example.as_of)}
-            </button>
+            {meta.example.as_of && (
+              <button type="button" className="btn-outline sm" onClick={() => go(meta.example.as_of)}>
+                Worked example, {fmt(meta.example.as_of)}
+              </button>
+            )}
             <button type="button" className="btn-outline sm" onClick={() => go(null)}>Latest, {fmt(meta.data_ends)}</button>
           </div>
           <p className="small muted" style={{ margin: 0 }}>
