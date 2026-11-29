@@ -429,3 +429,11 @@ p.live-strip { display: block; }
 .steps .now { background: var(--inset); padding: 1px 8px; border-radius: 4px; }
 details.live-strip { display: block; }
 details.live-strip > summary { cursor: pointer; }
+.lanes { min-width: 0; }
+.lanes th { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; color: var(--ink); width: 34%; vertical-align: top; border-top: 1px solid var(--line); padding: 10px 12px 10px 0; }
+.lanes td { vertical-align: top; }
+@media (max-width: 720px) {
+  .news-tracking { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .onboard-side .btn-hero { position: sticky; bottom: 8px; z-index: 5; }
+  .lanes th { width: 45%; }
+}

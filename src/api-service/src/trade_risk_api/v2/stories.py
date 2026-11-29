@@ -221,6 +221,7 @@ def topic(reps: list[dict]) -> str:
         return name or ""
     imp, aff = pairs.most_common(1)[0][0]
     if name and len(name) <= 60:     # the measure's own name, as an advisory would title it, and who applies it
+        name = f"easing or removal of {name}" if _most(reps, "direction") == "liberalising" and instr != "trade_agreement" else name
         return f"{name} ({_names(sorted(set(imp) | (set(aff) if instr == 'trade_agreement' else set())))})"
     if instr == "trade_agreement":
         agreed = _most(reps, "stage") in ("passed", "in_force")     # talks until it is agreed
@@ -325,6 +326,9 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     similar = [{"id": m["id"], "title": m["title"], "source": m["source"], "url": m["url"],
                 "crawl_time": str(m["crawl_time"])} for m in others[:30]]
     sm["lead_label"] = me.get("label")
+    # a wire story reprinted is one witness: how many different reports there are, by title
+    sm["distinct"] = len({" ".join(str(m.get("title") or m["id"]).lower().split())[:80] for m in reps})
+    sm["direction"] = _most(reps, "direction")
     # how likely the next stage is: only where there is a ladder to climb. Talks are not a measure on its way to
     # applying.
     m = odds_model()
@@ -339,7 +343,7 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     sm["topic"] = topic([me]) or topic(reps)
     # one report is not enough to act on: the only thing to check is the report
     consider = (["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."]
-                if len(reps) == 1 else playbook.actions(hit, sm["odds"], stage) if hit else [])
+                if sm["distinct"] == 1 else playbook.actions(hit, sm["odds"], stage) if hit else [])
     return {"storyline": sm, "similar": similar, "consider": consider}
 
 
@@ -399,7 +403,7 @@ def judge(system: str, msgs: list[str]) -> list[Judgment | None]:
 
 def _public(s: dict) -> dict:
     return {k: s.get(k) for k in ("id", "title", "source", "url", "crawl_time", "category", "summary", "countries",
-                                  "stage", "chokepoint", "instrument", "implementers", "affected", "products",
+                                  "stage", "chokepoint", "instrument", "implementers", "affected", "products", "direction",
                                   "hs_codes", "effective_date", "place", "disruption_type")}
 
 
@@ -411,13 +415,19 @@ def _also(p: matching.Profile, s: dict, best: matching.Hit) -> list[dict]:
     place = best.channel in ("route", "local_disruption")
     return [h.public() for h in matching.hits(p, s)
             if (h.lane.good.label, h.lane.origin, h.lane.dest) != key and h.channel == best.channel
-            and (place or h.rank() <= best.rank())][:6]
+            and (place or h.rank() <= best.rank())][:40 if place else 12]
+
+
+def candidates(p: matching.Profile, stories: Stories) -> int:
+    """How many storylines touch the user's lanes at all, before the shortlist's cap."""
+    return len({stories.lines.of_story[s["id"]] for s in stories.rows if matching.recall(p, s)})
 
 
 def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_none: bool = False) -> dict:
     cands = shortlist(p, stories, k)
     u = card_user(p)
     base = {"days": stories.meta.get("days", []), "stories": len(stories.rows), "checked": len(cands),
+            "candidates": candidates(p, stories),
             "guideline": stories.meta.get("guideline"), "source": stories.meta.get("source", "seed"),
             "as_of": stories.now.isoformat() if stories.now else None}
     ep = endpoint()
@@ -451,7 +461,7 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
             continue
         line = _line(stories, li, r["id"], p.horizon_days, h)
         # one report that layer 3 itself was not sure is about trade (commentary, a round-up): not an update
-        if line["storyline"]["reports"] == 1 and line["storyline"]["lead_label"] != "relevant" and not show_none:
+        if line["storyline"]["distinct"] == 1 and line["storyline"]["lead_label"] != "relevant" and not show_none:
             continue
         items.append({**_public(r), **a.model_dump(), "match": h.public(), "also": _also(p, r, h), "_rank": h.rank(),
                       **line})

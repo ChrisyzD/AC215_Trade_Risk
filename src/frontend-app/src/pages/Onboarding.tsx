@@ -144,8 +144,8 @@ function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingPr
       {m.notes.length > 0 && <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>{m.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {(m.buys.length > 0 || m.sells.length > 0) && (
         <p className="small muted" style={{ margin: 0 }}>
-          HS codes are our reading of your words, not a classification. Ports and delivery terms (FOB, DDP) are not used
-          yet. Something wrong? Change your sentence, or press × to drop an item.
+          HS codes are our reading of your words, not a classification. Ports, sea lanes and delivery terms you name
+          (Jebel Ali, the Red Sea, FOB, DDP) are not used yet: routes are worked out from the two countries. Something wrong? Change your sentence, or press × to drop an item.
         </p>
       )}
       {removed.length > 0 && (
@@ -171,7 +171,8 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
     sessionStorage.removeItem(TRY_KEY);
     return t;
   });
-  const [removed, setRemoved] = useState<string[]>([]);
+  // what was dropped from the reading stays dropped when the same trade is opened again
+  const [removed, setRemoved] = useState<string[]>(() => (initial && profile?.raw_text === initial ? profile.dropped ?? [] : []));
   const [read, setRead] = useState<MatchingProfile | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -206,7 +207,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
   const start = () => {
     if (!m) return;
     saveTrade(text);
-    setProfile({ ...toProfile({ ...m, raw_text: text }, asOf), follow: profile?.follow ?? [], mute: profile?.mute ?? [] });
+    setProfile({ ...toProfile({ ...m, raw_text: text }, asOf), dropped: removed, follow: profile?.follow ?? [], mute: profile?.mute ?? [] });
     navigate(link("/"));
   };
 
@@ -220,7 +221,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
         </p>
         <div className="form">
           <label htmlFor="imports" className="label">What do you buy or sell, from where to where, and when is your next order?</label>
-          <textarea id="imports" rows={4} className="input" value={text} autoFocus
+          <textarea id="imports" rows={Math.min(10, Math.max(4, Math.ceil(text.length / 70) + 1))} className="input" value={text} autoFocus
             onChange={(e) => setText(e.target.value)}
             placeholder={all[0].text} />
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>

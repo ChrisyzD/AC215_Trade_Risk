@@ -81,7 +81,7 @@ export const api = {
   search: (query: string, p: Profile | null, asOf: string) =>
     post<SearchResult>("/v2/measures/search", { query, profile: wire(p), as_of: asOf, limit: 60 }),
   read: (text: string) => post<MatchingProfile>("/v2/profile/read", { text, order_text: "" }),
-  stories: (p: Profile, limit = 8) => post<Stories>("/v2/stories", { profile: wire(p), matching: p.matching, text: p.raw_text ?? "", limit }),
+  stories: (p: Profile, limit = 40) => post<Stories>("/v2/stories", { profile: wire(p), matching: p.matching, text: p.raw_text ?? "", limit }),
   live: (p: Profile | null, batches = 8) => post<Live>("/v2/live", { profile: wire(p), matching: p?.matching, text: p?.raw_text ?? "", batches }),
   storyFeedback: (p: Profile, s: Story, verdict: StoryVerdict) =>
     call<void>("/v2/stories/feedback", {

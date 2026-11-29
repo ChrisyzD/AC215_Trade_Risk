@@ -28,6 +28,8 @@ export interface Profile {
   order_from?: string | null;
   /** The trade as read from the words (POST /v2/profile/read): what the news is matched on. */
   matching?: MatchingProfile;
+  /** Items of the reading the user dropped ("b:<label>", "s:<label>"). */
+  dropped?: string[];
   /** Measures followed whatever the goods, and measures the user said do not touch them. */
   follow?: string[];
   mute?: string[];
@@ -290,6 +292,7 @@ export interface Story {
   effective_date?: string | null;
   place?: string | null;
   disruption_type?: string | null;
+  direction?: string | null;
   relevance: "direct" | "indirect" | "none" | null;
   urgency: "high" | "medium" | "low" | null;
   touches: string;
@@ -323,13 +326,17 @@ export interface Storyline {
   /** Where it stands: the shown report's own stage. */
   stage?: string | null;
   /** The effective dates the reports give, each with how many state it: the next still to come, and the one passed. */
+  /** How many different reports there are, by title: a wire story reprinted is one witness. */
+  distinct?: number;
+  /** Which way the measure goes, as most reports read it. */
+  direction?: string | null;
   /** The data's "now": the time of its newest report. */
   as_of?: string | null;
   upcoming?: { date: string; reports: number } | null;
   since?: { date: string; reports: number } | null;
   /** The report that stands for the thread, the same for every reader: its title, summary and facts. */
   lead?: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "stage" | "instrument"
-    | "implementers" | "affected" | "products" | "hs_codes" | "effective_date" | "place" | "disruption_type"> | null;
+    | "implementers" | "affected" | "products" | "hs_codes" | "effective_date" | "place" | "disruption_type" | "direction"> | null;
 }
 
 export type OddsBand = "much_more" | "more" | "usual" | "less";
@@ -397,6 +404,8 @@ export interface Stories {
   source?: "live" | "seed";
   as_of?: string | null;
   checked: number;
+  /** How many threads touch the reader's lanes at all; `checked` of them, the strongest, were read. */
+  candidates?: number;
   method: "tuned" | "rules";
   model: string | null;
   note?: string | null;

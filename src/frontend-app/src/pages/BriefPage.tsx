@@ -254,6 +254,9 @@ function FirstBrief({ b, profile }: { b: Brief; profile: Profile }) {
  *  into one closed line. */
 function NoMeasures({ profile }: { profile: Profile }) {
   const { link, meta } = useApp();
+  // the cases are US measures: for a trade that does not touch the US, the line would only be noise
+  const us = profile.home === "US" || profile.origins.some((o) => o.code === "US");
+  if (!us) return <h1 className="sr-only">News for your trade</h1>;
   return (
     <>
       <h1 className="sr-only">News for your trade</h1>

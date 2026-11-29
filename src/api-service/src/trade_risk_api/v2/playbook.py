@@ -73,7 +73,8 @@ def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
     elif c == "own_government":
         out.append(f"Check what your own government's measure on {g} requires of you: licences, eligibility, dates.")
     elif c == "compliance":
-        out.append("Screen your counterparties, their owners and banks against the new list; check payment routes.")
+        out.append("Ask your bank and your broker whether the measure reaches your counterparties, their owners or "
+                   "your payment routes.")
     elif c == "substitution":
         out.append(f"Other origins of {g} get more expensive: your {o} supplier may raise prices as buyers switch. Lock prices.")
     elif c == "diversion":

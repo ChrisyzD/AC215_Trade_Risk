@@ -240,7 +240,12 @@ describe("The news page", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => { copied = t; } } });
     stubApi(api([story("s1")]));
     renderAt("/", TRADER);
-    expect((await screen.findByText("Checked, nothing found in these reports for:")).parentElement).toHaveTextContent("auto parts from Mexico; used machinery to Mexico.");
+    const lanes = await screen.findByRole("region", { name: "Your lanes" });           // every lane: what touches it, or nothing
+    expect(within(lanes).getAllByRole("row").map((r) => r.textContent)).toEqual([
+      "Auto parts from MexicoChecked, nothing found in these reports",
+      "Auto parts from CanadaTariffs and import limits by the US on Canada: alcohol, dairy and motorcycles",
+      "Used machinery to MexicoChecked, nothing found in these reports"]);
+    expect(lanes).toHaveTextContent("Sea lanes, ports and delivery terms you name are not used yet");
     await userEvent.click(screen.getByRole("button", { name: "Copy all as text" }));
     await waitFor(() => expect(copied).toContain("== In effect or under way =="));
     expect(copied).toContain("Trade Risk: trade news that affects a business that buys auto parts from Mexico and Canada; sells used machinery to Mexico");
