@@ -160,6 +160,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
   // what was dropped from the reading stays dropped when the same trade is opened again
   const [removed, setRemoved] = useState<string[]>(() => (initial && profile?.raw_text === initial ? profile.dropped ?? [] : []));
   const [read, setRead] = useState<MatchingProfile | null>(null);
+  const [readFor, setReadFor] = useState("");      // the sentence the reading on screen belongs to
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const typed = useDebounced(text.trim(), 700);
@@ -173,7 +174,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
     let live = true;
     setReading(true);
     api.read(typed).then(
-      (d) => live && (setRead(d), setError(null), setReading(false)),
+      (d) => live && (setRead(d), setReadFor(typed), setError(null), setReading(false)),
       (e: Error) => live && (setError(e.message), setReading(false)),
     );
     return () => {
@@ -182,7 +183,9 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
   }, [typed]);
 
   const m = useMemo(() => (read ? without(read, removed) : null), [read, removed]);
-  const ready = !!m && m.buys.length + m.sells.length > 0 && crossesBorder(m);
+  // the reading must be of the sentence as it now stands: an old one would start the page for another trade
+  const current = !reading && readFor === text.trim();
+  const ready = current && !!m && m.buys.length + m.sells.length > 0 && crossesBorder(m);
   const [trades, setTrades] = useState(savedTrades);
   const others = trades.filter((t) => t.raw_text !== text);
   const all = presets(meta);
@@ -263,9 +266,11 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
       </div>
 
       <aside className="onboard-side" aria-label="Your trade and what it shows">
+        <div style={{ opacity: m && !current ? 0.5 : 1 }} aria-busy={m ? !current : undefined}>
         <TradeCard m={m} reading={reading} removed={removed} onRemove={(k) => setRemoved([...removed, k])} onRestore={(k) => setRemoved(removed.filter((x) => x !== k))} />
+        </div>
         <button type="button" className="btn-hero" style={{ alignSelf: "stretch" }} disabled={!ready} onClick={start}>
-          {ready ? "Show what affects my trade" : "Describe your trade to continue"}
+          {ready ? "Show what affects my trade" : m && !current ? "Reading your change…" : "Describe your trade to continue"}
         </button>
         {initial ? (
           <p className="small muted" style={{ margin: 0, textAlign: "center" }}>

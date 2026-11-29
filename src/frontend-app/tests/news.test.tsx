@@ -146,7 +146,7 @@ describe("The news page", () => {
     expect(within(row).getByText("Ask for quotes on auto parts from origins other than Canada: new suppliers take weeks to qualify.")).toBeInTheDocument();
     const reports = within(row).getByText(/^Reports, newest first/).parentElement!;
     expect(within(reports).getAllByRole("link").map((a) => a.textContent)).toEqual(["Report s1", "New U.S. bans to take effect Tuesday"]);
-    expect(reports).toHaveTextContent("reuters.com · wire or trade press");
+    expect(reports).toHaveTextContent("reuters.com · wire, business or trade press");
   });
 
   it("does not print the model's sentence where the report does not name the reader's goods, and files it apart", async () => {
@@ -249,7 +249,7 @@ describe("The news page", () => {
       "Used machinery to MexicoChecked, nothing found in these reports"]);
     expect(lanes).toHaveTextContent("Sea lanes, ports and delivery terms you name are not used yet");
     await userEvent.click(screen.getByRole("button", { name: "Copy all as text" }));
-    await waitFor(() => expect(copied).toContain("== In effect or under way =="));
+    await waitFor(() => expect(copied).toContain("== In effect or under way (In force, or a disruption that is happening) =="));
     expect(copied).toContain("Trade Risk: trade news that affects a business that buys auto parts from Mexico and Canada; sells used machinery to Mexico");
     expect(copied).toContain("974 trade reports from 26 Sep 2026 to 27 Sep 2026; data as of 27 Sep 2026, 23:45 UTC (a saved sample, not live)");
     expect(copied).toContain("[In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");

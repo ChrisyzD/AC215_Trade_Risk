@@ -71,31 +71,45 @@ const LOOSE: Record<string, string> = {
   all_goods: "your goods are not named; the measure is reported as covering all goods",
 };
 
-const ACRONYM = new Set(["pes", "rmg", "lng", "lpg", "pvc", "led", "lcd", "pet", "hdpe", "ldpe", "lfp", "ev", "evs", "pcb", "pcbs", "tv", "tvs", "dram", "cpu", "gpu"]);
+const ACRONYM = new Set(["pe", "pp", "pes", "rmg", "lng", "lpg", "pvc", "led", "lcd", "pet", "hdpe", "ldpe", "lfp", "ev", "evs", "pcb", "pcbs", "tv", "tvs", "dram", "cpu", "gpu"]);
 
 /** A good's name as written in a sentence: acronyms in capitals, the first letter raised when it starts one. */
 export function goodName(label: string, first = false): string {
-  const t = label.split(" ").map((w) => (ACRONYM.has(w.toLowerCase()) ? w.toUpperCase() : w)).join(" ");
+  const t = label.split(/([\s/]+)/).map((w) => (ACRONYM.has(w.toLowerCase()) ? w.toUpperCase() : w)).join("");
   return first ? t[0].toUpperCase() + t.slice(1) : t;
 }
 
 /** "Auto parts from Canada" / "Soybeans to China": the lane of the reader's trade an update lands on. */
 function laneText(l: StoryMatch["lane"], first = true): string {
   const good = l.good ? goodName(l.good, first) : first ? "Your goods" : "your goods";
-  if (l.side === "sell") return l.dest ? `${good} to ${country(l.dest)}` : good;
-  return l.origin ? `${good} from ${country(l.origin)}` : good;
+  if (l.side === "sell") return l.dest ? `${good} to ${place(l.dest)}` : good;
+  return l.origin ? `${good} from ${place(l.origin)}` : good;
+}
+
+/** What the reader wrote for the EU, when it was one country: a lane to "Germany (EU)" must not read as all the EU. */
+let EU_AS = "";
+
+function place(code: string): string {
+  return code === "EU" && EU_AS ? `${EU_AS} (EU)` : country(code);
 }
 
 /** What it does to the lane, worded to the severity the reports give: a route reported closed is not "slower". */
 function effectOf(s: Story): string {
-  if (s.match.goods === "all_goods" && s.match.channel !== "route" && s.match.channel !== "local_disruption") {
-    return "reported as covering all goods: customs formalities or costs may change; ask your broker";
-  }
+  if (allGoods(s)) return "";
   if (s.match.channel === "route" && lead(s).disruption_type === "route_or_port_closure") return "shipments may be blocked or rerouted, and freight could cost more";
   return EFFECT[`${s.match.channel}/${s.match.sign}`] ?? "";
 }
 
+/** A measure reported as covering all goods reaches every lane with the countries involved; no one lane leads. */
+function allGoods(s: Story): boolean {
+  return s.match.goods === "all_goods" && s.match.channel !== "route" && s.match.channel !== "local_disruption";
+}
+
 function affects(s: Story): string {
+  if (allGoods(s) && status(s).tier !== "over") {
+    const n = 1 + (s.also?.length ?? 0);
+    return `${n} of your ${plural(n, "lane")}: the measure is reported as covering all goods, not yours by name. What it changes is in the reports`;
+  }
   // what is resolved, lifted or unclear says only what it concerns: the reports do not support an effect
   const effect = status(s).tier === "over" ? "" : effectOf(s);
   return `${laneText(s.match.lane)}${effect ? `: ${effect}` : ""}${s.relevance === "indirect" ? " (indirect)" : ""}`;
@@ -105,7 +119,8 @@ function affects(s: Story): string {
  *  that more than one report carries; otherwise one line, to confirm scope first. */
 function checks(s: Story): string[] {
   const t = status(s).tier;
-  if (t === "single") return s.consider ?? [];
+  const policy = lead(s).category === "policy";
+  if (t === "single") return [...(s.consider ?? []), ...(policy ? ["If it is a government measure, look for the issuing authority's own notice."] : [])];
   if (t === "over") return [];
   if (s.match.channel === "route") {
     return lead(s).disruption_type === "route_or_port_closure"
@@ -114,8 +129,13 @@ function checks(s: Story): string[] {
       : ["Ask your forwarder whether your sailings are being rerouted, and how many days that adds.",
         "Check your freight contract for surcharges on this route, and who pays them under your terms."];
   }
+  if (!policy) {
+    return ["Ask your supplier whether output or lead times have changed, and whether they have declared force majeure.",
+      "Ask your forwarder how it affects your bookings and what the alternatives are."];
+  }
   if (t === "loose") return [`Ask your broker whether the measure covers ${laneText(s.match.lane, false)} before you change any order: the reports do not name your goods.`];
-  return (s.consider ?? []).map(named);
+  // rule-making advice does not fit a negotiation between governments
+  return (s.consider ?? []).filter((c) => !(lead(s).instrument === "trade_agreement" && /comment periods/.test(c))).map(named);
 }
 
 type Tone = "act" | "soon" | "watch" | "info" | "done";
@@ -144,8 +164,9 @@ function oddsOf(s: Story): Odds | null {
 /** For a measure on goods: say when the reader's goods are not the ones named. A closed strait or port affects
  *  whatever moves through it, so there is nothing to disclose there. */
 function looseText(s: Story): string {
-  if (s.match.channel === "route") return "";
-  const named = s.match.goods === "hs4" || s.match.goods === "words";
+  if (s.match.channel === "route" || s.match.goods === "all_goods") return "";
+  // for a disruption to production, the reader's sector being the one hit counts as named (a chemicals plant, for chemicals)
+  const named = s.match.goods === "hs4" || s.match.goods === "words" || s.match.goods === "hs2" || s.match.goods === "sector";
   if (s.match.channel === "local_disruption" || s.match.channel === "commodity") {
     return PRODUCTION.has(lead(s).disruption_type ?? "") && !named ? "your goods are not named; the reports name other goods or none" : "";
   }
@@ -321,7 +342,9 @@ function Pulse({ series }: { series: number[] }) {
 const PRESS = ["reuters.com", "apnews.com", "bloomberg.com", "afp.com", "ft.com", "wsj.com", "nikkei.com", "xinhuanet.com",
   "news.cn", "gcaptain.com", "hellenicshippingnews.com", "splash247.com", "lloydslist.com", "joc.com", "freightwaves.com",
   "maritime-executive.com", "tradewindsnews.com", "seatrade-maritime.com", "theloadstar.com", "container-news.com",
-  "porttechnology.org", "argusmedia.com", "spglobal.com", "investinglive.com", "cnbc.com", "scmp.com", "economist.com"];
+  "porttechnology.org", "argusmedia.com", "spglobal.com", "investinglive.com", "cnbc.com", "scmp.com", "economist.com",
+  "business-standard.com", "thehindubusinessline.com", "economictimes.indiatimes.com", "livemint.com", "handelsblatt.com",
+  "lesechos.fr", "caixinglobal.com", "businesstimes.com.sg", "theedgemalaysia.com", "bnnbloomberg.ca", "politico.com", "politico.eu"];
 
 function isPress(source: string): boolean {
   return PRESS.some((d) => source === d || source.endsWith(`.${d}`));
@@ -355,6 +378,7 @@ function whyText(s: Story): string {
   const lane = laneText(s.match.lane, false);
   const t = status(s).tier;
   if (t === "over") return `The reports concern a measure or an event that touches ${lane}. Whether anything changes for you is not clear from them.`;
+  if (allGoods(s)) return "The measure is reported as covering all goods, so it reaches your lanes with the countries involved. Whether it is a duty, a ban, a rebate or a payment rule is in the reports: read them before you act.";
   if (s.match.channel === "route") return `It is on the sea route of your ${lane}${effect ? `: ${effect}` : ""}.`;
   if (s.match.channel === "local_disruption") return `It is at one end of the route of your ${lane}${effect ? `: ${effect}` : ""}.`;
   const loose = looseText(s);
@@ -397,7 +421,7 @@ function asText(s: Story, profile: Profile): string {
   const loose = looseText(s);
   const more = s.storyline.reports - Math.min(reports.length, 3);
   return [
-    `[${st.word}${one(s) ? " · UNCONFIRMED, single report" : ""}] ${title(s)}`,
+    `[${st.word}${one(s) ? ` · UNCONFIRMED, single report (${L.source})` : ""}] ${title(s)}`,
     L.summary,
     `Affects: ${affects(s)}${loose ? ` (${loose})` : ""}`,
     alsoText(s).replace("Also your", "Also:"),
@@ -433,7 +457,8 @@ function shortText(data: Stories, items: Story[], profile: Profile): string {
     ...TIERS.flatMap(({ tier }) => items.filter((s) => status(s).tier === tier).map((s) => {
       const eff = lead(s).category === "policy" && lead(s).instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
       const more = s.also?.length ?? 0;
-      return `- [${status(s).word}${one(s) ? ` · UNCONFIRMED, ${lead(s).source} only` : ""}] ${title(s)}. ${status(s).tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${more ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
+      const tags = [status(s).word, status(s).tier === "early" ? "NOT LAW" : "", one(s) ? `UNCONFIRMED, single report (${lead(s).source})` : "", looseText(s) ? "your goods not named" : ""].filter(Boolean).join(" · ");
+      return `- [${tags}] ${title(s)}. ${status(s).tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${more && !allGoods(s) ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
     })),
     `From news reports, not official notices${data.source === "seed" ? "; a saved sample, not live" : ""}. Confirm before acting.`,
   ].join("\n");
@@ -445,10 +470,11 @@ function briefText(data: Stories, items: Story[], profile: Profile, lanes: Retur
   return [
     `Trade Risk: trade news that affects a business that ${tradeLine(profile)}`,
     `${checked(data)}${asOf ? `; data as of ${asOf}` : ""}${data.source === "seed" ? " (a saved sample, not live)" : ""}`,
+    profile.order?.date ? `Next order or shipment: ${fmt(profile.order.date)}` : "",
     "",
-    ...TIERS.flatMap(({ tier, title: t }) => {
+    ...TIERS.flatMap(({ tier, title: t, note }) => {
       const xs = items.filter((s) => status(s).tier === tier);
-      return xs.length ? [`== ${t} ==`, ...xs.map((s) => `${asText(s, profile).replace(/\nData as of [^\n]+$/, "")}\n`)] : [];
+      return xs.length ? [`== ${t} (${note}) ==`, ...xs.map((s) => `${asText(s, profile).replace(/\nData as of [^\n]+$/, "")}\n`)] : [];
     }),
     lanes.length ? ["Your lanes:", ...lanes.map((l) => `- ${l.text}: ${l.hits.length ? l.hits.map((x) => `[${x.word}] ${x.title}${x.hidden ? " (hidden by you)" : ""}`).join("; ") : laneNone(l.aside, false).toLowerCase()}`), ""].join("\n") : "",
     `${data.candidates ?? data.checked} groups of reports touch these lanes; ${data.checked} were read, ${data.items.length} are on the page${data.set_aside != null ? `, ${data.set_aside} were set aside as not relevant` : ""}.\n`,
@@ -547,7 +573,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
           {!one(s) && (
             <>
               <dt>Kind of source</dt>
-              <dd>{press ? `${press} of the ${reports.length} newest ${press === 1 ? "is" : "are"} from a news wire or the trade press` : `None of the ${reports.length} newest is from a news wire or the trade press`}</dd>
+              <dd>{press ? `${press} of the ${reports.length} newest ${press === 1 ? "is" : "are"} from a news wire, the business press or the trade press` : `None of the ${reports.length} newest is from a news wire, the business press or the trade press`}</dd>
             </>
           )}
           {a && a.last24h + a.prev24h >= 4 && (
@@ -569,6 +595,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
           {s.relevance === "indirect" ? ". An indirect effect: it does not act on your goods themselves." : "."}
           {also ? ` ${also}` : ""}
           {modelSentenceOk(s) && s.why ? " The sentence above is written by a model from that report." : ""}
+          {s.id !== L.id ? " The title and summary describe the whole group of reports; the one matched to you may say something narrower." : ""}
         </p>
       </section>
 
@@ -598,7 +625,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
           {listed.map((r) => (
             <li key={r.id}>
               <span className="when">{r.crawl_time ? stamp(r.crawl_time) : ""}</span>
-              <span><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a> <span className="muted">· {r.source}{isPress(r.source) ? " · wire or trade press" : ""}</span></span>
+              <span><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a> <span className="muted">· {r.source}{isPress(r.source) ? " · wire, business or trade press" : ""}</span></span>
             </li>
           ))}
         </ul>
@@ -664,7 +691,7 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
           {s.id !== L.id && st.tier !== "over" && <p className="upd-latest"><span className="lbl">Matched on</span>{s.title} <span className="muted">· {s.source}</span></p>}
           <p className="upd-you">
             <span className="lbl">{st.tier === "over" ? "Concerns" : "Affects"}</span>{affects(s)}
-            {also.length > 0 && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
+            {also.length > 0 && !allGoods(s) && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
             {loose && <span className="upd-loose"> · {loose[0].toUpperCase() + loose.slice(1)}</span>}
           </p>
           <span className="upd-open"><span className="closed">Details and reports</span><span className="opened">Close</span></span>
@@ -756,7 +783,7 @@ function headline(data: Stories, shown: Story[]): { title: string; lede: string;
   const parts = [[count("now"), "in effect or under way"], [count("soon"), "adopted, not yet in force"], [count("early"), "proposed or in talks"], [count("loose"), "possibly related"], [count("single"), "reported once, not confirmed"], [info, "for information only"]]
     .filter(([c]) => c).map(([c, t]) => `${c} ${t}`);
   const title = strong
-    ? `${countWord(strong)} ${plural(strong, "update")} ${strong === 1 ? "affects" : "affect"} your trade.`
+    ? `${countWord(strong)} ${plural(strong, "update")} ${strong === 1 ? "affects" : "affect"} your trade${watch ? `; ${countWord(watch, false)} more to watch` : ""}.`
     : watch ? `Nothing confirmed on your goods or routes. ${countWord(watch)} to watch.` : "Nothing confirmed on your goods or routes.";
   return { title, lede: `${parts.join(", ")}.`, read };
 }
@@ -786,6 +813,8 @@ let TRADE = "";
 /** Set by the page for the trade on screen: storage is written a moment after the page first renders. */
 function useScope(profile: Profile) {
   TRADE = profile.raw_text ?? "";
+  const wrote = profile.matching?.country_spans?.EU ?? "";
+  EU_AS = !wrote || /^(the )?(eu|europe|european union)$/i.test(wrote) ? "" : /^[A-Za-z]{2}$/.test(wrote) ? country(wrote.toUpperCase()) : wrote[0].toUpperCase() + wrote.slice(1);
 }
 
 function scope(): string {
@@ -843,10 +872,16 @@ function lanesOf(profile: Profile, items: Story[], hidden: string[], aside: Stor
   // what touches every lane is said once above the table, not on each row
   const all = lanes.length >= 4 ? [...new Map([...hit.values()].flat().map((e) => [e.title, e])).values()].filter((e) => lanes.every((l) => (hit.get(l.k) ?? []).some((y) => y.title === e.title))) : [];
   const skip = new Set(all.map((e) => e.title));
-  return {
-    everywhere: all,
-    rows: lanes.map((l) => ({ text: l.text, aside: setAside.get(l.k) ?? 0, hits: (hit.get(l.k) ?? []).filter((e) => !skip.has(e.title)).sort((a, b) => a.rank - b.rank) })),
-  };
+  const rows = lanes.map((l) => ({ text: l.text, aside: setAside.get(l.k) ?? 0, hits: (hit.get(l.k) ?? []).filter((e) => !skip.has(e.title)).sort((a, b) => a.rank - b.rank) }));
+  // lanes that differ only in the good and carry the same updates are one row: "Polyethylene, polypropylene from …"
+  const merged: typeof rows = [];
+  for (const r of rows) {
+    const [good, rest] = r.text.split(/ (?=(?:from|to) )/);
+    const same = merged.find((m) => m.text.split(/ (?=(?:from|to) )/)[1] === rest && m.aside === r.aside && m.hits.map((h) => h.title).join("|") === r.hits.map((h) => h.title).join("|"));
+    if (same && rest) same.text = `${same.text.split(/ (?=(?:from|to) )/)[0]}, ${good.toLowerCase() === good ? good : good[0].toLowerCase() + good.slice(1)} ${rest}`;
+    else merged.push({ ...r });
+  }
+  return { everywhere: all, rows: merged };
 }
 
 /** Nothing matched: say what was checked and against what, how to widen it, and offer a business that does match. */
