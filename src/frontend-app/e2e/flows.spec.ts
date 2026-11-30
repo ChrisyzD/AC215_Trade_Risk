@@ -9,7 +9,7 @@ test("a new user describes their business and gets their brief", async ({ page }
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Tell us what you trade." })).toBeVisible();
   const side = page.getByRole("complementary", { name: "Your trade and what it shows" });
-  await expect(side.getByRole("button", { name: "Describe your trade to continue" })).toBeDisabled();   // nothing described yet
+  await expect(side.getByRole("button", { name: "Type your trade on the left first" })).toBeDisabled();   // nothing described yet
   await page.getByRole("button", { name: /Auto parts distributor, US/ }).click();                       // a preset fills the box
   const start = side.getByRole("button", { name: "Show what affects my trade" });
   await expect(start).toBeEnabled({ timeout: 60_000 });                // the API read the sentence into a trade

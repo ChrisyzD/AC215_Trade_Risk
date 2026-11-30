@@ -67,7 +67,7 @@ function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingPr
     return (
       <div className="card dashed">
         <div className="eyebrow">Your trade, as we read it</div>
-        <p className="muted" style={{ margin: 0 }}>{reading ? "Reading…" : "Describe your business, and what we understood appears here for you to check."}</p>
+        <p className="muted" style={{ margin: 0 }}>{reading ? "Reading…" : "Nothing to check yet. Type your trade in the box on the left, or pick one of the examples below it. What we understood will appear here."}</p>
       </div>
     );
   }
@@ -215,7 +215,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
           <label htmlFor="imports" className="label">What do you buy or sell, from where to where, and when is your next order?</label>
           <textarea id="imports" rows={Math.min(10, Math.max(4, Math.ceil(text.length / 70) + 1))} className="input" value={text} autoFocus
             onChange={(e) => setText(e.target.value)}
-            placeholder={all[0].text} />
+            placeholder="Type here. For example: We import auto parts from Mexico into the US; next order in a month." />
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <span className="small muted" aria-live="polite">
               {reading ? "Reading… this usually takes a few seconds, sometimes up to a minute." : read ? "Check what we understood before you continue." : "In your own words, as you would tell a partner."}
@@ -270,7 +270,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
         <TradeCard m={m} reading={reading} removed={removed} onRemove={(k) => setRemoved([...removed, k])} onRestore={(k) => setRemoved(removed.filter((x) => x !== k))} />
         </div>
         <button type="button" className="btn-hero" style={{ alignSelf: "stretch" }} disabled={!ready} onClick={start}>
-          {ready ? "Show what affects my trade" : m && !current ? "Reading your change…" : "Describe your trade to continue"}
+          {ready ? "Show what affects my trade" : m && !current ? "Reading your change…" : "Type your trade on the left first"}
         </button>
         {initial ? (
           <p className="small muted" style={{ margin: 0, textAlign: "center" }}>

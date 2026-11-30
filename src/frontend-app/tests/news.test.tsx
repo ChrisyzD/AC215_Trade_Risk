@@ -67,7 +67,7 @@ describe("Stating your trade", () => {
     const calls = stubApi((_m, p) => (p === "/v2/profile/read" ? READ : p === "/v2/brief" ? none : p === "/v2/stories" ? page([]) : undefined));
     renderAt("/", null);
     expect(screen.getByRole("heading", { name: "Tell us what you trade." })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Describe your trade to continue" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Type your trade on the left first" })).toBeDisabled();
     expect(screen.getByText(/sent to our server and to a language model/)).toBeInTheDocument();      // what happens to the words
     await userEvent.type(screen.getByLabelText(/What do you buy or sell/), "auto parts ex MX/CA, used machinery to MX");
     const side = screen.getByRole("complementary", { name: "Your trade and what it shows" });
@@ -94,7 +94,7 @@ describe("Stating your trade", () => {
     const side = screen.getByRole("complementary", { name: "Your trade and what it shows" });
     expect(await within(side).findByText(/We could not read a trade in that/, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(side).not.toHaveTextContent("You import");
-    expect(within(side).getByRole("button", { name: "Describe your trade to continue" })).toBeDisabled();
+    expect(within(side).getByRole("button", { name: "Type your trade on the left first" })).toBeDisabled();
   });
 
   it("says how to use it and offers businesses to start from; one click fills the box", async () => {
