@@ -7,7 +7,7 @@
 #   run       make run on the VM (builds the images there, runs the pipeline, saves the log under logs/)
 #   ssh       open a shell on the VM
 #   grant     give the VM's service account what the live app needs: read the collector's bucket, call Vertex AI
-#   open      let the internet reach the web app on port 80 (a firewall rule for this VM's tag only)
+#   open      let the internet reach the web app on ports 80 and 443 (a firewall rule for this VM's tag only)
 #   live      start the app and the live path on the VM (after deploy): http://<external IP>/
 #   logs      the live path's last lines
 #   status    VM state and the containers on it
@@ -58,7 +58,9 @@ deploy() {
   git -C "$(git rev-parse --show-toplevel)" archive --format=tar.gz -o "$tarball" HEAD
   run gcloud compute scp "$tarball" "$VM:~/" --project="$PROJECT" --zone="$ZONE"
   # The tarball has no .git, so the commit is stored next to the code for `run`
-  on_vm "rm -rf $REMOTE_DIR && mkdir $REMOTE_DIR && tar -xzf $(basename "$tarball") -C $REMOTE_DIR \
+  # data/ (collected batches, the layers' answers, the live stories) and logs/ are kept: they are what was paid for
+  on_vm "mkdir -p $REMOTE_DIR && sudo find $REMOTE_DIR -mindepth 1 -maxdepth 1 ! -name data ! -name logs -exec rm -rf {} + \
+    && tar -xzf $(basename "$tarball") -C $REMOTE_DIR \
     && echo $sha > $REMOTE_DIR/.git-sha && rm $(basename "$tarball") \
     && timeout 600 bash -c 'until sudo docker compose version >/dev/null 2>&1; do echo waiting for Docker; sleep 10; done'"
   rm -rf "$(dirname "$tarball")"
@@ -76,18 +78,25 @@ grant() {
 open_web() {
   if ! gcloud compute firewall-rules describe "$FIREWALL" --project="$PROJECT" >/dev/null 2>&1; then
     run gcloud compute firewall-rules create "$FIREWALL" --project="$PROJECT" --network=default --direction=INGRESS \
-      --allow=tcp:80 --source-ranges=0.0.0.0/0 --target-tags="$FIREWALL"
+      --allow=tcp:80,tcp:443 --source-ranges=0.0.0.0/0 --target-tags="$FIREWALL"
   fi
   run gcloud compute instances add-tags "$VM" --project="$PROJECT" --zone="$ZONE" --tags="$FIREWALL"
 }
 
-# The app (API, web on port 80) and the live path. Credentials come from the metadata server (API_ASSUME_ADC); the
+# The app (API, web app behind HTTPS) and the live path. Credentials come from the metadata server (API_ASSUME_ADC); the
 # live path copies the week's batches from the collector's bucket (LIVE_SOURCE). Spending stops at the limits in
 # docker-compose.yml: LIVE_DAY_BUDGET_USD and LIVE_TOTAL_BUDGET_USD for news, API_DAY_BUDGET_USD for visitors' calls
 live() {
-  on_vm "cd $REMOTE_DIR && sudo env GIT_SHA=\$(cat .git-sha) GOOGLE_CLOUD_PROJECT=$PROJECT API_ASSUME_ADC=1 WEB_PORT=80 \
-    LIVE_SOURCE=gs://$BUCKET/clean/gkg docker compose --profile app --profile live up -d --build \
-    api-service frontend-app processor-live"
+  local ip host
+  ip=$(gcloud compute instances describe "$VM" --project="$PROJECT" --zone="$ZONE" \
+    --format='value(networkInterfaces[0].accessConfigs[0].natIP)')
+  host=${SITE_HOST:-${ip//./-}.sslip.io}   # sslip.io answers <a-b-c-d>.sslip.io with a.b.c.d: a name without a domain
+  on_vm "cd $REMOTE_DIR && sudo env GIT_SHA=\$(cat .git-sha) GOOGLE_CLOUD_PROJECT=$PROJECT API_ASSUME_ADC=1 WEB_PORT=3000 \
+    SITE_HOST=$host LIVE_SOURCE=gs://$BUCKET/clean/gkg docker compose --profile app --profile live --profile tls up -d \
+    --build api-service frontend-app processor-live web-tls \
+    && sudo docker restart mlops-api-service && sleep 15 && sudo docker restart trade-risk-frontend-app"
+  # the API mounts its source folder, which deploy replaced; nginx keeps a rebuilt API's old address: both restart
+  echo "https://$host/"
 }
 
 status() {

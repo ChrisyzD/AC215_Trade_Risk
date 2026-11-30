@@ -469,6 +469,26 @@ services:
     networks:
       - mlops-network
 
+  # HTTPS in front of the web app (profile "tls", for a public host: src/deployment/README.md). Caddy gets and renews
+  # a Let's Encrypt certificate for SITE_HOST, which must resolve to this machine with ports 80 and 443 reachable, and
+  # redirects http to https. Start the web app with WEB_PORT set to something other than 80
+  web-tls:
+    profiles: ["tls"]
+    image: caddy:2.10-alpine
+    container_name: trade-risk-web-tls
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_HOST:-localhost}", "--to", "frontend-app:80"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data  # the certificate, kept across restarts (Let's Encrypt limits how often one is issued)
+    depends_on:
+      - frontend-app
+    mem_limit: 128m
+    networks:
+      - mlops-network
+
   # Frontend development container (profile "dev"): the tests and the type check with the source bind-mounted.
   #   docker compose run --rm dev-web            # vitest
   #   docker compose run --rm dev-web npm run typecheck
@@ -515,6 +535,7 @@ services:
       start_period: 40s
 
 volumes:
+  caddy-data:
   postgres_data:
     driver: local
   chroma_data:
