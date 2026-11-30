@@ -71,8 +71,14 @@ def test_the_model_decides_and_none_is_hidden(api, tuned):
 
 def test_a_failed_call_is_skipped_and_all_failed_falls_back(api, tuned, monkeypatch):
     rows = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "show_none": True}).json()["items"]
-    tuned[rows[0]["id"]] = None
-    assert api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()["failed"] == 1
+    # a storyline of three or more reports is judged through two of them, so one failed call need not lose it:
+    # find a story whose own failure does
+    failed = []
+    for r in rows:
+        tuned[r["id"]] = None
+        failed.append(api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()["failed"])
+        del tuned[r["id"]]
+    assert 1 in failed and set(failed) <= {0, 1}
     monkeypatch.setattr(stories, "judge", lambda system, msgs: [None] * len(msgs))
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()
     assert d["method"] == "rules" and d["note"]
@@ -83,7 +89,7 @@ def test_one_item_per_storyline_with_the_other_reports_under_it(api, monkeypatch
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "limit": 50}).json()
     lines = [i["storyline"]["id"] for i in d["items"]]
     assert len(lines) == len(set(lines))
-    assert all(i["storyline"]["reports"] == 1 + len(i["similar"]) or len(i["similar"]) == 8 for i in d["items"])
+    assert all(i["storyline"]["reports"] == 1 + len(i["similar"]) or len(i["similar"]) == 30 for i in d["items"])
 
 
 def test_storylines_link_stages_and_keep_the_event_ids_contract():

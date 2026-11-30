@@ -12,7 +12,51 @@ import { useApp, useAsync } from "../state";
 import type { Brief, Profile, Summary } from "../types";
 import { Onboarding } from "./Onboarding";
 
+/** The home page: the news for this trade. The older duty-case data is one line under it, never a second page
+ *  stitched on: its dates and percentages belong to another dataset. */
 export function BriefPage() {
+  const { profile } = useApp();
+  if (!profile) return <Onboarding />;
+  return (
+    <>
+      <h1 className="sr-only">News for your trade</h1>
+      <NewsForYou profile={profile} />
+      <DutyLine profile={profile} />
+    </>
+  );
+}
+
+/** One closed line on the US duty cases: how many of the cases we hold may relate to this trade, as of when the data
+ *  ends, with the way in. No percentages here. */
+function DutyLine({ profile }: { profile: Profile }) {
+  const { asOf, link, meta } = useApp();
+  const us = profile.home === "US" || profile.origins.some((o) => o.code === "US");
+  const { data } = useAsync(() => (us ? api.brief(profile, asOf) : Promise.resolve(null)), [asOf, JSON.stringify(profile), us]);
+  if (!us || !data) return null;
+  const cases = [...data.changed, ...data.watching];
+  return (
+    <details className="fold">
+      <summary>
+        {cases.length
+          ? `US duty cases: ${cases.length} of the ${meta.cases} we hold (to ${fmt(meta.data_ends)}) may relate to your goods. Older data, not today's.`
+          : `US duty cases: none of the ${meta.cases} we hold (to ${fmt(meta.data_ends)}) matches your goods. Not a clearance.`}
+      </summary>
+      <p className="muted" style={{ margin: 0 }}>
+        A separate, older dataset: US anti-dumping and countervailing duty cases from official notices, ending on{" "}
+        {fmt(meta.data_ends)}. {cases.length ? "A match is by product family and country and may not be your supplier or your product." : "No match here does not mean your goods are outside a duty order."}
+        {" "}Confirm AD/CVD scope with your broker.
+      </p>
+      {cases.length > 0 && <ul className="checks">{cases.slice(0, 6).map((c) => <li key={c.id}><Link to={link(`/measures/${c.id}`)}>{c.title}</Link></li>)}</ul>}
+      <div className="row" style={{ gap: 10 }}>
+        {cases.length > 0 && <Link to={link("/brief")} className="btn-outline">Open the duty-case view for your goods</Link>}
+        <Link to={link("/explore")} className="btn-outline">Browse all duty cases</Link>
+      </div>
+    </details>
+  );
+}
+
+/** The duty cases that touch this trade, as of the date chosen: the older module's own page. */
+export function DutyBriefPage() {
   const { profile } = useApp();
   if (!profile) return <Onboarding />;
   return <BriefFor profile={profile} />;
@@ -21,17 +65,10 @@ export function BriefPage() {
 function BriefFor({ profile }: { profile: Profile }) {
   const { asOf } = useApp();
   const { data, error } = useAsync(() => api.brief(profile, asOf), [asOf, JSON.stringify(profile)]);
-  // The news comes first: it is what changes every 15 minutes. It loads on its own, so a slow or failed brief does
-  // not hold it back.
-  return (
-    <>
-      <NewsForYou profile={profile} />
-      {error ? <Problem message={error} />
-        : !data ? <Loading label="Loading your brief" />
-        : profile.created_week === data.week ? <FirstBrief b={data} profile={profile} />
-        : <WeeklyBrief b={data} profile={profile} />}
-    </>
-  );
+  return error ? <Problem message={error} />
+    : !data ? <Loading label="Loading the duty cases for your goods" />
+    : profile.created_week === data.week ? <FirstBrief b={data} profile={profile} />
+    : <WeeklyBrief b={data} profile={profile} />;
 }
 
 export function ProfileChips({ profile, withRole = false }: { profile: Profile; withRole?: boolean }) {
@@ -250,31 +287,20 @@ function FirstBrief({ b, profile }: { b: Brief; profile: Profile }) {
   );
 }
 
-/** No duty case touches this user: the news above is the page. What we understood stays in view; the duty cases
- *  fold into one closed line. */
+/** No duty case touches this trade. */
 function NoMeasures({ profile }: { profile: Profile }) {
-  const { link } = useApp();
+  const { link, meta } = useApp();
   return (
-    <>
-      <h1 className="sr-only">Your brief</h1>
-      <section className="card" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px 24px", padding: "20px 28px" }}>
-        <div className="stack" style={{ gap: 8 }}>
-          <div className="eyebrow">What we understood</div>
-          <div className="chips"><ProfileChips profile={profile} withRole /></div>
-        </div>
-        <Link to={link("/profile")} className="btn-outline">Correct anything</Link>
-      </section>
-      <details className="fold">
-        <summary>No US duty case touches your goods</summary>
-        <p className="muted" style={{ margin: 0 }}>
-          We also follow US anti-dumping and countervailing duty cases, from the first official notice to the duty order.
-          {profile.home !== "US" ? " These are US measures only." : ""} None matches your goods and origins.
-        </p>
-        <div className="row" style={{ gap: 10 }}>
-          <Link to={link("/profile")} className="btn-outline">Edit profile</Link>
-          <Link to={link("/explore")} className="btn-outline">Browse all measures</Link>
-        </div>
-      </details>
-    </>
+    <section className="stack" style={{ gap: 12, paddingTop: 8 }}>
+      <h1 className="h1">No US duty case we hold matches your goods.</h1>
+      <p className="lede">
+        {meta.cases} cases, to {fmt(meta.data_ends)}.{profile.home !== "US" ? " These are US measures only." : ""} Not a clearance:
+        confirm AD/CVD scope with your broker.
+      </p>
+      <div className="row" style={{ gap: 10 }}>
+        <Link to={link("/profile")} className="btn-outline">Change your trade</Link>
+        <Link to={link("/explore")} className="btn-outline">Browse all duty cases</Link>
+      </div>
+    </section>
   );
 }

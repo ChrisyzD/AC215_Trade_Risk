@@ -116,6 +116,7 @@ class FeedbackIn(BaseModel):
     story_id: str = Field(max_length=80)
     verdict: Literal["useful", "not_relevant", "already_knew"]
     profile: ProfileIn
+    matching: dict | None = None
     text: str = Field(default="", max_length=2000)
     shown: dict = Field(default_factory=dict, description="What the model answered: relevance, urgency, why")
 
@@ -285,7 +286,7 @@ def story_feedback(body: FeedbackIn) -> None:
     s = next((r for r in story_store().rows if r["id"] == body.story_id), None)
     if s is None:
         raise HTTPException(404, f"No story {body.story_id}.")
-    u = stories.card_user(_user(body.profile, body.text))
+    u = stories.card_user(matching.Profile.from_read(body.matching) if body.matching else _user(body.profile, body.text))
     stories.record_feedback(config.FEEDBACK_PATH, {
         "story_id": body.story_id, "verdict": body.verdict, "shown": body.shown, "model": stories.endpoint(),
         "input": stories.user_message(u, s["card"])})

@@ -56,10 +56,17 @@ class Profile:
         for b in r["buys"]:
             g = Good(b["label"], tuple(b["hs"]), b.get("use", ""))
             lanes += [Lane(g, c, home, "buy") for c in b["from"] or [None]]
+        bought = {b["label"] for b in r["buys"]}
         for x in r["sells"]:
             g = Good(x["label"], tuple(x["hs"]))
             for m in x["to"] or [None]:
-                lanes.append(Lane(g, None, home, "compete") if m == home else Lane(g, home, m, "sell"))
+                if m == home:
+                    # sold at home: it competes with imports, unless the user imports it themselves (a distributor
+                    # reselling what they buy abroad is on the importer's side of a duty, not the home producer's)
+                    if x["label"] not in bought:
+                        lanes.append(Lane(g, None, home, "compete"))
+                else:
+                    lanes.append(Lane(g, home, m, "sell"))
         return cls(home=home, lanes=lanes, text=r.get("raw_text", ""), role=r["role"],
                    horizon_days=horizon_days(r.get("horizon") or {}))
 
@@ -265,6 +272,18 @@ def disruption_hit(lane: Lane, s: dict) -> Hit | None:
     if gm in STRONG or (gm == "sector" and not where):
         return Hit(lane, "indirect", "commodity", gm, "price", f"a disruption to {lane.good.label} supply")
     return None
+
+
+def hits(p: Profile, s: dict) -> list[Hit]:
+    """Every lane of the user the story touches, strongest first, one per good and route."""
+    f = disruption_hit if s.get("category") == "disruption" else policy_hit
+    out, seen = [], set()
+    for h in sorted((h for lane in p.lanes if (h := f(lane, s))), key=Hit.rank):
+        k = (h.lane.good.label, h.lane.origin, h.lane.dest)
+        if k not in seen:
+            seen.add(k)
+            out.append(h)
+    return out
 
 
 def recall(p: Profile, s: dict) -> Hit | None:

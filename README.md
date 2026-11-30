@@ -48,7 +48,8 @@ make down           # stop the containers
 
 `make live` calls our scoring model and Gemini for new articles ($0.02 to $0.17 a batch at list price; it stops at
 `LIVE_DAY_BUDGET_USD`, default $12 a day, and at `LIVE_TOTAL_BUDGET_USD`, default $150 in all) and needs Google Cloud
-credentials. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
+credentials. With `LIVE_SOURCE=gs://trade-risk-data/clean/gkg` it copies the week's batches from the cloud collector
+itself; a week is read from its Monday (UTC), so start it on a Monday or collect the earlier days first. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
 
 ## Pipeline
 

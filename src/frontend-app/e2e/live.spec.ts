@@ -20,13 +20,13 @@ test("the news shows the feed's state and what each batch changed", async ({ pag
   const strip = news.getByRole("status", { name: "News feed" });
   await expect(strip).toBeVisible();
   if (live.source === "seed") {
-    await expect(strip).toContainText("Not live. These are saved stories");
+    await expect(strip).toContainText("Not live: a saved sample of reports");
   } else {
     await expect(strip).toContainText(`newest batch ${live.latest.batch.slice(11, 16)} UTC`);
     await strip.locator("summary").click();
     await expect(strip.locator(".live-batch").first()).toContainText("articles read");
   }
-  await expect(news.getByRole("article").first()).toBeVisible({ timeout: 60_000 });   // the tuned model has answered
+  await expect(news.locator("details.upd").first()).toBeVisible({ timeout: 60_000 });   // the tuned model has answered
   await news.scrollIntoViewIfNeeded();
   await news.screenshot({ path: `${SHOTS}/news-${live.source}.png` });
   await page.screenshot({ path: `${SHOTS}/brief-${live.source}.png`, fullPage: true });
@@ -37,7 +37,7 @@ test("the same on a phone", async ({ page }) => {
   await page.goto("/");
   const news = page.getByRole("region", { name: "From the news" });
   await expect(news.getByRole("status", { name: "News feed" })).toBeVisible();
-  await expect(news.getByRole("article").first()).toBeVisible({ timeout: 60_000 });
+  await expect(news.locator("details.upd").first()).toBeVisible({ timeout: 60_000 });
   await news.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/news-phone.png` });
 });

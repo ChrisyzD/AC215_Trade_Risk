@@ -102,3 +102,33 @@ export function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
+
+const REGION = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+const COUNTRY: Record<string, string> = { US: "the US", EU: "the EU", GB: "the UK", AE: "the UAE", KR: "South Korea", RU: "Russia", IR: "Iran" };
+
+/** "CA" -> "Canada", "US" -> "the US". An unknown code is returned as it is. */
+export function country(code: string): string {
+  if (COUNTRY[code]) return COUNTRY[code];
+  try {
+    return REGION?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** Text from the API with its `{CODE}` marks written out as country names. */
+export function named(t: string): string {
+  return t.replace(/\{([A-Z]{2})\}/g, (_, c: string) => country(c));
+}
+
+/** A topic from the API as a title: "sanctions by {US} on {IR}" -> "Sanctions by the US on Iran". */
+export function topicText(t: string): string {
+  const s = named(t);
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** "2026-09-27 23:45:00+00:00" -> "27 Sep 2026, 23:45 UTC". Always with the year: these lines get forwarded. */
+export function stamp(isoTime: string): string {
+  const t = isoTime.replace(" ", "T");
+  return `${fmt(t)}, ${t.slice(11, 16)} UTC`;
+}

@@ -74,8 +74,11 @@ GEMINI_TIMEOUT_S = float(os.environ.get("API_GEMINI_TIMEOUT_S", "20"))
 RELEVANCE_ENDPOINT = os.environ.get("RELEVANCE_ENDPOINT") or None
 RELEVANCE_LOCATION = os.environ.get("RELEVANCE_LOCATION", "us")
 RELEVANCE_BASE_URL = os.environ.get("RELEVANCE_BASE_URL", "https://aiplatform.us.rep.googleapis.com")
-RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "24"))   # stories judged per request, at most
+RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "60"))   # stories judged per request, at most
 RELEVANCE_CONCURRENCY = int(os.environ.get("RELEVANCE_CONCURRENCY", "8"))
+# What the API's own model calls (reading a description, judging the news) may cost in one UTC day, at list price;
+# past it the rule-based reader and the matched shortlist answer until the next day (spend.py)
+API_DAY_BUDGET_USD = float(os.environ.get("API_DAY_BUDGET_USD", "3"))
 # The live feed (v2/live.py): the folder the processor's live path writes after each 15-minute batch
 # (<processor data>/live). Unset: the committed export, seed/stories.jsonl.gz, is served.
 LIVE_DIR = os.environ.get("API_LIVE_DIR") or None

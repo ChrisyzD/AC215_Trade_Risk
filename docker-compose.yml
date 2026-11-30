@@ -195,7 +195,10 @@ services:
         GIT_SHA: ${GIT_SHA:-dev}
     image: trade-risk/data-processor:local
     container_name: trade-risk-processor-live
-    command: ["live", "--watch", "30"]
+    # --allow-missing: GDELT skips a batch now and then (2026-11-30 00:30 UTC never came), and without it the day
+    # would wait for that batch for good. A batch that only comes late is read by the next run: each run takes
+    # every batch of the day so far that is on disk
+    command: ["live", "--watch", "30", "--allow-missing"]
     restart: unless-stopped
     environment:
       TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
@@ -205,6 +208,9 @@ services:
       LAYER3_PROFILE: ${LAYER3_PROFILE:-quality}
       LIVE_DAY_BUDGET_USD: ${LIVE_DAY_BUDGET_USD:-12}
       LIVE_TOTAL_BUDGET_USD: ${LIVE_TOTAL_BUDGET_USD:-150}
+      # the collector's clean folder in Cloud Storage (gs://trade-risk-data/clean/gkg): the week's batches not on
+      # disk are copied before each look. Empty: only batches already in data/clean/gkg are read
+      LIVE_SOURCE: ${LIVE_SOURCE:-}
       LAYER2_SCORER: ${LAYER2_SCORER:-student}   # the distilled model; "jev" needs TYPESAFE_API_KEY
     volumes:
       - ${PIPELINE_DATA_DIR:-./data}:/data
@@ -424,6 +430,10 @@ services:
       - RELEVANCE_ENDPOINT=${RELEVANCE_ENDPOINT-projects/462709302248/locations/us/endpoints/6233861493582987264}
       # The live feed: what processor-live writes after each batch. Empty folder: the committed export is served.
       - API_LIVE_DIR=/live
+      # What the API's own model calls may cost in one UTC day; past it the rule-based paths answer (spend.py)
+      - API_DAY_BUDGET_USD=${API_DAY_BUDGET_USD:-3}
+      # 1 on a Compute Engine VM, where credentials come from the metadata server (config.adc_available)
+      - API_ASSUME_ADC=${API_ASSUME_ADC:-}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
@@ -458,6 +468,26 @@ services:
     depends_on:
       api-service:
         condition: service_healthy
+    mem_limit: 128m
+    networks:
+      - mlops-network
+
+  # HTTPS in front of the web app (profile "tls", for a public host: src/deployment/README.md). Caddy gets and renews
+  # a Let's Encrypt certificate for SITE_HOST, which must resolve to this machine with ports 80 and 443 reachable, and
+  # redirects http to https. Start the web app with WEB_PORT set to something other than 80
+  web-tls:
+    profiles: ["tls"]
+    image: caddy:2.10-alpine
+    container_name: trade-risk-web-tls
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_HOST:-localhost}", "--to", "frontend-app:80"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data  # the certificate, kept across restarts (Let's Encrypt limits how often one is issued)
+    depends_on:
+      - frontend-app
     mem_limit: 128m
     networks:
       - mlops-network
@@ -508,6 +538,7 @@ services:
       start_period: 40s
 
 volumes:
+  caddy-data:
   postgres_data:
     driver: local
   chroma_data:

@@ -11,11 +11,11 @@ const NOW = Date.parse("2026-11-28T14:52:00Z");
 function story(id: string, title: string, lastSeen: string) {
   return {
     id, title, source: "example.com", url: `https://example.com/${id}`, crawl_time: lastSeen, category: "policy",
-    summary: title, countries: ["US", "VN"], stage: "proposal", chokepoint: null, relevance: "direct", urgency: "medium",
+    summary: "What happened, in one sentence.", countries: ["US", "VN"], stage: "proposal", chokepoint: null, relevance: "direct", urgency: "medium",
     touches: "your pressure washers", why: "It would raise your landed cost.",
     match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "exact", reason: "",
       lane: { good: "pressure washers", use: "resale", origin: "VN", dest: "US", side: "buy" } },
-    storyline: { id: "sl-1", reports: 3, first_seen: "2026-11-28 09:00:00+00:00", last_seen: lastSeen, sources: ["example.com"], events: [], odds: null },
+    storyline: { id: "sl-1", topic: title, reports: 3, first_seen: "2026-11-28 09:00:00+00:00", last_seen: lastSeen, sources: ["example.com"], events: [], odds: null },
     similar: [],
   };
 }
@@ -74,9 +74,9 @@ describe("the live feed on the brief", () => {
     expect(rows[2]).toHaveTextContent("+1 report, now 6");
     expect(strip).toHaveTextContent("14:30 UTC · 1,912 articles read, 1 kept, 1 changed stage");
 
-    const items = within(screen.getByRole("region", { name: "From the news" })).getAllByRole("article");
-    expect(within(items[0]).getByText("Updated 14:45 UTC")).toBeInTheDocument();          // its storyline got a report in the newest batch
-    expect(within(items[1]).queryByText(/Updated/)).toBeNull();
+    const items = [...screen.getByRole("region", { name: "From the news" }).querySelectorAll<HTMLElement>("details.upd")];
+    expect(within(items[0]).getByText("New report 14:45 UTC")).toBeInTheDocument();       // it got a report in the newest batch
+    expect(within(items[1]).queryByText(/New report/)).toBeNull();
   });
 
   it("shows a few storylines per batch and counts the rest", async () => {
@@ -100,7 +100,7 @@ describe("the live feed on the brief", () => {
     const calls = stubApi((_m, p) => (p === "/v2/brief" ? brief : p === "/v2/live" ? feed
       : p === "/v2/stories" ? { days: [], stories: 1, checked: 1, method: "tuned", model: "m", items } : undefined));
     renderAt("/?as_of=2023-09-04");
-    expect(await screen.findByText("First story")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "First story" })).toBeInTheDocument();
     const before = calls.filter((c) => c.path === "/v2/stories").length;
     expect(before).toBe(1);                                   // once on load, after the feed's state is known
 
@@ -110,7 +110,7 @@ describe("the live feed on the brief", () => {
     feed = live([batch("15:00", [line("Second story", true)]), batch("14:45", [])]);
     items = [story("s2", "Second story", "2026-11-28 15:00:00+00:00"), ...items];
     await act(() => vi.advanceTimersByTimeAsync(60_000));
-    await waitFor(() => expect(within(screen.getByRole("region", { name: "From the news" })).getAllByRole("article").map((a) => within(a).getAllByRole("link")[0].textContent)).toEqual(["Second story", "First story"]));
+    await waitFor(() => expect([...screen.getByRole("region", { name: "From the news" }).querySelectorAll(".upd-title")].map((a) => a.textContent)).toEqual(["Second story", "First story"]));
     await waitFor(() => expect(screen.getByRole("status", { name: "News feed" })).toHaveTextContent("newest batch 15:00 UTC"));
   });
 
@@ -127,14 +127,14 @@ describe("the live feed on the brief", () => {
 
     feed = { source: "seed", stories: 974, days: ["20260926", "20260927"], storylines: 500, check_every_s: 20, latest: null, batches: [] };
     renderAt("/?as_of=2023-09-04");
-    expect(await screen.findByRole("status", { name: "News feed" })).toHaveTextContent("Not live. These are saved stories from 26 Sep 2026 to 27 Sep 2026.");
+    expect(await screen.findByRole("status", { name: "News feed" })).toHaveTextContent("Not live: a saved sample of reports from 26 Sep 2026 to 27 Sep 2026.");
   });
 
   it("leaves the brief as it is when the feed does not answer", async () => {
     stubApi((_m, p) => (p === "/v2/brief" ? brief
       : p === "/v2/stories" ? { days: [], stories: 1, checked: 1, method: "tuned", model: "m", items: [story("s1", "First story", "2026-11-28 14:45:00+00:00")] } : undefined));
     renderAt("/?as_of=2023-09-04");
-    expect(await screen.findByText("First story")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "First story" })).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: "News feed" })).toBeNull();
   });
 });

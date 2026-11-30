@@ -30,7 +30,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from trade_risk_api import config, nl
+from trade_risk_api import config, nl, spend
 from trade_risk_api.v2 import matching, odds, playbook, storylines
 from trade_risk_api.v2.data import EU
 
@@ -128,23 +128,37 @@ def card_user(p: matching.Profile) -> User:
 CHANNEL_CAP = {"route": 3, "local_disruption": 2}
 
 
+LANE_FLOOR = 3   # storylines read for each lane before the rest compete: a lane's result must not depend on the others
+
+
 def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict, matching.Hit, int]]:
-    """One story per storyline that touches the user's lanes in a direction that matters (docs/matching/SPEC.md),
-    strongest first: direct before indirect, the closest goods match, then the newest; disruption channels capped
-    (CHANNEL_CAP). The story is the storyline's strongest match; the model judges the storyline through it."""
+    """One story per storyline that touches the user's lanes in a direction that matters (docs/matching/SPEC.md).
+    First every lane gets its LANE_FLOOR strongest storylines, so adding a product cannot push another lane's news
+    out; then the rest by strength (direct before indirect, the closest goods match, then the newest), disruption
+    channels capped (CHANNEL_CAP), up to k. The story is the storyline's strongest match; the model judges the
+    storyline through it."""
     hits = [(s, h) for s in stories.rows if (h := matching.recall(p, s))]
     hits.sort(key=lambda x: x[0]["crawl_time"], reverse=True)   # stable: newest first among equals
     hits.sort(key=lambda x: x[1].rank())
-    out, seen, per = [], set(), Counter()
-    for s, h in hits:
-        li = stories.lines.of_story[s["id"]]
-        if li in seen or per[h.channel] >= CHANNEL_CAP.get(h.channel, k):
-            continue
-        seen.add(li)
+    out, seen, per, lane = [], set(), Counter(), Counter()
+
+    def take(s: dict, h: matching.Hit) -> None:
+        seen.add(stories.lines.of_story[s["id"]])
         per[h.channel] += 1
-        out.append((s, h, li))
-        if len(out) == k:
+        out.append((s, h, stories.lines.of_story[s["id"]]))
+
+    for s, h in hits:                       # the floor for each lane
+        key = (h.lane.good.label, h.lane.origin, h.lane.dest)
+        if stories.lines.of_story[s["id"]] not in seen and lane[key] < LANE_FLOOR and len(out) < k:
+            lane[key] += 1
+            take(s, h)
+    for s, h in hits:                       # then the strongest of the rest
+        if len(out) >= k:
             break
+        if stories.lines.of_story[s["id"]] in seen or per[h.channel] >= CHANNEL_CAP.get(h.channel, k):
+            continue
+        take(s, h)
+    out.sort(key=lambda x: x[1].rank())
     return out
 
 
@@ -173,23 +187,186 @@ def odds_model() -> odds.Model | None:
     return _ODDS[0]
 
 
+_INSTRUMENT = {"import_barrier": "tariffs and import limits", "trade_defence": "trade-defence duties",
+               "export_barrier": "export limits", "sanctions": "sanctions", "sps_tbt": "product rules",
+               "subsidy": "subsidies", "localisation_requirement": "local-content rules",
+               "export_promotion": "export support"}
+_DISRUPTION = {"route_or_port_closure": "route closed", "shipping_attack": "attacks on shipping",
+               "output_or_export_halt": "output or exports halted", "accident_fire_outage": "accident or outage",
+               "natural_disaster": "natural disaster", "strike": "strike", "shortage": "shortage",
+               "congestion_delay": "congestion and delays"}
+_CHOKEPOINT = {"hormuz": "Strait of Hormuz", "red_sea_bab_el_mandeb": "Red Sea and Bab el-Mandeb", "suez": "Suez Canal",
+               "panama": "Panama Canal", "malacca": "Strait of Malacca", "black_sea": "Black Sea"}
+SERIES_HOURS, SERIES_STEP = 48, 4
+
+
+def _names(codes: list[str]) -> str:
+    """Countries as `{CODE}` marks: the page writes the names (it has every country's; this service does not)."""
+    codes = [c for c in codes if c != "ALL" and not (c in EU and "EU" in codes)]   # "the EU and Ireland" is the EU
+    ns = [f"{{{c}}}" for c in codes]
+    if not ns:
+        return ""
+    if len(ns) > 3:
+        return f"{len(ns)} countries"
+    return ns[0] if len(ns) == 1 else ", ".join(ns[:-1]) + " and " + ns[-1]
+
+
+def _most(reps: list[dict], key: str) -> str | None:
+    c = Counter(r.get(key) for r in reps if r.get(key) not in (None, "", "none", "other", "unknown"))
+    return c.most_common(1)[0][0] if c else None
+
+
+def topic(reps: list[dict]) -> str:
+    """A storyline as a one-line title, the way an advisory is titled: the place and what happened for a disruption
+    ("Strait of Hormuz: route closed"), the instrument and who applies it to whom for a policy ("Sanctions by {US} on
+    {IR}"), countries as `{CODE}`. Empty when the reports do not say."""
+    if not reps:
+        return ""
+    if Counter(r.get("category") for r in reps).most_common(1)[0][0] == "disruption":
+        cp = _most(reps, "chokepoint")
+        where = _CHOKEPOINT.get(cp or "") or _most(reps, "place") or ""
+        what = _DISRUPTION.get(_most(reps, "disruption_type") or "", "")
+        return f"{where}: {what}" if where and what else where     # no place: the report's own title says more
+    name = _most(reps, "measure_name")
+    instr = _most(reps, "instrument")
+    pairs = Counter((tuple(sorted(r.get("implementers") or [])), tuple(sorted(r.get("affected") or []))) for r in reps
+                    if r.get("implementers"))
+    if not pairs:
+        return name or ""
+    imp, aff = pairs.most_common(1)[0][0]
+    if name and len(name) <= 60:     # the measure's own name, as an advisory would title it, and who applies it
+        name = f"easing or removal of {name}" if _most(reps, "direction") == "liberalising" and instr != "trade_agreement" else name
+        return f"{name} ({_names(sorted(set(imp) | (set(aff) if instr == 'trade_agreement' else set())))})"
+    if instr == "trade_agreement":
+        agreed = _most(reps, "stage") in ("passed", "in_force")     # talks until it is agreed
+        return f"{'Trade agreement' if agreed else 'Trade talks'}: {_names(sorted(set(imp) | set(aff)))}"
+    who, on = _names(list(imp)), _names([a for a in aff if a not in imp])
+    what = _INSTRUMENT.get(instr or "", "trade measure")
+    # which way it goes is part of what it is: a request to cut a tariff must not read as a new tariff
+    easing = _most(reps, "direction") == "liberalising"
+    what = f"easing of {what}" if easing else what
+    goods = _most(reps, "products") or ""
+    goods = f": {goods}" if goods and len(goods) <= 70 and "," in goods or 0 < len(goods) <= 40 else ""
+    return f"{what[0].upper()}{what[1:]} by {who}" + (f" on {on}" if on else "") + goods
+
+
+def series(reps: list[dict], now: datetime) -> list[int]:
+    """Reports per SERIES_STEP hours over the last SERIES_HOURS, oldest first: the storyline's pulse."""
+    n = SERIES_HOURS // SERIES_STEP
+    out = [0] * n
+    for r in reps:
+        h = (now - odds._t(r)).total_seconds() / 3600
+        if 0 <= h < SERIES_HOURS:
+            out[n - 1 - int(h // SERIES_STEP)] += 1
+    return out
+
+
+def _headline(m: dict) -> str:
+    """A report's headline reduced to what a reprint keeps: its first six words, letters and digits only ("U.S." and
+    "US" the same, a site's suffix after the headline gone)."""
+    import re
+
+    words = re.sub(r"[^a-z0-9 ]", "", str(m.get("title") or m["id"]).lower().replace("u.s.", "us")).split()
+    return " ".join(words[:6])
+
+
+def thread_of(stories: Stories, li: int, shown: str) -> list[dict]:
+    """The reports of a storyline that are on the shown report's own thread: those that share its chokepoint or its
+    pair of countries and instrument (its event, when it has neither). A storyline can hold more than one thing (the grouping
+    is by rules); what the user is shown, counted and linked to must be the thing in front of them."""
+    L = stories.lines
+    reps = [m for i in L.lines[li] for m in L.events[i].members]
+    me = next((m for m in reps if m["id"] == shown), None)
+    if me is None:
+        return reps
+    keys = storylines.thread_keys(me)
+    if keys:   # the reports on the same chokepoint, or the same pair of countries and instrument
+        deal = ("import_barrier", "trade_agreement")   # layer 3 reads one bilateral deal as either, report by report
+
+        def same(m: dict) -> bool:
+            return bool(keys & storylines.thread_keys(m)) or (
+                me.get("instrument") in deal and m.get("instrument") in deal and storylines._same_parties(me, m))
+        return [m for m in reps if m["id"] == shown or same(m)]
+    event = next(({x["id"] for x in L.events[i].members} for i in L.lines[li]
+                  if any(x["id"] == shown for x in L.events[i].members)), {shown})
+    return [m for m in reps if m["id"] in event]
+
+
+def lead(reps: list[dict], stage: str | None, upcoming: str | None) -> dict:
+    """The report that stands for a thread, the same for every reader. Among the reports layer 3 read in full, those
+    that state the date of the coming change when there is one, at the thread's stage, naming the measure, its goods
+    or the place: the one whose summary shares most with the others' (the medoid), so the thread is described by what
+    its reports agree on, not by its newest headline. A thread's title and summary come from it."""
+    def key(r: dict) -> tuple:
+        return (r.get("label") == "relevant", bool(upcoming) and str(r.get("effective_date") or "")[:10] == upcoming,
+                r.get("stage") == stage, bool(r.get("measure_name") or r.get("products") or r.get("place")))
+    best = max(key(r) for r in reps)
+    cands = sorted((r for r in reps if key(r) == best), key=lambda r: str(r["crawl_time"]), reverse=True)[:60]
+    if len(cands) <= 2:
+        return cands[0]
+    toks = [storylines._tokens(r.get("summary") or r.get("title")) for r in cands]
+    score = [sum(storylines._j(a, b) for b in toks) for a in toks]
+    return cands[max(range(len(cands)), key=lambda i: (score[i], str(cands[i]["crawl_time"])))]
+
+
+def dates(reps: list[dict], now: datetime | None) -> tuple[dict | None, dict | None]:
+    """The effective dates the reports give, as two facts a reader plans by: the next one still to come, and the one
+    already passed that most reports state. Each with how many reports state it; a date only one report in many gives
+    is left out (it is as likely an error or another measure)."""
+    full = Counter(str(r["effective_date"])[:10] for r in reps if len(str(r.get("effective_date") or "")) >= 10)
+    floor = 2 if len(reps) >= 4 else 1
+    today = now.date().isoformat() if now else ""
+    ahead = [(n, d) for d, n in full.items() if d > today and n >= floor]
+    past = [(n, d) for d, n in full.items() if d <= today and n >= floor]
+    up = max(ahead)[::-1] if ahead else None
+    was = max(past)[::-1] if past else None
+    return (up and {"date": up[0], "reports": up[1]}), (was and {"date": was[0], "reports": was[1]})
+
+
 def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.Hit | None = None) -> dict:
-    """The storyline of an item: its events and stages, the other reports, and the odds of its next stage within the
-    user's horizon, as of the newest report in the data (the data's "now")."""
+    """What the shown report belongs to, described the same way for every reader: the reports on its thread, how many
+    and from whom, where the thread stands and the dates its reports give, the report that stands for it, and how
+    likely its next stage is within a week; as of the newest report in the data (the data's "now")."""
     sm = stories.lines.summary(li)
-    reps = [m for i in stories.lines.lines[li] for m in stories.lines.events[i].members]
-    others = sorted((m for m in reps if m["id"] != shown), key=lambda m: m["crawl_time"], reverse=True)
-    similar = [{"id": m["id"], "title": m["title"], "source": m["source"], "url": m["url"]} for m in others[:8]]
-    m = odds_model()
+    reps = sorted(thread_of(stories, li, shown), key=lambda m: m["crawl_time"])
+    srcs = sorted({m["source"] for m in reps})
+    sm.update({"reports": len(reps), "sources": srcs[:12], "sources_n": len(srcs),
+               "first_seen": str(reps[0]["crawl_time"]), "last_seen": str(reps[-1]["crawl_time"])})
     now = stories.now
-    sm["odds"] = m.odds(reps, now, days) if m and now else None
-    # how much is being written, today against yesterday: a fact every storyline has, ladder or not
+    # where it stands: the highest stage two reports carry (one report can be wrong); with one report, its own
+    pol = [r for r in reps if r.get("category") == "policy"]
+    conf = odds.confirmed(pol)
+    stage = next((k for k, v in odds.LADDER.items() if v == conf and k != "threatened"), None)
+    if stage is None:
+        stage = _most(reps, "stage")
+    upcoming, since = dates(reps, now)
+    me = lead(reps, stage, upcoming and upcoming["date"])
+    sm["stage"] = stage
+    sm["upcoming"], sm["since"] = upcoming, since
+    sm["lead"] = _public(me)
+    sm["as_of"] = now.isoformat() if now else None
+    others = sorted((m for m in reps if m["id"] != me["id"]), key=lambda m: m["crawl_time"], reverse=True)
+    similar = [{"id": m["id"], "title": m["title"], "source": m["source"], "url": m["url"],
+                "crawl_time": str(m["crawl_time"])} for m in others[:30]]
+    sm["lead_label"] = me.get("label")
+    # a wire story reprinted is one witness: how many different reports there are, by title
+    sm["distinct"] = len({_headline(m) for m in reps})
+    sm["direction"] = _most(reps, "direction")
+    # how likely the next stage is: only where there is a ladder to climb. Talks are not a measure on its way to
+    # applying.
+    m = odds_model()
+    o = m.odds(reps, now, days) if m and now else None
+    if o and _most(reps, "instrument") == "trade_agreement":
+        o = None
+    sm["odds"] = o
+    # how much is being written, today against yesterday: a fact every thread has, ladder or not
     age = [(now - odds._t(r)).total_seconds() / 86400 for r in reps] if now else []
-    sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age)}
-    # where the storyline stands: its highest stage, not its newest event's (a late proposal in a storyline already in
-    # force is a side note, not the storyline going back to early)
-    stage = max((e["stage"] for e in sm["events"] if e["stage"] in odds.LADDER), key=odds.LADDER.get, default=None)
-    consider = playbook.actions(hit, sm["odds"], stage) if hit else []
+    sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age),
+                      "series": series(reps, now) if now else [], "step_hours": SERIES_STEP}
+    sm["topic"] = topic([me]) or topic(reps)
+    # one report is not enough to act on: the only thing to check is the report
+    consider = (["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."]
+                if sm["distinct"] == 1 else playbook.actions(hit, sm["odds"], stage) if hit else [])
     return {"storyline": sm, "similar": similar, "consider": consider}
 
 
@@ -202,7 +379,9 @@ _LOCK = threading.Lock()
 def endpoint() -> str | None:
     """The tuned model's endpoint, or None when it is not configured or the machine has no Google credentials (then
     the shortlist is returned at once instead of after every call has failed)."""
-    return config.RELEVANCE_ENDPOINT if config.GOOGLE_CLOUD_PROJECT and config.adc_available() else None
+    if not (config.GOOGLE_CLOUD_PROJECT and config.adc_available() and spend.left()):
+        return None
+    return config.RELEVANCE_ENDPOINT
 
 
 def _client():
@@ -222,11 +401,14 @@ def _judge_one(client, system: str, msg: str) -> Judgment | None:
             return _CACHE[key]
     from google.genai import types
 
+    if not spend.left():
+        return None
     try:
         resp = client.models.generate_content(
             model=config.RELEVANCE_ENDPOINT, contents=msg,
             config=types.GenerateContentConfig(system_instruction=system, temperature=0.0, max_output_tokens=256,
                                                response_mime_type="application/json", response_schema=Judgment))
+        spend.add(resp)
         out = Judgment.model_validate(json.loads(resp.text))
     except Exception as exc:  # noqa: BLE001 - network, quota, a malformed answer: that story is skipped
         log.warning("relevance call failed: %s", exc)
@@ -249,13 +431,31 @@ def judge(system: str, msgs: list[str]) -> list[Judgment | None]:
 
 def _public(s: dict) -> dict:
     return {k: s.get(k) for k in ("id", "title", "source", "url", "crawl_time", "category", "summary", "countries",
-                                  "stage", "chokepoint")}
+                                  "stage", "chokepoint", "instrument", "implementers", "affected", "products", "direction",
+                                  "hs_codes", "effective_date", "place", "disruption_type")}
+
+
+def _also(p: matching.Profile, s: dict, best: matching.Hit) -> list[dict]:
+    """The user's other goods and routes the report touches, besides the one it is filed under."""
+    key = (best.lane.good.label, best.lane.origin, best.lane.dest)
+    # only the lanes touched the same way and at least as closely: a loose match on another good is not "also"
+    # a closed port or strait touches every lane through it, whatever the goods
+    place = best.channel in ("route", "local_disruption")
+    return [h.public() for h in matching.hits(p, s)
+            if (h.lane.good.label, h.lane.origin, h.lane.dest) != key and h.channel == best.channel
+            and (place or h.rank() <= best.rank())][:40 if place else 12]
+
+
+def candidates(p: matching.Profile, stories: Stories) -> int:
+    """How many storylines touch the user's lanes at all, before the shortlist's cap."""
+    return len({stories.lines.of_story[s["id"]] for s in stories.rows if matching.recall(p, s)})
 
 
 def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_none: bool = False) -> dict:
     cands = shortlist(p, stories, k)
     u = card_user(p)
     base = {"days": stories.meta.get("days", []), "stories": len(stories.rows), "checked": len(cands),
+            "candidates": candidates(p, stories),
             "guideline": stories.meta.get("guideline"), "source": stories.meta.get("source", "seed"),
             "as_of": stories.now.isoformat() if stories.now else None}
     ep = endpoint()
@@ -263,7 +463,7 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
 
     def rules(note: str | None = None) -> dict:
         items = [{**_public(s), "relevance": None, "urgency": None, "touches": "", "why": "", "match": h.public(),
-                  **_line(stories, li, s["id"], p.horizon_days, h)} for s, h, li in cands[:limit]]
+                  "also": _also(p, s, h), **_line(stories, li, s["id"], p.horizon_days, h)} for s, h, li in cands[:limit]]
         return {**base, "method": "rules", "model": None, "note": note, "items": items}
 
     if not ep or not cands or not system:
@@ -279,18 +479,29 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
     for (j, r), a in zip(asks, answers):
         if a is not None and (j not in best or _better(a, best[j][0])):
             best[j] = (a, r)
-    items, failed = [], 0
+    items, failed, aside = [], 0, []
     for j, (s, h, li) in enumerate(cands):
         if j not in best:
             failed += 1
             continue
         a, r = best[j]
+        # a strait on the sea route between the two countries of a lane is decided by the route, not by how the model
+        # read the goods: the same trade typed two ways must not gain or lose a closed strait
+        if a.relevance == "none" and h.channel == "route":
+            a = a.model_copy(update={"relevance": h.relevance, "why": ""})
         if a.relevance == "none" and not show_none:
+            aside.append(h.public()["lane"])
             continue
-        items.append({**_public(r), **a.model_dump(), "match": h.public(), "_rank": h.rank(),
-                      **_line(stories, li, r["id"], p.horizon_days, h)})
+        line = _line(stories, li, r["id"], p.horizon_days, h)
+        # one report that layer 3 itself was not sure is about trade (commentary, a round-up): not an update
+        if line["storyline"]["distinct"] == 1 and line["storyline"]["lead_label"] != "relevant" and not show_none:
+            aside.append(h.public()["lane"])
+            continue
+        items.append({**_public(r), **a.model_dump(), "match": h.public(), "also": _also(p, r, h), "_rank": h.rank(),
+                      **line})
     items.sort(key=lambda x: (x["relevance"] != "direct", URGENCY_RANK[x["urgency"]], x.pop("_rank")))
-    return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit]}
+    return {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit],
+            "set_aside": len(cands) - failed - len(items), "aside": aside}
 
 
 def trace(stories: Stories, p: matching.Profile, k: int) -> dict:

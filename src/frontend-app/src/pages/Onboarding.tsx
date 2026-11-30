@@ -3,56 +3,13 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { api } from "../api";
 import { Problem } from "../components/Shell";
-import { StepDots } from "../components/steps";
-import { fmt, mondayOf, pct, plural } from "../format";
+import { country, fmt, joinNames, mondayOf } from "../format";
+import { LiveStrip, useLive } from "../components/Live";
+import { goodName, TRY_KEY } from "../components/News";
 import { presets } from "../presets";
-import { useApp, useAsync } from "../state";
-import type { Country, Order, Patch, Preview, Product, Profile, ProfileDraft } from "../types";
-
-export function draftToProfile(d: ProfileDraft, asOf: string): Profile {
-  return {
-    role: d.role, home: d.home, origins: d.origins, products: d.products, order: d.order, order_from: d.order_from,
-    raw_text: d.raw_text, created_week: mondayOf(asOf),
-  };
-}
-
-/** What the user changed by hand on top of what we read; kept while they keep typing. */
-interface Edits {
-  removed: string[]; // "p:<label>", "o:<code>", "order"
-  replaced: Record<string, Product>;
-  products: Product[];
-  origins: Country[];
-  order: Order | null;
-  skip: string[]; // questions answered or dismissed
-}
-
-const NO_EDITS: Edits = { removed: [], replaced: {}, products: [], origins: [], order: null, skip: [] };
-
-export function merge(d: ProfileDraft | null, e: Edits): Omit<Profile, "raw_text"> {
-  const base = d ?? { role: "importer" as const, home: "US", origins: [], products: [], order: {}, order_from: null };
-  const products = base.products.filter((p) => !e.removed.includes(`p:${p.label}`))
-    .map((p) => (e.replaced[p.label] ? { ...e.replaced[p.label], from: p.from } : p));
-  for (const p of e.products) if (!products.some((x) => x.label === p.label)) products.push(p);
-  const origins = base.origins.filter((o) => !e.removed.includes(`o:${o.code}`));
-  for (const o of e.origins) if (!origins.some((x) => x.code === o.code)) origins.push(o);
-  const order = e.order ?? (e.removed.includes("order") ? {} : base.order);
-  return { role: base.role, home: base.home, products, origins, order, order_from: e.order ? null : base.order_from };
-}
-
-export function apply(e: Edits, patch: Patch, questionId: string): Edits {
-  const skip = [...e.skip, questionId];
-  switch (patch.op) {
-    case "replace_product":
-      return { ...e, skip, replaced: { ...e.replaced, [patch.label]: patch.product },
-        products: e.products.map((p) => (p.label === patch.label ? patch.product : p)) };
-    case "add_origin":
-      return { ...e, skip, origins: [...e.origins, patch.origin], removed: e.removed.filter((r) => r !== `o:${patch.origin.code}`) };
-    case "order":
-      return { ...e, skip, order: patch.order };
-    default:
-      return { ...e, skip };
-  }
-}
+import { useApp } from "../state";
+import { forgetTrade, savedTrades, saveTrade } from "../trades";
+import type { MatchingProfile, Profile } from "../types";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -63,91 +20,236 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-/** One box for everything; what it means appears beside it as you type, and only questions that change it are asked. */
-export function Onboarding() {
-  const { asOf, setAsOf, setProfile, meta, link } = useApp();
+/** The trade as it was read, without the items the user dropped ("b:<label>" a good bought, "s:<label>" one sold). */
+export function without(m: MatchingProfile, removed: string[]): MatchingProfile {
+  return { ...m, buys: m.buys.filter((b) => !removed.includes(`b:${b.label}`)), sells: m.sells.filter((s) => !removed.includes(`s:${s.label}`)) };
+}
+
+/** The profile kept in the browser: the trade as read (what the news is matched on), and the same in the shape the
+ *  duty-case pages take (goods, and the countries on the other side of the trade). */
+export function toProfile(m: MatchingProfile, asOf: string): Profile {
+  const partners = [...new Set([...m.buys.flatMap((b) => b.from), ...m.sells.flatMap((s) => s.to)])].filter((c) => c && c !== m.home);
+  const goods = [...m.buys, ...m.sells];
+  const seen = new Set<string>();
+  return {
+    role: m.role === "exporter" ? "exporter" : "importer", home: m.home,
+    origins: partners.map((c) => ({ code: c, name: country(c), from: m.country_spans?.[c] ?? null })),
+    products: goods.filter((g) => !seen.has(g.label) && seen.add(g.label)).map((g) => ({ label: g.label, hs: g.hs, from: g.from_text })),
+    order: m.horizon ?? {}, order_from: m.horizon_from, raw_text: m.raw_text, matching: m, created_week: mondayOf(asOf),
+    follow: [], mute: [],
+  };
+}
+
+function Wrote({ from, label }: { from?: string | null; label: string }) {
+  if (from == null) return <span className="src">we added this</span>;
+  if (from.toLowerCase() === label.toLowerCase()) return null;
+  return <span className="src">you wrote “{from}”</span>;
+}
+
+/** Where a good is sold: "in the US (your home market) and to Canada". */
+function sellTo(to: string[], home: string, place: (c: string) => string = country): string {
+  const abroad = to.filter((c) => c !== home).map(place);
+  const parts = [to.includes(home) ? `in ${country(home)} (your home market)` : "", abroad.length ? `to ${joinNames(abroad)}` : ""].filter(Boolean);
+  return parts.length ? parts.join(" and ") : "market not stated";
+}
+
+/** Does the reading cross a border anywhere? A bakery that sells bread in its own town is not a trade we can watch. */
+function crossesBorder(m: MatchingProfile): boolean {
+  return m.buys.some((b) => b.from.some((c) => c !== m.home)) || m.sells.some((s) => s.to.some((c) => c !== m.home));
+}
+
+const ROLE: Record<MatchingProfile["role"], string> = { importer: "You import", exporter: "You export", both: "You import and export" };
+
+/** What we understood, in the terms of a trade: who you are, what you buy from where, what you sell to where, and
+ *  when you next order. Each item says which of your words it came from and can be dropped. */
+function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingProfile | null; reading: boolean; removed: string[]; onRemove: (k: string) => void; onRestore: (k: string) => void }) {
+  if (!m) {
+    return (
+      <div className="card dashed">
+        <div className="eyebrow">Your trade, as we read it</div>
+        <p className="muted" style={{ margin: 0 }}>{reading ? "Reading…" : "Nothing to check yet. Type your trade in the box on the left, or pick one of the examples below it. What we understood will appear here."}</p>
+      </div>
+    );
+  }
+  const h = m.horizon ?? {};
+  // a country as the reader wrote it, when we filed it under a bloc: "Germany (EU)"
+  const place = (c: string) => {
+    const wrote = m.country_spans?.[c];
+    if (c !== "EU" || !wrote || /^(the )?(eu|europe|european union)$/i.test(wrote)) return country(c);
+    return `${/^[A-Za-z]{2}$/.test(wrote) ? country(wrote.toUpperCase()) : wrote} (EU)`;
+  };
+  return (
+    <div className="card" aria-live="polite">
+      <div className="eyebrow">Your trade, as we read it</div>
+      {(m.buys.length > 0 || m.sells.length > 0) && <p style={{ margin: 0 }}><b>{ROLE[m.role]}</b>, based in {country(m.home)}.</p>}
+      {m.buys.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="label">You buy</div>
+          <ul className="trade-items">
+            {m.buys.map((b) => (
+              <li key={b.label}>
+                <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+                  <span><b>{goodName(b.label)}</b>{b.hs.length ? <span className="muted"> · HS {b.hs.slice(0, 3).join(", ")}</span> : null}</span>
+                  <span className="small muted">{b.from.length ? `from ${joinNames(b.from.map(place))}` : "from any country"}</span>
+                  <Wrote from={b.from_text} label={b.label} />
+                </span>
+                <button type="button" className="x" aria-label={`Remove ${b.label}`} onClick={() => onRemove(`b:${b.label}`)}>×</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {m.sells.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="label">You sell</div>
+          <ul className="trade-items">
+            {m.sells.map((s) => (
+              <li key={s.label}>
+                <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+                  <span><b>{goodName(s.label)}</b>{s.hs.length ? <span className="muted"> · HS {s.hs.slice(0, 3).join(", ")}</span> : null}</span>
+                  <span className="small muted">{sellTo(s.to, m.home, place)}</span>
+                  <Wrote from={s.from_text} label={s.label} />
+                </span>
+                <button type="button" className="x" aria-label={`Remove ${s.label}`} onClick={() => onRemove(`s:${s.label}`)}>×</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!m.buys.length && !m.sells.length && <p style={{ margin: 0 }}>We could not read a trade in that. Name what you buy or sell, and the countries.</p>}
+      {(m.buys.length > 0 || m.sells.length > 0) && !crossesBorder(m) && (
+        <p style={{ margin: 0 }}>This does not look like cross-border trade: we found no other country you buy from or sell to. Name the countries.</p>
+      )}
+      {(m.buys.length > 0 || m.sells.length > 0) && <div className="stack" style={{ gap: 2 }}>
+        <div className="label">Next order or shipment</div>
+        <span>
+          {h.date ? fmt(h.date) : h.lead_weeks ? `${h.lead_weeks} weeks lead time` : <span className="muted">Not stated; we look 8 weeks ahead</span>}
+          {m.horizon_from && <span className="src"> · you wrote “{m.horizon_from}”</span>}
+        </span>
+      </div>}
+      {m.notes.length > 0 && (m.buys.length > 0 || m.sells.length > 0) && <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>{m.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      {(m.buys.length > 0 || m.sells.length > 0) && (
+        <p className="small muted" style={{ margin: 0 }}>
+          HS codes are our reading of your words, not a classification. Ports, sea lanes and delivery terms you name
+          (Jebel Ali, the Red Sea, FOB, DDP) are not used yet: routes are worked out from the two countries. Something wrong? Change your sentence, or press × to drop an item.
+        </p>
+      )}
+      {removed.length > 0 && (
+        <p className="small" style={{ margin: 0 }}>
+          <span className="muted">Dropped: </span>
+          {removed.map((k) => (
+            <span key={k}>{k.slice(2)} <button type="button" className="linkish" onClick={() => onRestore(k)}>Undo</button>{" "}</span>
+          ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One box for everything. What it means appears next to it as you type; the sentence is the profile.
+ *  `initial` is the sentence of a profile being changed. */
+export function Onboarding({ initial = "" }: { initial?: string }) {
+  const { asOf, setAsOf, setProfile, profile, meta, link } = useApp();
   const navigate = useNavigate();
-  const [text, setText] = useState("");
-  const [edits, setEdits] = useState<Edits>(NO_EDITS);
-  const [draft, setDraft] = useState<ProfileDraft | null>(null);
+  // a business picked on the news page's empty state arrives here once
+  const [text, setText] = useState(() => {
+    const t = sessionStorage.getItem(TRY_KEY) ?? initial;
+    sessionStorage.removeItem(TRY_KEY);
+    return t;
+  });
+  // what was dropped from the reading stays dropped when the same trade is opened again
+  const [removed, setRemoved] = useState<string[]>(() => (initial && profile?.raw_text === initial ? profile.dropped ?? [] : []));
+  const [read, setRead] = useState<MatchingProfile | null>(null);
+  const [readFor, setReadFor] = useState("");      // the sentence the reading on screen belongs to
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const typed = useDebounced(text.trim(), 700);
+  const feed = useLive(null);
 
   useEffect(() => {
     if (!typed) {
-      setDraft(null);
+      setRead(null);
       return;
     }
     let live = true;
     setReading(true);
-    api.parse(typed, "", asOf).then(
-      (d) => live && (setDraft(d), setError(null), setReading(false)),
+    api.read(typed).then(
+      (d) => live && (setRead(d), setReadFor(typed), setError(null), setReading(false)),
       (e: Error) => live && (setError(e.message), setReading(false)),
     );
     return () => {
       live = false;
     };
-  }, [typed, asOf]);
+  }, [typed]);
 
-  const profile = useMemo(() => merge(draft, edits), [draft, edits]);
-  const ready = profile.products.length > 0 || profile.origins.length > 0;
-  const key = useDebounced(JSON.stringify([profile, edits.skip, asOf]), 250);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  useEffect(() => {
-    if (!ready) {
-      setPreview(null);
-      return;
-    }
-    let live = true;
-    api.preview({ ...profile, raw_text: text }, asOf, edits.skip).then((p) => live && setPreview(p), () => undefined);
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, ready]);
-
-  const start = () => {
-    setProfile({ ...profile, raw_text: text, created_week: mondayOf(asOf), follow: [], mute: [] });
-    navigate(link("/"));
-  };
+  const m = useMemo(() => (read ? without(read, removed) : null), [read, removed]);
+  // the reading must be of the sentence as it now stands: an old one would start the page for another trade
+  const current = !reading && readFor === text.trim();
+  const ready = current && !!m && m.buys.length + m.sells.length > 0 && crossesBorder(m);
+  const [trades, setTrades] = useState(savedTrades);
+  const others = trades.filter((t) => t.raw_text !== text);
   const all = presets(meta);
   const fill = (t: string) => {
-    setEdits(NO_EDITS);
+    setRemoved([]);
     setText(t);
-    setAsOf(meta.example.as_of);
+    if (meta.example.as_of) setAsOf(meta.example.as_of);
   };
-  const example = () => fill(all[0].text);
+  const start = () => {
+    if (!m) return;
+    const next = { ...toProfile({ ...m, raw_text: text }, asOf), dropped: removed, follow: profile?.follow ?? [], mute: profile?.mute ?? [] };
+    saveTrade(next);
+    setProfile(next);
+    navigate(link("/"));
+  };
 
   return (
     <section className="onboard">
-      <div className="stack" style={{ flex: "3 1 460px", minWidth: 0, gap: 20 }}>
-        <h1 className="h1-onboard">Tell us what you trade.</h1>
-        <p className="lede" style={{ maxWidth: 560, margin: 0 }}>
-          In your own words, as you would tell a partner. What it means for you appears beside it as you type.
+      <div className="stack" style={{ flex: "3 1 460px", minWidth: 0, gap: 16 }}>
+        <LiveStrip live={feed.live} now={feed.now} />
+        <h1 className="h1-onboard">{initial ? "Change your trade." : "Tell us what you trade."}</h1>
+        <p className="lede" style={{ margin: 0 }}>
+          We read trade news and show you only what affects your goods and routes: tariffs, sanctions, export limits,
+          port and shipping-lane disruptions.
         </p>
-        <div className="form" style={{ gap: 12 }}>
+        <div className="form">
           <label htmlFor="imports" className="label">What do you buy or sell, from where to where, and when is your next order?</label>
-          <textarea id="imports" rows={4} className="input" value={text} autoFocus
+          <textarea id="imports" rows={Math.min(10, Math.max(4, Math.ceil(text.length / 70) + 1))} className="input" value={text} autoFocus
             onChange={(e) => setText(e.target.value)}
-            placeholder="We supply auto repair shops across the US. We import auto parts from Mexico and Canada, and motor oil refined from Saudi crude oil. Next order in a month." />
+            placeholder="Type here. For example: We import auto parts from Mexico into the US; next order in a month." />
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <span className="small muted" aria-live="polite">
-              {reading ? "Reading…" : draft ? (draft.method === "gemini" ? "Read by Gemini. Check the profile beside it." : "Read by our keyword parser. Check the profile beside it.") : "Nothing is stored on our side."}
+              {reading ? "Reading… this usually takes a few seconds, sometimes up to a minute." : read ? "Check what we understood before you continue." : "In your own words, as you would tell a partner."}
             </span>
-            <button type="button" className="linkish" onClick={example}>Try the worked example</button>
           </div>
         </div>
+        <p className="small muted" style={{ margin: 0, maxWidth: "72ch" }}>
+          Your description is saved only in this browser. To be read, it is sent to our server and to a language model
+          (Google Gemini); leave out customer names and anything confidential.
+        </p>
+        {error && <Problem message={error} />}
+        {others.length > 0 && (
+          <section className="card" aria-labelledby="saved-trades">
+            <h2 id="saved-trades" className="h2">Trades described in this browser</h2>
+            <ul className="trade-items" aria-label="Saved trades">
+              {others.map((t) => (
+                <li key={t.raw_text}>
+                  <button type="button" className="linkish saved-trade" onClick={() => { setProfile(t); navigate(link("/")); }}>{t.raw_text}</button>
+                  <button type="button" className="x" aria-label={`Forget: ${t.raw_text.slice(0, 40)}`} onClick={() => setTrades(forgetTrade(t.raw_text))}>×</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {!text && (
           <section className="card how-use" aria-labelledby="how-use">
-            <h2 id="how-use" className="h2" style={{ fontSize: 22 }}>How to use</h2>
+            <h2 id="how-use" className="h2">How to use</h2>
             <ol className="how-use-steps">
               <li><span className="semibold">Describe your business</span> in a sentence or two: what you buy or sell, from where, to where.</li>
-              <li><span className="semibold">Check what we understood.</span> Your goods, countries and sea routes appear beside the box; correct anything.</li>
-              <li><span className="semibold">Read the news that touches you.</span> New reports from around the world are checked against your trade every 15 minutes.</li>
+              <li><span className="semibold">Check what we understood.</span> Your goods, countries and next order appear as you type; drop anything wrong.</li>
+              <li><span className="semibold">Read the updates that affect you.</span> When the feed is live, new reports from around the world are checked against your trade every 15 minutes.</li>
             </ol>
             <div className="stack" style={{ gap: 8 }}>
-              <div className="eyebrow">Or start from one of these</div>
+              <div className="label">Or start from one of these</div>
               <ul className="presets" aria-label="Preset businesses">
                 {all.map((p) => (
                   <li key={p.label}>
@@ -161,175 +263,25 @@ export function Onboarding() {
             </div>
           </section>
         )}
-        {error && <Problem message={error} />}
-        {preview?.questions.map((q) => (
-          <div key={q.id} className="card question" role="group" aria-labelledby={`q-${q.id}`}>
-            <div className="eyebrow link">One question</div>
-            <h2 id={`q-${q.id}`} className="h2" style={{ fontSize: 22 }}>{q.text}</h2>
-            <p className="muted s15" style={{ margin: 0 }}>{q.why}</p>
-            <div className="chips">
-              {q.options.map((o) => (
-                <button key={o.label} type="button" className="answer" onClick={() => setEdits(apply(edits, o.patch, q.id))}>
-                  <span className="semibold">{o.label}</span>{o.detail && <span className="small muted">{o.detail}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-        {draft?.notes.length ? (
-          <ul className="small muted stack" style={{ margin: 0, paddingLeft: 18, gap: 4 }}>
-            {draft.notes.map((n) => <li key={n}>{n}</li>)}
-          </ul>
-        ) : null}
       </div>
 
-      <aside className="onboard-side" aria-label="Your profile and what it shows">
-        <ProfileCard profile={profile} edits={edits} setEdits={setEdits} />
-        <PreviewCard preview={ready ? preview : null} profile={profile} />
-        <button type="button" className="btn-hero" style={{ alignSelf: "stretch" }} disabled={!ready} onClick={start}>
-          {ready ? "Start my brief" : "Describe your goods to start"}
+      <aside className="onboard-side" aria-label="Your trade and what it shows">
+        <div style={{ opacity: m && !current ? 0.5 : 1 }} aria-busy={m ? !current : undefined}>
+        <TradeCard m={m} reading={reading} removed={removed} onRemove={(k) => setRemoved([...removed, k])} onRestore={(k) => setRemoved(removed.filter((x) => x !== k))} />
+        </div>
+        <button type="button" className="btn-hero" style={{ alignSelf: "stretch" }} disabled={!ready} aria-busy={reading || (!!m && !current)} onClick={start}>
+          {ready ? "Show what affects my trade" : m && !current ? "Reading your change…" : "Type your trade on the left first"}
         </button>
-        <p className="small muted" style={{ margin: 0, textAlign: "center" }}>
-          <Link to={link("/explore")} className="semibold">Or browse all measures without a profile</Link>
-        </p>
+        {initial ? (
+          <p className="small muted" style={{ margin: 0, textAlign: "center" }}>
+            <button type="button" className="linkish" onClick={() => { setProfile(null); navigate(link("/")); }}>Start over with an empty box</button>
+          </p>
+        ) : (
+          <p className="small muted" style={{ margin: 0, textAlign: "center" }}>
+            <Link to={link("/explore")}>Or browse US duty cases (a separate dataset, to {fmt(meta.data_ends)})</Link>
+          </p>
+        )}
       </aside>
     </section>
-  );
-}
-
-function Source({ from, label }: { from?: string | null; label: string }) {
-  if (from === null || from === undefined) return <span className="src">we added this</span>;
-  if (from.toLowerCase() === label.toLowerCase()) return null;
-  return <span className="src">you wrote “{from}”</span>;
-}
-
-function ProfileCard({ profile, edits, setEdits }: { profile: Omit<Profile, "raw_text">; edits: Edits; setEdits: (e: Edits) => void }) {
-  const [adding, setAdding] = useState("");
-  const countries = useAsync(() => api.countries(), []);
-  const remove = (k: string) => setEdits({
-    ...edits, removed: [...edits.removed, k],
-    products: k.startsWith("p:") ? edits.products.filter((p) => `p:${p.label}` !== k) : edits.products,
-    origins: k.startsWith("o:") ? edits.origins.filter((o) => `o:${o.code}` !== k) : edits.origins,
-    order: k === "order" ? null : edits.order,
-  });
-  const addProduct = () => {
-    const t = adding.trim();
-    if (!t) return;
-    const code = t.match(/^(?:hs\s*)?(\d{4})$/i)?.[1];
-    const p: Product = code ? { label: `HS ${code}`, hs: [code], from: t } : { label: t.toLowerCase(), hs: [], match: "name", from: t };
-    setEdits({ ...edits, products: [...edits.products, p], removed: edits.removed.filter((r) => r !== `p:${p.label}`) });
-    setAdding("");
-  };
-  const o = profile.order;
-  return (
-    <div className="card profile-card">
-      <div className="eyebrow">Your profile</div>
-      <div className="stack" style={{ gap: 8 }}>
-        <div className="label">Goods</div>
-        <ul className="chips">
-          {profile.products.map((p) => (
-            <li key={p.label} className={`tag${p.from === null ? " inferred" : ""}`}>
-              <span className="stack" style={{ gap: 0 }}>
-                <span className="semibold">{p.label}{p.hs.length ? <span className="muted"> · HS {p.hs.slice(0, 3).join(", ")}{p.hs.length > 3 ? "…" : ""}</span> : null}</span>
-                <Source from={p.from} label={p.label} />
-              </span>
-              <button type="button" className="x" aria-label={`Remove ${p.label}`} onClick={() => remove(`p:${p.label}`)}>×</button>
-            </li>
-          ))}
-          {!profile.products.length && <li className="muted s15">None yet</li>}
-        </ul>
-        <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); addProduct(); }}>
-          <label htmlFor="add-good" className="sr-only">Add a product or HS code</label>
-          <input id="add-good" className="input sm" style={{ flex: 1, minWidth: 0 }} value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Add a product or HS code" />
-          <button type="submit" className="btn-outline sm" disabled={!adding.trim()}>Add</button>
-        </form>
-      </div>
-      <div className="stack" style={{ gap: 8 }}>
-        <div className="label">From</div>
-        <ul className="chips">
-          {profile.origins.map((c) => (
-            <li key={c.code} className={`tag${c.from === null ? " inferred" : ""}`}>
-              <span className="semibold">{c.name}</span>
-              <button type="button" className="x" aria-label={`Remove ${c.name}`} onClick={() => remove(`o:${c.code}`)}>×</button>
-            </li>
-          ))}
-          {!profile.origins.length && <li className="muted s15">Any country</li>}
-        </ul>
-        <label htmlFor="add-origin" className="sr-only">Add a country</label>
-        <select id="add-origin" className="input sm" value="" onChange={(e) => {
-          const c = countries.data?.items.find((x) => x.code === e.target.value);
-          if (c) setEdits({ ...edits, origins: [...edits.origins, c], removed: edits.removed.filter((r) => r !== `o:${c.code}`) });
-        }}>
-          <option value="">Add a country…</option>
-          {countries.data?.items.filter((c) => !profile.origins.some((x) => x.code === c.code)).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-        </select>
-      </div>
-      <div className="stack" style={{ gap: 8 }}>
-        <div className="label">Next order</div>
-        {o.date || o.lead_weeks ? (
-          <ul className="chips">
-            <li className="tag flag">
-              <span className="stack" style={{ gap: 0 }}>
-                <span className="semibold">{o.date ? fmt(o.date) : `${o.lead_weeks} weeks lead time`}</span>
-                {profile.order_from && <span className="src">you wrote “{profile.order_from}”</span>}
-              </span>
-              <button type="button" className="x" aria-label="Remove the order date" onClick={() => remove("order")}>×</button>
-            </li>
-          </ul>
-        ) : (
-          <div className="row" style={{ gap: 8, alignItems: "center" }}>
-            <label htmlFor="order-date" className="sr-only">Next order date</label>
-            <input id="order-date" type="date" className="input sm" style={{ flex: 1, minWidth: 0 }}
-              onChange={(e) => e.target.value && setEdits({ ...edits, order: { date: e.target.value } })} />
-            <span className="small muted">or the next 8 weeks</span>
-          </div>
-        )}
-      </div>
-      <p className="small muted" style={{ margin: 0 }}>Importing into {profile.home === "US" ? "the US" : profile.home}. Click × to drop anything we got wrong.</p>
-    </div>
-  );
-}
-
-function PreviewCard({ preview, profile }: { preview: Preview | null; profile: Omit<Profile, "raw_text"> }) {
-  if (!preview) {
-    return (
-      <div className="card dashed preview-card">
-        <div className="eyebrow">Your brief would show</div>
-        <p className="muted s15" style={{ margin: 0 }}>Name a product or a country, and the measures that touch it appear here.</p>
-      </div>
-    );
-  }
-  const n = preview.open;
-  return (
-    <div className="card preview-card" aria-live="polite">
-      <div className="eyebrow">Your brief would show · {fmt(preview.week)}</div>
-      <div className="row" style={{ alignItems: "baseline", gap: 10 }}>
-        <span className="preview-n">{n}</span>
-        <span className="mid">{n === 1 ? "open measure touches" : "open measures touch"} {profile.products.length ? "your goods" : "these origins"}</span>
-      </div>
-      {preview.per_product.length > 1 && (
-        <p className="small muted" style={{ margin: 0 }}>{preview.per_product.map((p) => `${p.label}: ${p.count}`).join(" · ")}</p>
-      )}
-      {n === 0 && (
-        <p className="muted s15" style={{ margin: 0 }}>
-          None of the {preview.followed_open} open US cases we follow matches yet. That can be good news; check the goods and origins above.
-        </p>
-      )}
-      <ul className="list">
-        {preview.measures.map((m) => (
-          <li key={m.id} className="preview-row">
-            <span className="stack" style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <span className="semibold s15">{m.title}</span>
-              <StepDots states={m.steps.states} />
-            </span>
-            <span className="stack" style={{ alignItems: "flex-end", gap: 0 }}>
-              <span className="preview-num">{m.number ? pct(m.number.main) : "–"}</span>
-              <span className="small muted">{m.number ? m.number.label : m.status === "news_only" ? "news only" : ""}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {n > preview.measures.length && <p className="small muted" style={{ margin: 0 }}>and {n - preview.measures.length} more {plural(n - preview.measures.length, "measure")}.</p>}
-    </div>
   );
 }
