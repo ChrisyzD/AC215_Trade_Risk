@@ -508,9 +508,10 @@ services:
     networks:
       - mlops-network
 
-  # MCP Server (profile "app", like api-service)
+  # MCP Server (profile "mcp"): not built yet, src/mcp-service has no Dockerfile. It stays out of the "app" profile so
+  # that `docker compose --profile app up` starts the app; it needs `--profile mcp` once the service exists
   mcp-server:
-    profiles: ["app"]
+    profiles: ["mcp"]
     build:
       context: ./src/mcp-service
       dockerfile: Dockerfile

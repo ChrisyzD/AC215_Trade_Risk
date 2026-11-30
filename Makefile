@@ -21,15 +21,17 @@ status:  ## containers, exit codes, and the processed days on disk
 	@echo "layer 2:"; ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer2 2>/dev/null | grep -E '^[0-9]{8}$$' || echo "no processed days yet"
 	@echo "layer 3:"; ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer3 2>/dev/null | grep -E '^[0-9]{8}$$' || echo "no processed days yet"
 
-test:  ## unit tests for every service, in each service's own environment
+test:  ## unit and integration tests for every service, in each service's own environment (the services CI runs)
 	cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py
 	cd src/data-processor && uv run pytest -q
 	cd src/api-service && uv run pytest -q
+	cd src/rag-baseline && uv run pytest -q
 	cd src/measure-registry && uv run pytest -q
 	cd src/forecaster && uv run pytest -q
 	cd src/model-training && uv run pytest -q
-	cd src/ml-workflow && uv run pytest -q
 	cd src/model-deploy && uv run pytest -q
+	cd src/ml-workflow && uv run pytest -q
+	cd src/relevance-tuner && uv run pytest -q
 	cd src/frontend-app && npm test -- --run
 
 test-docker:  ## the Python suites inside their dev containers (no host Python needed)
