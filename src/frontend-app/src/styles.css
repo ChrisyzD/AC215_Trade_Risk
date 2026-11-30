@@ -112,7 +112,8 @@ button { font: inherit; }
 .btn-ink { font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 16px; background: var(--invert); color: var(--on-invert); border: 0; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
 .btn-ink:hover { color: var(--on-invert); opacity: 0.92; }
 .btn-hero { align-self: flex-start; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 20px; border-radius: 6px; background: var(--main); color: #fff; border: 0; cursor: pointer; }
-.btn-hero:disabled { opacity: 0.6; cursor: progress; }
+.btn-hero:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-hero[aria-busy="true"] { cursor: progress; }   /* only while a reading is on its way */
 .btn-ghost { font-weight: 500; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: 6px; background: transparent; color: var(--ink); border: 1px solid var(--edge); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .linkish { background: none; border: 0; padding: 0; color: var(--link); font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; }
 
@@ -443,3 +444,10 @@ details.live-strip > summary { cursor: pointer; }
 .switch-trade select { max-width: 22ch; }
 .switch-trade { display: inline-flex; align-items: center; min-height: 32px; }
 .switch-trade select { max-width: 30ch; }
+
+/* Large monitors: the page is set for reading at about 1080px, which on a wide screen is a small column between two
+   empty margins. The whole page is scaled up in steps instead of stretched, so line lengths and proportions hold. */
+@media (min-width: 1500px) { html { zoom: 1.1; } }
+@media (min-width: 1800px) { html { zoom: 1.2; } }
+@media (min-width: 2200px) { html { zoom: 1.35; } }
+@media (min-width: 2800px) { html { zoom: 1.6; } }

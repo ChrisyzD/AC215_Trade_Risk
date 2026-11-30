@@ -269,7 +269,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
         <div style={{ opacity: m && !current ? 0.5 : 1 }} aria-busy={m ? !current : undefined}>
         <TradeCard m={m} reading={reading} removed={removed} onRemove={(k) => setRemoved([...removed, k])} onRestore={(k) => setRemoved(removed.filter((x) => x !== k))} />
         </div>
-        <button type="button" className="btn-hero" style={{ alignSelf: "stretch" }} disabled={!ready} onClick={start}>
+        <button type="button" className="btn-hero" style={{ alignSelf: "stretch" }} disabled={!ready} aria-busy={reading || (!!m && !current)} onClick={start}>
           {ready ? "Show what affects my trade" : m && !current ? "Reading your change…" : "Type your trade on the left first"}
         </button>
         {initial ? (
