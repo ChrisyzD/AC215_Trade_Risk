@@ -335,7 +335,7 @@ export interface Storyline {
   upcoming?: { date: string; reports: number } | null;
   since?: { date: string; reports: number } | null;
   /** The report that stands for the thread, the same for every reader: its title, summary and facts. */
-  lead?: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "stage" | "instrument"
+  lead?: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "stage" | "chokepoint" | "instrument"
     | "implementers" | "affected" | "products" | "hs_codes" | "effective_date" | "place" | "disruption_type" | "direction"> | null;
 }
 

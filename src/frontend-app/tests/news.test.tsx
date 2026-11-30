@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -270,5 +270,27 @@ describe("The news page", () => {
     expect(within(empty).getByRole("link", { name: "change your trade" })).toBeInTheDocument();
     const fold = (await screen.findByText(/^US duty cases: none of the \d+ we hold \(to 30 Dec 2024\) matches your goods\. Not a clearance\./)).closest("details")!;
     expect(fold).not.toHaveAttribute("open");
+  });
+});
+
+describe("the route map", () => {
+  const matching = { method: "gemini", role: "importer" as const, home: "JP", buys: [{ label: "crude oil", hs: ["2709"], from: ["QA"], use: "resale" as const, from_text: null }],
+    sells: [], horizon: {}, horizon_from: null, country_spans: {}, notes: [], raw_text: "" };
+
+  it("draws a lane, names the strait with an update on it, and says it in words", async () => {
+    const { RouteMap } = await import("../src/components/RouteMap");
+    render(<RouteMap matching={matching} name={(g) => g} updates={[{ id: "sl-1", title: "Strait of Hormuz: route closed", word: "Ongoing", weight: "act",
+      chokepoint: "hormuz", lanes: [{ good: "crude oil", origin: "QA", dest: "JP", route: true }] }]} />);
+    const map = screen.getByRole("img");
+    expect(map).toHaveAccessibleName(/Crude oil from Qatar to Japan, by way of the Strait of Hormuz and the Strait of Malacca\. Ongoing: Strait of Hormuz: route closed\./);
+    expect(screen.getByRole("button", { name: /^Strait of Hormuz\. Ongoing/ })).toHaveTextContent("Strait of Hormuz");
+    expect(screen.getByRole("button", { name: /Strait of Malacca: on your route; no disruption found/ })).toBeInTheDocument();
+    expect(screen.getByText("disruption reported there")).toBeInTheDocument();
+  });
+
+  it("is not drawn for a trade with no lane across a border", async () => {
+    const { RouteMap } = await import("../src/components/RouteMap");
+    const { container } = render(<RouteMap matching={{ ...matching, buys: [] }} name={(g) => g} updates={[]} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

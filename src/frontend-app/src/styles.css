@@ -451,3 +451,35 @@ details.live-strip > summary { cursor: pointer; }
 @media (min-width: 1800px) { html { zoom: 1.2; } }
 @media (min-width: 2200px) { html { zoom: 1.35; } }
 @media (min-width: 2800px) { html { zoom: 1.6; } }
+
+/* The route map: land and lines are quiet; colour is only the status of what is on a lane, as on the rows */
+.routemap-frame { position: relative; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.routemap-frame svg { display: block; width: 100%; height: 100%; }
+.routemap-land { fill: var(--line); stroke: none; }
+.routemap-line { fill: none; stroke: var(--edge); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.routemap-line.none { stroke-dasharray: 4 4; }
+.routemap-line.watch { stroke: var(--watch); stroke-width: 2px; }
+.routemap-line.act { stroke: var(--act); stroke-width: 2.5px; }
+.routemap-hit { fill: none; stroke: transparent; stroke-width: 16px; vector-effect: non-scaling-stroke; pointer-events: stroke; }
+.routemap-place, .routemap-choke { position: absolute; transform: translate(-5px, -50%); display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; color: var(--ink); white-space: nowrap; }
+.routemap-place { pointer-events: none; }
+.routemap-place i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); flex: none; }
+.routemap-place.home { font-weight: 600; }
+.routemap-choke { background: none; border: 0; padding: 6px 4px 6px 0; margin: 0; font: inherit; font-size: 12px; cursor: default; transform: translate(-6px, -50%); }
+.routemap-choke i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--edge); flex: none; }
+.routemap-choke.watch i { border-color: var(--watch); }
+.routemap-choke.act i { background: var(--act); border-color: var(--surface); box-shadow: 0 0 0 1.5px var(--act); }
+.routemap-choke span { background: var(--surface); padding: 0 4px; border-radius: 4px; font-weight: 600; }
+.routemap-choke[class*="act"], .routemap-choke[class*="watch"] { cursor: pointer; }
+.routemap-tip { margin: 0; min-height: 36px; max-width: 90ch; color: var(--ink); }
+.routemap-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.routemap-key li { display: inline-flex; align-items: center; gap: 6px; }
+.k-line { width: 22px; height: 0; border-top: 1.5px dashed var(--edge); }
+.k-line.watch { border-top: 2px solid var(--watch); }
+.k-line.act { border-top: 2.5px solid var(--act); }
+.k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); background: var(--surface); }
+.k-dot.act { background: var(--act); border-color: var(--act); }
+.routemap-place.left, .routemap-choke.left { flex-direction: row-reverse; transform: translate(calc(-100% + 5px), -50%); }
+.routemap-choke.left { transform: translate(calc(-100% + 6px), -50%); padding: 6px 0 6px 4px; }
+.routemap-place { text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface); }
+.routemap-place.below { flex-direction: column; align-items: flex-start; gap: 2px; transform: translate(-4px, -4px); }

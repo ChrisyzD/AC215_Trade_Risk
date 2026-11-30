@@ -121,6 +121,13 @@ Yellow only as a tint.
 **Shape and space.** Radius 8px at most, no shadows. Spacing from 4, 8, 12, 16, 24, 32, 48. Rows separated by a
 line, sections by 32px.
 
+**Pictures.** A picture is used only where it answers the reader's question faster than a sentence. One so far: the
+reader's lanes on a map, each as the usual way between the two countries, with the straits and canals it passes and
+the ones a disruption is reported at (maritime advisories carry such a map). Land and lines are neutral; colour is the
+status of what is on a lane, as on the rows, and never the only signal: the legend, the names and the sentence under
+the map say the same. Routes are indicative (two countries, not ports), and the map says so. No news heat maps, pie
+charts or gauges.
+
 **Numbers.** No number is the largest thing on a page. A likelihood is a named band with "x of y" behind it.
 
 ## 5. What could not be found

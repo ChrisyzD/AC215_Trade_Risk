@@ -8,6 +8,7 @@ import { useApp, useAsync } from "../state";
 import { savedTrades } from "../trades";
 import type { Odds, OddsBand, Profile, Stories, Story, StoryMatch, StoryVerdict } from "../types";
 import { LiveStrip, useLive } from "./Live";
+import { RouteMap, type MapUpdate } from "./RouteMap";
 
 /* The news page, built the way its readers' daily reading is built (docs/design/USER_RESEARCH.md): rows, not cards;
  * what is in effect apart from what is only proposed; each row a status, a one-line title, the line of the reader's
@@ -884,6 +885,21 @@ function lanesOf(profile: Profile, items: Story[], hidden: string[], aside: Stor
   return { everywhere: all, rows: merged };
 }
 
+/** The updates as the route map draws them: a single report or a loose match does not colour a lane. */
+function mapUpdates(items: Story[], hidden: string[]): MapUpdate[] {
+  return items.filter((s) => !hidden.includes(s.storyline.id)).flatMap((s) => {
+    const st = status(s);
+    if (st.tier === "over") return [];
+    const L = lead(s);
+    return [{
+      id: s.storyline.id, title: title(s), word: st.word,
+      weight: st.tier === "now" ? "act" as const : st.tier === "soon" || st.tier === "early" ? "watch" as const : "none" as const,
+      chokepoint: L.category === "disruption" ? L.chokepoint ?? s.chokepoint ?? null : null,
+      lanes: [s.match, ...(s.also ?? [])].map((x) => ({ good: x.lane.good, origin: x.lane.origin, dest: x.lane.dest, route: x.channel === "route" })),
+    }];
+  });
+}
+
 /** Nothing matched: say what was checked and against what, how to widen it, and offer a business that does match. */
 function Empty({ data, profile }: { data: Stories; profile: Profile }) {
   const { meta, setProfile, link } = useApp();
@@ -965,6 +981,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
       </div>
       {data && !data.items.length && <Empty data={data} profile={profile} />}
+      {data && profile.matching && <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)} />}
       {TIERS.map(({ tier, title: t, note }) => {
         const items = (data?.items ?? []).filter((s) => status(s).tier === tier);
         if (!items.length) return null;
@@ -976,7 +993,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
             </div>
             <ul className="updates">
               {items.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} id={`upd-${s.storyline.id}`}>
                   {hidden.includes(s.storyline.id) ? (
                     <p className="upd-hidden">
                       <span className="muted">Hidden as not relevant: {title(s)}</span>
