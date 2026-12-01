@@ -234,10 +234,12 @@ describe("The news page", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t: string) => { copied = t; return Promise.resolve(); } } });
     renderAt("/", TRADER);
     const news = await screen.findByRole("region", { name: "From the news" });
-    expect(news).toHaveTextContent("No report of a duty, quota, ban or control that reaches your goods.");
+    await waitFor(() => expect(news).toHaveTextContent("No report of a duty, quota, ban or control that reaches your goods."));
     expect(news).not.toHaveTextContent("Matched on");
     const once = screen.getByRole("region", { name: "Reported once, not confirmed" });
     expect(once).toHaveTextContent("One report");
+    expect(once).not.toHaveTextContent("One report says");
+    expect(once).toHaveTextContent("ConcernsMotor oil from Saudi Arabia");
     expect(once).not.toHaveTextContent("Resolved");
     expect(once).not.toHaveTextContent("transit could be slower");
     await userEvent.click(screen.getByRole("button", { name: "Copy all as text" }));

@@ -106,14 +106,20 @@ function allGoods(s: Story): boolean {
   return s.match.goods === "all_goods" && s.match.channel !== "route" && s.match.channel !== "local_disruption";
 }
 
+/** Is an effect on the lane claimed? Not for what is over, nor for one unconfirmed report of something on a route:
+ *  those are said to concern the lane, no more. */
+function claims(s: Story): boolean {
+  const t = status(s).tier;
+  return !(t === "over" || (t === "single" && s.match.channel === "route"));
+}
+
 function affects(s: Story): string {
   if (allGoods(s) && status(s).tier !== "over") {
     const n = 1 + (s.also?.length ?? 0);
     return `${n} of your ${plural(n, "lane")}: the measure is reported as covering all goods, not yours by name. What it changes is in the reports`;
   }
   // what is resolved, lifted or unclear says only what it concerns: the reports do not support an effect
-  const t = status(s).tier;
-  const effect = t === "over" || (t === "single" && s.match.channel === "route") ? "" : effectOf(s);
+  const effect = claims(s) ? effectOf(s) : "";
   return `${laneText(s.match.lane)}${effect ? `: ${effect}` : ""}${s.relevance === "indirect" ? " (indirect)" : ""}`;
 }
 
@@ -206,7 +212,7 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
     if (st === "suspended_or_lifted") return { word: "Reported suspended or lifted", tone: "info", tier: "over" };
     return { word: "Stage not stated", tone: "info", tier: "over" };
   })();
-  if (base.tier === "over") return base;
+  if (base.tier === "over" || base.tier === "single") return base;
   // one report is not a fact yet: it is shown apart and quietly, whatever stage it claims
   if (one(s)) return { word: `One report says: ${base.word[0].toLowerCase()}${base.word.slice(1)}`, tone: "info", tier: "single" };
   // goods like the reader's are not the ones named: it is shown, apart, as possibly related
@@ -452,7 +458,7 @@ function asText(s: Story, profile: Profile): string {
   return [
     `[${st.word}${one(s) ? ` · UNCONFIRMED, single report (${L.source})` : ""}] ${title(s)}`,
     L.summary,
-    `${st.tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${loose ? ` (${loose})` : ""}`,
+    `${claims(s) ? "Affects" : "Concerns"}: ${affects(s)}${loose ? ` (${loose})` : ""}`,
     alsoText(s).replace("Also your", "Also:"),
     L.category === "policy" && L.instrument !== "trade_agreement" ? `Effective: ${effectiveText(s, profile, "not stated in the reports")}` : "",
     nextStep(s) ? `Next step: ${nextStep(s)}` : "",
@@ -487,7 +493,7 @@ function shortText(data: Stories, items: Story[], profile: Profile): string {
       const eff = lead(s).category === "policy" && lead(s).instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
       const more = s.also?.length ?? 0;
       const tags = [status(s).word, status(s).tier === "early" ? "NOT LAW" : "", one(s) ? `UNCONFIRMED, single report (${lead(s).source})` : "", looseText(s) ? "your goods not named" : ""].filter(Boolean).join(" · ");
-      return `- [${tags}] ${title(s)}. ${status(s).tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${more && !allGoods(s) ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
+      return `- [${tags}] ${title(s)}. ${claims(s) ? "Affects" : "Concerns"}: ${affects(s)}${more && !allGoods(s) ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
     })),
     `From news reports, not official notices${data.source === "seed" ? "; a saved sample, not live" : ""}. Confirm before acting.`,
   ].join("\n");
@@ -719,7 +725,7 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
           {newer && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
           {s.id !== L.id && st.tier !== "over" && s.match.channel !== "route" && <p className="upd-latest"><span className="lbl">Matched on</span>{s.title} <span className="muted">· {s.source}</span></p>}
           <p className="upd-you">
-            <span className="lbl">{st.tier === "over" ? "Concerns" : "Affects"}</span>{affects(s)}
+            <span className="lbl">{claims(s) ? "Affects" : "Concerns"}</span>{affects(s)}
             {also.length > 0 && !allGoods(s) && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
             {loose && <span className="upd-loose"> · {loose[0].toUpperCase() + loose.slice(1)}</span>}
           </p>
