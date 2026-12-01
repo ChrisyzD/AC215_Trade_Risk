@@ -323,6 +323,31 @@ describe("when the model was too busy to read some reports", () => {
   });
 });
 
+describe("on a wide screen", () => {
+  it("keeps the list in place and opens the picked update beside it; j and k move through the list", async () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      stubApi(api([story("w1"), story("w2", {}, { topic: "sanctions by {US} on {IR}" })]));
+      renderAt("/", TRADER);
+      const side = await screen.findByRole("complementary", { name: "The selected update" });
+      await waitFor(() => expect(side).toHaveTextContent("Tariffs and import limits by the US on Canada"));
+      expect(within(side).getByRole("heading", { name: "Key facts" })).toBeInTheDocument();
+      // the rows do not open in place: the detail is in the panel only
+      expect(rows().every((r) => !r.querySelector(".upd-detail"))).toBe(true);
+      await userEvent.click(rows()[1].querySelector("summary")!);
+      expect(side).toHaveTextContent("Sanctions by the US on Iran");
+      expect(rows()[1]).toHaveClass("sel");
+      await userEvent.keyboard("k");
+      expect(rows()[0]).toHaveClass("sel");
+      await userEvent.keyboard("j");
+      expect(rows()[1]).toHaveClass("sel");
+    } finally {
+      window.matchMedia = mm;
+    }
+  });
+});
+
 describe("the route map", () => {
   const matching = { method: "gemini", role: "importer" as const, home: "JP", buys: [{ label: "crude oil", hs: ["2709"], from: ["QA"], use: "resale" as const, from_text: null }],
     sells: [], horizon: {}, horizon_from: null, country_spans: {}, notes: [], raw_text: "" };
