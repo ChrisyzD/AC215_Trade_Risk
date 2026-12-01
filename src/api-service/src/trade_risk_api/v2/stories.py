@@ -216,7 +216,7 @@ def _most(reps: list[dict], key: str) -> str | None:
     return c.most_common(1)[0][0] if c else None
 
 
-def topic(reps: list[dict]) -> str:
+def topic(reps: list[dict], single: bool = False) -> str:
     """A storyline as a one-line title, the way an advisory is titled: the place and what happened for a disruption
     ("Strait of Hormuz: route closed"), the instrument and who applies it to whom for a policy ("Sanctions by {US} on
     {IR}"), countries as `{CODE}`. Empty when the reports do not say."""
@@ -225,6 +225,10 @@ def topic(reps: list[dict]) -> str:
     if Counter(r.get("category") for r in reps).most_common(1)[0][0] == "disruption":
         cp = _most(reps, "chokepoint")
         where = _CHOKEPOINT.get(cp or "") or _most(reps, "place") or ""
+        # one report gives one place: say it, with the route it is near, not the strait as if the strait were hit
+        place = reps[0].get("place") if single else None
+        if place and cp in _CHOKEPOINT and _CHOKEPOINT[cp].lower() not in place.lower():
+            where = f"{place[0].upper()}{place[1:]} (near the {_CHOKEPOINT[cp]} route)"
         what = _DISRUPTION.get(_most(reps, "disruption_type") or "", "")
         return f"{where}: {what}" if where and what else where     # no place: the report's own title says more
     name = _most(reps, "measure_name")
@@ -363,7 +367,7 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     age = [(now - odds._t(r)).total_seconds() / 86400 for r in reps] if now else []
     sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age),
                       "series": series(reps, now) if now else [], "step_hours": SERIES_STEP}
-    sm["topic"] = topic([me]) or topic(reps)
+    sm["topic"] = topic([me], single=sm["distinct"] == 1) or topic(reps)
     # one report is not enough to act on: the only thing to check is the report
     consider = (["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."]
                 if sm["distinct"] == 1 else playbook.actions(hit, sm["odds"], stage) if hit else [])

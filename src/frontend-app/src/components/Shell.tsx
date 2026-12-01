@@ -134,11 +134,14 @@ export function AsOfPicker() {
 }
 
 function Footer() {
-  const { theme, setTheme, meta } = useApp();
+  const { theme, setTheme, meta, profile } = useApp();
+  // the duty cases are US ones: of no use to a reader whose trade does not touch the US
+  const m = profile?.matching;
+  const us = !profile || (m ? [m.home, ...m.buys.flatMap((x) => x.from), ...m.sells.flatMap((x) => x.to)] : [profile.home]).includes("US");
   return (
     <footer className="footer">
       <span>
-        News from the GDELT index of online news, read every 15 minutes when the feed is live. Duty cases from the US Federal Register ({meta.cases} cases, to {fmt(meta.data_ends)}).
+        News from the GDELT index of online news, read every 15 minutes when the feed is live.{us ? ` Duty cases from the US Federal Register (${meta.cases} cases, to ${fmt(meta.data_ends)}).` : ""}
       </span>
       <label className="row" style={{ alignItems: "center", gap: 8 }}>
         Theme
