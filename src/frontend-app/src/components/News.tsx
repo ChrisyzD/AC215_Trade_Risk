@@ -591,7 +591,14 @@ const VERDICTS: { v: StoryVerdict; label: string }[] = [
   { v: "already_knew", label: "Already knew" },
 ];
 
-function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; onHide: () => void; onAnswer: () => void }) {
+/** A part of the detail. Beside the list it is closed until asked for, so the panel fits the window: what to do
+ *  stays open, the reference material (the facts table, the list of reports) is one press away. */
+function Fold({ brief, title, children }: { brief?: boolean; title: React.ReactNode; children: React.ReactNode }) {
+  if (!brief) return <section><h4>{title}</h4>{children}</section>;
+  return <details className="fold"><summary><h4>{title}</h4></summary>{children}</details>;
+}
+
+function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Profile; onHide: () => void; onAnswer: () => void; brief?: boolean }) {
   const sl = s.storyline;
   const L = lead(s);
   const [sent, setSentState] = useState<StoryVerdict | null>(() => readVerdicts()[sl.id] ?? null);
@@ -625,11 +632,12 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
   const press = reports.filter((r) => isPress(r.source)).length;
   const todo = checks(s);
   const [all, setAll] = useState(false);
-  const listed = all ? reports : reports.slice(0, 8);
+  // beside the list there is room for a few: the ones a reader would cite, then the rest on request
+  const few = brief ? 3 : 8;
+  const listed = all ? reports : brief ? citable(s, few) : reports.slice(0, few);
   return (
     <div className="upd-detail">
-      <section>
-        <h4>Key facts</h4>
+      <Fold brief={brief} title="Key facts">
         <dl className="kv">
           {policy ? (
             <>
@@ -677,7 +685,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
           )}
         </dl>
         <p className="small muted" style={{ marginTop: 8 }}>{policy ? CAVEAT : CAVEAT_ROUTE}</p>
-      </section>
+      </Fold>
 
       <section>
         <h4>Why you are shown this</h4>
@@ -712,8 +720,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
         </section>
       )}
 
-      <section>
-        <h4>Reports, newest first{sl.reports > listed.length ? ` (${listed.length} of ${sl.reports.toLocaleString()})` : ""}</h4>
+      <Fold brief={brief} title={<>{brief && !all ? "Reports, trade and business press first" : "Reports, newest first"}{sl.reports > listed.length ? ` (${listed.length} of ${sl.reports.toLocaleString()})` : ""}</>}>
         <ul className="reports">
           {listed.map((r) => (
             <li key={r.id}>
@@ -722,12 +729,12 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
             </li>
           ))}
         </ul>
-        {reports.length > 8 && (
+        {reports.length > few && (
           <button type="button" className="linkish small" style={{ marginTop: 8 }} onClick={() => setAll(!all)}>
             {all ? "Show fewer" : `Show ${reports.length === sl.reports ? `all ${reports.length}` : `the ${reports.length} newest of ${sl.reports.toLocaleString()} (we keep links to the newest only)`}`}
           </button>
         )}
-      </section>
+      </Fold>
 
       <div className="upd-foot">
         <button type="button" className="btn-outline sm" onClick={copy}>{copied ? "Copied" : "Copy as text"}</button>
@@ -1187,14 +1194,13 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       {data && !data.items.length && !unread && <Empty data={data} profile={profile} />}
       {split ? (
         <div className="news-split">
-          <div className="stack news-list" style={{ gap: 24 }}>{lists}</div>
+          <div className="stack news-list" style={{ gap: 24 }}>{map}{lists}</div>
           <aside className="news-side" aria-label="The selected update" ref={side}>
-            {map}
             {picked && (
               <div className="side-detail" key={picked.storyline.id}>
                 <div className="upd-meta"><span className={`status ${status(picked).tone}`}><i aria-hidden />{status(picked).word}</span><span className="muted small">j / k: next, previous</span></div>
                 <h3 className="upd-title">{title(picked)}</h3>
-                <Detail s={picked} profile={profile} onHide={() => hide(picked.storyline.id)} onAnswer={() => bump((x) => x + 1)} />
+                <Detail brief s={picked} profile={profile} onHide={() => hide(picked.storyline.id)} onAnswer={() => bump((x) => x + 1)} />
               </div>
             )}
           </aside>
