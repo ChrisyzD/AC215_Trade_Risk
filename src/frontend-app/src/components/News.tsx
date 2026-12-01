@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../api";
@@ -373,6 +373,40 @@ function pressLine(s: Story): string {
   if (s.storyline.reports < 3) return "";
   const n = all.filter((r) => isPress(r.source)).length;
   return `${n} of ${all.length < s.storyline.reports ? `the ${all.length} newest` : `the ${all.length}`} from wires or trade press`;
+}
+
+/** Keeps a side panel in view without a scroll bar of its own. One that fits the window stays at its top. A taller
+ *  one moves with the page, both ways, between showing its start and showing its end: scrolling down reads on through
+ *  it, scrolling up comes back. `toStart` shows it from its start again (a new update was picked). */
+function useStickyFit<T extends HTMLElement>(): { ref: React.RefObject<T | null>; toStart: () => void } {
+  const ref = useRef<T | null>(null);
+  const at = useRef({ top: 16, y: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // the page may be scaled up on a wide screen: work in the panel's own units
+    const scale = () => (el.offsetHeight ? el.getBoundingClientRect().height / el.offsetHeight : 1) || 1;
+    const place = () => {
+      const k = scale();
+      const y = window.scrollY / k;
+      const low = Math.min(16, window.innerHeight / k - el.offsetHeight - 16);
+      at.current.top = Math.max(low, Math.min(16, at.current.top - (y - at.current.y)));
+      at.current.y = y;
+      el.style.top = `${at.current.top}px`;
+    };
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, { passive: true });
+    at.current.y = window.scrollY / scale();
+    place();
+    return () => { ro.disconnect(); window.removeEventListener("resize", place); window.removeEventListener("scroll", place); };
+  });
+  const toStart = () => {
+    at.current.top = 16;
+    if (ref.current) ref.current.style.top = "16px";
+  };
+  return { ref, toStart };
 }
 
 /** Is the window wide enough for the list and the picked update side by side? */
@@ -1004,6 +1038,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled, again]);
   const unread = data?.failed ?? 0;
   const wide = useWide("(min-width: 1200px)");
+  const { ref: side, toStart } = useStickyFit<HTMLElement>();
   const [pick, setPick] = useState<string | null>(null);
   const [, bump] = useState(0);
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
@@ -1031,11 +1066,12 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       const at = Math.max(0, ids.indexOf(pick ?? ids[0]));
       const next = ids[Math.min(ids.length - 1, Math.max(0, at + (e.key === "j" ? 1 : -1)))];
       setPick(next);
+      toStart();
       document.getElementById(`upd-${next}`)?.scrollIntoView?.({ block: "nearest" });
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [wide, orderKey, pick]);
+  }, [wide, orderKey, pick, toStart]);
   const h = data ? headline(data, shown) : null;
   // some groups of reports could not be read: the page is incomplete, and must not read as "nothing found"
   if (h && unread) h.title = shown.length ? `${h.title.replace(/\.$/, "")}, so far.` : "We could not read all the reports on your lanes.";
@@ -1052,6 +1088,10 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     if (data) navigator.clipboard?.writeText(shortText(data, shown, profile)).then(() => flash("short"), () => setCopied(""));
   };
   if (error) return null;   // the news is extra: the duty cases stand without it
+  const choose = (id: string) => {
+    setPick(id);
+    toStart();   // the panel shows the picked update from its start; the list does not move
+  };
   const hide = (id: string) => setHiddenStored([...new Set([...hidden, id])]);
   // on a wide screen the list stays put and the update that is picked opens beside it, with the map above it
   const split = wide && shown.length > 0;
@@ -1077,7 +1117,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
                       <button type="button" className="linkish" onClick={() => { clearVerdict(s.storyline.id); setHiddenStored(hidden.filter((x) => x !== s.storyline.id)); }}>Undo</button>
                     </p>
                   ) : (
-                    <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} onPick={split ? () => setPick(s.storyline.id) : undefined} picked={picked?.storyline.id === s.storyline.id} />
+                    <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} onPick={split ? () => choose(s.storyline.id) : undefined} picked={picked?.storyline.id === s.storyline.id} />
                   )}
                 </li>
               ))}
@@ -1148,7 +1188,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       {split ? (
         <div className="news-split">
           <div className="stack news-list" style={{ gap: 24 }}>{lists}</div>
-          <aside className="news-side" aria-label="The selected update">
+          <aside className="news-side" aria-label="The selected update" ref={side}>
             {map}
             {picked && (
               <div className="side-detail" key={picked.storyline.id}>
