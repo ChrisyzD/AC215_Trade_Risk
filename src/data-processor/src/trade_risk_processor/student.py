@@ -26,10 +26,17 @@ BATCH = 256                # the API's limit per call
 QUESTION_SET = "jev_student"
 
 
+# The API's limits per field. A longer value is cut, not refused: the model reads the first 64 tokens only, and one
+# refused article would stop the whole batch (2026-12-01: a page whose "title" was its 1,659-character body)
+TITLE_MAX, SOURCE_MAX, URL_MAX, NAMES_MAX = 1000, 300, 3000, 50
+
+
 def article(r) -> dict:
-    """One layer-1 row (layer2.COLUMNS) as the API's input."""
-    return {"title": r.title, "source": r.SourceCommonName or "", "url": r.DocumentIdentifier or "",
-            "locations": names(r.Locations, loc=True), "organizations": names(r.Organizations)}
+    """One layer-1 row (layer2.COLUMNS) as the API's input, within the API's limits."""
+    title = (r.title if isinstance(r.title, str) else "").strip()[:TITLE_MAX] or "(no title)"
+    return {"title": title, "source": (r.SourceCommonName or "")[:SOURCE_MAX],
+            "url": (r.DocumentIdentifier or "")[:URL_MAX],
+            "locations": names(r.Locations, loc=True)[:NAMES_MAX], "organizations": names(r.Organizations)[:NAMES_MAX]}
 
 
 def _client(transport=None) -> httpx.Client:

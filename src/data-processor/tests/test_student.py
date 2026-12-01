@@ -167,3 +167,15 @@ def test_jev_is_one_setting_away_and_shares_nothing(clean, monkeypatch):
     monkeypatch.setattr(config, "LAYER2_SCORER", "student")
     p = steps_layer2.plan(MON, MON, transport=api.transport)
     assert p["scorer"] == "student" and p["to_call"] == 0 and p["usd"] == 0       # its scores are still cached
+
+
+def test_a_field_over_the_apis_limit_is_cut_not_refused():
+    from types import SimpleNamespace
+
+    long = SimpleNamespace(title="a" * 1659, SourceCommonName="s" * 400, DocumentIdentifier="u" * 4000,
+                           Locations=None, Organizations=None)
+    a = student.article(long)
+    assert (len(a["title"]), len(a["source"]), len(a["url"])) == (1000, 300, 3000)
+    none = SimpleNamespace(title=None, SourceCommonName=None, DocumentIdentifier=None, Locations=None,
+                           Organizations=None)
+    assert student.article(none)["title"] == "(no title)"
