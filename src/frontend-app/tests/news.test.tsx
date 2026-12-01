@@ -300,6 +300,29 @@ describe("The news page", () => {
   });
 });
 
+describe("when the model was too busy to read some reports", () => {
+  it("says the page is incomplete, never that nothing was found, and offers to read them again", async () => {
+    let asked = 0;
+    stubApi((_m: string, p: string) => {
+      if (p === "/v2/brief") return none;
+      if (p !== "/v2/stories") return undefined;
+      asked += 1;
+      return { ...page([]), checked: 37, failed: asked === 1 ? 27 : 0 };
+    });
+    renderAt("/", TRADER);
+    const note = await screen.findByRole("alert");
+    expect(note).toHaveTextContent("27 of the 37 groups of reports on your lanes could not be read just now");
+    expect(note).toHaveTextContent("nothing has been ruled out");
+    const news = screen.getByRole("region", { name: "From the news" });
+    expect(news).toHaveTextContent("We could not read all the reports on your lanes.");
+    expect(news).not.toHaveTextContent("No update affects your trade");
+    expect(screen.queryByRole("group", { name: "Nothing matched" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Read them again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getByRole("group", { name: "Nothing matched" })).toBeInTheDocument();
+  });
+});
+
 describe("the route map", () => {
   const matching = { method: "gemini", role: "importer" as const, home: "JP", buys: [{ label: "crude oil", hs: ["2709"], from: ["QA"], use: "resale" as const, from_text: null }],
     sells: [], horizon: {}, horizon_from: null, country_spans: {}, notes: [], raw_text: "" };

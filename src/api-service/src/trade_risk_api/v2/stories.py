@@ -20,7 +20,9 @@ import hashlib
 import json
 import logging
 import os
+import random
 import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -398,6 +400,9 @@ def _client():
                         http_options=http)
 
 
+RETRY_WAITS = (1.0, 3.0, 8.0)   # seconds before each further try of a call the model was too busy for
+
+
 def _judge_one(client, system: str, msg: str) -> Judgment | None:
     key = hashlib.sha256(f"{config.RELEVANCE_ENDPOINT}\n{system}\n{msg}".encode()).hexdigest()
     with _LOCK:
@@ -405,18 +410,26 @@ def _judge_one(client, system: str, msg: str) -> Judgment | None:
             return _CACHE[key]
     from google.genai import types
 
-    if not spend.left():
-        return None
-    try:
-        resp = client.models.generate_content(
-            model=config.RELEVANCE_ENDPOINT, contents=msg,
-            config=types.GenerateContentConfig(system_instruction=system, temperature=0.0, max_output_tokens=256,
-                                               response_mime_type="application/json", response_schema=Judgment))
-        spend.add(resp)
-        out = Judgment.model_validate(json.loads(resp.text))
-    except Exception as exc:  # noqa: BLE001 - network, quota, a malformed answer: that story is skipped
-        log.warning("relevance call failed: %s", exc)
-        return None
+    out = None
+    for wait in (*RETRY_WAITS, None):
+        if not spend.left():
+            return None
+        try:
+            resp = client.models.generate_content(
+                model=config.RELEVANCE_ENDPOINT, contents=msg,
+                config=types.GenerateContentConfig(system_instruction=system, temperature=0.0, max_output_tokens=256,
+                                                   response_mime_type="application/json", response_schema=Judgment))
+            spend.add(resp)
+            out = Judgment.model_validate(json.loads(resp.text))
+            break
+        except Exception as exc:  # noqa: BLE001 - network, quota, a malformed answer
+            # a busy model (429) or a server error passes in seconds: wait and ask again; anything else is not retried.
+            # A story left unanswered is counted as failed and the page says so: it is never shown as "nothing found".
+            busy = getattr(exc, "code", None) in (429, 500, 502, 503, 504)
+            if wait is None or not busy:
+                log.warning("relevance call failed: %s", exc)
+                return None
+            time.sleep(wait * (0.5 + random.random()))
     with _LOCK:
         if len(_CACHE) > 5000:
             _CACHE.clear()

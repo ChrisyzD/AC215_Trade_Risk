@@ -512,7 +512,7 @@ function briefText(data: Stories, items: Story[], profile: Profile, lanes: Retur
       return xs.length ? [`== ${t} (${note}) ==`, ...xs.map((s) => `${asText(s, profile).replace(/\nData as of [^\n]+$/, "")}\n`)] : [];
     }),
     lanes.length ? ["Your lanes:", ...lanes.map((l) => `- ${l.text}: ${l.hits.length ? l.hits.map((x) => `[${x.word}] ${x.title}${x.hidden ? " (hidden by you)" : ""}`).join("; ") : laneNone(l.aside, false).toLowerCase()}`), ""].join("\n") : "",
-    `${data.candidates ?? data.checked} groups of reports touch these lanes; ${data.checked} were read, ${data.items.length} are on the page${data.set_aside != null ? `, ${data.set_aside} were set aside as not relevant` : ""}.\n`,
+    `${data.candidates ?? data.checked} groups of reports touch these lanes; ${data.checked} were read, ${data.items.length} are on the page${data.set_aside != null ? `, ${data.set_aside} were set aside as not relevant` : ""}${data.failed ? `, ${data.failed} COULD NOT BE READ (this list is incomplete)` : ""}.\n`,
     data.items.length > items.length ? `${data.items.length - items.length} more on the page, hidden by the reader as not relevant, left out here.\n` : "",
     "Compiled from news reports by Trade Risk. Check the linked reports and official notices before acting.",
   ].join("\n");
@@ -821,7 +821,7 @@ function headline(data: Stories, shown: Story[]): { title: string; lede: string;
     ? `${countWord(strong)} ${plural(strong, "update")} ${strong === 1 ? "affects" : "affect"} your trade${watch ? `; ${countWord(watch, false)} more to watch` : ""}.`
     : watch ? `Nothing confirmed on your goods or routes. ${countWord(watch)} to watch.` : "Nothing confirmed on your goods or routes.";
   // a reader who trades goods looks for duties and controls first: when none is on the page, say so
-  const none = shown.some((s) => lead(s).category === "policy") ? "" : " No report of a duty, quota, ban or control that reaches your goods.";
+  const none = shown.some((s) => lead(s).category === "policy") || data.failed ? "" : " No report of a duty, quota, ban or control that reaches your goods.";
   return { title, lede: `${parts.join(", ")}.${none}`, read };
 }
 
@@ -974,8 +974,10 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   // batch arrives; the list stays on screen while it loads. Waiting for the feed avoids asking twice on first load,
   // which would send every shortlisted story to the model twice before either answer is cached.
   const newest = live?.latest?.batch ?? null;
+  const [again, setAgain] = useState(0);   // asked again by the reader, after some reports could not be read
   const { data, error, loading } = useAsync(
-    () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled]);
+    () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled, again]);
+  const unread = data?.failed ?? 0;
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
   const [hidden, setHidden] = useState<string[]>(readHidden);
   const tradeText = profile.raw_text;
@@ -992,6 +994,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   if (error) return null;   // the news is extra: the duty cases stand without it
   const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
   const h = data ? headline(data, shown) : null;
+  // some groups of reports could not be read: the page is incomplete, and must not read as "nothing found"
+  if (h && unread) h.title = shown.length ? `${h.title.replace(/\.$/, "")}, so far.` : "We could not read all the reports on your lanes.";
   const { rows: lanes, everywhere } = data ? lanesOf(profile, data.items, hidden, data.aside ?? []) : { rows: [], everywhere: [] };
   const truncated = data ? Math.max(0, (data.candidates ?? 0) - data.checked) : 0;
   const flash = (k: "all" | "short") => {
@@ -1016,7 +1020,16 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           </>
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
       </div>
-      {data && !data.items.length && <Empty data={data} profile={profile} />}
+      {data && unread > 0 && (
+        <div className="card" role="alert">
+          <p style={{ margin: 0 }}>
+            <strong>This page is incomplete.</strong> {unread} of the {data.checked} groups of reports on your lanes could not be read just now:
+            the model that reads them was busy. {data.items.length ? "There may be more than what is below." : "That is not a result: nothing has been ruled out."}
+          </p>
+          <button type="button" className="btn-outline sm" style={{ marginTop: 10 }} disabled={loading} onClick={() => setAgain(again + 1)}>{loading ? "Reading…" : "Read them again"}</button>
+        </div>
+      )}
+      {data && !data.items.length && !unread && <Empty data={data} profile={profile} />}
       {data && profile.matching && <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)} />}
       {TIERS.map(({ tier, title: t, note }) => {
         const items = (data?.items ?? []).filter((s) => status(s).tier === tier);
@@ -1075,7 +1088,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <p className="small muted" style={{ margin: 0 }}>
             How the count is reached: {data.candidates ?? data.checked} groups of reports touch your lanes in some way
             {truncated > 0 ? `; we read the ${data.checked} strongest (at least three for each lane) and left ${truncated} weaker ones` : `; we read all ${data.checked}`}.
-            {" "}Of those, {data.items.length} are on this page{data.items.length > shown.length ? ` (${data.items.length - shown.length} hidden by you)` : ""}{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}.
+            {" "}Of those, {data.items.length} are on this page{data.items.length > shown.length ? ` (${data.items.length - shown.length} hidden by you)` : ""}{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}{unread ? `; ${unread} could not be read` : ""}.
           </p>
           <p className="small muted" style={{ margin: 0 }}>Sea lanes, ports and delivery terms you name are not used yet: routes are worked out from the two countries.</p>
         </section>
