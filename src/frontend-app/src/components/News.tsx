@@ -8,6 +8,7 @@ import { useApp, useAsync } from "../state";
 import { savedTrades } from "../trades";
 import type { Odds, OddsBand, Profile, Stories, Story, StoryMatch, StoryVerdict } from "../types";
 import { LiveStrip, useLive } from "./Live";
+import { RouteMap, type MapUpdate } from "./RouteMap";
 
 /* The news page, built the way its readers' daily reading is built (docs/design/USER_RESEARCH.md): rows, not cards;
  * what is in effect apart from what is only proposed; each row a status, a one-line title, the line of the reader's
@@ -105,13 +106,20 @@ function allGoods(s: Story): boolean {
   return s.match.goods === "all_goods" && s.match.channel !== "route" && s.match.channel !== "local_disruption";
 }
 
+/** Is an effect on the lane claimed? Not for what is over, nor for one unconfirmed report of something on a route:
+ *  those are said to concern the lane, no more. */
+function claims(s: Story): boolean {
+  const t = status(s).tier;
+  return !(t === "over" || (t === "single" && s.match.channel === "route"));
+}
+
 function affects(s: Story): string {
   if (allGoods(s) && status(s).tier !== "over") {
     const n = 1 + (s.also?.length ?? 0);
     return `${n} of your ${plural(n, "lane")}: the measure is reported as covering all goods, not yours by name. What it changes is in the reports`;
   }
   // what is resolved, lifted or unclear says only what it concerns: the reports do not support an effect
-  const effect = status(s).tier === "over" ? "" : effectOf(s);
+  const effect = claims(s) ? effectOf(s) : "";
   return `${laneText(s.match.lane)}${effect ? `: ${effect}` : ""}${s.relevance === "indirect" ? " (indirect)" : ""}`;
 }
 
@@ -180,7 +188,8 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
   const st = s.storyline.stage ?? L.stage;
   const base = ((): { word: string; tone: Tone; tier: Tier } => {
     if (L.category === "disruption") {
-      if (st === "resolved") return { word: "Resolved", tone: "info", tier: "over" };
+      // one report cannot establish that something is over, any more than that it is happening
+      if (st === "resolved") return one(s) ? { word: "One report", tone: "info", tier: "single" } : { word: "Resolved", tone: "info", tier: "over" };
       if (st === "threatened") return { word: "Threatened", tone: "watch", tier: "early" };
       return { word: "Ongoing", tone: "act", tier: "now" };
     }
@@ -203,7 +212,7 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
     if (st === "suspended_or_lifted") return { word: "Reported suspended or lifted", tone: "info", tier: "over" };
     return { word: "Stage not stated", tone: "info", tier: "over" };
   })();
-  if (base.tier === "over") return base;
+  if (base.tier === "over" || base.tier === "single") return base;
   // one report is not a fact yet: it is shown apart and quietly, whatever stage it claims
   if (one(s)) return { word: `One report says: ${base.word[0].toLowerCase()}${base.word.slice(1)}`, tone: "info", tier: "single" };
   // goods like the reader's are not the ones named: it is shown, apart, as possibly related
@@ -342,7 +351,7 @@ function Pulse({ series }: { series: number[] }) {
 const PRESS = ["reuters.com", "apnews.com", "bloomberg.com", "afp.com", "ft.com", "wsj.com", "nikkei.com", "xinhuanet.com",
   "news.cn", "gcaptain.com", "hellenicshippingnews.com", "splash247.com", "lloydslist.com", "joc.com", "freightwaves.com",
   "maritime-executive.com", "tradewindsnews.com", "seatrade-maritime.com", "theloadstar.com", "container-news.com",
-  "porttechnology.org", "argusmedia.com", "spglobal.com", "investinglive.com", "cnbc.com", "scmp.com", "economist.com",
+  "porttechnology.org", "marinelink.com", "maritimeprofessional.com", "safety4sea.com", "argusmedia.com", "spglobal.com", "investinglive.com", "cnbc.com", "scmp.com", "economist.com",
   "business-standard.com", "thehindubusinessline.com", "economictimes.indiatimes.com", "livemint.com", "handelsblatt.com",
   "lesechos.fr", "caixinglobal.com", "businesstimes.com.sg", "theedgemalaysia.com", "bnnbloomberg.ca", "politico.com", "politico.eu"];
 
@@ -372,14 +381,33 @@ function modelSentenceOk(s: Story): boolean {
   return s.match.goods === "hs4" || s.match.goods === "words";
 }
 
+/** A disruption on the route against the reader's next shipment: what is at sea is exposed now; an order weeks away
+ *  is a decision still to be made, and the thing to do is ask again before booking. Dated from the data's "now". */
+function orderText(s: Story, profile: Profile): string {
+  const order = profile.order?.date;
+  const now = s.storyline.as_of ?? s.storyline.last_seen;
+  if (!order || s.match.channel !== "route" || status(s).tier !== "now") return "";
+  const days = Math.round((Date.parse(order) - Date.parse(now.replace(" ", "T"))) / 86400e3);
+  if (Number.isNaN(days) || days < 0) return "";
+  const away = days < 14 ? `${days} ${plural(days, "day")}` : `${Math.round(days / 7)} weeks`;
+  return days < 14
+    ? `Your next shipment (${fmt(order)}) is ${away} away: ask your forwarder now which route it will take.`
+    : `Your next shipment (${fmt(order)}) is ${away} away, and this can change by then: ask again before you book. Goods already at sea on this route are the ones exposed now.`;
+}
+
 function whyText(s: Story): string {
   if (s.why && modelSentenceOk(s)) return s.why;
   const effect = effectOf(s);
   const lane = laneText(s.match.lane, false);
   const t = status(s).tier;
-  if (t === "over") return `The reports concern a measure or an event that touches ${lane}. Whether anything changes for you is not clear from them.`;
+  const onRoute = s.match.channel === "route";
+  if (t === "over") {
+    return onRoute ? `It was reported on the sea route of your ${lane}, and is reported as over. Nothing in the reports says sailings are affected now.`
+      : `The reports concern a measure or an event that touches ${lane}. Whether anything changes for you is not clear from them.`;
+  }
+  if (t === "single" && onRoute) return `One report places it on the sea route of your ${lane}. It is not confirmed, and the report does not say sailings are affected.`;
   if (allGoods(s)) return "The measure is reported as covering all goods, so it reaches your lanes with the countries involved. Whether it is a duty, a ban, a rebate or a payment rule is in the reports: read them before you act.";
-  if (s.match.channel === "route") return `It is on the sea route of your ${lane}${effect ? `: ${effect}` : ""}.`;
+  if (onRoute) return `It is on the sea route of your ${lane}${effect ? `: ${effect}` : ""}.`;
   if (s.match.channel === "local_disruption") return `It is at one end of the route of your ${lane}${effect ? `: ${effect}` : ""}.`;
   const loose = looseText(s);
   if (!loose) return `It concerns your ${lane}${effect ? `: ${effect}` : ""}. Check the goods and the dates in the reports.`;
@@ -413,6 +441,13 @@ function reportsOf(s: Story) {
   return all.some((r) => r.id === s.id) ? all : [...all, { id: s.id, title: s.title, source: s.source, url: s.url, crawl_time: s.crawl_time }];
 }
 
+/** The reports to name when only a few fit: wires and trade or shipping press first, each group newest first. A
+ *  thread's newest report is often a reprint or a side story; the one a reader would cite is the trade press's. */
+function citable(s: Story, n: number) {
+  const all = reportsOf(s);
+  return [...all.filter((r) => isPress(r.source)), ...all.filter((r) => !isPress(r.source))].slice(0, n);
+}
+
 /** One update as plain text, for an email to a broker or the weekly update: where this reader's work happens. */
 function asText(s: Story, profile: Profile): string {
   const st = status(s);
@@ -423,15 +458,15 @@ function asText(s: Story, profile: Profile): string {
   return [
     `[${st.word}${one(s) ? ` · UNCONFIRMED, single report (${L.source})` : ""}] ${title(s)}`,
     L.summary,
-    `Affects: ${affects(s)}${loose ? ` (${loose})` : ""}`,
+    `${claims(s) ? "Affects" : "Concerns"}: ${affects(s)}${loose ? ` (${loose})` : ""}`,
     alsoText(s).replace("Also your", "Also:"),
     L.category === "policy" && L.instrument !== "trade_agreement" ? `Effective: ${effectiveText(s, profile, "not stated in the reports")}` : "",
     nextStep(s) ? `Next step: ${nextStep(s)}` : "",
     `Reported: ${reported(s)}; first ${stamp(s.storyline.first_seen)}, latest ${stamp(s.storyline.last_seen)}`,
-    `Why it matters: ${whyText(s)}`,
+    `Why it matters: ${[whyText(s), orderText(s, profile)].filter(Boolean).join(" ")}`,
     ...(checks(s).length ? ["To check:", ...checks(s).map((c, i) => `${i + 1}. ${named(c)}`)] : []),
-    `Latest reports${more > 0 ? ` (${more.toLocaleString()} more not listed here)` : ""}:`,
-    ...reports.slice(0, 3).map((r) => `- ${r.crawl_time ? `${stamp(r.crawl_time)} · ` : ""}${r.source} · ${r.title}\n  ${r.url}`),
+    `Reports, trade and business press first${more > 0 ? ` (${more.toLocaleString()} more not listed here)` : ""}:`,
+    ...citable(s, 3).map((r) => `- ${r.crawl_time ? `${stamp(r.crawl_time)} · ` : ""}${r.source} · ${r.title}\n  ${r.url}`),
     L.category === "policy" ? CAVEAT : CAVEAT_ROUTE,
     s.storyline.as_of ? `Data as of ${stamp(s.storyline.as_of)}.` : "",
   ].filter(Boolean).join("\n");
@@ -458,7 +493,7 @@ function shortText(data: Stories, items: Story[], profile: Profile): string {
       const eff = lead(s).category === "policy" && lead(s).instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
       const more = s.also?.length ?? 0;
       const tags = [status(s).word, status(s).tier === "early" ? "NOT LAW" : "", one(s) ? `UNCONFIRMED, single report (${lead(s).source})` : "", looseText(s) ? "your goods not named" : ""].filter(Boolean).join(" · ");
-      return `- [${tags}] ${title(s)}. ${status(s).tier === "over" ? "Concerns" : "Affects"}: ${affects(s)}${more && !allGoods(s) ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
+      return `- [${tags}] ${title(s)}. ${claims(s) ? "Affects" : "Concerns"}: ${affects(s)}${more && !allGoods(s) ? `, and ${more} more of your lanes` : ""}.${eff ? ` ${eff}.` : ""} (${reported(s)}, latest ${fmt(s.storyline.last_seen.replace(" ", "T"))})`;
     })),
     `From news reports, not official notices${data.source === "seed" ? "; a saved sample, not live" : ""}. Confirm before acting.`,
   ].join("\n");
@@ -477,7 +512,7 @@ function briefText(data: Stories, items: Story[], profile: Profile, lanes: Retur
       return xs.length ? [`== ${t} (${note}) ==`, ...xs.map((s) => `${asText(s, profile).replace(/\nData as of [^\n]+$/, "")}\n`)] : [];
     }),
     lanes.length ? ["Your lanes:", ...lanes.map((l) => `- ${l.text}: ${l.hits.length ? l.hits.map((x) => `[${x.word}] ${x.title}${x.hidden ? " (hidden by you)" : ""}`).join("; ") : laneNone(l.aside, false).toLowerCase()}`), ""].join("\n") : "",
-    `${data.candidates ?? data.checked} groups of reports touch these lanes; ${data.checked} were read, ${data.items.length} are on the page${data.set_aside != null ? `, ${data.set_aside} were set aside as not relevant` : ""}.\n`,
+    `${data.candidates ?? data.checked} groups of reports touch these lanes; ${data.checked} were read, ${data.items.length} are on the page${data.set_aside != null ? `, ${data.set_aside} were set aside as not relevant` : ""}${data.failed ? `, ${data.failed} COULD NOT BE READ (this list is incomplete)` : ""}.\n`,
     data.items.length > items.length ? `${data.items.length - items.length} more on the page, hidden by the reader as not relevant, left out here.\n` : "",
     "Compiled from news reports by Trade Risk. Check the linked reports and official notices before acting.",
   ].join("\n");
@@ -588,7 +623,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
 
       <section>
         <h4>Why you are shown this</h4>
-        <p>{whyText(s)}</p>
+        <p>{whyText(s)}{orderText(s, profile) ? ` ${orderText(s, profile)}` : ""}</p>
         <p className="small muted">
           Matched to your {laneText(s.match.lane, false)}
           {!route && s.match.goods && MATCHED[s.match.goods] ? ` on ${MATCHED[s.match.goods]}, in the report “${s.title}” (${s.source})` : ""}
@@ -688,9 +723,9 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
           <h3 className="upd-title">{title(s)}</h3>
           {L.summary && <p className="upd-deck">{L.summary}</p>}
           {newer && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
-          {s.id !== L.id && st.tier !== "over" && <p className="upd-latest"><span className="lbl">Matched on</span>{s.title} <span className="muted">· {s.source}</span></p>}
+          {s.id !== L.id && st.tier !== "over" && s.match.channel !== "route" && <p className="upd-latest"><span className="lbl">Matched on</span>{s.title} <span className="muted">· {s.source}</span></p>}
           <p className="upd-you">
-            <span className="lbl">{st.tier === "over" ? "Concerns" : "Affects"}</span>{affects(s)}
+            <span className="lbl">{claims(s) ? "Affects" : "Concerns"}</span>{affects(s)}
             {also.length > 0 && !allGoods(s) && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
             {loose && <span className="upd-loose"> · {loose[0].toUpperCase() + loose.slice(1)}</span>}
           </p>
@@ -785,7 +820,9 @@ function headline(data: Stories, shown: Story[]): { title: string; lede: string;
   const title = strong
     ? `${countWord(strong)} ${plural(strong, "update")} ${strong === 1 ? "affects" : "affect"} your trade${watch ? `; ${countWord(watch, false)} more to watch` : ""}.`
     : watch ? `Nothing confirmed on your goods or routes. ${countWord(watch)} to watch.` : "Nothing confirmed on your goods or routes.";
-  return { title, lede: `${parts.join(", ")}.`, read };
+  // a reader who trades goods looks for duties and controls first: when none is on the page, say so
+  const none = shown.some((s) => lead(s).category === "policy") || data.failed ? "" : " No report of a duty, quota, ban or control that reaches your goods.";
+  return { title, lede: `${parts.join(", ")}.${none}`, read };
 }
 
 /** A business to start onboarding with, handed over when the reader picks one here. */
@@ -884,6 +921,21 @@ function lanesOf(profile: Profile, items: Story[], hidden: string[], aside: Stor
   return { everywhere: all, rows: merged };
 }
 
+/** The updates as the route map draws them: a single report or a loose match does not colour a lane. */
+function mapUpdates(items: Story[], hidden: string[]): MapUpdate[] {
+  return items.filter((s) => !hidden.includes(s.storyline.id)).flatMap((s) => {
+    const st = status(s);
+    if (st.tier === "over") return [];
+    const L = lead(s);
+    return [{
+      id: s.storyline.id, title: title(s), word: st.word,
+      weight: st.tier === "now" ? "act" as const : st.tier === "soon" || st.tier === "early" ? "watch" as const : "none" as const,
+      chokepoint: L.category === "disruption" ? L.chokepoint ?? s.chokepoint ?? null : null,
+      lanes: [s.match, ...(s.also ?? [])].map((x) => ({ good: x.lane.good, origin: x.lane.origin, dest: x.lane.dest, route: x.channel === "route" })),
+    }];
+  });
+}
+
 /** Nothing matched: say what was checked and against what, how to widen it, and offer a business that does match. */
 function Empty({ data, profile }: { data: Stories; profile: Profile }) {
   const { meta, setProfile, link } = useApp();
@@ -922,8 +974,10 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   // batch arrives; the list stays on screen while it loads. Waiting for the feed avoids asking twice on first load,
   // which would send every shortlisted story to the model twice before either answer is cached.
   const newest = live?.latest?.batch ?? null;
+  const [again, setAgain] = useState(0);   // asked again by the reader, after some reports could not be read
   const { data, error, loading } = useAsync(
-    () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled]);
+    () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled, again]);
+  const unread = data?.failed ?? 0;
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
   const [hidden, setHidden] = useState<string[]>(readHidden);
   const tradeText = profile.raw_text;
@@ -940,6 +994,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   if (error) return null;   // the news is extra: the duty cases stand without it
   const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
   const h = data ? headline(data, shown) : null;
+  // some groups of reports could not be read: the page is incomplete, and must not read as "nothing found"
+  if (h && unread) h.title = shown.length ? `${h.title.replace(/\.$/, "")}, so far.` : "We could not read all the reports on your lanes.";
   const { rows: lanes, everywhere } = data ? lanesOf(profile, data.items, hidden, data.aside ?? []) : { rows: [], everywhere: [] };
   const truncated = data ? Math.max(0, (data.candidates ?? 0) - data.checked) : 0;
   const flash = (k: "all" | "short") => {
@@ -964,7 +1020,17 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           </>
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
       </div>
-      {data && !data.items.length && <Empty data={data} profile={profile} />}
+      {data && unread > 0 && (
+        <div className="card" role="alert">
+          <p style={{ margin: 0 }}>
+            <strong>This page is incomplete.</strong> {unread} of the {data.checked} groups of reports on your lanes could not be read just now:
+            the model that reads them was busy. {data.items.length ? "There may be more than what is below." : "That is not a result: nothing has been ruled out."}
+          </p>
+          <button type="button" className="btn-outline sm" style={{ marginTop: 10 }} disabled={loading} onClick={() => setAgain(again + 1)}>{loading ? "Reading…" : "Read them again"}</button>
+        </div>
+      )}
+      {data && !data.items.length && !unread && <Empty data={data} profile={profile} />}
+      {data && profile.matching && <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)} />}
       {TIERS.map(({ tier, title: t, note }) => {
         const items = (data?.items ?? []).filter((s) => status(s).tier === tier);
         if (!items.length) return null;
@@ -976,7 +1042,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
             </div>
             <ul className="updates">
               {items.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} id={`upd-${s.storyline.id}`}>
                   {hidden.includes(s.storyline.id) ? (
                     <p className="upd-hidden">
                       <span className="muted">Hidden as not relevant: {title(s)}</span>
@@ -1022,7 +1088,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <p className="small muted" style={{ margin: 0 }}>
             How the count is reached: {data.candidates ?? data.checked} groups of reports touch your lanes in some way
             {truncated > 0 ? `; we read the ${data.checked} strongest (at least three for each lane) and left ${truncated} weaker ones` : `; we read all ${data.checked}`}.
-            {" "}Of those, {data.items.length} are on this page{data.items.length > shown.length ? ` (${data.items.length - shown.length} hidden by you)` : ""}{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}.
+            {" "}Of those, {data.items.length} are on this page{data.items.length > shown.length ? ` (${data.items.length - shown.length} hidden by you)` : ""}{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}{unread ? `; ${unread} could not be read` : ""}.
           </p>
           <p className="small muted" style={{ margin: 0 }}>Sea lanes, ports and delivery terms you name are not used yet: routes are worked out from the two countries.</p>
         </section>

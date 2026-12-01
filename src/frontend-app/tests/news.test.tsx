@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -221,6 +221,33 @@ describe("The news page", () => {
     expect(group).not.toHaveTextContent("Next step");
   });
 
+  it("on a route: says no duty or control was found, ties it to the next shipment, cites the trade press, and does not call one report resolved", async () => {
+    const route = { relevance: "direct", channel: "route", sign: "delay_and_freight", goods: "sector", reason: "", lane: { good: "motor oil", use: "", origin: "SA", dest: "US", side: "buy" } };
+    const ship = { ...story("x").storyline.lead, category: "disruption", instrument: null, disruption_type: "shipping_attack" };
+    const strait = story("s8", { title: "Food insecurity grows", source: "blog.example", match: route,
+      similar: [{ id: "a", title: "A reprint", source: "blog.example", url: "https://example.com/a", crawl_time: "2026-09-27 17:00:00+00:00" },
+        { id: "b", title: "Attacks on the port", source: "marinelink.com", url: "https://example.com/b", crawl_time: "2026-09-27 09:00:00+00:00" }] },
+    { stage: "ongoing", upcoming: null, topic: "Red Sea and Bab el-Mandeb: attacks on shipping", lead: { ...ship, id: "lead8", stage: "ongoing", source: "blog.example" } });
+    const sunk = story("s9", { match: route }, { stage: "resolved", upcoming: null, reports: 1, distinct: 1, sources_n: 1, topic: "Off Egypt's coast (near the Suez Canal route): attacks on shipping", lead: { ...ship, stage: "resolved" } });
+    stubApi(api([strait, sunk]));
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t: string) => { copied = t; return Promise.resolve(); } } });
+    renderAt("/", TRADER);
+    const news = await screen.findByRole("region", { name: "From the news" });
+    await waitFor(() => expect(news).toHaveTextContent("No report of a duty, quota, ban or control that reaches your goods."));
+    expect(news).not.toHaveTextContent("Matched on");
+    const once = screen.getByRole("region", { name: "Reported once, not confirmed" });
+    expect(once).toHaveTextContent("One report");
+    expect(once).not.toHaveTextContent("One report says");
+    expect(once).toHaveTextContent("ConcernsMotor oil from Saudi Arabia");
+    expect(once).not.toHaveTextContent("Resolved");
+    expect(once).not.toHaveTextContent("transit could be slower");
+    await userEvent.click(screen.getByRole("button", { name: "Copy all as text" }));
+    expect(copied).toContain("Your next shipment (29 Dec 2026) is 13 weeks away, and this can change by then: ask again before you book.");
+    expect(copied.indexOf("marinelink.com · Attacks on the port")).toBeLessThan(copied.indexOf("blog.example · A reprint"));
+    expect(copied).toContain("One report places it on the sea route of your motor oil from Saudi Arabia. It is not confirmed");
+  });
+
   it("folds an update marked not relevant to one line with an undo, and remembers it", async () => {
     const calls = stubApi((m, p) => (p === "/v2/stories/feedback" ? {} : api([story("s1"), story("s7", {}, { topic: "sanctions by {US} on {IR}" })])(m, p)));
     const first = renderAt("/", TRADER);
@@ -254,7 +281,7 @@ describe("The news page", () => {
     expect(copied).toContain("974 trade reports from 26 Sep 2026 to 27 Sep 2026; data as of 27 Sep 2026, 23:45 UTC (a saved sample, not live)");
     expect(copied).toContain("[In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");
     expect(copied).toContain("Effective: From 29 Sep 2026, before your next order (29 Dec 2026)");
-    expect(copied).toContain("Latest reports (14 more not listed here):");
+    expect(copied).toContain("Reports, trade and business press first (14 more not listed here):");
     expect(copied).toContain("Your lanes:\n- Auto parts from Mexico: checked, nothing found in these reports\n- Auto parts from Canada: [In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");
     expect(copied).not.toContain(READ.raw_text);                                     // the tidy trade line, not the reader's raw words
     await userEvent.click(screen.getByRole("button", { name: "Copy short list" }));  // one line per update, for a client email
@@ -270,5 +297,50 @@ describe("The news page", () => {
     expect(within(empty).getByRole("link", { name: "change your trade" })).toBeInTheDocument();
     const fold = (await screen.findByText(/^US duty cases: none of the \d+ we hold \(to 30 Dec 2024\) matches your goods\. Not a clearance\./)).closest("details")!;
     expect(fold).not.toHaveAttribute("open");
+  });
+});
+
+describe("when the model was too busy to read some reports", () => {
+  it("says the page is incomplete, never that nothing was found, and offers to read them again", async () => {
+    let asked = 0;
+    stubApi((_m: string, p: string) => {
+      if (p === "/v2/brief") return none;
+      if (p !== "/v2/stories") return undefined;
+      asked += 1;
+      return { ...page([]), checked: 37, failed: asked === 1 ? 27 : 0 };
+    });
+    renderAt("/", TRADER);
+    const note = await screen.findByRole("alert");
+    expect(note).toHaveTextContent("27 of the 37 groups of reports on your lanes could not be read just now");
+    expect(note).toHaveTextContent("nothing has been ruled out");
+    const news = screen.getByRole("region", { name: "From the news" });
+    expect(news).toHaveTextContent("We could not read all the reports on your lanes.");
+    expect(news).not.toHaveTextContent("No update affects your trade");
+    expect(screen.queryByRole("group", { name: "Nothing matched" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Read them again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getByRole("group", { name: "Nothing matched" })).toBeInTheDocument();
+  });
+});
+
+describe("the route map", () => {
+  const matching = { method: "gemini", role: "importer" as const, home: "JP", buys: [{ label: "crude oil", hs: ["2709"], from: ["QA"], use: "resale" as const, from_text: null }],
+    sells: [], horizon: {}, horizon_from: null, country_spans: {}, notes: [], raw_text: "" };
+
+  it("draws a lane, names the strait with an update on it, and says it in words", async () => {
+    const { RouteMap } = await import("../src/components/RouteMap");
+    render(<RouteMap matching={matching} name={(g) => g} updates={[{ id: "sl-1", title: "Strait of Hormuz: route closed", word: "Ongoing", weight: "act",
+      chokepoint: "hormuz", lanes: [{ good: "crude oil", origin: "QA", dest: "JP", route: true }] }]} />);
+    const map = screen.getByRole("img");
+    expect(map).toHaveAccessibleName(/Crude oil from Qatar to Japan, by way of the Strait of Hormuz and the Strait of Malacca\. Ongoing: Strait of Hormuz: route closed\./);
+    expect(screen.getByRole("button", { name: /^Strait of Hormuz\. Ongoing/ })).toHaveTextContent("Strait of Hormuz");
+    expect(screen.getByRole("button", { name: /Strait of Malacca: on your route; no disruption found/ })).toBeInTheDocument();
+    expect(screen.getByText("disruption reported there")).toBeInTheDocument();
+  });
+
+  it("is not drawn for a trade with no lane across a border", async () => {
+    const { RouteMap } = await import("../src/components/RouteMap");
+    const { container } = render(<RouteMap matching={{ ...matching, buys: [] }} name={(g) => g} updates={[]} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

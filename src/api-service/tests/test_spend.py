@@ -46,3 +46,32 @@ def test_past_the_limit_no_model_is_called(monkeypatch):
     with pytest.raises(RuntimeError, match="budget"):
         nl._generate("prompt", dict)
     assert stories._judge_one(None, "system", "a message never asked before") is None
+
+
+class _Busy(Exception):
+    code = 429
+
+
+def _fake_client(fails: int, calls: list):
+    class Models:
+        def generate_content(self, **_):
+            calls.append(1)
+            if len(calls) <= fails:
+                raise _Busy("busy")
+            return type("R", (), {"text": '{"relevance": "direct", "urgency": "high", "touches": "", "why": "w"}',
+                                  "usage_metadata": None})()
+    return type("C", (), {"models": Models()})()
+
+
+def test_a_busy_model_is_asked_again_and_a_story_is_not_lost(monkeypatch):
+    monkeypatch.setattr(stories, "RETRY_WAITS", (0.0, 0.0))
+    calls: list = []
+    out = stories._judge_one(_fake_client(2, calls), "system", "asked while the model is busy")
+    assert out is not None and out.relevance == "direct" and len(calls) == 3
+
+
+def test_a_model_that_stays_busy_gives_no_answer(monkeypatch):
+    monkeypatch.setattr(stories, "RETRY_WAITS", (0.0, 0.0))
+    calls: list = []
+    assert stories._judge_one(_fake_client(9, calls), "system", "asked while the model stays busy") is None
+    assert len(calls) == 3

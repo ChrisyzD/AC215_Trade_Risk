@@ -20,7 +20,9 @@ import hashlib
 import json
 import logging
 import os
+import random
 import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -216,7 +218,7 @@ def _most(reps: list[dict], key: str) -> str | None:
     return c.most_common(1)[0][0] if c else None
 
 
-def topic(reps: list[dict]) -> str:
+def topic(reps: list[dict], single: bool = False) -> str:
     """A storyline as a one-line title, the way an advisory is titled: the place and what happened for a disruption
     ("Strait of Hormuz: route closed"), the instrument and who applies it to whom for a policy ("Sanctions by {US} on
     {IR}"), countries as `{CODE}`. Empty when the reports do not say."""
@@ -225,6 +227,10 @@ def topic(reps: list[dict]) -> str:
     if Counter(r.get("category") for r in reps).most_common(1)[0][0] == "disruption":
         cp = _most(reps, "chokepoint")
         where = _CHOKEPOINT.get(cp or "") or _most(reps, "place") or ""
+        # one report gives one place: say it, with the route it is near, not the strait as if the strait were hit
+        place = reps[0].get("place") if single else None
+        if place and cp in _CHOKEPOINT and _CHOKEPOINT[cp].lower() not in place.lower():
+            where = f"{place[0].upper()}{place[1:]} (near the {_CHOKEPOINT[cp]} route)"
         what = _DISRUPTION.get(_most(reps, "disruption_type") or "", "")
         return f"{where}: {what}" if where and what else where     # no place: the report's own title says more
     name = _most(reps, "measure_name")
@@ -363,7 +369,7 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     age = [(now - odds._t(r)).total_seconds() / 86400 for r in reps] if now else []
     sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age),
                       "series": series(reps, now) if now else [], "step_hours": SERIES_STEP}
-    sm["topic"] = topic([me]) or topic(reps)
+    sm["topic"] = topic([me], single=sm["distinct"] == 1) or topic(reps)
     # one report is not enough to act on: the only thing to check is the report
     consider = (["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."]
                 if sm["distinct"] == 1 else playbook.actions(hit, sm["odds"], stage) if hit else [])
@@ -394,6 +400,9 @@ def _client():
                         http_options=http)
 
 
+RETRY_WAITS = (1.0, 3.0, 8.0)   # seconds before each further try of a call the model was too busy for
+
+
 def _judge_one(client, system: str, msg: str) -> Judgment | None:
     key = hashlib.sha256(f"{config.RELEVANCE_ENDPOINT}\n{system}\n{msg}".encode()).hexdigest()
     with _LOCK:
@@ -401,18 +410,26 @@ def _judge_one(client, system: str, msg: str) -> Judgment | None:
             return _CACHE[key]
     from google.genai import types
 
-    if not spend.left():
-        return None
-    try:
-        resp = client.models.generate_content(
-            model=config.RELEVANCE_ENDPOINT, contents=msg,
-            config=types.GenerateContentConfig(system_instruction=system, temperature=0.0, max_output_tokens=256,
-                                               response_mime_type="application/json", response_schema=Judgment))
-        spend.add(resp)
-        out = Judgment.model_validate(json.loads(resp.text))
-    except Exception as exc:  # noqa: BLE001 - network, quota, a malformed answer: that story is skipped
-        log.warning("relevance call failed: %s", exc)
-        return None
+    out = None
+    for wait in (*RETRY_WAITS, None):
+        if not spend.left():
+            return None
+        try:
+            resp = client.models.generate_content(
+                model=config.RELEVANCE_ENDPOINT, contents=msg,
+                config=types.GenerateContentConfig(system_instruction=system, temperature=0.0, max_output_tokens=256,
+                                                   response_mime_type="application/json", response_schema=Judgment))
+            spend.add(resp)
+            out = Judgment.model_validate(json.loads(resp.text))
+            break
+        except Exception as exc:  # noqa: BLE001 - network, quota, a malformed answer
+            # a busy model (429) or a server error passes in seconds: wait and ask again; anything else is not retried.
+            # A story left unanswered is counted as failed and the page says so: it is never shown as "nothing found".
+            busy = getattr(exc, "code", None) in (429, 500, 502, 503, 504)
+            if wait is None or not busy:
+                log.warning("relevance call failed: %s", exc)
+                return None
+            time.sleep(wait * (0.5 + random.random()))
     with _LOCK:
         if len(_CACHE) > 5000:
             _CACHE.clear()
