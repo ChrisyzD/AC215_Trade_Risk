@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../api";
@@ -116,7 +116,7 @@ function claims(s: Story): boolean {
 function affects(s: Story): string {
   if (allGoods(s) && status(s).tier !== "over") {
     const n = 1 + (s.also?.length ?? 0);
-    return `${n} of your ${plural(n, "lane")}: the measure is reported as covering all goods, not yours by name. What it changes is in the reports`;
+    return `${n} of your lanes: the measure is reported as covering all goods, not yours by name. What it changes is in the reports`;
   }
   // what is resolved, lifted or unclear says only what it concerns: the reports do not support an effect
   const effect = claims(s) ? effectOf(s) : "";
@@ -366,6 +366,64 @@ function reported(s: Story): string {
   return `${sl.reports.toLocaleString()} ${plural(sl.reports, "report")} from ${sources.toLocaleString()} ${plural(sources, "source")}`;
 }
 
+/** How many of the reports we can name are from the sources a trader already trusts: said beside the count, since
+ *  26 sources of which 5 are wires or trade press is not the same witness as 26 of them. */
+function pressLine(s: Story): string {
+  const all = reportsOf(s);
+  if (s.storyline.reports < 3) return "";
+  const n = all.filter((r) => isPress(r.source)).length;
+  return `${n} of ${all.length < s.storyline.reports ? `the ${all.length} newest` : `the ${all.length}`} from wires or trade press`;
+}
+
+/** Keeps a side panel in view without a scroll bar of its own. One that fits the window stays at its top. A taller
+ *  one moves with the page, both ways, between showing its start and showing its end: scrolling down reads on through
+ *  it, scrolling up comes back. `toStart` shows it from its start again (a new update was picked). */
+function useStickyFit<T extends HTMLElement>(): { ref: React.RefObject<T | null>; toStart: () => void } {
+  const ref = useRef<T | null>(null);
+  const at = useRef({ top: 16, y: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // the page may be scaled up on a wide screen: work in the panel's own units
+    const scale = () => (el.offsetHeight ? el.getBoundingClientRect().height / el.offsetHeight : 1) || 1;
+    const place = () => {
+      const k = scale();
+      const y = window.scrollY / k;
+      const low = Math.min(16, window.innerHeight / k - el.offsetHeight - 16);
+      at.current.top = Math.max(low, Math.min(16, at.current.top - (y - at.current.y)));
+      at.current.y = y;
+      el.style.top = `${at.current.top}px`;
+    };
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, { passive: true });
+    at.current.y = window.scrollY / scale();
+    place();
+    return () => { ro.disconnect(); window.removeEventListener("resize", place); window.removeEventListener("scroll", place); };
+  });
+  const toStart = () => {
+    at.current.top = 16;
+    if (ref.current) ref.current.style.top = "16px";
+  };
+  return { ref, toStart };
+}
+
+/** Is the window wide enough for the list and the picked update side by side? */
+function useWide(query: string): boolean {
+  const can = typeof window !== "undefined" && typeof window.matchMedia === "function";
+  const [on, setOn] = useState(() => can && window.matchMedia(query).matches);
+  useEffect(() => {
+    if (!can) return;
+    const mq = window.matchMedia(query);
+    const f = () => setOn(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, [can, query]);
+  return on;
+}
+
 /** The newest report, when it is not the one the thread is described by. */
 function latest(s: Story) {
   const r = reportsOf(s)[0];
@@ -533,7 +591,14 @@ const VERDICTS: { v: StoryVerdict; label: string }[] = [
   { v: "already_knew", label: "Already knew" },
 ];
 
-function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; onHide: () => void; onAnswer: () => void }) {
+/** A part of the detail. Beside the list it is closed until asked for, so the panel fits the window: what to do
+ *  and the facts stay open, the list of reports is one press away. */
+function Fold({ brief, open, title, children }: { brief?: boolean; open?: boolean; title: React.ReactNode; children: React.ReactNode }) {
+  if (!brief) return <section><h4>{title}</h4>{children}</section>;
+  return <details className="fold" open={open}><summary><h4>{title}</h4></summary>{children}</details>;
+}
+
+function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Profile; onHide: () => void; onAnswer: () => void; brief?: boolean }) {
   const sl = s.storyline;
   const L = lead(s);
   const [sent, setSentState] = useState<StoryVerdict | null>(() => readVerdicts()[sl.id] ?? null);
@@ -567,11 +632,12 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
   const press = reports.filter((r) => isPress(r.source)).length;
   const todo = checks(s);
   const [all, setAll] = useState(false);
-  const listed = all ? reports : reports.slice(0, 8);
+  // beside the list there is room for a few: the ones a reader would cite, then the rest on request
+  const few = brief ? 3 : 8;
+  const listed = all ? reports : brief ? citable(s, few) : reports.slice(0, few);
   return (
     <div className="upd-detail">
-      <section>
-        <h4>Key facts</h4>
+      <Fold brief={brief} open title="Key facts">
         <dl className="kv">
           {policy ? (
             <>
@@ -619,7 +685,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
           )}
         </dl>
         <p className="small muted" style={{ marginTop: 8 }}>{policy ? CAVEAT : CAVEAT_ROUTE}</p>
-      </section>
+      </Fold>
 
       <section>
         <h4>Why you are shown this</h4>
@@ -654,8 +720,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
         </section>
       )}
 
-      <section>
-        <h4>Reports, newest first{sl.reports > listed.length ? ` (${listed.length} of ${sl.reports.toLocaleString()})` : ""}</h4>
+      <Fold brief={brief} title={<>{brief && !all ? "Reports, trade and business press first" : "Reports, newest first"}{sl.reports > listed.length ? ` (${listed.length} of ${sl.reports.toLocaleString()})` : ""}</>}>
         <ul className="reports">
           {listed.map((r) => (
             <li key={r.id}>
@@ -664,12 +729,12 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
             </li>
           ))}
         </ul>
-        {reports.length > 8 && (
+        {reports.length > few && (
           <button type="button" className="linkish small" style={{ marginTop: 8 }} onClick={() => setAll(!all)}>
             {all ? "Show fewer" : `Show ${reports.length === sl.reports ? `all ${reports.length}` : `the ${reports.length} newest of ${sl.reports.toLocaleString()} (we keep links to the newest only)`}`}
           </button>
         )}
-      </section>
+      </Fold>
 
       <div className="upd-foot">
         <button type="button" className="btn-outline sm" onClick={copy}>{copied ? "Copied" : "Copy as text"}</button>
@@ -694,7 +759,7 @@ function Detail({ s, profile, onHide, onAnswer }: { s: Story; profile: Profile; 
   );
 }
 
-function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newest: string | null; onHide: () => void }) {
+function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile: Profile; newest: string | null; onHide: () => void; onPick?: () => void; picked?: boolean }) {
   const sl = s.storyline;
   const L = lead(s);
   // it got a report in the newest batch
@@ -710,8 +775,8 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
   const v = readVerdicts()[sl.id];
   const marked = v === "useful" || v === "already_knew" ? v : null;
   return (
-    <details className="upd">
-      <summary>
+    <details className={`upd${onPick ? " pick" : ""}${onPick && picked ? " sel" : ""}`} open={onPick ? false : undefined}>
+      <summary onClick={onPick ? (e) => { e.preventDefault(); onPick(); } : undefined} aria-current={onPick && picked ? "true" : undefined}>
         <div className="upd-main">
           <div className="upd-meta">
             <span className={`status ${st.tone}`}><i aria-hidden />{st.word}</span>
@@ -722,7 +787,7 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
           </div>
           <h3 className="upd-title">{title(s)}</h3>
           {L.summary && <p className="upd-deck">{L.summary}</p>}
-          {newer && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
+          {newer && isPress(newer.source) && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
           {s.id !== L.id && st.tier !== "over" && s.match.channel !== "route" && <p className="upd-latest"><span className="lbl">Matched on</span>{s.title} <span className="muted">· {s.source}</span></p>}
           <p className="upd-you">
             <span className="lbl">{claims(s) ? "Affects" : "Concerns"}</span>{affects(s)}
@@ -746,12 +811,13 @@ function Row({ s, profile, newest, onHide }: { s: Story; profile: Profile; newes
             <dt>Reported by</dt>
             <dd>
               {reported(s)}
+              {pressLine(s) && <span className="small muted" style={{ display: "block" }}>{pressLine(s)}</span>}
               {a?.series && sl.reports > 2 && a.series.some((n) => n > 0) && <span className="row" style={{ alignItems: "flex-end", gap: 8, marginTop: 4 }}><Pulse series={a.series} /><span className="small muted">last 2 days</span></span>}
             </dd>
           </div>
         </dl>
       </summary>
-      <Detail s={s} profile={profile} onHide={onHide} onAnswer={() => bump((x) => x + 1)} />
+      {!onPick && <Detail s={s} profile={profile} onHide={onHide} onAnswer={() => bump((x) => x + 1)} />}
     </details>
   );
 }
@@ -978,6 +1044,10 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const { data, error, loading } = useAsync(
     () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled, again]);
   const unread = data?.failed ?? 0;
+  const wide = useWide("(min-width: 1200px)");
+  const { ref: side, toStart } = useStickyFit<HTMLElement>();
+  const [pick, setPick] = useState<string | null>(null);
+  const [, bump] = useState(0);
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
   const [hidden, setHidden] = useState<string[]>(readHidden);
   const tradeText = profile.raw_text;
@@ -991,8 +1061,24 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     setHidden(next);
     localStorage.setItem(HIDDEN_KEY + scope(), JSON.stringify(next));
   };
-  if (error) return null;   // the news is extra: the duty cases stand without it
   const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
+  // the page's order: by standing, as the sections are
+  const ordered = TIERS.flatMap(({ tier }) => shown.filter((s) => status(s).tier === tier));
+  const orderKey = ordered.map((s) => s.storyline.id).join(" ");
+  useEffect(() => {
+    if (!wide || !orderKey) return;
+    const ids = orderKey.split(" ");
+    const key = (e: KeyboardEvent) => {
+      if ((e.key !== "j" && e.key !== "k") || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "")) return;
+      const at = Math.max(0, ids.indexOf(pick ?? ids[0]));
+      const next = ids[Math.min(ids.length - 1, Math.max(0, at + (e.key === "j" ? 1 : -1)))];
+      setPick(next);
+      toStart();
+      document.getElementById(`upd-${next}`)?.scrollIntoView?.({ block: "nearest" });
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [wide, orderKey, pick, toStart]);
   const h = data ? headline(data, shown) : null;
   // some groups of reports could not be read: the page is incomplete, and must not read as "nothing found"
   if (h && unread) h.title = shown.length ? `${h.title.replace(/\.$/, "")}, so far.` : "We could not read all the reports on your lanes.";
@@ -1008,29 +1094,18 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const copyShort = () => {
     if (data) navigator.clipboard?.writeText(shortText(data, shown, profile)).then(() => flash("short"), () => setCopied(""));
   };
-  return (
-    <section className="stack" style={{ gap: 24 }} aria-label="From the news">
-      <LiveStrip live={live} now={now} />
-      <div className="stack news-head" style={{ gap: 8 }}>
-        <Tracking profile={profile} />
-        {h ? (
-          <>
-            <h2 className="h1">{h.title}</h2>
-            <p className="lede">{h.lede} <span className="lede-read">{h.read}</span></p>
-          </>
-        ) : loading && <p className="lede">Reading the latest reports for you…</p>}
-      </div>
-      {data && unread > 0 && (
-        <div className="card" role="alert">
-          <p style={{ margin: 0 }}>
-            <strong>This page is incomplete.</strong> {unread} of the {data.checked} groups of reports on your lanes could not be read just now:
-            the model that reads them was busy. {data.items.length ? "There may be more than what is below." : "That is not a result: nothing has been ruled out."}
-          </p>
-          <button type="button" className="btn-outline sm" style={{ marginTop: 10 }} disabled={loading} onClick={() => setAgain(again + 1)}>{loading ? "Reading…" : "Read them again"}</button>
-        </div>
-      )}
-      {data && !data.items.length && !unread && <Empty data={data} profile={profile} />}
-      {data && profile.matching && <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)} />}
+  if (error) return null;   // the news is extra: the duty cases stand without it
+  const choose = (id: string) => {
+    setPick(id);
+    toStart();   // the panel shows the picked update from its start; the list does not move
+  };
+  const hide = (id: string) => setHiddenStored([...new Set([...hidden, id])]);
+  // on a wide screen the list stays put and the update that is picked opens beside it, with the map above it
+  const split = wide && shown.length > 0;
+  const picked = split ? shown.find((s) => s.storyline.id === pick) ?? ordered[0] ?? null : null;
+  const map = data && profile.matching ? <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)} /> : null;
+  const lists = (
+    <>
       {TIERS.map(({ tier, title: t, note }) => {
         const items = (data?.items ?? []).filter((s) => status(s).tier === tier);
         if (!items.length) return null;
@@ -1049,7 +1124,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
                       <button type="button" className="linkish" onClick={() => { clearVerdict(s.storyline.id); setHiddenStored(hidden.filter((x) => x !== s.storyline.id)); }}>Undo</button>
                     </p>
                   ) : (
-                    <Row s={s} profile={profile} newest={newest} onHide={() => setHiddenStored([...new Set([...hidden, s.storyline.id])])} />
+                    <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} onPick={split ? () => choose(s.storyline.id) : undefined} picked={picked?.storyline.id === s.storyline.id} />
                   )}
                 </li>
               ))}
@@ -1093,6 +1168,44 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <p className="small muted" style={{ margin: 0 }}>Sea lanes, ports and delivery terms you name are not used yet: routes are worked out from the two countries.</p>
         </section>
       )}
+    </>
+  );
+  return (
+    <section className="stack" style={{ gap: 24 }} aria-label="From the news">
+      <LiveStrip live={live} now={now} />
+      <div className="stack news-head" style={{ gap: 8 }}>
+        <Tracking profile={profile} />
+        {h ? (
+          <>
+            <h2 className="h1">{h.title}</h2>
+            <p className="lede">{h.lede} <span className="lede-read">{h.read}</span></p>
+          </>
+        ) : loading && <p className="lede">Reading the latest reports for you…</p>}
+      </div>
+      {data && unread > 0 && (
+        <div className="card" role="alert">
+          <p style={{ margin: 0 }}>
+            <strong>This page is incomplete.</strong> {unread} of the {data.checked} groups of reports on your lanes could not be read just now:
+            the model that reads them was busy. {data.items.length ? "There may be more than what is below." : "That is not a result: nothing has been ruled out."}
+          </p>
+          <button type="button" className="btn-outline sm" style={{ marginTop: 10 }} disabled={loading} onClick={() => setAgain(again + 1)}>{loading ? "Reading…" : "Read them again"}</button>
+        </div>
+      )}
+      {data && !data.items.length && !unread && <Empty data={data} profile={profile} />}
+      {split ? (
+        <div className="news-split">
+          <div className="stack news-list" style={{ gap: 24 }}>{map}{lists}</div>
+          <aside className="news-side" aria-label="The selected update" ref={side}>
+            {picked && (
+              <div className="side-detail" key={picked.storyline.id}>
+                <div className="upd-meta"><span className={`status ${status(picked).tone}`}><i aria-hidden />{status(picked).word}</span><span className="muted small">j / k: next, previous</span></div>
+                <h3 className="upd-title">{title(picked)}</h3>
+                <Detail brief s={picked} profile={profile} onHide={() => hide(picked.storyline.id)} onAnswer={() => bump((x) => x + 1)} />
+              </div>
+            )}
+          </aside>
+        </div>
+      ) : <>{map}{lists}</>}
       {shown.length > 0 && (
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
           <button type="button" className="btn-outline sm" onClick={copyShort}>{copied === "short" ? "Copied" : "Copy short list"}</button>

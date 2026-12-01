@@ -103,14 +103,19 @@ export function RouteMap({ matching: m, updates, name }: { matching: MatchingPro
   // a name goes to the left of its dot when another dot sits close on its right, so names do not run over each other
   const dots = [...places.map((c) => c.p), ...chokes.map((c) => c.p)];
   // ... or under it, when the left would push it off the map's edge
-  const side = (p: P) => (!dots.some((q) => q !== p && q[0] > p[0] && q[0] - p[0] < v.w * 0.16 && Math.abs(q[1] - p[1]) < v.h * 0.09) ? ""
+  const side = (p: P) => (p[0] - v.x > v.w * 0.86 ? "left"   // at the right edge a name on the right would be cut off
+    : !dots.some((q) => q !== p && q[0] > p[0] && q[0] - p[0] < v.w * 0.16 && Math.abs(q[1] - p[1]) < v.h * 0.09) ? ""
     : p[0] - v.x > v.w * 0.28 ? "left" : "below");
   // countries whose dots sit almost on each other (Qatar and Saudi Arabia) share one name tag, on the first of them
   const close = (a: P, b: P) => Math.abs(a[0] - b[0]) < v.w * 0.05 && Math.abs(a[1] - b[1]) < v.h * 0.09;
   const named = places.filter((c) => c.named);
+  // ... and a tag that goes to the left hangs on the leftmost of them, or it would run over the others' dots
+  const groupOf = (c: (typeof places)[number]) => named.filter((x) => close(x.p, c.p));
+  const sideOf = (c: (typeof places)[number]) => side((groupOf(c)[0] ?? c).p);
   const label = (c: (typeof places)[number]) => {
-    const group = named.filter((x) => close(x.p, c.p));
-    return group[0] === c ? cap(joinNames(group.map((x) => country(x.code)))) : "";
+    const group = groupOf(c);
+    const holder = sideOf(c) === "left" ? group.reduce((a, x) => (x.p[0] < a.p[0] ? x : a), group[0]) : group[0];
+    return holder === c ? cap(joinNames(group.map((x) => country(x.code)))) : "";
   };
   const order = [...drawn].sort((a, b) => RANK[a.weight] - RANK[b.weight]);      // the firmest drawn last, on top
   const has = (w: Weight) => drawn.some((d) => d.weight === w);
@@ -133,12 +138,16 @@ export function RouteMap({ matching: m, updates, name }: { matching: MatchingPro
           )))}
         </svg>
         {places.filter((c) => inView(c.p)).map((c) => (
-          <span key={`${c.code}${c.p.join()}`} className={`routemap-place ${side(c.p)}${c.code === m.home ? " home" : ""}`} style={pct(c.p)}><i />{c.named && label(c)}</span>
+          <span key={`${c.code}${c.p.join()}`} className={`routemap-place ${sideOf(c)}${c.code === m.home ? " home" : ""}`} style={pct(c.p)}><i />{c.named && label(c)}</span>
         ))}
         {chokes.filter((c) => inView(c.p)).map((c) => {
           const text = c.on.length ? `${CHOKE_NAME[c.name]}. ${c.on.map((u) => `${u.word}: ${u.title}`).join("; ")}.`
             : `${CHOKE_NAME[c.name]}: on your route; no disruption found in these reports.`;
-          const go = () => document.getElementById(`upd-${c.on[0]?.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          const go = () => {
+            const row = document.getElementById(`upd-${c.on[0]?.id}`);
+            row?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            row?.querySelector<HTMLElement>("details.pick > summary")?.click();   // beside the list: open it in the panel
+          };
           return (
             <button key={c.name} type="button" className={`routemap-choke ${c.weight} ${c.on.length ? side(c.p) : ""}`} style={pct(c.p)} aria-label={text}
               onMouseEnter={() => setTip(text)} onMouseLeave={() => setTip(null)} onFocus={() => setTip(text)} onBlur={() => setTip(null)}

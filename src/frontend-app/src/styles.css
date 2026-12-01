@@ -483,3 +483,26 @@ details.live-strip > summary { cursor: pointer; }
 .routemap-choke.left { transform: translate(calc(-100% + 6px), -50%); padding: 6px 0 6px 4px; }
 .routemap-place { text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface); }
 .routemap-place.below { flex-direction: column; align-items: flex-start; gap: 2px; transform: translate(-4px, -4px); }
+
+/* Wide screens: the list of updates stays put, and the one that is picked opens beside it, under the map. */
+.page:has(.news-split) { max-width: 1360px; }
+.news-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 540px); gap: 24px; align-items: start; }
+.news-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.side-detail { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.side-detail > .upd-meta, .side-detail > .upd-title { padding: 0 24px; }
+.side-detail > .upd-meta { justify-content: space-between; }
+.news-split .upd.pick .upd-open { display: none; }
+.news-split .upd.pick > summary { border-left: 3px solid transparent; padding-left: 21px; }
+.news-split .upd.sel > summary { border-left-color: var(--link); background: color-mix(in srgb, var(--link) 6%, transparent); }
+/* beside a panel the row is narrower: its facts go under it, in a line */
+.news-split .upd > summary { flex-direction: column; gap: 10px; }
+.news-split .upd > summary > .facts { flex: none; flex-direction: row; flex-wrap: wrap; gap: 8px 28px; padding-left: 0; border-left: 0; }
+/* beside the list the facts are two short columns, and a label sits over its value: less height, same words */
+.side-detail .upd-detail { gap: 16px; padding-bottom: 18px; }
+.fold { border-top: 1px solid var(--line); padding-top: 12px; }
+.fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h4 { margin: 0; }
+.fold > summary::after { content: "Show"; font-size: 13px; color: var(--link); }
+.fold[open] > summary::after { content: "Hide"; }
+.fold[open] > summary { margin-bottom: 8px; }
