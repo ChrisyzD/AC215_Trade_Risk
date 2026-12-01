@@ -19,6 +19,11 @@ export default tseslint.config(
     },
   },
   {
+    // Node scripts run by hand (the map's land outline)
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // test stubs take any JSON body
     files: ["tests/**", "e2e/**"],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
