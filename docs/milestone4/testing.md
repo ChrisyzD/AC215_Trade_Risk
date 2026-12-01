@@ -35,21 +35,21 @@ Rules the tests follow:
 
 ## What each service's tests cover
 
-Measured on 2026-11-28 with the commands below.
+Measured by CI on 2026-11-30, on `08d77b2` (the head of `milestone4` then); the same commands run locally are below.
 
 | Service | Tests | Line coverage | Unit | Integration |
 |---|---|---|---|---|
-| api-service | 311 | 94% | matching rules, lanes, odds, playbook, profile parser, storylines | every route through `TestClient`; the live feed reloading from disk (`test_live.py`); the model replaced by a stub (`test_stories.py`) |
-| data-processor | 167 | 70% | layer 1 rule, Jev input, layer 3 normalisation, run bookkeeping | layers 1, 2 and 3 chained on synthetic batches with a fake web, Jev and Gemini (`test_layer2.py`, `test_layer3.py`); the live path batch by batch (`test_live.py`); the cloud smoke wrapper |
+| api-service | 326 | 93% | matching rules, lanes, odds, playbook, profile parser, storylines | every route through `TestClient`; the live feed reloading from disk (`test_live.py`); the model replaced by a stub (`test_stories.py`) |
+| data-processor | 339 (1 skipped) | 74% | layer 1 rule, Jev input, layer 3 normalisation, run bookkeeping | layers 1, 2 and 3 chained on synthetic batches with a fake web, Jev and Gemini (`test_layer2.py`, `test_layer3.py`); the live path batch by batch (`test_live.py`); the cloud smoke wrapper |
 | data-collector | 100 | 96% | timestamps, record parsing, error classification | downloads against a fake GDELT (retries on 5xx and 429, no retry on 403 and 404); run records on disk and in a fake bucket; the CLI |
-| rag-baseline | 148 | 71% | corpus, embedding, schema, point-in-time rules, citation checks | the pipeline end to end on a small corpus (`test_pipeline_smoke.py`) |
-| measure-registry | 71 | 74% | notice parsers, stage rules, date extraction | the registry built from saved notices, with its outputs and manifest; sealed 2025 documents refused at every entry |
+| rag-baseline | 148 | 69% | corpus, embedding, schema, point-in-time rules, citation checks | the pipeline end to end on a small corpus (`test_pipeline_smoke.py`) |
+| measure-registry | 71 | 73% | notice parsers, stage rules, date extraction | the registry built from saved notices, with its outputs and manifest; sealed 2025 documents refused at every entry |
 | forecaster | 45 | 80% | hazard model, baselines, log loss and Brier | the point-in-time panel; the experiment loop; the export the API reads |
-| model-training | 21 | 66% | metrics, text rendering, the Vertex AI job spec | a run end to end (TF-IDF; MiniLM trains, resumes and exports ONNX); the registry gate with a fake Vertex AI |
+| model-training | 21 (3 skipped) | 65% | metrics, text rendering, the Vertex AI job spec | a run end to end (TF-IDF; MiniLM trains, resumes and exports ONNX); the registry gate with a fake Vertex AI |
 | model-deploy | 15 | 88% | bundle loading and its checks | the student API through `TestClient`: one article, a batch, Vertex AI's request format, bad requests, log lines |
 | ml-workflow | 8 | 73% | image tags, cost estimates | every pipeline compiles and runs its steps in order; each command's plan |
 | relevance-tuner | 14 | 72% | pairs, dataset split, evaluation | its file-to-file steps on a fake processor output (`test_cli.py`) |
-| frontend-app | 21 | not measured | formatting, components with a stubbed API | – |
+| frontend-app | 31 | not measured | formatting, components with a stubbed API | – |
 
 System tests (`src/frontend-app/e2e/`, 5 tests): a new user describes their business and gets a brief; a user
 browses the measures and opens one; the news section shows the feed's state at desktop and phone width; the API
@@ -112,7 +112,7 @@ per service, and the system job uploads its screenshots.
 - Calls to the real model services (Jev, Gemini, the tuned endpoint) and to live web pages: replaced by fakes. They
   were checked by hand on eight real batches (see [README.md](README.md)).
 - Cloud resources: the Cloud Run jobs and services, Vertex AI pipelines.
-- `data-processor` is at 70% because its evaluation scripts (`layer*_eval/`, run once per experiment) are counted;
+- `data-processor` is at 74% because its evaluation scripts (`layer*_eval/`, run once per experiment) are counted;
   the production path (`steps*.py`, `layer*.py`, `live.py`, `stories.py`, `gemini.py`, `fulltext.py`) is at 92% to 100%
-  per file.
+  per file (measured 2026-11-30).
 - The web app's line coverage is not measured.

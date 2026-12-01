@@ -3,6 +3,21 @@
 2026-11-28。这份计划覆盖两件事：让 GDELT 每 15 分钟的新批次在几分钟内出现在 app 里；把整套东西部署到 Kubernetes。
 计划的取舍背景在 [docs/ambition/PLAN.md](../ambition/PLAN.md) 开头的状态表。
 
+## Status in English (2026-11-30)
+
+The course's Milestone 4 requirements (<https://harvard-iacs.github.io/2026-AC215/milestone4/>), where each one is
+met, and its state. The rest of this page is the team's working plan, in Chinese.
+
+| Requirement | Where | State |
+|---|---|---|
+| Design document: wireframes and user flows, solution and technical architecture, data flow, sequence diagram, API contract, code organization | [design.md](design.md) | Done |
+| One command starts the app, no manual configuration, local addresses documented | Root [README](../../README.md): `make app`; web app on :3000, API on :8000 | Done; also checked on a machine without credentials |
+| Frontend containerized; loading, error and empty states; end-to-end screenshots | `src/frontend-app`, [screenshots/](screenshots/) | Done |
+| CI: build, lint and test on every push and pull request | [ci.yml](../../.github/workflows/ci.yml) | Done; green on every merge into `milestone4` |
+| Unit, integration and system tests; coverage of at least 50%, reported in CI | [testing.md](testing.md) | Done; lowest Python service 65% (model-training), API 93% |
+| Test documentation: tools and how to run the tests locally | [testing.md](testing.md) | Done |
+| TF presentation (15 minutes, slides) | [ms4-deck.html](ms4-deck.html) | Draft |
+
 ## Milestone 4 交付清单（截止 12/1 晚 10 点美东，提交 `milestone4` 分支的 commit hash）
 
 课程原文：<https://harvard-iacs.github.io/2026-AC215/milestone4/>。Kubernetes 和云端部署属于 Milestone 5。
@@ -12,12 +27,12 @@
 | 设计文档：线框图和用户流程、方案架构、技术架构、数据流图、时序图、API 约定、代码组织 | [design.md](design.md) | 完成 |
 | 一条命令启动，无需手动配置，本地地址写明 | 根 [README](../../README.md)：`make app`，3000 和 8000 | 完成；无凭证的机器上也验证过 |
 | 前端容器化，加载、出错、空状态，端到端截图 | `src/frontend-app`，[screenshots/](screenshots/) | 完成 |
-| CI：每次 push 构建、lint、测试 | `.github/workflows/ci.yml` | 已改完，**要推到 GitHub 上跑一次才算验证** |
-| 单元、集成、系统测试；覆盖率 ≥ 50% 且在 CI 里报告 | 同上；10 个 Python 服务最低 66% | 同上 |
+| CI：每次 push 构建、lint、测试 | `.github/workflows/ci.yml` | 完成；合进 `milestone4` 的每次都通过 |
+| 单元、集成、系统测试；覆盖率 ≥ 50% 且在 CI 里报告 | 同上；10 个 Python 服务最低 65%（model-training） | 完成 |
 | 测试文档 | [testing.md](testing.md) | 完成 |
 | TF 展示（15 分钟，带幻灯片） | [ms4-deck.html](ms4-deck.html)，11 页，英文 | 初稿 |
 
-还要做的：把 PR #27 合进 `milestone4`；全组过一遍幻灯片和仓库（TF 会向每个人提问所有部分）。
+还要做的：全组过一遍幻灯片和仓库（TF 会向每个人提问所有部分）。PR #27 已合并。
 
 ## 进度（2026-11-28）
 
@@ -33,8 +48,8 @@
 所以页面上显示 "Behind … 89 days ago"，这是如实显示。`*-seed.png` 和手机截图是没有 live 数据时的状态（"Not live"）。
 用当天的真实批次截图要等 live 处理正式启动。
 
-已知问题：API 容器被重建而前端容器没有重建时，nginx 还指着旧地址，`/api` 返回 502，重启前端容器即可（`docker restart trade-risk-frontend-app`）。
-这是原有的 nginx 配置行为，Kubernetes 里 Service 地址固定，不受影响。
+已修复（2026-11-30）：API 容器被重建而前端容器没有重建时，nginx 还指着旧地址，`/api` 返回 502。现在 nginx 每次请求时
+通过容器的 DNS 查 API 的地址（`src/frontend-app/nginx.conf.template`），API 换了地址十秒内就能找到，不用重启前端容器。
 
 实测和原估算的两处出入：
 
