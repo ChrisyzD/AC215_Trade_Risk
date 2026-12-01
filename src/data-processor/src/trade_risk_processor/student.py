@@ -78,18 +78,43 @@ def identity(m: dict) -> dict:
     return {"question_set": QUESTION_SET, "fingerprint": m["run_id"], "model": f"jev-student/{m['run_id']}"}
 
 
+# The score of an article the API refused: not relevant, so it is never kept
+REFUSED = {"score": 0.0, "p_policy": 0.0, "p_disruption": 0.0, "p_none": 1.0, "trade_effect": 0.0}
+
+
+def _batch(client: httpx.Client, chunk: list[dict]) -> list[dict]:
+    res = _call(client, "POST", "/v1/score/batch", json={"articles": chunk}).get("results") or []
+    if len(res) != len(chunk):
+        raise SystemExit(f"the student API returned {len(res)} scores for {len(chunk)} articles")
+    return res
+
+
 def score(articles: list[dict], transport=None) -> tuple[list[dict], int]:
     """The API's answer for every article, in order, and the number of HTTP calls made."""
     out, calls = [], 0
     with _client(transport) as c:
         for i in range(0, len(articles), BATCH):
             chunk = articles[i:i + BATCH]
-            got = _call(c, "POST", "/v1/score/batch", json={"articles": chunk})
-            res = got.get("results") or []
-            if len(res) != len(chunk):
-                raise SystemExit(f"the student API returned {len(res)} scores for {len(chunk)} articles")
+            try:
+                res = _batch(c, chunk)
+                calls += 1
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 422:
+                    raise
+                # The API refuses a whole batch for one article it cannot read. Each goes alone, so only that one
+                # is lost: it is recorded as not relevant, and the live path goes on
+                res = []
+                for a in chunk:
+                    try:
+                        res += _batch(c, [a])
+                    except httpx.HTTPStatusError as one:
+                        if one.response.status_code != 422:
+                            raise
+                        log.warning("the student API refused one article, recorded as not relevant: %s (%s)",
+                                    a.get("url") or a["title"][:80], one.response.text[:300])
+                        res.append(dict(REFUSED))
+                    calls += 1
             out += res
-            calls += 1
     return out, calls
 
 

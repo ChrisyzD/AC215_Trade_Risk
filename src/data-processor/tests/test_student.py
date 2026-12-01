@@ -179,3 +179,17 @@ def test_a_field_over_the_apis_limit_is_cut_not_refused():
     none = SimpleNamespace(title=None, SourceCommonName=None, DocumentIdentifier=None, Locations=None,
                            Organizations=None)
     assert student.article(none)["title"] == "(no title)"
+
+
+def test_one_refused_article_does_not_stop_the_batch():
+    def handler(request):
+        arts = json.loads(request.content)["articles"]
+        if any(a["title"] == "bad" for a in arts):
+            return httpx.Response(422, json={"detail": "no"})
+        return httpx.Response(200, json={"results": [{"score": 0.9, "p_policy": 0.9, "p_disruption": 0.05,
+                                                      "p_none": 0.05, "trade_effect": 0.9} for _ in arts]})
+
+    arts = [{"title": t, "source": "", "url": "", "locations": [], "organizations": []} for t in ("a", "bad", "c")]
+    got, calls = student.score(arts, httpx.MockTransport(handler))
+    assert [g["score"] for g in got] == [0.9, 0.0, 0.9] and got[1]["p_none"] == 1.0
+    assert calls == 3
