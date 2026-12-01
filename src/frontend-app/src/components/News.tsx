@@ -592,10 +592,10 @@ const VERDICTS: { v: StoryVerdict; label: string }[] = [
 ];
 
 /** A part of the detail. Beside the list it is closed until asked for, so the panel fits the window: what to do
- *  stays open, the reference material (the facts table, the list of reports) is one press away. */
-function Fold({ brief, title, children }: { brief?: boolean; title: React.ReactNode; children: React.ReactNode }) {
+ *  and the facts stay open, the list of reports is one press away. */
+function Fold({ brief, open, title, children }: { brief?: boolean; open?: boolean; title: React.ReactNode; children: React.ReactNode }) {
   if (!brief) return <section><h4>{title}</h4>{children}</section>;
-  return <details className="fold"><summary><h4>{title}</h4></summary>{children}</details>;
+  return <details className="fold" open={open}><summary><h4>{title}</h4></summary>{children}</details>;
 }
 
 function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Profile; onHide: () => void; onAnswer: () => void; brief?: boolean }) {
@@ -637,7 +637,7 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
   const listed = all ? reports : brief ? citable(s, few) : reports.slice(0, few);
   return (
     <div className="upd-detail">
-      <Fold brief={brief} title="Key facts">
+      <Fold brief={brief} open title="Key facts">
         <dl className="kv">
           {policy ? (
             <>
