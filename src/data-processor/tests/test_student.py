@@ -167,3 +167,29 @@ def test_jev_is_one_setting_away_and_shares_nothing(clean, monkeypatch):
     monkeypatch.setattr(config, "LAYER2_SCORER", "student")
     p = steps_layer2.plan(MON, MON, transport=api.transport)
     assert p["scorer"] == "student" and p["to_call"] == 0 and p["usd"] == 0       # its scores are still cached
+
+
+def test_a_field_over_the_apis_limit_is_cut_not_refused():
+    from types import SimpleNamespace
+
+    long = SimpleNamespace(title="a" * 1659, SourceCommonName="s" * 400, DocumentIdentifier="u" * 4000,
+                           Locations=None, Organizations=None)
+    a = student.article(long)
+    assert (len(a["title"]), len(a["source"]), len(a["url"])) == (1000, 300, 3000)
+    none = SimpleNamespace(title=None, SourceCommonName=None, DocumentIdentifier=None, Locations=None,
+                           Organizations=None)
+    assert student.article(none)["title"] == "(no title)"
+
+
+def test_one_refused_article_does_not_stop_the_batch():
+    def handler(request):
+        arts = json.loads(request.content)["articles"]
+        if any(a["title"] == "bad" for a in arts):
+            return httpx.Response(422, json={"detail": "no"})
+        return httpx.Response(200, json={"results": [{"score": 0.9, "p_policy": 0.9, "p_disruption": 0.05,
+                                                      "p_none": 0.05, "trade_effect": 0.9} for _ in arts]})
+
+    arts = [{"title": t, "source": "", "url": "", "locations": [], "organizations": []} for t in ("a", "bad", "c")]
+    got, calls = student.score(arts, httpx.MockTransport(handler))
+    assert [g["score"] for g in got] == [0.9, 0.0, 0.9] and got[1]["p_none"] == 1.0
+    assert calls == 3

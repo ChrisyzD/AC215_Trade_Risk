@@ -26,10 +26,17 @@ BATCH = 256                # the API's limit per call
 QUESTION_SET = "jev_student"
 
 
+# The API's limits per field. A longer value is cut, not refused: the model reads the first 64 tokens only, and one
+# refused article would stop the whole batch (2026-12-01: a page whose "title" was its 1,659-character body)
+TITLE_MAX, SOURCE_MAX, URL_MAX, NAMES_MAX = 1000, 300, 3000, 50
+
+
 def article(r) -> dict:
-    """One layer-1 row (layer2.COLUMNS) as the API's input."""
-    return {"title": r.title, "source": r.SourceCommonName or "", "url": r.DocumentIdentifier or "",
-            "locations": names(r.Locations, loc=True), "organizations": names(r.Organizations)}
+    """One layer-1 row (layer2.COLUMNS) as the API's input, within the API's limits."""
+    title = (r.title if isinstance(r.title, str) else "").strip()[:TITLE_MAX] or "(no title)"
+    return {"title": title, "source": (r.SourceCommonName or "")[:SOURCE_MAX],
+            "url": (r.DocumentIdentifier or "")[:URL_MAX],
+            "locations": names(r.Locations, loc=True)[:NAMES_MAX], "organizations": names(r.Organizations)[:NAMES_MAX]}
 
 
 def _client(transport=None) -> httpx.Client:
@@ -71,18 +78,43 @@ def identity(m: dict) -> dict:
     return {"question_set": QUESTION_SET, "fingerprint": m["run_id"], "model": f"jev-student/{m['run_id']}"}
 
 
+# The score of an article the API refused: not relevant, so it is never kept
+REFUSED = {"score": 0.0, "p_policy": 0.0, "p_disruption": 0.0, "p_none": 1.0, "trade_effect": 0.0}
+
+
+def _batch(client: httpx.Client, chunk: list[dict]) -> list[dict]:
+    res = _call(client, "POST", "/v1/score/batch", json={"articles": chunk}).get("results") or []
+    if len(res) != len(chunk):
+        raise SystemExit(f"the student API returned {len(res)} scores for {len(chunk)} articles")
+    return res
+
+
 def score(articles: list[dict], transport=None) -> tuple[list[dict], int]:
     """The API's answer for every article, in order, and the number of HTTP calls made."""
     out, calls = [], 0
     with _client(transport) as c:
         for i in range(0, len(articles), BATCH):
             chunk = articles[i:i + BATCH]
-            got = _call(c, "POST", "/v1/score/batch", json={"articles": chunk})
-            res = got.get("results") or []
-            if len(res) != len(chunk):
-                raise SystemExit(f"the student API returned {len(res)} scores for {len(chunk)} articles")
+            try:
+                res = _batch(c, chunk)
+                calls += 1
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 422:
+                    raise
+                # The API refuses a whole batch for one article it cannot read. Each goes alone, so only that one
+                # is lost: it is recorded as not relevant, and the live path goes on
+                res = []
+                for a in chunk:
+                    try:
+                        res += _batch(c, [a])
+                    except httpx.HTTPStatusError as one:
+                        if one.response.status_code != 422:
+                            raise
+                        log.warning("the student API refused one article, recorded as not relevant: %s (%s)",
+                                    a.get("url") or a["title"][:80], one.response.text[:300])
+                        res.append(dict(REFUSED))
+                    calls += 1
             out += res
-            calls += 1
     return out, calls
 
 
