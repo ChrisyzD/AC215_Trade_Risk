@@ -33,7 +33,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from trade_risk_api import config, nl, spend
-from trade_risk_api.v2 import matching, odds, playbook, storylines
+from trade_risk_api.v2 import forecast, matching, odds, official, playbook, storylines
 from trade_risk_api.v2.data import EU
 
 log = logging.getLogger(__name__)
@@ -329,25 +329,51 @@ def dates(reps: list[dict], now: datetime | None) -> tuple[dict | None, dict | N
     return (up and {"date": up[0], "reports": up[1]}), (was and {"date": was[0], "reports": was[1]})
 
 
+LINKS_SHOWN = 3   # official measures a card lists; the rest are counted
+
+
+def official_of(reps: list[dict], now: datetime | None) -> dict | None:
+    """The official measures a thread about a US measure is about (official.link), as of the data's now: each with
+    its stage, dates and documents. `links` is empty when the thread is news-only. None when the thread is not about a
+    US measure (other governments' measures and disruptions are not linked) or no record is served here."""
+    if now is None or not any(official.about_us(r) for r in reps):
+        return None
+    data = official.RECORD.get()
+    if not data:
+        return None
+    links = official.link(reps, data, now)
+    return {"links": [k.public() for k in links[:LINKS_SHOWN]], "more": max(0, len(links) - LINKS_SHOWN),
+            "record_built_at": data.get("built_at")}
+
+
 def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.Hit | None = None) -> dict:
     """What the shown report belongs to, described the same way for every reader: the reports on its thread, how many
-    and from whom, where the thread stands and the dates its reports give, the report that stands for it, and how
-    likely its next stage is within a week; as of the newest report in the data (the data's "now")."""
+    and from whom, where the thread stands and the dates its reports give, the official measures it is about, the
+    report that stands for it, and how likely its next stage is within a week; as of the newest report in the data
+    (the data's "now")."""
     sm = stories.lines.summary(li)
     reps = sorted(thread_of(stories, li, shown), key=lambda m: m["crawl_time"])
     srcs = sorted({m["source"] for m in reps})
     sm.update({"reports": len(reps), "sources": srcs[:12], "sources_n": len(srcs),
                "first_seen": str(reps[0]["crawl_time"]), "last_seen": str(reps[-1]["crawl_time"])})
     now = stories.now
-    # where it stands: the highest stage two reports carry (one report can be wrong); with one report, its own
+    # where the reports say it stands: the highest stage two reports carry (one report can be wrong); with one
+    # report, its own
     pol = [r for r in reps if r.get("category") == "policy"]
     conf = odds.confirmed(pol)
-    stage = next((k for k, v in odds.LADDER.items() if v == conf and k != "threatened"), None)
-    if stage is None:
-        stage = _most(reps, "stage")
+    reported = next((k for k, v in odds.LADDER.items() if v == conf and k != "threatened"), None)
+    if reported is None:
+        reported = _most(reps, "stage")
+    # where it stands: the official record decides when the thread is about a measure in it; otherwise the reports
+    off = official_of(reps, now)
+    best = off["links"][0] if off and off["links"] else None
+    stage = best["stage"] if best else reported
     upcoming, since = dates(reps, now)
-    me = lead(reps, stage, upcoming and upcoming["date"])
+    me = lead(reps, reported, upcoming and upcoming["date"])
     sm["stage"] = stage
+    sm["stage_source"] = "official" if best else "reports"
+    sm["reported_stage"] = reported
+    sm["official"] = off
     sm["upcoming"], sm["since"] = upcoming, since
     sm["lead"] = _public(me)
     sm["as_of"] = now.isoformat() if now else None
@@ -358,13 +384,11 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     # a wire story reprinted is one witness: how many different reports there are, by title
     sm["distinct"] = len({_headline(m) for m in reps})
     sm["direction"] = _most(reps, "direction")
-    # how likely the next stage is: only where there is a ladder to climb. Talks are not a measure on its way to
-    # applying.
-    m = odds_model()
-    o = m.odds(reps, now, days) if m and now else None
-    if o and _most(reps, "instrument") == "trade_agreement":
-        o = None
-    sm["odds"] = o
+    # what may happen next: the three questions (step 3 of docs/official-verification/PLAN.md), each with its
+    # probability from the base rates and how many similar past cases came true; for a thread about a US measure only
+    data = official.RECORD.get()
+    qs = forecast.questions(reps, data, now, forecast.RATES.get()) if off is not None and now else []
+    sm["questions"] = [q.public() for q in qs]
     # how much is being written, today against yesterday: a fact every thread has, ladder or not
     age = [(now - odds._t(r)).total_seconds() / 86400 for r in reps] if now else []
     sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age),
@@ -372,7 +396,7 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     sm["topic"] = topic([me], single=sm["distinct"] == 1) or topic(reps)
     # one report is not enough to act on: the only thing to check is the report
     consider = (["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."]
-                if sm["distinct"] == 1 else playbook.actions(hit, sm["odds"], stage) if hit else [])
+                if sm["distinct"] == 1 else playbook.actions(hit, sm["questions"], stage) if hit else [])
     return {"storyline": sm, "similar": similar, "consider": consider}
 
 

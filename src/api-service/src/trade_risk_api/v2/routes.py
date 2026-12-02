@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import live, matching, onboard, stories, views
+from trade_risk_api.v2 import live, matching, official, onboard, stories, views
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -27,6 +27,7 @@ def store() -> Store:
 
 
 feed = live.Feed()
+record = official.RECORD
 
 
 def story_store() -> stories.Stories:
@@ -278,6 +279,26 @@ def live_for_user(body: LiveIn) -> dict:
     p = (matching.Profile.from_read(body.matching) if body.matching
          else _user(body.profile, body.text) if body.profile else None)
     return live.status(story_store(), p, body.batches)
+
+
+@router.get("/official")
+def official_list(instrument: str | None = Query(None, pattern=r"^[a-z0-9_]{2,20}$"),
+                  country: str | None = Query(None, pattern=r"^[A-Za-z]{2}$"),
+                  stage: Literal["proposal", "passed", "in_force"] | None = None,
+                  status: Literal["active", "ended"] | None = None, q: str | None = Query(None, max_length=200),
+                  limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)) -> dict:
+    """US trade measures from 2025 on, from the official record (Federal Register, White House, CBP, USITC): each with
+    its stage, dates and a timeline of the documents, most recently active first. No model: rules on the documents
+    (src/measure-registry, official-build). `source` is "none" when no record has been built here."""
+    return official.listing(record.get(), instrument, country, stage, status, q or "", limit, offset)
+
+
+@router.get("/official/{measure_id}")
+def official_measure(measure_id: str) -> dict:
+    m = official.one(record.get(), measure_id)
+    if m is None:
+        raise HTTPException(404, f"No official measure {measure_id}.")
+    return m
 
 
 @router.post("/stories/feedback", status_code=204)

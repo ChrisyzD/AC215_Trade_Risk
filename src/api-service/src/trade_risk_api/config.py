@@ -84,6 +84,14 @@ API_DAY_BUDGET_USD = float(os.environ.get("API_DAY_BUDGET_USD", "3"))
 LIVE_DIR = os.environ.get("API_LIVE_DIR") or None
 LIVE_DAYS = int(os.environ.get("API_LIVE_DAYS", "7"))            # days of stories served
 LIVE_CHECK_S = float(os.environ.get("API_LIVE_CHECK_S", "20"))   # how often LATEST.json is looked at
+# The official record (v2/official.py): the folder `registry official-build` writes every hour (<pipeline data>/official,
+# src/measure-registry). Unset or empty: /v2/official lists nothing and says so.
+OFFICIAL_DIR = os.environ.get("API_OFFICIAL_DIR") or None
+OFFICIAL_CHECK_S = float(os.environ.get("API_OFFICIAL_CHECK_S", "60"))   # how often manifest.json is looked at
+# Forecasts (v2/forecast.py, step 3 of docs/official-verification/PLAN.md): the folder freeze and settle write
+# (<pipeline data>/forecasts), and the base rates they are priced with (scripts/base_rates.py writes the seed's)
+FORECAST_DIR = os.environ.get("API_FORECAST_DIR") or None
+BASE_RATES_PATH = Path(os.environ.get("API_BASE_RATES") or SERVICE_DIR / "seed" / "base_rates.json").expanduser()
 # Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
 FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
 

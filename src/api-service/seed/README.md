@@ -15,3 +15,20 @@
 | GTA links | Not collected yet | always `unlinked` |
 
 The API sets `meta.demo_data: true` on any response that contains a synthetic part, and the report card always carries `demo_data: true`.
+
+## `base_rates.json`
+
+The probabilities of the three forecast questions (step 3 of `docs/official-verification/PLAN.md`), until the news model
+of step 6 replaces them where it does better. Written by `scripts/base_rates.py`:
+
+```
+uv run python scripts/base_rates.py --record <data>/official \
+    --stories $COLLECTOR_DATA_DIR/forecast-history/backfill_20260601_20260906.jsonl \
+              $COLLECTOR_DATA_DIR/forecast-history/day_20260921.jsonl seed/stories.jsonl.gz
+```
+
+Each cell counts past cases (`k` came true of `n`, from `measures` distinct measures or storylines), replayed through the
+same code the live forecasts run: Q2 from the official record's history (every measure, every week from 2025 on), Q1 and
+Q3 from news (story rows as `processor stories` writes them from a layer 3 data folder). The file says which record and
+which news it was counted on (`record_as_of`, `sources`). Rebuild it when the record or the backfilled news grows.
+
