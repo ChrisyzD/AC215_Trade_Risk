@@ -61,8 +61,10 @@ MAX_UNSCORED_SHARE = 0.005
 # day, plus text/ (the fetch log), llm/ (the answer cache) and weekly/ (monitoring).
 #
 # Two evaluated profiles; LAYER3_PROFILE picks one:
-#   quality (default): gemini-3.8-flash with prompt v1. Passed the test week: precision 88.4%, recall 88.4% against
-#                      the reference. ~$22 for 7,000 articles a week at the 2026 price, ~$45 from 2027-01-01
+#   quality (default): gemini-3.8-flash with prompt v5: v1, which passed the test week (precision 88.4%, recall 88.4%
+#                      against the reference), plus one policy field, announced_rate (2026-12-01, dev week: labels
+#                      within run-to-run noise of v1, precision +2.3 pt). ~$47 for 7,000 articles a week at the online
+#                      price (PRICES)
 #   economy:           gemini-3.5-flash-lite with prompt v2. Half the cost (~$11 a week); on the test week precision
 #                      79.7%, recall 90.8% (it marks a quarter of the reference's none articles relevant)
 # A profile's fingerprint covers its prompt, the answer schema and the call settings; the normalise source covers
@@ -70,8 +72,8 @@ MAX_UNSCORED_SHARE = 0.005
 # days processed after the switch are new runs with new answers, and the weekly record flags a week that mixes them.
 OUT3_DIR = DATA_DIR / "processed/layer3"
 LAYER3_PROFILES = {
-    "quality": {"prompt": "v1", "model": "gemini-3.8-flash", "thinking": "LOW", "fingerprint": "32016019b11d",
-                "tokens_in": 3450, "tokens_out": 165},      # tokens: measured on 647 calls (dev and test weeks)
+    "quality": {"prompt": "v5", "model": "gemini-3.8-flash", "thinking": "LOW", "fingerprint": "bab11a8108d2",
+                "tokens_in": 3650, "tokens_out": 165},      # tokens: measured on the dev week's 330 calls
     "economy": {"prompt": "v2", "model": "gemini-3.5-flash-lite", "thinking": "MINIMAL", "fingerprint": "a00e2202a943",
                 "tokens_in": 3790, "tokens_out": 185},      # measured on 647 calls; MINIMAL is flash-lite's lowest
 }
@@ -81,7 +83,13 @@ if LAYER3_PROFILE not in LAYER3_PROFILES:
 _PROFILE = LAYER3_PROFILES[LAYER3_PROFILE]
 LAYER3_PROMPT = _PROFILE["prompt"]
 LAYER3_FINGERPRINT = _PROFILE["fingerprint"]
-LAYER3_NORMALISE_SOURCE = "1cf12397b406"
+LAYER3_NORMALISE_SOURCE = "0bd91e5a49bd"
+# Which of layer 2's kept articles layer 3 reads (docs/official-verification/PLAN.md, "Backfill"). "all": every one,
+# the live path. "us_policy": only those layer 2 calls policy that mention the US in the title, a GKG location or an
+# organization (layer3.us_policy), for the 2026 backfill, which needs only US measures. Each run records it.
+LAYER3_INPUT = os.environ.get("LAYER3_INPUT", "all")
+if LAYER3_INPUT not in ("all", "us_policy"):
+    raise SystemExit(f"LAYER3_INPUT={LAYER3_INPUT!r}: all or us_policy")
 LLM_MODEL = _PROFILE["model"]
 LLM_THINKING = _PROFILE["thinking"]
 LLM_TEMPERATURE = 0.0

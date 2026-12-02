@@ -29,7 +29,7 @@ PROMPT = layer3_prompts.load(config.LAYER3_PROMPT)
 COLUMNS = ("GKGRECORDID", "dkey", "title", "SourceCommonName", "DocumentIdentifier", "Locations", "Organizations",
            "crawl_time")   # what is read from layer 1's articles.parquet
 POLICY = ("implementers", "affected", "instrument", "direction", "stage", "evidence", "products", "hs_codes",
-          "effective_date", "measure_name", "more_measures")
+          "effective_date", "announced_rate", "measure_name", "more_measures")   # announced_rate: prompts from v5
 DISRUPTION = {"disruption_type": "disruption_type", "countries": "disruption_countries", "place": "place",
               "chokepoint": "chokepoint", "status": "disruption_status"}   # answer field -> column
 TS = "datetime64[us, UTC]"
@@ -45,7 +45,7 @@ JUDGMENTS = {
     "borderline_type": "string", "text_ok": "boolean", "note": "string", "summary": "string", "sectors": "object",
     "implementers": "object", "affected": "object", "instrument": "string", "direction": "string", "stage": "string",
     "evidence": "string", "products": "string", "hs_codes": "object", "effective_date": "string",
-    "measure_name": "string", "more_measures": "boolean",
+    "announced_rate": "Float64", "measure_name": "string", "more_measures": "boolean",
     "disruption_type": "string", "disruption_countries": "object", "place": "string", "chokepoint": "string",
     "disruption_status": "string",
     "repairs": "object",
@@ -185,6 +185,21 @@ def _date(v, rep: list) -> str | None:
     return None
 
 
+def _rate(v, rep: list) -> float | None:
+    """A duty rate in percent, from 0 (duty-free access under a trade deal) to 1000 (rates of 500% exist); anything
+    else is dropped. Prompts before v5 do not ask for it: their answers have none."""
+    if v is None or v == "":
+        return None
+    try:
+        r = float(str(v).strip().rstrip("%"))
+    except ValueError:
+        r = float("nan")
+    if not 0 <= r <= 1000:         # also false for nan
+        rep.append(f"announced_rate: dropped {v!r}")
+        return None
+    return round(r, 2)
+
+
 def normalise(a: dict) -> tuple[dict, list[str]]:
     """One answer as columns, and the repairs made: fields that do not belong to the label are dropped (a none has no
     category, sectors or summary; only a relevant policy article has policy fields, only a relevant disruption
@@ -220,6 +235,7 @@ def normalise(a: dict) -> tuple[dict, list[str]]:
                     "instrument": pol.get("instrument"), "direction": pol.get("direction"), "stage": pol.get("stage"),
                     "evidence": pol.get("evidence"), "products": _clip(pol.get("products"), 120),
                     "hs_codes": _hs(pol.get("hs_codes"), rep), "effective_date": _date(pol.get("effective_date"), rep),
+                    "announced_rate": _rate(pol.get("announced_rate"), rep),
                     "measure_name": _clip(pol.get("measure_name"), 120),
                     "more_measures": bool(pol.get("more_measures"))}
         else:
@@ -239,7 +255,7 @@ def normalise(a: dict) -> tuple[dict, list[str]]:
     return out, rep
 
 
-_POST = (problem, _clip, _codes, _affected, _hs, _date, normalise)
+_POST = (problem, _clip, _codes, _affected, _hs, _date, _rate, normalise)
 
 
 def normalise_source() -> str:
@@ -248,6 +264,48 @@ def normalise_source() -> str:
     spec = {"code": "".join(inspect.getsource(f) for f in _POST), "iso2": sorted(ISO2), "fixes": ISO_FIXES,
             "sectors": SECTORS}
     return hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()[:12]
+
+
+# --- the US-policy prefilter (LAYER3_INPUT=us_policy; the backfill only) ----------------------------------------------
+
+# Case-sensitive: "US" must not match the pronoun. "America" not after Latin, South or Central
+US_TITLE = re.compile(r"(?<![\w.])(?:U\.S\.(?:A\.)?|USA|US|United States|(?<!Latin )(?<!South )(?<!Central )America|"
+                      r"Americans?|Washington|White House|Trump|USTR|Congress|Senate|Pentagon|Department of Commerce|"
+                      r"Commerce (?:Department|Secretary|Finds)|Lutnick|Bessent|Greer|Rubio)(?![\w])")
+US_ORG = re.compile(r"\b(?:united states|u s|us|usa|america|american|white house|congress|senate|pentagon|ustr|"
+                    r"trade representative|department of commerce|commerce department|state department|"
+                    r"department of state|treasury|federal reserve|customs and border|homeland security|"
+                    r"bureau of industry|federal register|house of representatives)\b")
+
+
+def mentions_us(title, locations, organizations) -> bool:
+    """The title names the US or a US institution, a GKG location is in the US (FIPS code US, the same as ISO), or a
+    GKG organization is a US one."""
+    if isinstance(title, str) and US_TITLE.search(title):
+        return True
+    if isinstance(locations, str) and any(len(p := e.split("#")) > 2 and p[2] == "US" for e in locations.split(";")):
+        return True
+    return isinstance(organizations, str) and any(US_ORG.search(o.strip()) for o in organizations.split(";"))
+
+
+def us_policy(f: pd.DataFrame, category: pd.Series) -> pd.Series:
+    """Which kept articles the backfill sends to layer 3: layer 2's category is policy and the article mentions the
+    US. On 2026-09-21, with the student's kept set and categories, it passed 358 of 1,307 and 143 of the 157 relevant
+    policy articles with the US among the implementers (experiments/layer3/PROMPTS.md has the measurement)."""
+    us = [mentions_us(t, loc, org) for t, loc, org in zip(f["title"], f["Locations"], f["Organizations"])]
+    return pd.Series(us, index=f.index, dtype=bool) & category.reindex(f.index).eq("policy").fillna(False)
+
+
+US_POLICY_VERSION = "us_policy-v1"   # bump when mentions_us or us_policy decide differently
+
+
+def input_rule() -> dict:
+    """What decides layer 3's input: the mode and, for us_policy, the rule's version and a hash of its patterns."""
+    if config.LAYER3_INPUT == "all":
+        return {"mode": "all"}
+    pat = US_TITLE.pattern + "\n" + US_ORG.pattern
+    return {"mode": config.LAYER3_INPUT, "rule": US_POLICY_VERSION,
+            "rule_sha256": hashlib.sha256(pat.encode()).hexdigest()[:12]}
 
 
 # --- the output ------------------------------------------------------------------------------------------------------

@@ -84,7 +84,10 @@ def compare(a: dict, b: dict, week: str) -> dict:
     _, Jb, _, gb = _classes(week, b)
     srs = La["srs"].to_numpy() & (Ja["judge_status"] != "failed").to_numpy() & (Jb["judge_status"] != "failed").to_numpy()
     D = metrics.draws(int(srs.sum()), week)
-    return _jsonable({"a": variant_name(a), "b": variant_name(b), "week": week, "rows": int(srs.sum()),
+    ids = {k: run.variant(v["prompt"], v["model"], v["thinking"])[2] | {"input": "card" if v["card"] else "text",
+                                                                          "repeat": v["repeat"]} for k, v in (("a", a), ("b", b))}
+    return _jsonable({"a": variant_name(a), "b": variant_name(b), "identities": ids, "week": week,
+                      "rows": int(srs.sum()),
                       "b_minus_a": metrics.paired(rc[srs], ga[srs], gb[srs], D),
                       "agreement_a_b": float((ga[srs] == gb[srs]).mean()),
                       "relevant_agreement_a_b": float((np.isin(ga[srs], ("policy", "disruption")) ==
@@ -147,9 +150,21 @@ def _stem(res: dict) -> str:
     return f"{res['variant'].replace(',', '_').replace('=', '-')}-{res['week']}"
 
 
+def _guard(path, key: str, value) -> None:
+    """A results file is named by its variant string, and a variant without model= or thinking= means the profile's
+    model of the day: "v1" was gemini-3.5-flash-lite on 2026-11-11 and gemini-3.8-flash later. A file that records
+    another identity, or none (written before identities were recorded), is not overwritten."""
+    if path.exists():
+        old = json.loads(path.read_text()).get(key)
+        if old != json.loads(json.dumps(value)):
+            raise SystemExit(f"{path.name} holds the results of {old or 'an unrecorded identity'}, not of {value}. "
+                             "Name the variant with its model and thinking, e.g. v1,model=gemini-3.8-flash,thinking=LOW")
+
+
 def write(res: dict) -> str:
     out = config.results_dir()
     out.mkdir(parents=True, exist_ok=True)
+    _guard(out / f"{_stem(res)}.json", "identity", res["identity"])
     (out / f"{_stem(res)}.json").write_text(json.dumps(res, indent=1) + "\n")
     md = markdown(res)
     (out / f"{_stem(res)}.md").write_text(md)
@@ -161,6 +176,7 @@ def write_compare(res: dict) -> str:
     out.mkdir(parents=True, exist_ok=True)
     stem = f"compare-{res['a'].replace(',', '_').replace('=', '-')}-vs-{res['b'].replace(',', '_').replace('=', '-')}" \
            f"-{res['week']}"
+    _guard(out / f"{stem}.json", "identities", res["identities"])
     (out / f"{stem}.json").write_text(json.dumps(res, indent=1) + "\n")
     lines = [f"# {res['b']} minus {res['a']} on {res['week']} ({res['rows']} rows, paired)", "",
              f"Same class on {_pct(res['agreement_a_b'])} of rows; same relevant decision on "

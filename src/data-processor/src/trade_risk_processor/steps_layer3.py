@@ -87,19 +87,27 @@ def articles(day: str) -> tuple[pd.DataFrame, dict]:
     p1 = config.DATA_DIR / m2["layer1"]["path"] / "articles.parquet"
     if not p1.exists() or _sha256(p1) != m2["layer1"]["articles_sha256"]:
         raise SystemExit(f"{day}: the layer-1 run layer 2 read ({m2['layer1']['run_id']}) is missing or changed")
-    S = pd.read_parquet(d2 / "scores.parquet", columns=["GKGRECORDID", "kept"])
+    S = pd.read_parquet(d2 / "scores.parquet", columns=["GKGRECORDID", "kept", "category"])
     kept = S.loc[S["kept"], "GKGRECORDID"].tolist()
     f = pd.read_parquet(p1, columns=list(layer3.COLUMNS))
     f = f[f["GKGRECORDID"].isin(set(kept))].reset_index(drop=True)
     if len(f) != len(kept):
         raise SystemExit(f"{day}: {len(kept) - len(f)} articles layer 2 kept are not in layer 1's articles")
     kept_sha = hashlib.sha256("\n".join(sorted(kept)).encode()).hexdigest()
+    rule = layer3.input_rule()
+    if rule["mode"] == "us_policy":   # the backfill: only layer 2's policy articles that mention the US
+        cat = S.set_index("GKGRECORDID")["category"]
+        f = f[layer3.us_policy(f, pd.Series(f["GKGRECORDID"].map(cat).to_numpy(), index=f.index))]
+        f = f.reset_index(drop=True)
+    rule |= {"articles": len(f),
+             "articles_sha256": hashlib.sha256("\n".join(sorted(f["GKGRECORDID"])).encode()).hexdigest()}
     return f, {"layer2": {"day": day, "run_id": m2["run_id"], "path": _rel(d2),
-                          "manifest_sha256": _sha256(d2 / runs.MANIFEST), "scores_sha256": sha2, "kept": len(f),
+                          "manifest_sha256": _sha256(d2 / runs.MANIFEST), "scores_sha256": sha2, "kept": len(kept),
                           "kept_sha256": kept_sha, "threshold": m2["threshold"],
                           "allow_unscored": m2["allow_unscored"]},
                "layer1": {"run_id": m2["layer1"]["run_id"], "path": m2["layer1"]["path"],
-                          "articles_sha256": m2["layer1"]["articles_sha256"]}}
+                          "articles_sha256": m2["layer1"]["articles_sha256"]},
+               "input": rule}
 
 
 def texts(day: str, f: pd.DataFrame, transport=None, at=None) -> tuple[dict, dict]:
@@ -190,7 +198,8 @@ def plan(first_day: str, last_day: str) -> dict:
     n = sum(d["to_call"] for d in days.values())
     price = config.PRICES.get(identity["model"], {"in": 0.0, "out": 0.0})
     usd = n * (config.TOKENS_IN_PER_CALL * price["in"] + config.TOKENS_OUT_PER_CALL * price["out"]) / 1e6
-    return {"days": days, "to_fetch": sum(d["to_fetch"] for d in days.values()), "to_call": n,
+    return {"input": layer3.input_rule(), "days": days, "to_fetch": sum(d["to_fetch"] for d in days.values()),
+            "to_call": n,
             "model": identity["model"], "prompt": identity["prompt"], "fingerprint": identity["fingerprint"],
             "tokens_in_per_call": config.TOKENS_IN_PER_CALL, "tokens_out_per_call": config.TOKENS_OUT_PER_CALL,
             "usd": round(usd, 2), "price_version": config.PRICE_VERSION,
@@ -212,7 +221,8 @@ def run_day(day: str, allow_unjudged: bool = False, call=None, transport=None, a
     input_fp = runs.fingerprint({"layer2_kept_sha256": src["layer2"]["kept_sha256"],
                                  "layer1_articles_sha256": src["layer1"]["articles_sha256"],
                                  "inputs_sha256": hashlib.sha256("\n".join(keys).encode()).hexdigest(),
-                                 "prompt": prompt, "allow_unjudged": allow_unjudged})
+                                 "prompt": prompt, "allow_unjudged": allow_unjudged,
+                                 **({"input": src["input"]} if src["input"]["mode"] != "all" else {})})
     cur = current(day)
     if (cur and cur[1].get("input_fingerprint") == input_fp and cur[1]["counts"]["unjudged"] == 0
             and runs.valid(*cur)):
@@ -250,6 +260,7 @@ def run_day(day: str, allow_unjudged: bool = False, call=None, transport=None, a
             "code_version": config.CODE_VERSION,
             "layer2": src["layer2"],
             "layer1": src["layer1"],
+            "input": src["input"],
             "prompt": prompt,
             "allow_unjudged": allow_unjudged,
             "input_fingerprint": input_fp,
@@ -349,6 +360,7 @@ def week_record(monday: str) -> dict:
         rd, m = cur
         J = pd.read_parquet(rd / "judgments.parquet", columns=COLS)
         per_day[d] = {"run_id": m["run_id"], "layer2_run_id": m["layer2"]["run_id"], "articles": len(J),
+                      "input": (m.get("input") or {"mode": "all"})["mode"],
                       "relevant": m["counts"]["relevant"], "unjudged": m["counts"]["unjudged"],
                       "full_text": int((J["text_source"] == "full_text").sum()),
                       "new_calls": m["llm"]["new_calls"], "new_usd": m["llm"]["new_usd"],

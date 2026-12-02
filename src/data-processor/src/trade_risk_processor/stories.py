@@ -4,8 +4,9 @@ dedupe key, each with the card the relevance model reads.
 A row has the fields of the relevance tuner's export (src/relevance-tuner, `tuner export`), which the API's /v2/stories
 was built on, so the API reads a live day and that export the same way. The card must be the text the tuned model was
 trained on: render() is the tuner's events.render, copied because the two services do not share code, and
-tests/test_live.py compares the two on every kind of row. Two fields are added: available_at, the time from which the
-row could be shown (layer 3's point-in-time field), and text_source (full_text or gkg_card).
+tests/test_live.py compares the two on every kind of row. Three fields are added: available_at, the time from which
+the row could be shown (layer 3's point-in-time field), text_source (full_text or gkg_card), and announced_rate (the
+duty rate the article states, from prompt v5 on; never in the card).
 """
 
 import json
@@ -28,6 +29,10 @@ def _list(v) -> list[str]:
 
 def _text(v) -> str | None:
     return None if v is None or v is pd.NA or (isinstance(v, float) and pd.isna(v)) else str(v)
+
+
+def _number(v) -> float | None:
+    return None if v is None or v is pd.NA or pd.isna(v) else float(v)
 
 
 def frame(day: str) -> pd.DataFrame:
@@ -96,6 +101,8 @@ def rows(day: str) -> list[dict]:
             "effective_date": e["effective_date"], "measure_name": e["measure_name"],
             "disruption_type": e["disruption_type"], "disruption_countries": e["disruption_countries"],
             "place": e["place"], "card": render(e),
+            # not in the card: the card is the text the relevance model was trained on (render)
+            "announced_rate": _number(d.get("announced_rate")),
             "available_at": str(d["available_at"]), "text_source": _text(d.get("text_source"))})
     return out
 

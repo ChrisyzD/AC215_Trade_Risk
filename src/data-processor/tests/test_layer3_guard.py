@@ -1,11 +1,14 @@
 # ruff: noqa: F811  the imported fixture `clean` is a test parameter by design
 """layer3_guard, offline: refusals before anything is sent, a cap that stops before the first chunk, a ledger that a
-second run resumes (cached answers reused, the cap shared), retried and failed calls charged, and everything patched
-restored. Layer 1-3 run on fake Jev, web and Gemini (test_layer3's fixtures); no network."""
+second run resumes (cached answers reused, the cap shared), retried and failed calls charged but a 429 not, a chunk
+of timeouts that stops the run when asked, and everything patched restored. Layer 1-3 run on fake Jev, web and
+Gemini (test_layer3's and test_gemini's fixtures); no network."""
 
 import json
+from types import SimpleNamespace
 
 import pytest
+from test_gemini import GOOD, APIError, FakeModels, _no_sleep, _resp
 from test_layer3 import MON, ROWS, STUCK, TRADE, FakeGemini, FakeWeb, _upstream
 from test_layer3 import clean  # noqa: F401  the fixture, used by name
 
@@ -94,10 +97,71 @@ def test_retried_and_failed_calls_are_charged(clean, fixed):
     assert stuck and all(r["charged_usd"] == pytest.approx(config.LLM_CALL_ATTEMPTS * 0.005) for r in stuck)
 
 
+N = config.LLM_CALL_ATTEMPTS
+
+
+@pytest.mark.parametrize("script,refused,worst", [
+    ([APIError(429)] * N, N, 0),                        # refused every time: nothing billed, nothing charged
+    ([APIError(503)] * N, 0, N),                        # each failed attempt may have been billed
+    ([_resp("{oops")] + [APIError(429)] * (N - 1), N - 1, 1),   # an invalid answer asked again, then refused: the
+])                                                              # answer was billed and its usage lost with the call
+def test_through_gemini_a_429_is_not_charged(clean, fixed, monkeypatch, script, refused, worst):
+    """The real path (gemini._one, scripted client): the call fails in pass 1 and is answered in pass 2."""
+    web = FakeWeb()
+    _upstream(clean, ((TRADE, "a.com"),), web)
+    client = SimpleNamespace(aio=SimpleNamespace(models=FakeModels(script + [_resp(json.dumps(GOOD))])))
+    monkeypatch.setattr(gemini, "make_client", lambda: (client, "vertex"))
+    monkeypatch.setattr(gemini.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(config, "LLM_EXPLICIT_CACHE", False)
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "p")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    out = layer3_guard.main([MON, "--cap-usd", "5", "--max-calls", "10", "--ledger",
+                             str(clean.parent / "guards/l3.jsonl"), "--chunk", "1"], transport=web.transport)
+    failed, answered = ledger(clean.parent)
+    assert (failed["errors"], failed["retried_attempts"], failed["refused_429"], failed["worst_case_calls"]) == \
+        (1, sum(isinstance(x, Exception) for x in script), refused, worst)
+    assert failed["charged_usd"] == pytest.approx(worst * 0.005)
+    assert (answered["errors"], answered["worst_case_calls"]) == (0, 0)
+    assert answered["charged_usd"] == pytest.approx((3000 * 1.50 + 90 * 7.50) / 1e6)
+    assert out["counts"]["articles"] == 1 and out["guard"] == "v3"
+
+
+def test_a_chunk_of_timeouts_stops_the_run(clean, fixed, monkeypatch):
+    """--stop-failed-per-call: a chunk whose call timed out on every attempt ends the run (charged, nothing
+    published); the next run, Gemini answering, goes on; 429s are not counted."""
+    web = FakeWeb()
+    _upstream(clean, ((TRADE, "a.com"),), web)
+    script = [APIError(504)] * N + [APIError(429)] * N + [_resp(json.dumps(GOOD))]
+    client = SimpleNamespace(aio=SimpleNamespace(models=FakeModels(script)))
+    monkeypatch.setattr(gemini, "make_client", lambda: (client, "vertex"))
+    monkeypatch.setattr(gemini.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(config, "LLM_EXPLICIT_CACHE", False)
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "p")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    argv = [MON, "--cap-usd", "5", "--max-calls", "10", "--ledger", str(clean.parent / "guards/l3.jsonl"), "--chunk",
+            "1", "--stop-failed-per-call", "0.5"]
+    with pytest.raises(SystemExit, match="4 charged failed attempts for 1 calls"):
+        layer3_guard.main(argv, transport=web.transport)
+    assert [r["worst_case_calls"] for r in ledger(clean.parent)] == [N] and steps_layer3.current(MON) is None
+    out = layer3_guard.main(argv, transport=web.transport)      # 429s only, then the answer: not stopped
+    assert [r["worst_case_calls"] for r in ledger(clean.parent)] == [N, 0, 0]
+    assert out["counts"]["articles"] == 1 and out["counts"]["unjudged"] == 0
+
+
 def test_patches_and_settings_are_restored(clean, fixed):
     web = FakeWeb()
     _upstream(clean, ROWS, web)
-    ask, retryable, make, chunk = gemini.ask, gemini.retryable, gemini.make_client, config.LLM_CHUNK
-    go(clean.parent, 1.0, FakeGemini(), web)
-    assert (gemini.ask, gemini.retryable, gemini.make_client, config.LLM_CHUNK) == (ask, retryable, make, chunk)
+    ask, retryable, make, one = gemini.ask, gemini.retryable, gemini.make_client, gemini._one
+    chunk, conc, timeout = config.LLM_CHUNK, config.LLM_CONCURRENCY, config.LLM_TIMEOUT_S
+    seen = []
+
+    class Watching(FakeGemini):
+        async def __call__(self, st):
+            seen.append((config.LLM_CONCURRENCY, config.LLM_TIMEOUT_S))
+            return await super().__call__(st)
+    layer3_guard.main([MON, "--cap-usd", "1", "--max-calls", "100", "--ledger", str(clean.parent / "guards/l3.jsonl"),
+                       "--concurrency", "3", "--timeout-s", "180"], call=Watching(), transport=web.transport)
+    assert seen and set(seen) == {(3, 180.0)}                           # the run used the settings given
+    assert (gemini.ask, gemini.retryable, gemini.make_client, gemini._one, config.LLM_CHUNK, config.LLM_CONCURRENCY,
+            config.LLM_TIMEOUT_S) == (ask, retryable, make, one, chunk, conc, timeout)
     assert not (clean.parent / "guards/l3.jsonl.lock").exists()
