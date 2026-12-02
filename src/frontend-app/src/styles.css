@@ -506,3 +506,9 @@ details.live-strip > summary { cursor: pointer; }
 .fold > summary::after { content: "Show"; font-size: 13px; color: var(--link); }
 .fold[open] > summary::after { content: "Hide"; }
 .fold[open] > summary { margin-bottom: 8px; }
+
+/* official record: a measure's dated documents */
+.timeline { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.timeline-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 14px; }
+.timeline-date { flex: 0 0 92px; color: var(--muted); font-size: 13px; }
+details > summary.small { cursor: pointer; color: var(--link); width: fit-content; }

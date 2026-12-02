@@ -6,7 +6,7 @@ import { country, countWord, fmt, joinNames, named, plural, stamp, topicText, ut
 import { presets } from "../presets";
 import { useApp, useAsync } from "../state";
 import { savedTrades } from "../trades";
-import type { Odds, OddsBand, Profile, Stories, Story, StoryMatch, StoryVerdict } from "../types";
+import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict } from "../types";
 import { LiveStrip, useLive } from "./Live";
 import { RouteMap, type MapUpdate } from "./RouteMap";
 
@@ -15,12 +15,6 @@ import { RouteMap, type MapUpdate } from "./RouteMap";
  * trade it affects, and labelled facts with their dates; the detail opens in place. Nothing internal (stage codes,
  * model names, "storyline") is shown as it is stored. */
 
-const NEXT: Record<string, string> = { proposal: "formally proposed", passed: "adopted", in_force: "in force" };
-const STAGES: Record<string, string> = { rumor: "rumoured measures", proposal: "proposals", passed: "adopted measures" };
-const BAND: Record<OddsBand, string> = {
-  much_more: "Much more likely than usual", more: "More likely than usual", usual: "About as likely as usual",
-  less: "Less likely than usual",
-};
 const LADDER = [["rumor", "Rumoured"], ["proposal", "Proposed"], ["passed", "Adopted"], ["in_force", "In force"]] as const;
 const STEP: Record<string, number> = { rumor: 0, threatened: 0, proposal: 1, passed: 2, in_force: 3 };
 const INSTRUMENT: Record<string, string> = {
@@ -162,11 +156,33 @@ function one(s: Story): boolean {
 /** Disruptions to production, which touch the goods they name and no others; a closed port touches every cargo. */
 const PRODUCTION = new Set(["natural_disaster", "output_or_export_halt", "shortage", "accident_fire_outage"]);
 
-/** The estimate of the next stage, where there is one to give: not for talks or an agreement, which do not climb
- *  the ladder a measure does. */
-function oddsOf(s: Story): Odds | null {
-  if (lead(s).instrument === "trade_agreement" || one(s)) return null;   // nor on one report: nothing to estimate from
-  return s.storyline.odds ?? null;
+/** The forecasts on a thread about a US measure (step 3 of the plan): the three questions, each priced by how often
+ *  similar past cases came true. */
+function questionsOf(s: Story): ForecastQuestion[] {
+  return (s.storyline.questions ?? []).filter((q) => q.p != null);
+}
+
+/** The forecast a trader times orders by: duties collected soonest, else an official notice within a month, else
+ *  whether an announcement lands as said. */
+function topQuestion(s: Story): ForecastQuestion | null {
+  const qs = questionsOf(s);
+  for (const kind of ["q2", "q1", "q3_date", "q3_rate"]) {
+    const xs = qs.filter((q) => q.question === kind).sort((a, b) => (a.window_days ?? 0) - (b.window_days ?? 0));
+    if (xs.length) return xs[0];
+  }
+  return null;
+}
+
+/** A probability as the page writes it: a whole percentage, never 0 or 100. */
+export function pct(p: number): string {
+  return p < 0.01 ? "under 1%" : p > 0.99 ? "over 99%" : `${Math.round(p * 100)}%`;
+}
+
+/** "17 of 187 similar past cases came true", with what "similar" means. */
+function track(q: ForecastQuestion): string {
+  if (q.n == null || q.k == null) return "";
+  const from = q.m != null && q.m !== q.n ? `, from ${q.m.toLocaleString()} ${q.question === "q2" ? "measures" : "storylines"}` : "";
+  return `${q.k.toLocaleString()} of ${q.n.toLocaleString()} similar past cases came true (${q.similar}${from})`;
 }
 
 /** For a measure on goods: say when the reader's goods are not the ones named. A closed strait or port affects
@@ -181,11 +197,32 @@ function looseText(s: Story): string {
   return s.match.goods ? LOOSE[s.match.goods] ?? "" : "";
 }
 
+/** The official measure the thread is about, when the official record links one: its stage is where the thread
+ *  stands (the storyline's `stage` is then already the official one). */
+function officialOf(s: Story): OfficialLink | null {
+  return s.storyline.official?.links?.[0] ?? null;
+}
+
+const NEXT_KIND: Record<string, string> = {
+  scheduled_effective: "duties start", scheduled_end: "duties end", comments_close: "comments close", itc_vote: "USITC vote",
+};
+
+/** Where an official measure stood, in one line, from its own documents. */
+function officialStanding(m: OfficialLink): string {
+  if (m.status === "ended") return m.ended_at ? `Ended ${fmt(m.ended_at)}` : "Ended";
+  if (m.stage === "in_force") return m.effective_at ? `In force since ${fmt(m.effective_at)}` : "In force";
+  if (m.stage === "passed") return m.effective_at ? `Decided${m.passed_at ? ` ${fmt(m.passed_at)}` : ""}; starts ${fmt(m.effective_at)}` : `Decided${m.passed_at ? ` ${fmt(m.passed_at)}` : ""}`;
+  return "Proposed";
+}
+
 /** Where an update stands, in the procedural words its readers use: is it law, or talk. It is a property of the
- *  thread, not of who reads it. Talks are never "adopted": an agreement is in talks until it is agreed. */
+ *  thread, not of who reads it. Talks are never "adopted": an agreement is in talks until it is agreed. A thread
+ *  linked to the official record stands where its measure's documents put it, however many reports there are. */
 function status(s: Story): { word: string; tone: Tone; tier: Tier } {
   const L = lead(s);
   const st = s.storyline.stage ?? L.stage;
+  const off = officialOf(s);
+  if (off?.status === "ended") return { word: `Ended (official record)`, tone: "info", tier: "over" };
   const base = ((): { word: string; tone: Tone; tier: Tier } => {
     if (L.category === "disruption") {
       // one report cannot establish that something is over, any more than that it is happening
@@ -198,9 +235,20 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
       if (st === "passed") return { word: "Agreed, not yet in force", tone: "soon", tier: "soon" };
       return { word: "In talks", tone: "watch", tier: "early" };
     }
+    const easing = (s.storyline.direction ?? L.direction) === "liberalising";
+    if (off && easing) {
+      // the record holds the measure, not the easing the reports tell of: say both, and claim no effect yet
+      return { word: `Easing reported; the measure is ${off.stage === "in_force" ? "in force" : off.stage === "passed" ? "decided" : "proposed"} (official)`, tone: "watch", tier: "early" };
+    }
+    if (off) {   // the official record's own words and dates
+      const next = off.next_date && off.next_date_kind ? `; ${NEXT_KIND[off.next_date_kind] ?? "next step"} ${fmt(off.next_date)}` : "";
+      if (off.stage === "in_force") return { word: `In force (official)${next}`, tone: "act", tier: "now" };
+      if (off.stage === "passed") return { word: off.effective_at ? `Decided (official); in force from ${fmt(off.effective_at)}` : "Decided (official), not yet in force", tone: "soon", tier: "soon" };
+      return { word: `Proposed (official)${next}`, tone: "watch", tier: "early" };
+    }
     // in force with a further change dated ahead: both are said, or the tag would contradict the reports
     const up = s.storyline.upcoming;
-    if ((s.storyline.direction ?? L.direction) === "liberalising") {   // a measure being eased or removed
+    if (easing) {   // a measure being eased or removed
       if (st === "in_force") return { word: "Eased or removed", tone: "done", tier: "now" };
       if (st === "passed") return { word: "Easing decided, not yet in force", tone: "soon", tier: "soon" };
       if (st === "proposal" || st === "rumor" || st === "threatened") return { word: "Easing proposed", tone: "watch", tier: "early" };
@@ -213,8 +261,9 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
     return { word: "Stage not stated", tone: "info", tier: "over" };
   })();
   if (base.tier === "over" || base.tier === "single") return base;
-  // one report is not a fact yet: it is shown apart and quietly, whatever stage it claims
-  if (one(s)) return { word: `One report says: ${base.word[0].toLowerCase()}${base.word.slice(1)}`, tone: "info", tier: "single" };
+  // one report is not a fact yet: it is shown apart and quietly, whatever stage it claims (unless the official record
+  // says where the measure stands)
+  if (one(s) && !off) return { word: `One report says: ${base.word[0].toLowerCase()}${base.word.slice(1)}`, tone: "info", tier: "single" };
   // goods like the reader's are not the ones named: it is shown, apart, as possibly related
   if (s.match.goods !== "all_goods" && looseText(s)) return { ...base, tier: "loose" };
   return base;
@@ -248,84 +297,58 @@ function alsoText(s: Story): string {
   return more.length ? `Also your ${joinNames(more)}.` : "";
 }
 
-/** A fixed verbal scale for "will it move within a week", always shown with its count: the words alone are read
- *  differently by different people (docs/design/USER_RESEARCH.md). */
-function verbal(rate: number): string {
-  return rate >= 0.5 ? "Likely" : rate >= 0.2 ? "Possible" : rate >= 0.05 ? "Unlikely" : "Very unlikely";
-}
+const Q_ORDER = ["q2", "q1", "q3_date", "q3_rate"];
 
-/** "about 1 in 90": a rate as a count, which is read more accurately than a small percentage. */
-export function oneIn(p: number): string {
-  if (p >= 0.4) return `about ${Math.round(p * 10)} in 10`;
-  const n = 1 / p;
-  return `about 1 in ${n >= 20 ? Math.round(n / 10) * 10 : Math.round(n)}`;
-}
-
-/** One signal with the fact behind it, in the reader's words. */
-function factorText(f: Odds["factors"][number], o: Odds): string {
-  const x = o.facts;
-  if (!x) return "";
-  const next = NEXT[o.next] ?? o.next;
-  switch (f.factor) {
-    case "coverage":
-      return f.up
-        ? `${x.last24h} ${plural(x.last24h, "report")} in the latest 24 hours, more than a typical case gets (${x.prev24h} the day before)`
-        : `${x.last24h} ${plural(x.last24h, "report")} in the latest 24 hours (${x.prev24h} the day before)`;
-    case "breadth":
-      return `${x.reports} ${plural(x.reports, "report")} from ${x.sources} ${plural(x.sources, "source")} so far`;
-    case "date":
-      return x.effective_date ? `a date is given: ${fmt(x.effective_date)}` : "no date has been given";
-    case "claimed":
-      return x.claims_next
-        ? `${x.claims_next === 1 ? "one report already says" : `${x.claims_next} reports already say`} it is ${next}${x.claim ? `: “${x.claim}”` : ""} (we count a stage as reached when two reports say so)`
-        : `no report says it is ${next} yet`;
-    case "age": {
-      if (x.days_at_stage == null) return "";
-      const d = Math.round(x.days_at_stage);
-      const span = x.days_at_stage < 1 ? "less than a day" : `${d} ${plural(d, "day")}`;
-      return `at this stage for ${span}${f.up ? "; most moves come early" : "; the longer one sits, the less often it moves"}`;
-    }
+/** One question on one measure, its windows side by side: "Duties collected by 22 Nov 2026: 99%; by 20 Dec 2026: 99%". */
+function questionLine(qs: ForecastQuestion[]): string {
+  const xs = [...qs].sort((a, b) => (a.window_days ?? 0) - (b.window_days ?? 0));
+  const q = xs[0];
+  if (q.question === "q1") {
+    const ws = xs.map((x) => x.window_days);
+    const days = ws.length > 1 ? `${ws.slice(0, -1).join(", ")} or ${ws[ws.length - 1]} days` : `${ws[0]} days`;
+    return `An official document within ${days}: ${xs.map((x) => pct(x.p!)).join(", ")}`;
   }
+  if (q.question === "q2") {
+    const what = q.text.split(" by ")[0];
+    return `${what} ${xs.map((x) => `by ${fmt(x.by!)}: ${pct(x.p!)}`).join("; ")}`;
+  }
+  return `${q.text}: ${pct(q.p!)}`;
 }
 
-/** What the rating went on to do, from the record: "about 1 in 8, about 8× as often as usual". */
-function record(o: Odds): { tr: { n: number; moved: number } | null; rate: string; times: string } {
-  const tr = o.track && o.track.n >= 30 ? o.track : null;
-  const lift = tr && o.usual?.moved ? (tr.moved / tr.n) / (o.usual.moved / o.usual.n) : null;
-  const round = (x: number) => (x >= 3 ? Math.round(x) : Math.round(x * 2) / 2);
-  const times = lift == null || !tr?.moved ? "" : lift >= 1.5 ? `about ${round(lift)}× as often as usual` : lift <= 1 / 1.5 ? `about ${round(1 / lift)}× less often than usual` : "about as often as usual";
-  return { tr, rate: tr?.moved ? oneIn(tr.moved / tr.n) : "", times };
-}
-
-/** How likely the next stage is within a week: one plain line (a fixed word and the count behind it); how it is
- *  estimated sits behind a toggle. No bare percentage: a month of data cannot check one. */
-function OddsBlock({ s }: { s: Story }) {
-  const o = oddsOf(s)!;
-  const { tr, rate, times } = record(o);
-  const why = o.factors.map((f) => ({ f, text: factorText(f, o) })).filter((w) => w.text);
+/** What may happen next: each question that applies, as a percentage with its word and the past cases behind it.
+ *  A forecast is logged when it is shown and checked against the official record when it is due. */
+function QuestionsBlock({ s }: { s: Story }) {
+  const qs = questionsOf(s);
+  if (!qs.length) return null;
+  const groups = new Map<string, ForecastQuestion[]>();
+  for (const q of [...qs].sort((a, b) => Q_ORDER.indexOf(a.question) - Q_ORDER.indexOf(b.question))) {
+    const key = `${q.question}|${q.measure_id ?? ""}`;
+    groups.set(key, [...(groups.get(key) ?? []), q]);
+  }
+  const all = [...groups.values()];
+  const shown = all.slice(0, 4);
+  const many = new Set(qs.map((q) => q.measure_id).filter(Boolean)).size > 1;
   return (
-    <section role="group" aria-label="How likely the next step is">
-      <h4>Next step</h4>
-      <p>{nextStep(s) || `${BAND[o.band]} to be ${NEXT[o.next] ?? o.next} within a week`}.</p>
-      <details className="how-est">
-        <summary>How this is estimated</summary>
-        <p className="small muted">
-          Usually {oneIn(o.base)} {STAGES[o.stage] ?? "measures at this stage"} move to the next stage within a week.
-          A model that compares this case with a month of past news rates it higher or lower than that.
-          {tr && ` Cases it rated like this one moved on ${tr.moved} times out of ${tr.n.toLocaleString()}${tr.moved ? ` (${rate}${times ? `, ${times}` : ""})` : ""}; the model had not seen them.`}
-          {" "}A rough guide, checked for one week ahead only.
-        </p>
-        {why.length > 0 && (
-          <ul className="odds-why" aria-label="Why">
-            {why.map(({ f, text }) => (
-              <li key={f.factor}>
-                <span aria-hidden>{f.up ? "↑" : "↓"}</span>
-                <span className="sr-only">{f.up ? "Raises it: " : "Lowers it: "}</span>{text}
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
+    <section role="group" aria-label="What may happen next">
+      <h4>What may happen next</h4>
+      <ul className="questions">
+        {shown.map((g) => {
+          const first = [...g].sort((a, b) => (a.window_days ?? 0) - (b.window_days ?? 0))[0];
+          return (
+            <li key={`${first.question}${first.measure_id}`}>
+              <span>{many && first.measure_title ? <span className="muted">{first.measure_title.slice(0, 70)}{first.measure_title.length > 70 ? "…" : ""}: </span> : null}{questionLine(g)}</span>
+              <span className="small muted" style={{ display: "block" }}>
+                {first.word}. {track(first)}{first.few ? ". Few past cases: a rough guide" : ""}.
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {all.length > shown.length && <p className="small muted">And {all.length - shown.length} more for the other measures these reports point to.</p>}
+      <p className="small muted">
+        Each figure is how often similar past cases went the same way, in the official record and in past news; it is
+        not yet a model of this case. Every forecast is logged and checked against the official record when it is due.
+      </p>
     </section>
   );
 }
@@ -475,19 +498,10 @@ function whyText(s: Story): string {
 const CAVEAT = "Read from news reports, not from an official notice. The duty rate and whether goods already in transit are covered are not extracted: check the reports and ask your broker.";
 const CAVEAT_ROUTE = "Read from news reports, not from a carrier or an authority. Check your forwarder's advisories for your own sailings.";
 
-/** The day a week after the data's "now": "within a week" needs a date when the page is read later. */
-function weekOn(s: Story): string {
-  const t = s.storyline.as_of ?? s.storyline.last_seen;
-  const d = new Date(Date.parse(t.replace(" ", "T")) + 7 * 86400e3);
-  return Number.isNaN(d.getTime()) ? "" : fmt(d.toISOString());
-}
 
 function nextStep(s: Story): string {
-  const o = oddsOf(s);
-  const rec = o ? record(o) : null;
-  if (!o || !rec?.tr?.moved) return "";
-  const by = weekOn(s);
-  return `${verbal(rec.tr.moved / rec.tr.n)} to be ${NEXT[o.next] ?? o.next} ${by ? `by ${by}` : "within a week"} (${rec.rate} such cases were; usually ${oneIn(o.base).replace("about ", "")})`;
+  const q = topQuestion(s);
+  return q ? `${q.text}: ${q.word!.toLowerCase()}, ${pct(q.p!)} (${track(q)})` : "";
 }
 
 /** The reports of a thread, newest first, the one that stands for it included. */
@@ -598,6 +612,64 @@ function Fold({ brief, open, title, children }: { brief?: boolean; open?: boolea
   return <details className="fold" open={open}><summary><h4>{title}</h4></summary>{children}</details>;
 }
 
+const REPORTED: Record<string, string> = {
+  rumor: "it is rumoured", threatened: "it is threatened", proposal: "it is proposed", passed: "it is adopted",
+  in_force: "it is in force", suspended_or_lifted: "it is suspended or lifted",
+};
+
+/** A Federal Register title cut to what a reader takes in at a glance; the whole title is on the link's tooltip. */
+function short(title: string, n = 110): string {
+  return title.length <= n ? title : `${title.slice(0, title.lastIndexOf(" ", n)).replace(/[,;:]$/, "")}…`;
+}
+
+/** A few words of a title, to find the measure in Explore's list of the official record. */
+function exploreLink(title: string): string {
+  const words = title.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3).slice(0, 6).join(" ");
+  return `/explore?q=${encodeURIComponent(words)}&status=all`;
+}
+
+/** The official US measures the thread is about, each as its own documents put it, or the plain fact that none is
+ *  linked yet. Shown only for a thread about a US measure, and only where an official record is served. */
+function OfficialBlock({ s }: { s: Story }) {
+  const o = s.storyline.official;
+  if (!o) return null;
+  const rep = s.storyline.reported_stage;
+  if (!o.links.length) {
+    return (
+      <section>
+        <h4>Official record</h4>
+        <p>No official document yet{rep && REPORTED[rep] ? `: the reports say ${REPORTED[rep]}` : ""}. Nothing in the Federal Register, from the White House, CBP or the USITC is linked to these reports.</p>
+      </section>
+    );
+  }
+  return (
+    <section>
+      <h4>Official record</h4>
+      {o.links.map((m) => (
+        <div key={m.measure_id} className="stack" style={{ gap: 4, marginBottom: 12 }}>
+          <div className="chips">
+            <span className="chip inset">{m.instrument_label}</span>
+            <span className={`chip ${m.stage === "in_force" && m.status === "active" ? "ink" : "outline"}`}>{officialStanding(m)}</span>
+            {m.next_date && m.next_date_kind && m.status === "active" && <span className="chip dashed">Next: {NEXT_KIND[m.next_date_kind] ?? m.next_date_kind} {fmt(m.next_date)}</span>}
+          </div>
+          <Link to={exploreLink(m.title)} title={m.title}>{short(m.title, 140)}</Link>
+          <ul className="reports">
+            {m.documents.slice(0, 3).map((d) => (
+              <li key={`${d.date}${d.title}`}>
+                <span className="when">{fmt(d.date)}</span>
+                <span>{d.url ? <a href={d.url} target="_blank" rel="noreferrer" title={d.title}>{short(d.title)}</a> : short(d.title)} <span className="muted">· {d.source_label}</span></span>
+              </li>
+            ))}
+          </ul>
+          {m.n_documents > 3 && <span className="small muted">{m.n_documents - 3} older {plural(m.n_documents - 3, "document")} on its timeline</span>}
+        </div>
+      ))}
+      {o.more > 0 && <p className="small muted">These reports also point to {o.more} more official {plural(o.more, "measure")}.</p>}
+      <p className="small muted">Linked by rules, on the legal basis, the countries, the goods and the dates the reports give. Check the documents themselves before you act.</p>
+    </section>
+  );
+}
+
 function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Profile; onHide: () => void; onAnswer: () => void; brief?: boolean }) {
   const sl = s.storyline;
   const L = lead(s);
@@ -621,7 +693,9 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
   const policy = L.category === "policy";
   const talks = L.instrument === "trade_agreement";
   const stage = sl.stage ?? null;
-  const at = stage != null && policy && !talks && !one(s) && (sl.direction ?? L.direction) !== "liberalising" ? STEP[stage] : undefined;
+  const off = officialOf(s);
+  const at = stage != null && policy && !talks && (!one(s) || off) && off?.status !== "ended"
+    && (sl.direction ?? L.direction) !== "liberalising" ? STEP[stage] : undefined;
   const reports = reportsOf(s);
   const by = (L.implementers ?? []).filter((c) => c !== "ALL").map(country);
   const on = (L.affected ?? []).filter((c) => c !== "ALL" && !(L.implementers ?? []).includes(c)).map(country);
@@ -708,10 +782,15 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
               <li key={k} className={i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>
             ))}
           </ol>
+          <p className="small muted" style={{ marginTop: 6 }}>
+            {off ? "From the official record: the measure's own documents, listed below." : "As the reports say: no official document is linked yet."}
+          </p>
         </section>
       )}
 
-      {oddsOf(s) && <OddsBlock s={s} />}
+      <OfficialBlock s={s} />
+
+      <QuestionsBlock s={s} />
 
       {todo.length > 0 && (
         <section>
@@ -765,8 +844,7 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
   // it got a report in the newest batch
   const fresh = newest != null && Date.parse(sl.last_seen.replace(" ", "T")) >= Date.parse(newest);
   const st = status(s);
-  const o = oddsOf(s);
-  const rec = o ? record(o) : null;
+  const hq = topQuestion(s);
   const a = sl.activity;
   const loose = looseText(s);
   const also = (s.also ?? []).map((m) => laneText(m.lane, false));
@@ -782,6 +860,9 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
             <span className={`status ${st.tone}`}><i aria-hidden />{st.word}</span>
             <span>{L.category === "policy" ? "Trade policy" : "Disruption"}</span>
             {one(s) && <span className="chip outline">{sl.reports === 1 ? "Single report, unconfirmed" : `One report in ${sl.reports} copies, unconfirmed`}</span>}
+            {sl.official && (sl.official.links.length
+              ? <span className="chip inset">In the official record</span>
+              : <span className="chip dashed">No official document yet</span>)}
             {fresh && <span className="chip flag">New report {utcTime(newest)}</span>}
             {marked && <span className="muted">You marked this {marked === "useful" ? "useful" : "already known"}</span>}
           </div>
@@ -801,10 +882,10 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
           {L.category === "policy" && L.instrument !== "trade_agreement" && (
             <div><dt>Effective</dt><dd>{effectiveText(s, profile, "Not stated in the reports")}</dd></div>
           )}
-          {o && rec?.tr?.moved ? (
+          {hq ? (
             <div>
-              <dt>Chance it is {NEXT[o.next] ?? o.next}{weekOn(s) ? ` by ${weekOn(s)}` : " within a week"}</dt>
-              <dd>{verbal(rec.tr.moved / rec.tr.n)} ({rec.rate}; usually {oneIn(o.base).replace("about ", "")})</dd>
+              <dt>{hq.text}</dt>
+              <dd>{hq.word}, {pct(hq.p!)} <span className="muted">({hq.k} of {hq.n} similar came true)</span></dd>
             </div>
           ) : null}
           <div>

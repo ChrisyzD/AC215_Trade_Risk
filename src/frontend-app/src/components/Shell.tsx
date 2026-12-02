@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 
 import { fmt, fmtDay, fmtLong, mondayOf } from "../format";
 import { useApp, type Theme } from "../state";
@@ -37,10 +37,17 @@ const DUTY = /^\/(explore|brief|alerts|track-record|measures)(\/|$)/;
 
 function Header() {
   const { profile, link, meta } = useApp();
-  const { pathname } = useLocation();
-  const duty = DUTY.test(pathname);
-  const sub: [string, string][] = [["/explore", "All cases"], ...(profile ? ([["/brief", "For your goods"], ["/alerts", "Alerts"]] as [string, string][]) : []),
-    ["/track-record", "Track record"]];
+  const { pathname, search } = useLocation();
+  const section = DUTY.test(pathname);
+  // /explore opens the official record (2025 on); ?list=duty the duty cases (to 2024), with the date picker
+  const official = pathname === "/explore" && new URLSearchParams(search).get("list") !== "duty";
+  const duty = section && !official;
+  const sub: [string, string, boolean][] = [
+    ["/explore", "Official record, 2025 on", official],
+    ["/explore?list=duty", `Duty cases, to ${fmt(meta.data_ends).slice(-4)}`, pathname === "/explore" && !official],
+    ...(profile ? ([["/brief", "For your goods", pathname === "/brief"], ["/alerts", "Alerts", pathname === "/alerts"]] as [string, string, boolean][]) : []),
+    ["/track-record", "Track record", pathname === "/track-record"],
+  ];
   return (
     <>
       <header className="header">
@@ -53,18 +60,27 @@ function Header() {
           <NavLink to={link("/how")}>How it works</NavLink>
           {profile && <NavLink to={link("/profile")}>Your trade</NavLink>}
         </nav>
-        <NavLink to={link("/explore")} className="nav-side" aria-current={duty ? "page" : undefined}>US duty cases, to {fmt(meta.data_ends).slice(-4)}</NavLink>
+        <NavLink to={link("/explore")} className="nav-side" aria-current={section ? "page" : undefined}>US measures</NavLink>
       </header>
-      {duty && (
+      {section && (
         <div className="subbar">
-          <nav aria-label="Duty cases" className="subnav">
-            {sub.map(([to, label]) => <NavLink key={to} to={link(to)}>{label}</NavLink>)}
+          <nav aria-label="US measures" className="subnav">
+            {sub.map(([to, label, on]) => <Link key={to} to={link(to)} aria-current={on ? "page" : undefined}>{label}</Link>)}
           </nav>
-          <span className="small muted">
-            US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
-            dates and chances on these pages are as of the date on the right, not today.
-          </span>
-          <AsOfPicker />
+          {duty ? (
+            <>
+              <span className="small muted">
+                US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
+                dates and chances on these pages are as of the date on the right, not today.
+              </span>
+              <AsOfPicker />
+            </>
+          ) : (
+            <span className="small muted">
+              Every US measure from 2025 on that the official documents show: no news and no model, so a step appears
+              here only once it is on paper.
+            </span>
+          )}
         </div>
       )}
     </>

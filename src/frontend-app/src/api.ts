@@ -8,6 +8,8 @@ import type {
   MatchingProfile,
   Measure,
   Meta,
+  OfficialList,
+  OfficialStage,
   Preview,
   Profile,
   ProfileDraft,
@@ -91,4 +93,10 @@ export const api = {
     }),
   explain: (text: string) => post<Explain>("/v2/explain", { text }),
   trackRecord: (asOf: string) => call<TrackRecord>(`/v2/track-record?as_of=${asOf}`),
+  official: (q: { instrument?: string; country?: string; stage?: OfficialStage | ""; status?: "active" | "ended" | "";
+    q?: string; limit?: number; offset?: number }) => {
+    const s = new URLSearchParams({ limit: String(q.limit ?? 30), offset: String(q.offset ?? 0) });
+    for (const k of ["instrument", "country", "stage", "status", "q"] as const) if (q[k]) s.set(k, String(q[k]));
+    return call<OfficialList>(`/v2/official?${s}`);
+  },
 };

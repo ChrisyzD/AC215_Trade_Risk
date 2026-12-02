@@ -278,7 +278,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
           </p>
         ) : (
           <p className="small muted" style={{ margin: 0, textAlign: "center" }}>
-            <Link to={link("/explore")}>Or browse US duty cases (a separate dataset, to {fmt(meta.data_ends)})</Link>
+            <Link to={link("/explore")}>Or browse every US measure from 2025 on, from official documents</Link>
           </p>
         )}
       </aside>

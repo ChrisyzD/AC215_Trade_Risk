@@ -49,7 +49,7 @@ function DutyLine({ profile }: { profile: Profile }) {
       {cases.length > 0 && <ul className="checks">{cases.slice(0, 6).map((c) => <li key={c.id}><Link to={link(`/measures/${c.id}`)}>{c.title}</Link></li>)}</ul>}
       <div className="row" style={{ gap: 10 }}>
         {cases.length > 0 && <Link to={link("/brief")} className="btn-outline">Open the duty-case view for your goods</Link>}
-        <Link to={link("/explore")} className="btn-outline">Browse all duty cases</Link>
+        <Link to={link("/explore?list=duty")} className="btn-outline">Browse all duty cases</Link>
       </div>
     </details>
   );
@@ -299,7 +299,7 @@ function NoMeasures({ profile }: { profile: Profile }) {
       </p>
       <div className="row" style={{ gap: 10 }}>
         <Link to={link("/profile")} className="btn-outline">Change your trade</Link>
-        <Link to={link("/explore")} className="btn-outline">Browse all duty cases</Link>
+        <Link to={link("/explore?list=duty")} className="btn-outline">Browse all duty cases</Link>
       </div>
     </section>
   );

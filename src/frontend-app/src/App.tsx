@@ -13,7 +13,7 @@ import { AppProvider, useApp } from "./state";
 import type { Meta } from "./types";
 
 const TITLES: [RegExp, string][] = [
-  [/^\/$/, "News"], [/^\/brief/, "Duty cases for your goods"], [/^\/alerts/, "Alerts"], [/^\/explore/, "Duty cases"], [/^\/track-record/, "Track record"],
+  [/^\/$/, "News"], [/^\/brief/, "Duty cases for your goods"], [/^\/alerts/, "Alerts"], [/^\/explore/, "US measures"], [/^\/track-record/, "Track record"],
   [/^\/measures\//, "Measure"], [/^\/profile/, "Your profile"], [/^\/how/, "How it works"],
 ];
 
