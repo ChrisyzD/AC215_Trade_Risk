@@ -93,7 +93,7 @@ live() {
   host=${SITE_HOST:-${ip//./-}.sslip.io}   # sslip.io answers <a-b-c-d>.sslip.io with a.b.c.d: a name without a domain
   on_vm "cd $REMOTE_DIR && sudo env GIT_SHA=\$(cat .git-sha) GOOGLE_CLOUD_PROJECT=$PROJECT API_ASSUME_ADC=1 WEB_PORT=3000 \
     SITE_HOST=$host LIVE_SOURCE=gs://$BUCKET/clean/gkg docker compose --profile app --profile live --profile tls up -d \
-    --build api-service frontend-app processor-live web-tls \
+    --build api-service frontend-app processor-live official-live forecast-live web-tls \
     && sudo docker restart mlops-api-service && sleep 15 && sudo docker restart trade-risk-frontend-app"
   # the API mounts its source folder, which deploy replaced; nginx keeps a rebuilt API's old address: both restart
   echo "https://$host/"
