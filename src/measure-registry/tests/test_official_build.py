@@ -1,0 +1,337 @@
+"""official-build end to end on a small synthetic archive: documents, acts, measures, stages, schedules, point in
+time, the output files, and the guard that keeps the official folder out of the sealed registry."""
+
+import gzip
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from trade_risk_registry import config
+from trade_risk_registry.official import build, documents, sources
+
+AUTH_338 = ("NOW, THEREFORE, I, DONALD J. TRUMP, by the authority vested in me by the Constitution and the laws of the "
+            "United States, including section 338 of the Tariff Act of 1930 and section 301 of title 3, United States "
+            "Code, do hereby proclaim as follows: ")
+AUTH_232 = AUTH_338.replace("section 338 of the Tariff Act of 1930", "section 232 of the Trade Expansion Act of 1962")
+MV_TITLE = ("Imposing Additional Duties To Offset Canadian Discrimination Against the Commerce of the United States With "
+            "Respect to Motor Vehicles")
+
+
+def _fr(dn, title, published, source="president", **kw):
+    return {"document_number": dn, "title": title, "publication_date": published, "type": kw.pop("type", "Presidential Document"),
+            "subtype": kw.pop("subtype", "Proclamation"), "html_url": f"https://www.federalregister.gov/d/{dn}",
+            "raw_text_url": f"https://example/{dn}.txt", "citation": kw.pop("citation", None), **kw}
+
+
+class Archive:
+    def __init__(self, root: Path):
+        self.raw = root / "raw"
+        self.fr: dict[tuple[str, str], list] = {}
+
+    def fr_doc(self, source: str, doc: dict, body: str = "") -> None:
+        self.fr.setdefault((source, doc["publication_date"][:7]), []).append(doc)
+        if body:
+            p = self.raw / "fr" / "text" / f"{doc['document_number']}.txt"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(f"<html><body><pre>{body}</pre></body></html>")
+
+    def white_house(self, slug: str, title: str, at: str, body: str, category="Proclamations") -> None:
+        link = f"https://www.whitehouse.gov/presidential-actions/{at[:4]}/{at[5:7]}/{slug}/"
+        from trade_risk_registry.official.pull import wh_id
+        p = self.raw / "white_house" / f"{wh_id(link)}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"title": title, "link": link, "guid": link, "published_at": at,
+                                 "categories": ["Presidential Actions", category],
+                                 "html": f"<div>nav</div><p>BY THE PRESIDENT OF THE UNITED STATES OF AMERICA</p><p>{body}"
+                                         f"</p><p>The post {title} appeared first on The White House.</p>",
+                                 "first_seen_at": at}))
+
+    def csms(self, number: str, title: str, at: str, body: str) -> None:
+        p = self.raw / "csms" / f"{number}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"title": f"CSMS # {number} - {title}", "link": f"https://example/csms/{number}",
+                                 "guid": number, "published_at": at, "categories": [], "html": f"<p>{body}</p>",
+                                 "number": number, "first_seen_at": at}))
+
+    def usitc(self, records: list[dict]) -> None:
+        p = self.raw / "usitc" / "ids-20261130.json.gz"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(p, "wt") as fh:
+            json.dump({"fetched_at": "2026-11-30T23:30:00+00:00", "source_date": "2026-11-30", "records": records}, fh)
+
+    def save(self) -> None:
+        for (source, month), docs in self.fr.items():
+            p = self.raw / "fr" / source / f"{month}.json"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps({"fetched_at": "2026-12-01T00:00:00+00:00", "results": docs}))
+        p = self.raw / "hts" / "ch99" / "2026HTSRev23.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"release": "2026HTSRev23", "release_start": "11/10/2026",
+                                 "rows": [{"htsno": "9903.03.14"}]}))
+
+
+@pytest.fixture
+def archive(tmp_path) -> Path:
+    a = Archive(tmp_path)
+    # Section 338, Canada: a proclamation (White House post + FR publication), a suspension, a CBP message
+    mv_body = (AUTH_338 + "articles of Canada shall be subject to an additional 50 percent ad valorem rate of duty, "
+               "heading 9903.03.14, effective with respect to goods entered for consumption on or after 12:01 a.m. "
+               "eastern daylight time on August 19, 2026.")
+    a.white_house("imposing-additional-duties-motor-vehicles", MV_TITLE.upper(), "2026-07-20T22:00:00+00:00", mv_body)
+    a.fr_doc("president", _fr("2026-14997", MV_TITLE, "2026-07-23", signing_date="2026-07-20", citation="91 FR 46663",
+                              presidential_document_number="11048"), mv_body)
+    susp = (AUTH_338 + "The additional duties imposed by Proclamation 11048 on articles of Canada shall apply to goods "
+            "entered on or after 12:01 a.m. eastern daylight time on August 22, 2026.")
+    a.white_house("temporary-suspension", "Temporary Suspension of Additional Duties To Offset Canadian Discrimination",
+                  "2026-08-18T23:00:00+00:00", susp)
+    a.csms("70314289", "Further Modifying Section 338 Additional Duties on Certain Goods of Canada",
+           "2026-10-29T14:03:25+00:00", "Pursuant to Proclamations 11046, 11047, and 11048, the additional duties went "
+           "into effect on 12:01 a.m. eastern time on August 22, 2026. See 91 FR 46663. HTSUS 9903.03.14.")
+    # Section 232: steel and aluminum roots, then one modification of both; a polysilicon investigation and action
+    for slug, product, at in (("steel", "Steel", "2025-02-10T23:00:00+00:00"),
+                              ("aluminum", "Aluminum", "2025-02-10T23:05:00+00:00")):
+        a.white_house(f"adjusting-imports-of-{slug}", f"Adjusting Imports of {product} Into the United States", at,
+                      AUTH_232 + f"an additional 25 percent ad valorem duty on {product.lower()} articles, effective on "
+                                 "or after 12:01 a.m. eastern daylight time on March 12, 2025.")
+    a.white_house("further-adjusting", "Further Adjusting the Tariff Regimes for Imports of Aluminum, Steel, and Copper",
+                  "2026-06-01T22:00:00+00:00", AUTH_232 + "a duty of 50 percent ad valorem, on or after 12:01 a.m. "
+                                                          "eastern daylight time on June 4, 2026.")
+    a.fr_doc("bis", _fr("2025-13100", "Notice of Request for Public Comments on Section 232 National Security "
+                                      "Investigation of Imports of Polysilicon and Its Derivatives", "2025-07-16",
+                        type="Notice", subtype=None, comments_close_on="2025-08-06"))
+    a.white_house("adjusting-imports-of-polysilicon", "ADJUSTING IMPORTS OF POLYSILICON AND ITS DERIVATIVES INTO THE "
+                                                      "UNITED STATES", "2026-08-06T21:00:00+00:00",
+                  AUTH_232 + "imports of polysilicon are subject to an additional 50 percent ad valorem duty on or "
+                             "after 12:01 a.m. eastern standard time on December 4, 2026.")
+    # a BIS rule carrying out another part of the proclamation, in force at once: it must not bring the duties forward
+    a.fr_doc("bis", _fr("2026-19100", "Measures To Restrict Stockpiling of Polysilicon and Polysilicon Derivatives Under "
+                                      "Proclamation 11052", "2026-09-24", type="Rule", subtype=None),
+             "This rule is effective September 24, 2026. Importers may not enter polysilicon products in volumes "
+             "substantially greater than their historic averages.")
+    # AD/CVD: temporary steel fencing from China, AD and CVD; Commerce notices, a USITC record, an ITC notice
+    fence = "Temporary Steel Fencing From the People's Republic of China"
+    a.fr_doc("ita", _fr("2025-08001", f"{fence}: Initiation of Less-Than-Fair-Value Investigation", "2025-05-01",
+                        source="ita", type="Notice", subtype=None, docket_ids=["A-570-198"]))
+    a.fr_doc("ita", _fr("2025-08002", f"{fence}: Initiation of Countervailing Duty Investigation", "2025-05-01",
+                        type="Notice", subtype=None, docket_ids=["C-570-199"]))
+    a.fr_doc("ita", _fr("2026-05001", f"{fence}: Final Affirmative Determination of Sales at Less Than Fair Value",
+                        "2026-03-20", type="Notice", subtype=None, docket_ids=["A-570-198"]))
+    a.fr_doc("ita", _fr("2026-09001", f"{fence}: Antidumping Duty Order and Countervailing Duty Order", "2026-05-13",
+                        type="Notice", subtype=None, docket_ids=["A-570-198, C-570-199"]))
+    a.fr_doc("itc", _fr("2026-07001", "Temporary Steel Fencing From China; Determinations", "2026-04-15", type="Notice",
+                        subtype=None),
+             "[Investigation Nos. 701-TA-754 and 731-TA-1732 (Final)] Determinations On the basis of the record, the "
+             "Commission determines that an industry in the United States is materially injured by reason of imports "
+             "of temporary steel fencing from China. Background")
+    a.usitc([{"investigation_id": 8745, "case_id": 8264, "number": "701-TA-754", "type": "Import Injury",
+              "phase": "Final", "status": "Completed", "categories": ["AD", "CVD"], "countries": ["China"],
+              "topic": "Temporary Steel Fencing", "title": "Temporary Steel Fencing from China (Final)",
+              "dates": {"Start Date": "2025-08-19", "Vote Date": "2026-04-09"},
+              "subs": [{"number": "701-754", "phase": "Final", "country": "China", "category": "CVD",
+                        "determinations": ["Affirmative"]},
+                       {"number": "731-1732", "phase": "Final", "country": "China", "category": "AD",
+                        "determinations": ["Affirmative"]}],
+              "orders": [{"case": "A-570-198", "number": "731-1732", "order_date": "2026-05-13"},
+                         {"case": "C-570-199", "number": "701-754", "order_date": "2026-05-13"}], "hts": []}])
+    # out of scope: an ITA administrative review and a ceremonial proclamation
+    a.fr_doc("ita", _fr("2026-09900", "Nails From China: Final Results of Antidumping Duty Administrative Review",
+                        "2026-05-20", type="Notice", subtype=None, docket_ids=["A-570-909"]))
+    a.white_house("world-trade-week", "World Trade Week, 2026", "2026-05-20T20:00:00+00:00", AUTH_232 + "duties")
+    a.save()
+    return tmp_path
+
+
+def _measures(out: Path) -> dict[str, dict]:
+    data = json.loads((out / "measures.json").read_text())
+    return {m["measure_id"]: m for m in data["measures"]}
+
+
+DEC1 = datetime(2026, 12, 1, tzinfo=UTC)
+
+
+def _built(archive: Path, when: datetime = DEC1) -> dict[str, dict]:
+    """Build as of `when` (fixed, so the tests do not depend on today) and read the point-in-time tables."""
+    build.build(archive, as_of=when)
+    return _measures(archive / f"as-of-{when:%Y%m%dT%H%M}")
+
+
+def test_build_writes_tables_and_manifest(archive):
+    m = build.build(archive, as_of=None)
+    for name in ("documents.parquet", "measures.parquet", "measures.json", "manifest.json"):
+        assert (archive / name).exists()
+    assert [o["path"] for o in m["outputs"]] == ["documents.parquet", "measures.parquet", "measures.json"]
+    docs = pd.read_parquet(archive / "documents.parquet")
+    assert {"fr:2026-09900", "wh:" + docs[docs.title == "World Trade Week, 2026"].number.iloc[0]} <= set(docs.doc_id)
+    assert pd.isna(docs.set_index("doc_id").loc["fr:2026-09900", "instrument"])
+    meas = pd.read_parquet(archive / "measures.parquet")
+    assert len(meas) == m["counts"]["measures"]
+    assert json.loads(meas.timeline.iloc[0])[0]["date"]
+
+
+def test_section_338_chain(archive):
+    ms = [m for m in _built(archive).values() if m["instrument"] == "s338"]
+    assert len(ms) == 1
+    m = ms[0]
+    assert m["measure_id"].startswith("s338-wh-2026-07-imposing-additional-duties-motor-vehicles")
+    assert m["title"] == MV_TITLE and m["countries"] == ["CA"] and m["rates"] == [50.0]
+    assert m["stage"] == "in_force" and m["in_force_evidence"] == "cbp"
+    assert m["effective_at"] == "2026-08-22T04:01:00+00:00"          # the suspension's date, as CBP's message says
+    assert m["passed_at"] == "2026-07-20T22:00:00+00:00"              # the White House post, not the FR (3 days later)
+    sources_ = [e["source"] for e in m["timeline"]]
+    assert sources_.count("white_house") == 2 and "federal_register" in sources_ and "csms" in sources_
+    assert m["ch99"] == ["9903.03.14"] and m["hts_release"] == "2026HTSRev23"
+    # the start as it was known over time: the proclamation set August 19, the suspension moved it to August 22
+    assert [h["effective_at"][:10] for h in m["schedule"]] == ["2026-08-19", "2026-08-22"]
+    assert m["schedule"][0]["known_at"] == m["passed_at"] and m["schedule"][1]["known_at"] < "2026-08-22"
+    assert "schedule_history_disagrees" not in m["review_reasons"]
+    signed = next(e for e in m["timeline"] if e["source"] == "white_house")
+    assert signed["starts"] == ["2026-08-19T04:01:00+00:00"]
+
+
+def test_section_338_siblings_share_documents_not_details(tmp_path):
+    """Three proclamations with one suspension and one CBP message about all three: the suspension and the message sit
+    on all three timelines, a modification of one proclamation only on its own, and the goods and rates of the
+    shared documents are kept apart (hs_shared, ch99_shared, rates_shared)."""
+    a = Archive(tmp_path)
+    start = ("articles of Canada shall be subject to an additional 50 percent ad valorem rate of duty, effective with "
+             "respect to goods entered for consumption on or after 12:01 a.m. eastern daylight time on August 19, 2026.")
+    for dn, num, what in (("2026-14991", "11046", "Alcoholic Beverages"), ("2026-14992", "11047", "Dairy"),
+                          ("2026-14997", "11048", "Motor Vehicles")):
+        a.fr_doc("president", _fr(dn, MV_TITLE.replace("Motor Vehicles", what), "2026-07-23", signing_date="2026-07-20",
+                                  presidential_document_number=num), AUTH_338 + start)
+    a.fr_doc("president", _fr("2026-17294", "Temporary Suspension of Additional Duties To Offset Canadian "
+                                            "Discrimination Against the Commerce of the United States With Respect to "
+                                            "Alcoholic Beverages, Dairy, and Motor Vehicles", "2026-08-21",
+                              signing_date="2026-08-18", presidential_document_number="11056"),
+             AUTH_338 + "The additional duties imposed by Proclamations 11046, 11047, and 11048 on articles of Canada "
+                        "shall apply to goods entered on or after 12:01 a.m. eastern daylight time on August 22, 2026.")
+    a.fr_doc("president", _fr("2026-18839", "Modifying the Scope of Products of Canada Subject to the Additional Duties "
+                                            "Imposed To Offset Canadian Discrimination Against the Commerce of the United "
+                                            "States With Respect to Motor Vehicles", "2026-09-15",
+                              signing_date="2026-09-10", presidential_document_number="11064"),
+             AUTH_338 + "Proclamation 11048, as modified by Proclamation 11056, is amended: articles of Canada of "
+                        "subheading 4412.33 are subject to the additional duty of heading 9903.03.15.")
+    a.csms("70314289", "Further Modifying Section 338 Additional Duties on Certain Goods of Canada",
+           "2026-10-29T14:03:25+00:00", "Pursuant to Proclamations 11046, 11047, and 11048, as modified by Proclamations "
+           "11056 and 11064, an additional 25 percent ad valorem duty applies to HTSUS 0404.10.05 under heading "
+           "9903.03.12.")
+    a.save()
+    ms = {m["title"].split("Respect to ")[-1]: m for m in _built(tmp_path).values() if m["instrument"] == "s338"}
+    assert set(ms) == {"Alcoholic Beverages", "Dairy", "Motor Vehicles"}
+    for what, m in ms.items():
+        titles = " | ".join(e["title"] for e in m["timeline"])
+        assert "Temporary Suspension" in titles and "Further Modifying Section 338" in titles
+        assert ("Modifying the Scope" in titles) == (what == "Motor Vehicles")   # not through the shared suspension
+        assert m["rates"] == [50.0] and m["rates_shared"] == [25.0]
+        assert m["hs_shared"] == ["0404.10"] and m["ch99_shared"] == ["9903.03.12"]
+    mv, dairy = ms["Motor Vehicles"], ms["Dairy"]
+    assert (mv["hs"], mv["ch99"]) == (["4412.33"], ["9903.03.15"])
+    assert (dairy["hs"], dairy["ch99"]) == ([], [])
+    # each timeline entry says what its own document names, so the measure can be seen as it stood at any time
+    entries = {e["title"]: e for e in mv["timeline"] if e["source"] != "derived"}
+    scope = next(e for t, e in entries.items() if t.startswith("Modifying the Scope"))
+    cbp = next(e for t, e in entries.items() if "Further Modifying" in t)
+    assert (scope["hs4"], scope["shared"], scope["countries"]) == (["4412"], False, ["CA"])
+    assert (cbp["hs4"], cbp["shared"], cbp["rates"]) == (["0404"], True, [25.0])
+    signed = next(e for t, e in entries.items() if t.startswith("Imposing Additional Duties"))
+    assert signed["rates"] == [50.0]
+    assert "goods_only_in_shared_documents" in dairy["review_reasons"]
+    assert "goods_only_in_shared_documents" not in mv["review_reasons"]
+    meas = pd.read_parquet(tmp_path / f"as-of-{DEC1:%Y%m%dT%H%M}" / "measures.parquet")
+    assert list(meas.set_index("title").loc[MV_TITLE, "hs_shared"]) == ["0404.10"]
+
+
+def test_a_cbp_message_that_cites_an_action_by_title_joins_it(tmp_path):
+    """A quota bulletin is not a duty message, but it cites the proclamation it carries out by its title: it joins
+    that measure as CBP's implementation record."""
+    a = Archive(tmp_path)
+    title = "Ensuring Affordable Beef for the American Consumer"
+    body = ("by the authority vested in me by section 404 of the URAA and section 604 of the Trade Act of 1974, do "
+            "hereby proclaim: the in-quota quantity for beef in Chapter 2 of the HTSUS is increased by 80,000 metric "
+            "tons, entered at the in-quota rate of duty of 4.4 percent ad valorem.")
+    a.white_house("ensuring-affordable-beef", title, "2026-02-06T21:00:00+00:00", body)
+    a.fr_doc("president", _fr("2026-03050", title, "2026-02-12", signing_date="2026-02-06",
+                              presidential_document_number="11010"), body)
+    a.csms("70003236", "Information: Quota Bulletin 26-231 Affordable Beef Tranche 2", "2026-09-23T14:00:00+00:00",
+           f"Pursuant to the Proclamation of February 6, 2026 ({title}), tranche 2 of the quota opens.")
+    a.save()
+    built = _built(tmp_path)
+    beef = [m for m in built.values() if "Affordable Beef" in m["title"]]
+    assert len(beef) == 1, [m["title"] for m in built.values()]
+    assert any(e["source"] == "csms" and "Tranche 2" in e["title"] for e in beef[0]["timeline"])
+
+
+def test_point_in_time(archive):
+    early = build.build(archive, as_of=datetime(2026, 8, 1, tzinfo=UTC))
+    out = Path(early["inputs"]["raw"]).parent / "as-of-20260801T0000"
+    assert (out / "measures.json").exists() and not (archive / "measures.json").exists()
+    m = next(x for x in _measures(out).values() if x["instrument"] == "s338")
+    assert (m["stage"], m["effective_at"]) == ("passed", "2026-08-19T04:01:00+00:00")  # the suspension is not out yet
+    assert m["next_date_kind"] == "scheduled_effective"
+    m = next(x for x in _built(archive, datetime(2026, 8, 20, tzinfo=UTC)).values() if x["instrument"] == "s338")
+    assert (m["stage"], m["effective_at"]) == ("passed", "2026-08-22T04:01:00+00:00")
+    assert not any(e["source"] == "csms" for e in m["timeline"])
+
+
+def test_section_232_families(archive):
+    s232 = {m["product"]: m for m in _built(archive).values() if m["instrument"] == "s232"}
+    assert set(s232) == {"Steel", "Aluminum", "Polysilicon and Its Derivatives"}
+    for p in ("Steel", "Aluminum"):
+        titles = [e["title"] for e in s232[p]["timeline"]]
+        assert "Further Adjusting the Tariff Regimes for Imports of Aluminum, Steel, and Copper" in titles
+        assert s232[p]["stage"] == "in_force" and s232[p]["in_force_evidence"] == "text"
+        assert s232[p]["all_partners"]
+    poly = s232["Polysilicon and Its Derivatives"]
+    assert poly["measure_id"] == "s232-fr-2025-13100"                     # the investigation started it
+    assert "Measures To Restrict Stockpiling of Polysilicon and Polysilicon Derivatives Under Proclamation 11052" in \
+        [e["title"] for e in poly["timeline"]]
+    assert (poly["stage"], poly["proposed_at"][:10], poly["passed_at"][:10]) == ("passed", "2025-07-16", "2026-08-06")
+    assert poly["effective_at"] == "2026-12-04T05:01:00+00:00" and poly["next_date_kind"] == "scheduled_effective"
+
+
+def test_adcvd_cases(archive):
+    ms = _built(archive)
+    ad, cvd = ms["adcvd-a-570-198"], ms["adcvd-c-570-199"]
+    assert (ad["kind"], ad["countries"], ad["stage"], ad["in_force_evidence"]) == ("AD", ["CN"], "in_force", "order")
+    assert ad["title"] == "Temporary Steel Fencing from China (antidumping duty)"
+    assert ad["effective_at"][:10] == "2026-05-13"
+    assert "adcvd-731-ta-1732" in ad["aliases"] and "adcvd-701-ta-754" in cvd["aliases"]
+    titles = [e["title"] for e in ad["timeline"]]
+    assert "ITC final vote: affirmative" in titles and "Temporary Steel Fencing From China; Determinations" in titles
+    assert "adcvd-a-570-909" not in ms                                       # reviews are not investigations
+
+
+def test_out_dir_refuses_the_sealed_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path / "registry-data")
+    with pytest.raises(ValueError, match="sealed"):
+        sources.out_dir(tmp_path / "registry-data" / "official")
+    assert sources.out_dir(tmp_path / "elsewhere") == (tmp_path / "elsewhere").resolve()
+    monkeypatch.setenv("OFFICIAL_DIR", str(tmp_path / "env"))
+    assert sources.out_dir(None) == (tmp_path / "env").resolve()
+    with pytest.raises(ValueError, match="sealed"):                   # the CLI's --data-dir counts too
+        sources.out_dir(tmp_path / "cli-data" / "official", sealed=tmp_path / "cli-data")
+
+
+def test_twins_with_differently_worded_titles():
+    from trade_risk_registry.official.documents import link_twins
+    fr = [{"doc_id": f"fr:{n}", "source": "federal_register", "agency": "president", "subtype": "Proclamation",
+           "signed_on": "2026-09-08", "title": "Excluding Certain Canadian Products From Importation Into the United "
+           f"States in Response to Continued Discrimination With Respect to {what}"}
+          for n, what in (("1", "Alcoholic Beverages"), ("2", "Dairy"), ("3", "Motor Vehicles"))]
+    wh = {"doc_id": "wh:x", "source": "white_house", "agency": "president", "subtype": "Proclamation",
+          "signed_on": "2026-09-08", "title": "Excluding Certain Canadian Alcoholic Beverages from Importation into the "
+          "United States in Response to Continued Discrimination With Respect to Alcoholic Beverages"}
+    link_twins(fr + [wh])
+    assert wh["same_as"] == ["fr:1"] and fr[0]["same_as"] == ["wh:x"] and "same_as" not in fr[1]
+
+
+def test_documents_twins_and_titles(archive):
+    docs = {d["doc_id"]: d for d in documents.load(archive / "raw")}
+    fr = docs["fr:2026-14997"]
+    wh = next(d for d in docs.values() if d["source"] == "white_house" and "Motor Vehicles" in d["title"])
+    assert wh["title"].startswith("Imposing Additional Duties to Offset")      # capitals made readable
+    assert fr["same_as"] == [wh["doc_id"]] and wh["same_as"] == ["fr:2026-14997"]
+    assert {"PROC:11048", "FR:91:46663"} <= set(fr["keys"])

@@ -1,0 +1,109 @@
+"""Classification rules: instrument, stage and role of Federal Register, White House and CBP documents."""
+
+from trade_risk_registry.official import classify
+
+PROC_232 = ("BY THE PRESIDENT OF THE UNITED STATES OF AMERICA A PROCLAMATION ... NOW, THEREFORE, I, DONALD J. TRUMP, by "
+            "the authority vested in me by the Constitution and the laws of the United States, including section 232 "
+            "of the Trade Expansion Act of 1962, section 604 of the Trade Act of 1974, and section 301 of title 3, "
+            "United States Code, do hereby proclaim as follows: an additional ad valorem duty of 25 percent ...")
+EO_IEEPA = ("By the authority vested in me by the Constitution and the laws of the United States of America, including "
+            "the International Emergency Economic Powers Act (50 U.S.C. 1701 et seq.), it is hereby ordered: articles "
+            "of Canada shall be subject to an additional 25 percent ad valorem rate of duty.")
+
+
+def test_presidential_roots_members_and_endings():
+    root = classify.presidential("Proclamation", "Adjusting Imports of Polysilicon and Its Derivatives Into the United "
+                                                 "States", PROC_232)
+    assert (root["instrument"], root["stage"], root["role"]) == ("s232", "passed", "root")
+    member = classify.presidential("Proclamation", "Temporary Suspension of Additional Duties To Offset Canadian "
+                                                   "Discrimination", PROC_232.replace("section 232", "section 338"))
+    assert (member["instrument"], member["stage"], member["role"]) == ("s338", "passed", "member")
+    ended = classify.presidential("Executive Order", "Ending Certain Tariff Actions", EO_IEEPA)
+    assert (ended["stage"], ended["role"]) == ("ended", "member")
+    directive = classify.presidential("Executive Order", "Addressing the Threat to National Security From Imports of "
+                                                         "Copper", PROC_232)
+    assert (directive["stage"], directive["role"]) == ("proposal", "root")
+
+
+def test_presidential_out_of_scope():
+    assert classify.presidential("Proclamation", "World Trade Week, 2025", PROC_232)["instrument"] is None
+    assert classify.presidential("Executive Order", "Advancing Women's Health", "it is hereby ordered: research")[
+        "rule"] == "out.no_trade_authority"
+    memo = classify.presidential("Memorandum", "Reciprocal Trade and Tariffs", EO_IEEPA)
+    assert (memo["stage"], memo["role"]) == ("procedural", "member")
+    action = classify.presidential("Memorandum", "Actions by the United States in the Investigations Under Section 301 "
+                                                 "of the Trade Act of 1974", "authority vested in me ... including "
+                                                 "section 301 of the Trade Act of 1974, it is hereby directed: duties")
+    assert (action["instrument"], action["stage"], action["role"]) == ("s301", "passed", "root")
+
+
+def test_product_phrase_and_words():
+    assert classify.product_phrase("Adjusting Imports of Polysilicon and Its Derivatives Into the United States") == \
+        "Polysilicon and Its Derivatives"
+    assert classify.product_phrase("Further Adjusting the Tariff Regimes for Imports of Aluminum, Steel, and Copper") == \
+        "Aluminum, Steel, and Copper"
+    assert classify.product_words("Automobiles and Automobile Parts") == frozenset({"automobile"})
+
+
+def test_ita_stages():
+    def ita(title, dockets=("A-570-198",)):
+        r = classify.ita({"title": title, "docket_ids": list(dockets)})
+        return r["instrument"], r["stage"]
+
+    assert ita("Steel Fencing From the People's Republic of China: Initiation of Less-Than-Fair-Value Investigation") == \
+        ("adcvd", "proposal")
+    assert ita("Steel Fencing From China: Preliminary Affirmative Determination of Sales at Less Than Fair Value, "
+               "Postponement of Final Determination, and Extension of Provisional Measures") == ("adcvd", "proposal")
+    assert ita("Steel Fencing From China: Postponement of Preliminary Determination in the Less-Than-Fair-Value "
+               "Investigation") == ("adcvd", "procedural")
+    assert ita("Steel Fencing From China: Final Affirmative Determination of Sales at Less Than Fair Value") == \
+        ("adcvd", "passed")
+    assert ita("Steel Fencing From China: Antidumping Duty Order") == ("adcvd", "in_force")
+    assert ita("Steel Fencing From China: Final Negative Determination of Sales at Less Than Fair Value") == \
+        ("adcvd", "ended")
+    assert ita("Steel Fencing From China: Final Results of Antidumping Duty Administrative Review") == (None, None)
+    assert ita("Steel Fencing From China: Antidumping Duty Order", dockets=()) == (None, None)
+
+
+def test_bis_ustr_cbp_csms():
+    inv = classify.bis({"title": "Notice of Request for Public Comments on Section 232 National Security Investigation "
+                                 "of Imports of Polysilicon and Its Derivatives", "type": "Notice"})
+    assert (inv["instrument"], inv["stage"], inv["role"]) == ("s232", "proposal", "root")
+    rule = classify.bis({"title": "Additions to the Entity List", "type": "Rule"})
+    assert (rule["instrument"], rule["stage"]) == ("export_control", "passed")
+    assert classify.bis({"title": "Technical Advisory Committee; Notice of Partially Closed Meeting",
+                         "type": "Notice"})["instrument"] is None
+    ustr = classify.ustr({"title": "Notice of Action in the Section 301 Investigation of Brazil's Acts, Policies, and "
+                                   "Practices", "abstract": "", "action": ""}, "")
+    assert (ustr["instrument"], ustr["stage"]) == ("s301", "passed")
+    assert classify.cbp({"title": "Accreditation of Laboratory", "type": "Notice"}, "")["instrument"] is None
+    msg = classify.csms("CSMS # 70314289 - Further Modifying Section 338 Additional Duties on Certain Goods of Canada",
+                        "heading 9903.03.14")
+    assert (msg["instrument"], msg["stage"], msg["role"]) == ("s338", "in_force", "join_only")
+    assert classify.csms("CSMS # 70566355 - Information: Quota Bulletin 27-217 2027 Chocolate Crumb", "")[
+        "instrument"] is None
+
+
+def test_itc_notices():
+    body = ("[Investigation Nos. 701-TA-754 and 731-TA-1732 (Final)] Determinations On the basis of the record, the "
+            "Commission determines that an industry in the United States is materially injured by reason of imports "
+            "of temporary steel fencing from China. Background ...")
+    r = classify.itc({"title": "Temporary Steel Fencing From China; Determinations"}, body)
+    assert (r["instrument"], r["stage"], r["role"]) == ("adcvd", "passed", "join_only")
+    safeguard = classify.itc({"title": "Quartz Surface Products: Institution and Scheduling of Safeguard "
+                                       "Investigation"}, "")
+    assert (safeguard["instrument"], safeguard["stage"]) == ("s201", "proposal")
+    assert classify.itc({"title": "Certain Video Devices; Institution of Investigation (Section 337)"}, "")[
+        "instrument"] is None
+
+
+def test_wants_text():
+    assert classify.wants_text({"subtype": "Proclamation", "title": "Adjusting Imports of Copper"}, "president")
+    assert not classify.wants_text({"subtype": "Proclamation", "title": "National Seafood Month, 2026"}, "president")
+    assert not classify.wants_text({"subtype": "Notice", "title": "Continuation of the National Emergency"}, "president")
+
+
+def test_bis_rule_under_a_proclamation_is_section_232():
+    r = classify.bis({"title": "Measures To Restrict Stockpiling of Polysilicon and Polysilicon Derivatives Under "
+                               "Proclamation 11052", "type": "Rule"})
+    assert (r["instrument"], r["stage"], r["role"]) == ("s232", "passed", "member")
