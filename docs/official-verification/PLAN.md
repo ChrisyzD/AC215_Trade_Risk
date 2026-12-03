@@ -1,7 +1,9 @@
 # News forecasts settled by official records: implementation plan
 
-2026-12-01. Status: draft, not yet confirmed by the team. Steps 1, 2, 3 and 5 are implemented in the working tree on
-`milestone4` but not committed; steps 1 to 3 are not deployed to the VM yet.
+2026-12-01. Status: draft, not yet confirmed by the team. Steps 1, 2, 3 and 5 are committed on
+`feat/official-verification` and run on the VM since 2026-12-02; step 4 is implemented in the working tree, not
+committed or deployed; step 6 is fitted and validated there on the finished backfill's 11 fitting weeks, with its
+test period still sealed.
 
 The starting point is `947d2d1` on `milestone4`, the live version running on the VM. This plan replaces, step by
 step, the card's "next stage within 7 days" bands with three forecasts that US official records settle.
@@ -272,6 +274,29 @@ with the official documents.
 
 ## Step 4: track record
 
+Status (2026-12-02): implemented in the working tree, not committed, not deployed. `v2/track.py` reads the forecast
+folder and serves `GET /v2/track-record/news`; the API container mounts `<data>/forecasts` read-only
+(`API_FORECAST_DIR`), so deploying it means recreating `api-service` with the new mount. The Track Record page shows it
+above the duty cases' backtest, which is unchanged (`/track-record#duty-cases`).
+
+- **Counted once per event.** The same forecast on several threads about one measure on one day (same question,
+  window, event and probability, another anchor) counts once, and the page says on how many threads it was shown. In
+  the replay, 694 thread forecasts are 650 forecasts.
+- **Ranges.** The cards' five words (under 10%, 10–33%, 33–66%, 66–90%, 90% or more; the cut points of
+  `forecast.word`). Each column, ours and each baseline, puts a settled forecast in the range of its own probability;
+  a Brier score per column. A void forecast is counted, never scored.
+- **Baselines side by side**, as each forecast carries them: Q1 the instrument's historical rate; Q2 that rate by stage
+  and trusting the official date (0 or 100%); Q3 trusting the announcement (0%). While the forecasts are base rates,
+  ours and the historical rate nearly agree, and the page says so.
+- **The list.** Settled forecasts first (most recently due first), then pending ones (soonest due first), filtered by
+  question and outcome, 30 a page. Each says when we said what, the outcome in words from the settlement's evidence,
+  and up to three official documents: the first that appeared (Q1), else the measure's as the record stood at the due
+  time, those setting a start or a rate first.
+- **Check.** Run on the replay folder of step 3 (4 days, 650 forecasts, 481 settled), the page shows, for instance,
+  Q2's official-date baseline wrong on 6 of the 53 settled forecasts it put at 0% (Brier 0.103 against 0.051 for the
+  base rates; in-sample, as step 3 says). A forecast issued on 2 Dec comes due from 1 Jan 2027 (Q1's 30 days), Q2's
+  from 3 Feb 2027 (8 weeks and the grace week); until then the page says nothing has come due.
+
 **What.** Publish the logged forecasts.
 
 **Where.** Add the news line to `/v2/track-record`, and change the frontend's `TrackRecordPage` to show:
@@ -398,6 +423,83 @@ the actual spend.
 
 ## Step 6: the news model
 
+Status (2026-12-03): fitted and validated on the finished backfill, in the working tree. Not committed, not deployed,
+nothing served, and the test period has not been opened. The backfill gives 16 weeks, 18 May to 6 September: 11
+fitting weeks (to 2 August) and 5 test weeks. `src/api-service/scripts/forecast_step6.sh` re-runs all of it in about
+a minute. It reads the backfill and the record and calls no model.
+
+- **Code.** `v2/replay.py` (each past day through the live feed's window, `forecast.questions` and `settle.settle`;
+  cached per day), `v2/news_model.py` (the signals, which of them each question reads, and the fitted model's
+  arithmetic), `scripts/forecast_train.py` (the split, the fit, the three validation views, the rule),
+  `scripts/forecast_step6.sh` (exports the backfill's whole weeks and runs it), and `scripts/base_rates.py --until
+  TIME` (the base rates counted only on cases issued before a time).
+- **The split is by the day a forecast is issued, with fixed dates.** The test period is 3 August to 6 September, 5
+  of the 16 weeks. The base rates and the model are both fitted on forecasts issued before 3 August. (The served
+  `seed/base_rates.json` was counted on 24 August to 6 September and later days, so it cannot be the test's baseline.)
+- **The test period is sealed.** Without `--open-test`, no day from 3 August on is replayed, so none of its outcomes
+  is computed. `--open-test` scores it with the same fit and records the opening (`TEST_OPENED.jsonl`). It is refused
+  until the record is rebuilt after the period's last forecast comes due (6 December, 23:59 UTC).
+- **The models**, one logistic regression per question, chosen on the fitting weeks only:
+  - **Q1 (news to an official document).** Four kinds of signal from the news: the stage the reports give, whether
+    they state a duty rate, whether the measure loosens trade, and the window. Fitted on the replayed news, each
+    storyline once, with a strong fixed penalty (C = 0.03). A stated rate and a proposal raise the probability; news
+    that says "in force" and loosening measures lower it.
+  - **Q2 (official to in force).** A model only for antidumping and countervailing cases, read by the legal steps
+    the case has taken. It is fitted on the official record's own history since 2025 (about 17,000 measure-weeks
+    whose outcome was known before the cut), not on news. Every other measure keeps its base rate. What the model
+    says, for in force within 8 and 12 weeks: under investigation with no preliminary determination, 1% and 1%;
+    preliminary determination made, 5% and 17%; Commerce's final determination, 60% and 70%; that and the ITC's
+    final vote for an order, 83% and 98%.
+  - **Q3 (landing as announced).** No model. Only 2 past decisions (date) and 3 (rate) went the other way, and a fit
+    needs 5.
+- **Validation, three views**, all inside the fitting weeks. "Model" is the forecast with the model in place: the
+  model's where it prices the forecast, else the base rate. Brier scores, lower is better; the difference is model
+  minus base rate, with a 90% interval and the share of resamples in which the model is better.
+
+  | View | Q1: model / base rate | Q1: difference | Q2: model / base rate / official date | Q2: difference |
+  |---|---|---|---|---|
+  | In time: fitted before 6 July, scored on 6 July to 2 August | 0.027 / 0.030 (355 units) | −0.0034 (−0.0065 to −0.0007), 100% | 0.073 / 0.077 / 0.099 (62 units) | −0.0048 (−0.0112 to +0.0008), 92% |
+  | the same, units not forecast before 6 July | 0.025 / 0.028 (318) | −0.0028 (−0.0056 to −0.0006), 99% | 0.055 / 0.066 / 0.054 (28) | −0.0115 (−0.0234 to −0.0031), 99% |
+  | Rolling: four 2-week blocks from 8 June, each fitted on what came before | 0.042 / 0.044 (596) | −0.0025 (−0.0053 to −0.0004), 100% | 0.077 / 0.085 / 0.103 (68) | −0.0077 (−0.0152 to −0.0013), 98% |
+  | the same, units new in their block | 0.032 / 0.035 (525) | −0.0026 (−0.0056 to −0.0004), 100% | 0.044 / 0.050 / 0.085 (41) | −0.0056 (−0.0132 to +0.0013), 90% |
+  | Decisions held out: every fitting week, each forecast scored by a fit without its own decision | 0.042 / 0.043 (726) | −0.0015 (−0.0031 to −0.0001), 96% | 0.084 / 0.097 / 0.131 (82) | −0.0129 (−0.0229 to −0.0041), 99% |
+
+  Both models beat their base rates in every view, by a little: 3% to 11% of the Brier score for Q1, 6% to 17% for
+  Q2. Log loss agrees (Q1 in time 0.124 against 0.147; Q2 0.237 against 0.266). Q2's model prices 37 of the 62
+  units in the first view.
+- **Q3's base rate is weak.** In time its Brier score is 0.191 (date) and 0.205 (rate), about what one fixed number
+  for every forecast would get; with decisions held out it is 0.347 and 0.332, worse than saying 50% each time.
+  "As announced" is far worse (0.73 to 0.83). There are too few decisions to do better now.
+- **Tried and not kept**, each because it scored worse or no better in the views above. For Q1: the kind of measure,
+  the volume and age of the news, how close the story is to an existing measure, the model as a correction to the
+  base rate, gradient boosting, and a penalty chosen by cross-validation (it jumped between 0.01 and 1.0 from fold to
+  fold). For Q2: one model for every legal basis (it beat the base rate on the record's history but not on the
+  measures in the news), news signals on top of the case's steps, timing signals, and gradient boosting.
+- **Scores.** Brier score and log loss, for the model, the base rate and each question's fixed baseline. Each unit
+  counts once: the storyline (followed from day to day) for a forecast on news alone, the measure for a forecast on a
+  linked measure. Intervals resample decision events: measures that share a document, with the storylines they
+  settle.
+- **The rule, to confirm before the test is opened.** A question's model replaces its base rate when, on the test
+  period's new units (at least 20), its Brier score is lower in 95% of the resamples and its log loss is not higher,
+  and on all units its Brier score is not higher. A question with fewer than 30 units, or fewer than 5 decision
+  events of either outcome, gets no model. On the first validation view both Q1 and Q2 pass it.
+- **Limits.**
+  - Few independent decisions. Q1 has 726 storylines, but every one that came true goes back to 8 decisions, and two
+    of them (Section 338 duties on Canada, the forced-labour Section 301 case) account for most. Q2 has 82 measures
+    in the news, from 45 decisions, 9 of which took effect within a window.
+  - The signals and penalties were chosen on the same weeks the validation reads, so the validation flatters the
+    models. Only the test period is an untouched check, and it can be used once.
+  - The fitting weeks mix two layer-3 models (gemini-3.8-flash and gemini-3.7-flash); the test period is all 3.8.
+  - A forecast issued before the cut settles up to 13 weeks later, so the fitting outcomes include events of the
+    test period. That is the same for the model and the base rates, so their comparison is fair, but both know more
+    than they would live. Q2's model is stricter: it uses only outcomes known before the cut.
+  - The base rates' news replay uses the live feed's 7 days (it used every earlier day of a stretch, which does not
+    scale to months): on step 3's own inputs Q1's 30-day count moves from 9 of 203 to 9 of 212, and Q2 and Q3 not at
+    all. The served file is not rebuilt.
+- **Left.** Confirm the rule and the design above, rebuild the record on or after 7 December, open the test once.
+  Then pricing from the model in `forecast.py` where the rule says so, the track record saying which, and
+  `seed/base_rates.json` rebuilt on every backfilled week.
+
 **What.** On the backfilled history, fit models for the three questions on news features, and compare them with the
 baselines.
 
@@ -408,6 +510,9 @@ baselines.
   stage, the days to the scheduled start, and whether there is an in-transit clause;
 - labels from step 3's settlement function;
 - one logistic regression per question.
+
+As built, Q2's model departs from this: it is fitted on the official record's history, one row per measure per week,
+because the news covers too few measures (see the status above).
 
 **Comparison.** On the later test period, Brier score and log loss against the baselines. One presidential decision
 moves dozens of storylines at once, so results are grouped by decision event, not counted per storyline.

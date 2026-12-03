@@ -32,3 +32,9 @@ same code the live forecasts run: Q2 from the official record's history (every m
 Q3 from news (story rows as `processor stories` writes them from a layer 3 data folder). The file says which record and
 which news it was counted on (`record_as_of`, `sources`). Rebuild it when the record or the backfilled news grows.
 
+The news is replayed day by day with the live feed's window (`v2/replay.py`), and a storyline is counted once, on the
+day it first appears. `--until TIME` counts only the cases issued before a time: step 6 fits its baseline that way
+(`scripts/forecast_train.py`). The committed file was counted before the replay used the feed's window, on every
+earlier day of each stretch; recounted on the same inputs, Q1's 30-day cell is 9 of 212, not 9 of 203, and Q2 and Q3
+are the same.
+
