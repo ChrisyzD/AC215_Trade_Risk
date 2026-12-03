@@ -174,7 +174,7 @@ function TrackNote({ b, first = false }: { b: Brief; first?: boolean }) {
   return (
     <p className="muted s15" style={{ margin: 0, padding: "4px 4px 0" }}>
       {first ? "New to our numbers? " : ""}When we said {b.track_note.band}, it happened {pct(b.track_note.happened)} of the time.{" "}
-      <Link to={link("/track-record")} className="semibold">See the track record</Link>
+      <Link to={link("/track-record#duty-cases")} className="semibold">See the track record</Link>
     </p>
   );
 }

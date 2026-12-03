@@ -79,10 +79,13 @@ def group(instrument: str) -> str:
     return GROUPS.get(instrument, instrument)
 
 
+SCALE = ((0.0, "Very unlikely"), (0.1, "Unlikely"), (0.33, "About even"), (0.66, "Likely"), (0.9, "Very likely"))
+
+
 def word(p: float) -> str:
-    """A fixed verbal scale, always shown with the number."""
-    return ("Very likely" if p >= 0.9 else "Likely" if p >= 0.66 else "About even" if p >= 0.33
-            else "Unlikely" if p >= 0.1 else "Very unlikely")
+    """A fixed verbal scale (SCALE: each word from its lower bound), always shown with the number. The track record
+    counts forecasts by the same ranges."""
+    return next((w for lo, w in reversed(SCALE) if p >= lo), SCALE[0][1])
 
 
 # --- base rates -----------------------------------------------------------------------------------------------------

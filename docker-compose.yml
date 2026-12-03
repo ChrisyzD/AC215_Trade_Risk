@@ -484,6 +484,8 @@ services:
       - API_LIVE_DIR=/live
       # The official record: what official-live rebuilds every hour. Empty folder: /v2/official says none is built.
       - API_OFFICIAL_DIR=/official
+      # The forecast log: what forecast-live freezes and settles. Read only, for the track record (/v2/track-record/news)
+      - API_FORECAST_DIR=/forecasts
       # What the API's own model calls may cost in one UTC day; past it the rule-based paths answer (spend.py)
       - API_DAY_BUDGET_USD=${API_DAY_BUDGET_USD:-3}
       # 1 on a Compute Engine VM, where credentials come from the metadata server (config.adc_available)
@@ -494,6 +496,7 @@ services:
       - ./src/api-service:/app  # live code; the venv lives in /opt/venv so the mount does not hide it
       - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
       - ${PIPELINE_DATA_DIR:-./data}/official:/official:ro
+      - ${PIPELINE_DATA_DIR:-./data}/forecasts:/forecasts:ro
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m
     networks:

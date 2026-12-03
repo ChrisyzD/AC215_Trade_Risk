@@ -91,6 +91,7 @@ OFFICIAL_CHECK_S = float(os.environ.get("API_OFFICIAL_CHECK_S", "60"))   # how o
 # Forecasts (v2/forecast.py, step 3 of docs/official-verification/PLAN.md): the folder freeze and settle write
 # (<pipeline data>/forecasts), and the base rates they are priced with (scripts/base_rates.py writes the seed's)
 FORECAST_DIR = os.environ.get("API_FORECAST_DIR") or None
+FORECAST_CHECK_S = float(os.environ.get("API_FORECAST_CHECK_S", "60"))   # how often the track record looks for new files
 BASE_RATES_PATH = Path(os.environ.get("API_BASE_RATES") or SERVICE_DIR / "seed" / "base_rates.json").expanduser()
 # Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
 FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()

@@ -47,7 +47,8 @@ def _out(outcome: str, as_of: datetime, data: dict, **evidence) -> dict:
             "evidence": evidence}
 
 
-def _doc(d: dict, t: datetime) -> dict:
+def document(d: dict, t: datetime) -> dict:
+    """A timeline entry as a settlement (and the track record) cites it."""
     return {"date": d.get("date") or t.date().isoformat(), "title": d.get("title"), "url": d.get("url"),
             "source": d.get("source_label"), "stage": d.get("stage")}
 
@@ -93,7 +94,7 @@ def settle(f: dict, data: dict, as_of: datetime, reports: list[dict] | None = No
         if not new:
             return _out("did_not_happen", as_of, data, linked=[])
         t, v, d = min(new, key=lambda x: x[0])
-        return _out("happened", as_of, data, measure_id=v.id, measure_title=v.m.get("title"), first=_doc(d, t),
+        return _out("happened", as_of, data, measure_id=v.id, measure_title=v.m.get("title"), first=document(d, t),
                     linked=sorted({x[1].id for x in new}))
     if q == "q2":
         m = data["by_id"].get(ev["measure_id"])
@@ -134,7 +135,7 @@ def settle(f: dict, data: dict, as_of: datetime, reports: list[dict] | None = No
         rates = sorted({float(r) for _, d in decided for r in d.get("rates") or []})
         if not rates:
             return _out("void", as_of, data, reason="the decision's documents state no rate",
-                        measures=[m["measure_id"] for m in ms], decided=[_doc(d, t) for t, d in decided[:3]])
+                        measures=[m["measure_id"] for m in ms], decided=[document(d, t) for t, d in decided[:3]])
         lower = max(rates) < announced - RATE_TOLERANCE
         return _out("happened" if lower else "did_not_happen", as_of, data, announced_rate=announced, rates=rates,
                     measures=[m["measure_id"] for m in ms])

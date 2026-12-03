@@ -318,6 +318,7 @@ function questionLine(qs: ForecastQuestion[]): string {
 /** What may happen next: each question that applies, as a percentage with its word and the past cases behind it.
  *  A forecast is logged when it is shown and checked against the official record when it is due. */
 function QuestionsBlock({ s }: { s: Story }) {
+  const { link } = useApp();
   const qs = questionsOf(s);
   if (!qs.length) return null;
   const groups = new Map<string, ForecastQuestion[]>();
@@ -347,7 +348,8 @@ function QuestionsBlock({ s }: { s: Story }) {
       {all.length > shown.length && <p className="small muted">And {all.length - shown.length} more for the other measures these reports point to.</p>}
       <p className="small muted">
         Each figure is how often similar past cases went the same way, in the official record and in past news; it is
-        not yet a model of this case. Every forecast is logged and checked against the official record when it is due.
+        not yet a model of this case. Every forecast is logged and checked against the official record when it is
+        due: <Link to={link("/track-record")}>see how they came out</Link>.
       </p>
     </section>
   );

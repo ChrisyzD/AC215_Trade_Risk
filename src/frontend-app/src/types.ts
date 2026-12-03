@@ -241,6 +241,79 @@ export interface TrackRecord {
   models: Record<string, { name: string; label: string }>;
 }
 
+/** The news line's track record (GET /v2/track-record/news, step 4 of the plan): every forecast issued on the news,
+ *  frozen when issued and settled by the official record when due. Live, not as of a date. */
+export type NewsQuestionKey = "q1" | "q2" | "q3_date" | "q3_rate";
+export type NewsOutcome = "happened" | "did_not_happen" | "void" | "due" | "not_due";
+export type NewsOutcomeFilter = "settled" | "happened" | "did_not_happen" | "void" | "pending";
+/** One probability range (the cards' words): how many were given in it, how many of those are not settled yet, were
+ *  scored (settled as happened or not) and came true. */
+export interface NewsTrackBin {
+  label: string; lo: number; hi: number; given: number; pending: number; scored: number; came_true: number; said: number | null;
+}
+export interface NewsTrackScores { bins: NewsTrackBin[]; given: number; scored: number; came_true: number; brier: number | null }
+export interface NewsTrackCounts {
+  issued: number;
+  /** the same forecast on several threads counts once; this is how many threads showed them */
+  threads: number;
+  measures: number;
+  storylines: number;
+  settled: number;
+  happened: number;
+  did_not_happen: number;
+  void: number;
+  /** due, waiting for the next settlement run */
+  due: number;
+  not_due: number;
+  next_due: string | null;
+}
+export interface NewsTrackQuestion extends NewsTrackCounts {
+  question: NewsQuestionKey;
+  name: string;
+  asks: string;
+  forecast: NewsTrackScores;
+  baselines: (NewsTrackScores & { name: string; label: string; about: string })[];
+}
+export interface NewsTrackItem {
+  forecast_id: string;
+  question: NewsQuestionKey;
+  name: string;
+  text: string;
+  window_days: number | null;
+  issued_at: string;
+  due: string;
+  p: number | null;
+  word: string | null;
+  baselines: Record<string, number | null>;
+  model: string;
+  measure_id: string | null;
+  /** the measure's title, or what a news-only storyline's reports were about */
+  title: string | null;
+  threads: number;
+  outcome: NewsOutcome;
+  y: number | null;
+  settled_at: string | null;
+  /** the outcome in words, from the settlement's evidence */
+  result: string;
+  documents: { date: string; title: string | null; url: string | null; source: string | null; stage: string | null }[];
+}
+export interface NewsTrack extends NewsTrackCounts {
+  source: "log" | "none";
+  as_of: string;
+  days: number;
+  first_issued: string | null;
+  last_issued: string | null;
+  last_settled: string | null;
+  /** what priced the forecasts, and how many each */
+  models: Record<string, number>;
+  questions: NewsTrackQuestion[];
+  record_built_at: string | null;
+  total: number;
+  limit: number;
+  offset: number;
+  items: NewsTrackItem[];
+}
+
 export interface Meta {
   default_as_of: string;
   data_starts: string;

@@ -468,7 +468,7 @@ function Founded({ m }: { m: Measure }) {
           <p className="muted s15" style={{ margin: 0 }}>Our 8-week numbers, tested on cases the model had not seen, 2020 to 2024. {m.calibration.rows.toLocaleString()} weekly forecasts whose 8 weeks had passed by this date.</p>
         </div>
         <CalibrationTable bins={m.calibration.bins} highlight={band?.label} note={notes} caption="Calibration of the main estimate" />
-        <Link to={link("/track-record")} className="semibold s15">Full track record, by measure type</Link>
+        <Link to={link("/track-record#duty-cases")} className="semibold s15">Full track record, by measure type</Link>
       </div>
       <div className="card narrow">
         <h2 className="h2">Two estimates</h2>
@@ -487,6 +487,7 @@ function Founded({ m }: { m: Measure }) {
 }
 
 function SaidAndHappened({ m }: { m: Measure }) {
+  const { link } = useApp();
   const [table, toggle] = useTableToggle();
   const sv = m.settled_view!;
   const order = m.target.own ? m.target.date : null;
@@ -531,7 +532,7 @@ function SaidAndHappened({ m }: { m: Measure }) {
             <strong>{sv.outcome === "in_force" ? `In force on ${fmt(sv.date)}` : `Ended on ${fmt(sv.date)}`}</strong>
           </div>
         </div>
-        <p className="s15" style={{ margin: 0 }}>{closer} This case counts in our <Link to="/track-record">track record</Link>.</p>
+        <p className="s15" style={{ margin: 0 }}>{closer} This case counts in our <Link to={link("/track-record#duty-cases")}>track record</Link>.</p>
       </div>
     </section>
   );

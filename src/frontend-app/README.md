@@ -11,7 +11,7 @@ with their states, plus alerts, explore and the track record, in light and dark.
 | `/measures/:id` | The measure page | active, news only (no number), settled in force or ended (said against happened) |
 | `/alerts` | Steps taken, 50% crossed, deadlines near, taking effect; each opens the measure on that Monday | |
 | `/explore` | All measures: plain-language search with the reading shown back, filters by origin, HS and status | |
-| `/track-record` | Calibration of the main estimate, second opinion and baseline; by measure type; settled warnings | |
+| `/track-record` | The news forecasts' track record (`/v2/track-record/news`): per question, issued, settled and not yet due, and by probability range how many came true beside the baselines; then every forecast with its outcome and official documents. Below it, the duty cases' backtest (`#duty-cases`): calibration of the main estimate, second opinion and baseline; by measure type; settled warnings | |
 | `/profile` | Correct goods, origins, role, market and the order date or lead time; clear followed or muted measures | |
 
 **Time travel.** `?as_of=YYYY-MM-DD` replays every screen as known at the end of that day; links keep it. A yellow

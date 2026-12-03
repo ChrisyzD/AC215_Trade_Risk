@@ -41,7 +41,8 @@ function Header() {
   const section = DUTY.test(pathname);
   // /explore opens the official record (2025 on); ?list=duty the duty cases (to 2024), with the date picker
   const official = pathname === "/explore" && new URLSearchParams(search).get("list") !== "duty";
-  const duty = section && !official;
+  const record = pathname === "/track-record";      // both lines: the news forecasts live, the duty cases as of a date
+  const duty = section && !official && !record;
   const sub: [string, string, boolean][] = [
     ["/explore", "Official record, 2025 on", official],
     ["/explore?list=duty", `Duty cases, to ${fmt(meta.data_ends).slice(-4)}`, pathname === "/explore" && !official],
@@ -67,7 +68,15 @@ function Header() {
           <nav aria-label="US measures" className="subnav">
             {sub.map(([to, label, on]) => <Link key={to} to={link(to)} aria-current={on ? "page" : undefined}>{label}</Link>)}
           </nav>
-          {duty ? (
+          {record ? (
+            <>
+              <span className="small muted">
+                Forecasts on the news, settled by the official documents as they come due. The duty cases' backtest at
+                the bottom of the page is shown as of the date on the right.
+              </span>
+              <AsOfPicker />
+            </>
+          ) : duty ? (
             <>
               <span className="small muted">
                 US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
