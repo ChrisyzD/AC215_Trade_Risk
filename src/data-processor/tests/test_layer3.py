@@ -142,7 +142,8 @@ def test_pinned_prompt_model_and_settings():
     assert layer3.fingerprint() == config.LAYER3_FINGERPRINT and layer3.PROMPT.NAME == config.LAYER3_PROMPT
     assert {n: layer3.profile_fingerprint(n) for n in config.LAYER3_PROFILES} == {
         n: p["fingerprint"] for n, p in config.LAYER3_PROFILES.items()} == {"quality": "bab11a8108d2",
-                                                                             "economy": "a00e2202a943"}
+                                                                             "economy": "a00e2202a943",
+                                                                             "quality-3.7": "c253ad3476d7"}
     assert layer3.normalise_source() == config.LAYER3_NORMALISE_SOURCE
     assert layer3.settings() == {"model": "gemini-3.8-flash", "thinking": "LOW", "temperature": 0.0,
                                  "max_output_tokens": 1024, "safety": "off", "text_cap": 8000,
@@ -157,7 +158,7 @@ def test_the_economy_profile_is_one_switch_away():
                                                                     "LAYER3_PROFILE": "economy"})
     bad = subprocess.run([sys.executable, "-c", "import trade_risk_processor.config"], capture_output=True, text=True,
                          env={**__import__("os").environ, "LAYER3_PROFILE": "cheapest"})
-    assert bad.returncode != 0 and "one of quality, economy" in bad.stderr
+    assert bad.returncode != 0 and "one of quality, economy, quality-3.7" in bad.stderr
 
 
 def test_vocab_matches_layer2_and_the_labels():

@@ -97,6 +97,16 @@ def test_retried_and_failed_calls_are_charged(clean, fixed):
     assert stuck and all(r["charged_usd"] == pytest.approx(config.LLM_CALL_ATTEMPTS * 0.005) for r in stuck)
 
 
+def test_allow_unjudged_publishes_the_day(clean, fixed):
+    web = FakeWeb()
+    _upstream(clean, ((TRADE, "a.com"), (STUCK, "f.com")), web)
+    out = layer3_guard.main([MON, "--cap-usd", "5", "--max-calls", "100", "--ledger",
+                             str(clean.parent / "guards/l3.jsonl"), "--allow-unjudged"],
+                            call=FakeGemini(), transport=web.transport)
+    assert out["counts"]["unjudged"] == 1 and out["counts"]["judged"] == out["counts"]["articles"] - 1
+    assert steps_layer3.current(MON) is not None                      # published, the unanswered row marked failed
+
+
 N = config.LLM_CALL_ATTEMPTS
 
 

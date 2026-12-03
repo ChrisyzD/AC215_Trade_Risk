@@ -507,3 +507,36 @@ only) recall is 94.3% at 527 kept; without the policy condition 98.1% at 756 kep
 The day also showed a production bug: GKG sometimes holds a press release's whole body as the title, and the student
 API refuses titles over 1,000 characters (422), which failed the whole call and so the day. `student.article` now
 clips every field to the API's limits; the model reads only its first 64 tokens, so nothing it sees changes.
+
+## gemini-3.7-flash v5 on the dev week (2026-12-02: 400 calls, $2.30)
+
+Why: from 18:04 UTC on 2026-12-02 Vertex refused nearly every gemini-3.8-flash call from this project with 429, after
+about 6,700 answered calls in the Pacific day, as on the day before (6,796; that refusal ended at 08:04 UTC, just
+after midnight Pacific). No quota in the project's list explains it, and the error names none. gemini-3.7-flash and
+gemini-3.5-flash-lite answered at the same time, so a second model could carry the backfill on such days. Asked by the
+user; the test week is spent, so this is a dev-week reading only.
+
+gemini-3.7-flash costs the same as gemini-3.8-flash (Cloud Billing Catalog, read 2026-12-02: $1.50 / $0.15 / $7.50 per
+1M), and with thinking LOW it thinks a little (35 tokens a call): $0.0070 a call. Pass 1 met 69 429s of its own (and one
+504); pass 2 answered them.
+
+Paired with gemini-3.8-flash v5 on the 300 dev sample rows (reference: Opus medium):
+
+| | gemini-3.8-flash v5 | gemini-3.7-flash v5 | 3.7 − 3.8 [95%] |
+|---|---|---|---|
+| same relevant decision | | 94.7% | (3.8's own repeat: 96.7%) |
+| relevant precision | 93.5% | 91.9% | −1.6 pt [−3.6, −0.2] |
+| relevant recall | 88.9% | 84.0% | −4.9 pt [−9.3, −0.6] |
+| relevant F1 | 91.1% | 87.7% | −3.4 pt [−6.1, −0.9] |
+| policy precision | 95.3% | 91.7% | −3.7 pt [−7.8, −0.3] |
+| policy recall | 86.3% | 81.0% | −5.3 pt [−10.8, +0.0] |
+| disruption recall | 88.1% | 82.1% | −6.0 pt [−13.3, +0.0] |
+| relevant lost to borderline | 8.6% | 13.0% | +4.3 pt [+0.0, +8.8] |
+
+Against the xhigh labels on the 100 random rows (`results/check_xhigh-v5_gemini-3.8-flash-vs-3.7-flash.md`):
+precision 85.0% (3.8) and 85.7% (3.7), recall 89.5% and 84.2%. Policy fields on the rows both call relevant policy are
+close to 3.8's (implementers 92%, stage 90%, effective date 99%, HS4 97%).
+
+Reading: much closer to gemini-3.8-flash than flash-lite (whose precision was 9-14 pt lower), but it misses about one
+relevant article in twenty more, mostly by calling it borderline, and policy recall falls the most. No decision yet:
+whether the backfill uses it on days gemini-3.8-flash refuses calls is the user's call.

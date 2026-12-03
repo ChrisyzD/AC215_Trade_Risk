@@ -25,6 +25,8 @@ Before every chunk of Gemini calls (gemini.ask), the guard checks
 - `--stop-failed-per-call X` (off by default) ends the run after a chunk with more than X charged failed attempts per
   call: when Gemini times out on most calls (on 2026-12-02 Vertex answered 504 DEADLINE_EXCEEDED to most calls for
   hours), each timeout is charged at its worst case and the cap would go on timeouts instead of answers.
+- `--allow-unjudged` publishes the day even if some articles still have no answer, as `processor layer3` does with
+  the same flag (their rows have judge_status failed; the manifest records it).
 
 Stopping mid-day is safe: layer 3 publishes no run, the answers received stay in its cache, and a later run reuses
 them for free. Real calls are refused unless they go to Vertex AI: GOOGLE_CLOUD_PROJECT set, GEMINI_API_KEY empty (so
@@ -43,8 +45,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # USD per 1M tokens, Vertex AI global endpoint, standard online (Cloud Billing Catalog, service C7E2-9256-1C43, SKUs
-# "Gemini 3.8 Flash Global Text Input / Output - Predictions", checked 2026-11-11)
-LIST_PRICES = {"gemini-3.8-flash": {"in": 1.50, "out": 7.50}}
+# "Gemini 3.8 Flash Global Text Input / Output - Predictions", checked 2026-11-11; gemini-3.7-flash's, checked
+# 2026-12-02, are the same)
+LIST_PRICES = {"gemini-3.7-flash": {"in": 1.50, "out": 7.50}, "gemini-3.8-flash": {"in": 1.50, "out": 7.50}}
 PRICE_SOURCE = {"url": "https://cloudbilling.googleapis.com/v1/services/C7E2-9256-1C43/skus", "checked": "2026-11-11"}
 CHARS_PER_TOKEN = 3.0                  # conservative: English is ~4 characters per token
 WORST_OUT_TOKENS = 3 * 1024            # LLM_MAX_OUTPUT_TOKENS 1024, plus up to 2048 thinking tokens outside the cap
@@ -62,7 +65,7 @@ class Guard:
         if model not in LIST_PRICES:
             raise SystemExit(f"USD guard: no list price for {model}")
         self.cap, self.ledger, self.price, self.layer3, self.config = cap, ledger, LIST_PRICES[model], layer3, config
-        self.stop_failed = stop_failed
+        self.model, self.stop_failed = model, stop_failed
         self.spent, self.calls = 0.0, 0
         self.new_chunk()
         if ledger.exists():
@@ -130,9 +133,9 @@ class Guard:
             self.spent += charged
             self.calls += r["new_calls"]
             rec = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "guard": VERSION,
-                   "calls": r["new_calls"], "errors": r["errors"], "retried_attempts": self.retried,
-                   "refused_429": self.refused, "worst_case_calls": worst_calls, "usage": u,
-                   "reservation_usd": round(res, 6), "charged_usd": round(charged, 6),
+                   "model": self.model, "calls": r["new_calls"], "errors": r["errors"],
+                   "retried_attempts": self.retried, "refused_429": self.refused, "worst_case_calls": worst_calls,
+                   "usage": u, "reservation_usd": round(res, 6), "charged_usd": round(charged, 6),
                    "spent_usd": round(self.spent, 6), "cap_usd": self.cap}
             with self.ledger.open("a") as fh:
                 fh.write(json.dumps(rec) + "\n")
@@ -211,6 +214,8 @@ def main(argv=None, call=None, transport=None) -> dict:
                    help="end the run after a chunk with more than this many charged failed attempts per call")
     p.add_argument("--timeout-s", type=float, default=None,
                    help="overrides LLM_TIMEOUT_S for this run: the deadline each Gemini call gives the server")
+    p.add_argument("--allow-unjudged", action="store_true",
+                   help="publish the day even if some articles still have no answer (judge_status failed)")
     a = p.parse_args(argv)
 
     from trade_risk_processor import config, gemini, layer3, steps_layer3
@@ -230,7 +235,7 @@ def main(argv=None, call=None, transport=None) -> dict:
                          "calls %d, model %s, stop after a chunk with more than %s charged failed attempts per call",
                          a.cap_usd, g.spent, a.ledger, a.chunk, config.LLM_CONCURRENCY, config.LLM_TIMEOUT_S,
                          a.max_calls, model, a.stop_failed_per_call)
-                m = steps_layer3.run(a.day, a.day, False, call, transport)[0]
+                m = steps_layer3.run(a.day, a.day, a.allow_unjudged, call, transport)[0]
         finally:
             config.LLM_CHUNK, config.LLM_MAX_NEW_CALLS_PER_DAY, config.LLM_CONCURRENCY, config.LLM_TIMEOUT_S = saved
     out = {"day": m["day"], "run_id": m["run_id"], "counts": m["counts"], "fetch": m["fetch"],

@@ -182,8 +182,8 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   `LLM_CONCURRENCY` for the run, when Vertex answers many calls with 429. `--stop-failed-per-call X` ends the run
   after a chunk with more than X charged failed attempts per call, so that hours of timeouts (Vertex answered most
   calls with 504 on 2026-12-02) do not use up the cap; `--timeout-s S` gives each call a longer deadline than
-  `LLM_TIMEOUT_S` (60 s). It refuses to run unless the calls go to Vertex AI (GEMINI_API_KEY empty) and explicit
-  caching is off.
+  `LLM_TIMEOUT_S` (60 s); `--allow-unjudged` publishes a day with articles still unanswered, as `processor layer3`
+  does. It refuses to run unless the calls go to Vertex AI (GEMINI_API_KEY empty) and explicit caching is off.
 - **Policy-only input** (`policy_input.py`): `python -m trade_risk_processor.policy_input DAY` writes
   `events/policy_input/<DAY>/` (policy-input-v1) from the selected layer-3 run, for the event dataset
   (`event_data.l3input`): judged ok on full text with `text_ok`, then tier A relevant policy, B borderline policy, C a

@@ -1,7 +1,8 @@
 """Is Vertex answering layer 3's calls? For backfill2026.sh, before it tries a day again: N calls at once, configured
 exactly as layer 3's (system instruction, JSON schema, thinking level, safety settings; the deadline TIMEOUT_S, by
 default LLM_TIMEOUT_S, as the guard's --timeout-s), on a made-up article, one attempt each; exit 0 if every one
-answers. Appends a line per call to LOG: time, model, ok or the error, seconds, input and output tokens.
+answers, or if the only failures are 429s (free, and retried by layer 3) and at most half the calls. Appends a line
+per call to LOG: time, model, ok or the error, seconds, input and output tokens.
 
     (cd src/data-processor && uv run --frozen python ../api-service/scripts/backfill2026_probe.py LOG [N [TIMEOUT_S]])
 
@@ -44,8 +45,11 @@ async def main(log: str, n: int, timeout_s: float | None) -> int:
     with open(log, "a", encoding="utf-8") as fh:
         fh.writelines(f"{now} {config.LLM_MODEL} {line}\n" for _, line in results)
     failed = [line for ok, line in results if not ok]
-    if failed:
-        print(f"{len(failed)} of {n} test calls failed ({failed[0][:90]})")
+    refused = [line for line in failed if "RESOURCE_EXHAUSTED" in line]
+    # a 429 costs nothing and layer 3 asks again, so a few are no reason to wait; any other failure is
+    if len(failed) > len(refused) or len(refused) > n // 2:
+        worst = sorted(failed, key=lambda line: line in refused)[0]        # another error before a 429
+        print(f"{len(failed)} of {n} test calls failed ({worst[:90]})")
         return 1
     return 0
 

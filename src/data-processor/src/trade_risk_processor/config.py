@@ -76,6 +76,10 @@ LAYER3_PROFILES = {
                 "tokens_in": 3650, "tokens_out": 165},      # tokens: measured on the dev week's 330 calls
     "economy": {"prompt": "v2", "model": "gemini-3.5-flash-lite", "thinking": "MINIMAL", "fingerprint": "a00e2202a943",
                 "tokens_in": 3790, "tokens_out": 185},      # measured on 647 calls; MINIMAL is flash-lite's lowest
+    # the 2026 backfill's second model, for the part of a Pacific day after gemini-3.8-flash's share (Vertex refused
+    # 3.8 after ~6,700 calls a day): dev week, paired with quality, precision -1.6 pt, recall -4.9 pt (PROMPTS.md)
+    "quality-3.7": {"prompt": "v5", "model": "gemini-3.7-flash", "thinking": "LOW", "fingerprint": "c253ad3476d7",
+                    "tokens_in": 3653, "tokens_out": 197},  # measured on the dev week's 330 calls (35 thinking)
 }
 LAYER3_PROFILE = os.environ.get("LAYER3_PROFILE", "quality")
 if LAYER3_PROFILE not in LAYER3_PROFILES:
@@ -114,8 +118,10 @@ LLM_MAX_NEW_CALLS_PER_DAY = 4000   # about three times a normal day: more means 
 # Billing Catalog, service C7E2-9256-1C43, SKUs "<model> Global Text Input - Predictions", "... Text Output -
 # Predictions" and "... Text Input Caching", read 2026-11-28. Thinking tokens are billed as output. Until that day this
 # table held 0.75 / 0.075 / 3.75 for gemini-3.8-flash, which is its batch, flex and off-peak price: manifests with
-# price_version 2026-11-02 record half of what that model's calls cost.
+# price_version 2026-11-02 record half of what that model's calls cost. gemini-3.7-flash (read 2026-12-02, same SKU
+# names) is evaluated only (experiments/layer3/PROMPTS.md), as a second model for days gemini-3.8-flash refuses calls.
 PRICES = {"gemini-3.5-flash-lite": {"in": 0.30, "cached_in": 0.03, "out": 2.50},
+          "gemini-3.7-flash": {"in": 1.50, "cached_in": 0.15, "out": 7.50},
           "gemini-3.8-flash": {"in": 1.50, "cached_in": 0.15, "out": 7.50}}
 PRICE_VERSION = "2026-11-28"
 TOKENS_IN_PER_CALL = _PROFILE["tokens_in"]     # for --plan
