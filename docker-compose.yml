@@ -360,6 +360,50 @@ services:
       - dev-processor-gemini
     command: ["bash"]
 
+  # Event extractor (profile "events"; not part of `docker compose up`): layer 3's output -> policy and disruption event
+  # mentions (src/event-extractor/README.md). One-shot, like the pipeline steps:
+  #   docker compose run --rm event-extractor day 20261123                  # cached answers only
+  #   docker compose run --rm event-extractor pins check /data/events/extraction_campaigns/disruption-v1/pins.json
+  # Paid runs (--live) call Vertex AI with GOOGLE_CLOUD_PROJECT from the shell or .env and your Application Default
+  # Credentials, read-only from ~/.config/gcloud. Without the project nothing is sent. Use PIPELINE_DATA_DIR=./data/dev
+  # for the research data (the frozen event runs are there)
+  event-extractor:
+    profiles: ["events"]
+    build:
+      context: ./src/event-extractor
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/event-extractor:local
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    mem_limit: 2g
+    networks:
+      - mlops-network
+
+  # Event extractor development container (profile "dev", like dev-processor): the tests and cached runs, with the
+  # source bind-mounted at its repo path (/repo/src/event-extractor) so code edits need no rebuild. The processor's
+  # source (parity tests) and the collector's dev/ folder (the gold event files) are mounted read-only beside it. No
+  # credentials. See src/event-extractor/README.md
+  dev-extractor:
+    profiles: ["dev"]
+    build:
+      context: ./src/event-extractor
+      target: dev
+    image: trade-risk/event-extractor:dev
+    volumes:
+      - ./src/event-extractor:/repo/src/event-extractor
+      - ./src/data-processor/src:/repo/src/data-processor/src:ro
+      - ./src/data-collector/dev:/repo/src/data-collector/dev:ro
+      - dev-extractor-venv:/opt/venv  # keeps packages the entrypoint syncs across `run --rm` sessions
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    mem_limit: 2g
+    networks:
+      - mlops-network
+
   # API Service (profile "app"): docker compose --profile app up api-service frontend-app
   # It serves committed seeds from memory (seed/events.jsonl for v1, seed/measures.json.gz for /v2, the web app's
   # API), so it needs neither Postgres nor Chroma yet;
@@ -482,6 +526,8 @@ volumes:
     name: trade-risk-dev-collector-venv
   dev-processor-venv:
     name: trade-risk-dev-processor-venv
+  dev-extractor-venv:
+    name: trade-risk-dev-extractor-venv
 
 networks:
   mlops-network:

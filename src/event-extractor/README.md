@@ -67,6 +67,42 @@ uv run event-extractor day 20261123 --scopes disruption --live --model deepseek 
 For example, `l3input dry-run DAY --scope disruption --pilot-spec disruption` checks the prompts and estimates tokens
 and cost without sending a request.
 
+## Docker
+
+The image follows data-collector and data-processor: one `Dockerfile` with a `prod` target (runtime dependencies from
+the frozen `uv.lock`, code baked in, entrypoint `event-extractor`) and a `dev` target (plus pytest, venv in
+`/opt/venv`, source bind-mounted). The host needs Docker only, not Python or uv. Compose services, from the repo root:
+`event-extractor` (profile `events`, prod) and `dev-extractor` (profile `dev`).
+
+```
+docker compose --profile events build event-extractor                 # trade-risk/event-extractor:local
+docker compose --profile dev build dev-extractor                      # trade-risk/event-extractor:dev
+
+export PIPELINE_DATA_DIR=./data/dev                                   # host data dir -> /data (PROCESSOR_DATA_DIR)
+docker compose run --rm event-extractor pins check /data/events/extraction_campaigns/disruption-v1/pins.json
+docker compose run --rm event-extractor day 20261123                  # cache only
+docker compose run --rm event-extractor day 20261123 --live --max-cost 5 \
+    --ledger /data/events/extraction_campaigns/<campaign>/spend_ledger.jsonl --ledger-cap 12
+docker compose run --rm event-extractor extract --scope policy --select tiers --tiers A_core,B_adjacent --allow-large \
+    --dataset-dir /data/events/l3_event/<day>/dataset --text-dir /data/events/l3_event/<day>/fulltext \
+    --out-dir /data/events/l3_event/<day>/llm_extraction
+docker compose run --rm event-extractor extract --scope disruption --select tiers --tiers D_core,E_adjacent \
+    --allow-large --model deepseek --live --allow-cost --max-cost 5 ...      # the same dirs, llm_extraction_disruption
+src/event-extractor/docker-shell.sh pytest -q                          # the tests, in dev-extractor
+```
+
+- **Data.** `$PIPELINE_DATA_DIR` (default `./data`) is mounted at `/data`. Inputs are read there: layer 3's
+  `processed/`, the event runs, the answer cache and the pins. New runs are written there too. The code lives at its
+  repo path, `/repo/src/event-extractor`, and `/repo/data/dev` links to `/data`. The frozen runs link each other as
+  `../../data/dev/events/...` and disruption-v1's pins name `data/dev/events/...`; both resolve unchanged.
+- **Credentials.** Only `--live` needs them. `event-extractor` passes `GOOGLE_CLOUD_PROJECT` from the shell or `.env`,
+  and mounts `~/.config/gcloud` read-only for Application Default Credentials (`gcloud auth application-default
+  login`). The same credentials serve Gemini and the DeepSeek fallback. Without the project, a run that would send a
+  request stops before sending it. `dev-extractor` has no credentials.
+- **Not in the image:** data, cache, logs, `.env` and credentials (`.dockerignore`, mounts only).
+- **Cloud Run.** The prod image is a one-shot CLI like the collector's Cloud Run Job image, configured by environment
+  and `/data`. Not implemented yet: a job, a GCS-backed `/data`, a service account, a deploy script and scheduling.
+
 ## Output
 
 `event_mentions.parquet` (`schema.EVENT_MENTIONS`) has one row per mention:
@@ -188,7 +224,8 @@ frozen-dataset checks; without it, those checks skip. They cover:
 | A new date | Implemented and tested offline; not yet run live |
 | Fallback model, ledger, resume, pins | Implemented and tested (mocked transport) |
 | Dataset versioning and upload (processor `event_versions`) | Implemented in the processor; not part of this package |
-| Processor CLI, daily Cloud Run pipeline, scheduling, Docker image | Not implemented: the daily pipeline ends at layer 3 |
+| Docker image (prod and dev targets, compose services) | Implemented and tested: the tests, pins, compat-check and a cached layer-3 day in the container |
+| Processor CLI, daily Cloud Run pipeline, Cloud Run Job, scheduling | Not implemented: the daily pipeline ends at layer 3 |
 
 ## Boundaries
 
