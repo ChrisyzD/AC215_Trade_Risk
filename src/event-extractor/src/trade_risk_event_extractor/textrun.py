@@ -18,10 +18,8 @@ from urllib.parse import urlsplit
 import pandas as pd
 import pyarrow.parquet as pq
 
-from trade_risk_processor import config as proc
-from trade_risk_processor import runs
-from trade_risk_processor.event_data import chunking, cleaning, config, fulltext, schema
-from trade_risk_processor.event_data.build import _order
+from trade_risk_event_extractor import chunking, cleaning, config, fulltext, runs, schema
+from trade_risk_event_extractor.build import _order
 
 log = logging.getLogger(__name__)
 RETRY_POLICIES = ("transient", "failed", "none", "all")
@@ -34,7 +32,7 @@ def dataset(dataset_dir: Path) -> tuple[Path, dict, pd.DataFrame]:
     """The selected dataset run (its folder, manifest) and one row per article with what this run needs."""
     cur = runs.current(dataset_dir)
     if cur is None:
-        raise SystemExit(f"no dataset run selected in {dataset_dir}: run `event_data.cli build` first")
+        raise SystemExit(f"no dataset run selected in {dataset_dir}: run `event-extractor build` first")
     d, m = cur
     if not runs.valid(d, m):
         raise SystemExit(f"dataset run {m['run_id']} does not match its manifest")
@@ -341,7 +339,7 @@ def run(mode: str = "pilot", limit: int | None = None, ids: list[str] | None = N
             pq.write_table(schema.table(df, sch), tmp / name, compression="zstd")
         manifest = {
             "dataset": f"{config.DATASET}_fulltext", "version": config.VERSION, "run_id": run_id,
-            "created_at": runs.now(), "code_version": proc.CODE_VERSION, "dataset_run": link,
+            "created_at": runs.now(), "code_version": config.CODE_VERSION, "dataset_run": link,
             "selection": {"mode": mode, "limit": limit, "rule": rule, "article_ids": chosen},
             "retry_policy": retry, "offline": offline, "settings": settings,
             "extract_config": T["extract_config"].dropna().unique().tolist(), "clean_config": clean_config_fp(),

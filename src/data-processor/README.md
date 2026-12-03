@@ -164,21 +164,19 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   the Vertex standard online list price ($1.50 / $7.50 per 1M for gemini-3.8-flash, twice `PRICES` above, which is
   the batch price), plus retried and failed attempts at their worst case. The ledger carries the spend across
   re-runs. It refuses to run unless the calls go to Vertex AI (GEMINI_API_KEY empty) and explicit caching is off.
-- **Policy-only input** (`policy_input.py`): `python -m trade_risk_processor.policy_input DAY` writes
-  `events/policy_input/<DAY>/` (policy-input-v1) from the selected layer-3 run, for the event dataset
-  (`event_data.l3input`): judged ok on full text with `text_ok`, then tier A relevant policy, B borderline policy, C a
-  fixed sample of 15 relevant disruption articles (audit), every other article with one exclusion reason. The text
-  is the fetch log's (up to 50,000 characters), checked against the text layer 3 judged.
+- **Event extraction input** moved to [src/event-extractor](../event-extractor/README.md). That component reads layer
+  3's output and routes policy and disruption articles to their extractors. `python -m
+  trade_risk_processor.policy_input DAY` still writes policy-input-v1 through an alias of the moved module.
 
 ## Event extraction and clustering (MS3, work in progress)
 
 Experimental packages for event-level trade-risk intelligence: Layer 3 policy articles become event mentions, which
-are clustered into canonical events. None of them is deployed; every output is an immutable run under
+are clustered into canonical events. They need the extractor in this environment: `uv sync --group events`. None of them is deployed; every output is an immutable run under
 `$PROCESSOR_DATA_DIR/events/` (local, not committed). Paid model calls run only with `--live`, under a hard USD budget.
 
 | Package | Role | Status |
 |---|---|---|
-| `event_data` | dataset runs (gold files, or the Layer 3 policy input via `l3input`), full text and chunks, Gemini 3.8 Flash event extraction (`extract-v2`) | implemented; extraction frozen for the evaluation |
+| `event_data` | **moved to [src/event-extractor](../event-extractor/README.md)**; these names are aliases of its modules (`uv sync --group events`) | the extract-v2 policy extraction is frozen |
 | `event_protocol` | frozen evaluation partitions (development / locked evaluation), leakage controls, blind reference input, shared contracts | implemented; protocol run `20261113T161932665333Z-6346d0` |
 | `event_reference` | Gemini 4 Argon reference annotation: R1 mentions, R2 pairwise relations, constrained clusters, review-packet export | development pilot only; **silver** labels, QA pending |
 | `event_cluster.full_llm` | Full-LLM clustering baseline: one global Gemini request over the development mentions | development run only; scored on the silver pilot (25 articles) |

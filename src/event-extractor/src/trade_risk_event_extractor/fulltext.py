@@ -27,8 +27,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-from trade_risk_processor import runs
-from trade_risk_processor.layer1_eval.rules import NON_ALNUM, clean_title, dedupe_key
+from trade_risk_event_extractor import runs
+from trade_risk_event_extractor.upstream import NON_ALNUM, clean_title, dedupe_key
 
 log = logging.getLogger(__name__)
 

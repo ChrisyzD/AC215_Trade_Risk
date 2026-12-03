@@ -18,10 +18,8 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from trade_risk_processor import config as proc
-from trade_risk_processor import runs
-from trade_risk_processor.event_data import config, schema
-from trade_risk_processor.layer1_eval.rules import clean_title, dedupe_key
+from trade_risk_event_extractor import config, runs, schema
+from trade_risk_event_extractor.upstream import clean_title, dedupe_key
 
 log = logging.getLogger(__name__)
 
@@ -505,7 +503,7 @@ def build(gold_dir: Path | None = None, out_dir: Path | None = None) -> dict:
             df.to_csv(tmp / name, index=False, encoding="utf-8")
         manifest = {
             "dataset": config.DATASET, "version": config.VERSION, "run_id": run_id, "created_at": runs.now(),
-            "code_version": proc.CODE_VERSION, "gold_dir": str(gold_dir), "inputs": inputs,
+            "code_version": config.CODE_VERSION, "gold_dir": str(gold_dir), "inputs": inputs,
             "settings": config.settings(), "input_fingerprint": fp,
             "joins": {"labels_to_articles": f"{config.LABELS}.id = week_<d>.csv.id (1:1)",
                       "labels_to_events": f"{config.LABELS}.measure_name = {config.EVENT_MAP}.measure_name (m:1)",

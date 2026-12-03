@@ -1,0 +1,46 @@
+[project]
+name = "trade-risk-event-extractor"
+version = "0.1.0"
+description = "Event extraction from layer 3's output: input routing, policy and disruption extractors, and the unified event-mention table event clustering reads."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai>=2.31",
+    "httpx>=0.28.1",
+    "numpy>=2.0.0",
+    "pandas>=3.0.6",
+    "pyarrow>=26.0.0",
+    "pydantic>=2",
+    "trafilatura>=2.3.1",
+]
+
+[project.scripts]
+event-extractor = "trade_risk_event_extractor.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]
+
+[tool.uv]
+# The data processor's locked versions (src/data-processor/uv.lock), so the moved code runs on the libraries the
+# frozen policy mentions were made with: pydantic writes the response schema (its SHA-256 is pinned), pandas and
+# pyarrow the run tables, trafilatura the extracted text.
+constraint-dependencies = [
+    "google-genai==3.2.0",
+    "httpx==0.28.1",
+    "lxml==6.1.3",
+    "numpy==2.5.4",
+    "pandas==3.0.6",
+    "pyarrow==26.0.0",
+    "pydantic==2.14.1",
+    "trafilatura==2.3.1",
+]

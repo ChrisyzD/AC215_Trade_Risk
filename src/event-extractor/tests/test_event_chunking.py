@@ -4,7 +4,7 @@ import itertools
 
 import pytest
 
-from trade_risk_processor.event_data import chunking
+from trade_risk_event_extractor import chunking
 
 LOREM = ("Officials said the measure would apply to imports of hot-rolled coil and plate from several countries. "
          "Industry groups warned that buyers would face higher costs within weeks. The ministry will publish the "

@@ -8,8 +8,8 @@ import pandas as pd
 import pyarrow.parquet as pq
 import pytest
 
-from trade_risk_processor import runs
-from trade_risk_processor.event_data import build, config, schema
+from trade_risk_event_extractor import runs
+from trade_risk_event_extractor import build, config, schema
 
 W1, W2 = config.WEEKS
 

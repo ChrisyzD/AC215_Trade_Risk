@@ -1,7 +1,7 @@
 """Cleanup of extracted text and quality flags (event_data.cleaning): what each rule drops, what must be kept (dates,
 figures, quotes, policy details, short list items), recoverability and determinism. No dependencies."""
 
-from trade_risk_processor.event_data import cleaning, config
+from trade_risk_event_extractor import cleaning, config
 
 HEADLINE = "Country A raises steel tariffs to 50 percent"
 BODY = [

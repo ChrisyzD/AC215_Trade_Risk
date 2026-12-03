@@ -1,18 +1,21 @@
-"""Layer 3 output as event-extraction input: a policy-input run (policy-input-v1: the selected layer-3 run's policy
-articles with their full text, from trade_risk_processor.policy_input) -> a dataset run and a full-text run in the
-formats extractrun reads, so the extraction code runs on them unchanged.
+"""Layer 3 output as event-extraction input: an input run (inputs.py: the selected layer-3 run's articles with their
+full text, policy-input-v1 or event-input-v1) -> a dataset run and a full-text run in the formats extractrun reads, so
+the extraction code runs on them unchanged.
 
-Reads <DATA_DIR>/events/policy_input/<day>/ (its selected run, never written) and writes, under ROOT/<day>/:
-  dataset/   runs/<run_id>/ articles.parquet (schema.ARTICLES; sample_stratum = the policy-input tier),
+Reads <DATA_DIR>/events/<policy_input|event_input>/<day>/ (its selected run, never written) and writes, under
+<l3_policy|l3_event>/<day>/ (INPUTS):
+  dataset/   runs/<run_id>/ articles.parquet (schema.ARTICLES; sample_stratum = the input tier),
              weak_labels.parquet (article_id and null label fields: this input has no labels; extractrun's leak check
              reads it), l3_context.parquet (layer-3 article-level fields as l3_*, layer-2 scores as l2_*, the tier,
-             lineage and text hashes, the gold split of articles that are also in the gold dataset)
+             lineage and text hashes, the gold split of articles that are also in the gold dataset; with
+             event-input-v1 also the disruption fields and scope, the extractor the article is routed to)
   fulltext/  runs/<run_id>/ text_articles.parquet (schema.TEXT_ARTICLES) and chunks.parquet (schema.CHUNKS), from the
              policy input's stored text through the same cleaning, judging, quality and chunking as textrun; nothing
              is fetched. split = the tier.
 Both are immutable runs selected in CURRENT.json (runs.py); the full-text run names its dataset run, as extractrun
 requires. The gold dataset (config.OUT_DIR) is only read, to flag overlaps: held-out gold articles must not be used
-for prompt work. Layer 3's single policy field is context, never a substitute for the extraction's mentions.
+for prompt work. Layer 3's article-level fields are context, never a substitute for the extraction's mentions.
+A policy-input-v1 run gives the same dataset and full-text runs as before the move (l3-input-v1, l3_policy).
 
 The text is layer 3's fetch-log text (trafilatura, up to STORE_MAX_CHARS characters), put in one-paragraph-per-line layout
 (layout: edge whitespace and blank lines removed, words unchanged) before cleaning. Without
@@ -27,23 +30,30 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq
 
-from trade_risk_processor import config as proc
-from trade_risk_processor import runs
-from trade_risk_processor.event_data import build, chunking, cleaning, config, extractrun, fulltext, schema
-from trade_risk_processor.event_data.build import _order
+from trade_risk_event_extractor import build, chunking, cleaning, config, extractrun, fulltext, runs, schema
+from trade_risk_event_extractor.build import _order
 
 log = logging.getLogger(__name__)
 
 VERSION = "l3-input-v1"
-POLICY_INPUT_DIR = proc.DATA_DIR / "events" / "policy_input"
-ROOT = proc.DATA_DIR / "events" / "l3_policy"          # <day>/dataset, <day>/fulltext, <day>/llm_extraction
-TIERS = ("A_core", "B_adjacent", "C_rescue_audit")
-STORE_MAX_CHARS = 50_000                               # layer 3's fetch-log cap (config.STORE_MAX_CHARS there)
+POLICY_INPUT_DIR = config.DATA_DIR / "events" / "policy_input"
+ROOT = config.DATA_DIR / "events" / "l3_policy"          # <day>/dataset, <day>/fulltext, <day>/llm_extraction
+# input version -> where its runs are, where this module writes, the dataset name and version it writes under
+INPUTS = {
+    "policy-input-v1": {"input_dir": POLICY_INPUT_DIR, "root": ROOT, "dataset": "l3_policy", "version": VERSION,
+                        "stratum": "policy-input tier", "weight": "C: rescue pool / sample; A, B: 1"},
+    "event-input-v1": {"input_dir": config.DATA_DIR / "events" / "event_input",
+                       "root": config.DATA_DIR / "events" / "l3_event", "dataset": "l3_event", "version": "l3-input-v2",
+                       "stratum": "event-input tier", "weight": "1 for every tier"},
+}
+TIERS = ("A_core", "B_adjacent", "C_rescue_audit", "D_core", "E_adjacent")
+STORE_MAX_CHARS = config.STORE_MAX_CHARS               # layer 3's fetch-log cap
 TEXT_SOURCE = "layer3_fetch_log"
 GOLD_UNREADABLE = ("heldout_eval", "human_annotation")
 L3_FIELDS = ("label", "category", "summary", "measure_name", "instrument", "direction", "stage", "evidence",
              "products", "hs_codes", "effective_date", "implementers", "affected", "more_measures", "sectors",
-             "borderline_type", "note")
+             "borderline_type", "note", "disruption_type", "disruption_countries", "place", "chokepoint",
+             "disruption_status")                        # the disruption fields: event-input-v1 only
 # Pilot: per tier, quotas over a sub-field, filled round robin over a spread field in the seeded order, preferring
 # source domains not yet taken
 PILOT = {"A_core": {"n": 20, "by": "l3_more_measures", "quota": {True: 10, False: 10}, "spread": "l3_instrument"},
@@ -51,11 +61,17 @@ PILOT = {"A_core": {"n": 20, "by": "l3_more_measures", "quota": {True: 10, False
                         "quota": {"commentary_no_measure": 5, "summit_visit_investment_no_measure": 5},
                         "spread": "source_name"},
          "C_rescue_audit": {"n": 10, "by": None, "quota": {}, "spread": "source_name"}}
+# The disruption extractor's pilot (event-input-v1): disruption articles by type and source, and a few policy articles
+# to see what the disruption extractor finds in them. prefer: ids to take first (pilot(prefer=...)).
+PILOT_DISRUPTION = {"D_core": {"n": 25, "by": None, "quota": {}, "spread": "l3_disruption_type"},
+                    "E_adjacent": {"n": 10, "by": None, "quota": {}, "spread": "source_name"},
+                    "A_core": {"n": 5, "by": None, "quota": {}, "spread": "l3_instrument"}}
 
 
-def dirs(day: str, root: Path | None = None) -> dict[str, Path]:
-    r = Path(root or ROOT) / day
-    return {"dataset": r / "dataset", "text": r / "fulltext", "llm": r / "llm_extraction"}
+def dirs(day: str, root: Path | None = None, input_version: str = "policy-input-v1") -> dict[str, Path]:
+    r = Path(root or INPUTS[input_version]["root"]) / day
+    return {"dataset": r / "dataset", "text": r / "fulltext", "llm": r / "llm_extraction",
+            "llm_disruption": r / "llm_extraction_disruption"}
 
 
 def sha(s: str) -> str:
@@ -66,12 +82,13 @@ def sha(s: str) -> str:
 
 
 def policy_input(day: str, policy_dir: Path | None = None) -> tuple[Path, dict, pd.DataFrame]:
-    """The selected policy-input run of the day, checked: outputs match the manifest, known tiers, unique records,
-    every text present with the SHA-256 the builder recorded and matching the text layer 3 judged."""
+    """The selected input run of the day in policy_dir (default: the policy input), checked: outputs match the
+    manifest, known tiers, unique records, every text present with the SHA-256 the builder recorded and matching the
+    text layer 3 judged."""
     d = Path(policy_dir or POLICY_INPUT_DIR) / day
     cur = runs.current(d)
     if cur is None:
-        raise SystemExit(f"no policy-input run selected in {d}")
+        raise SystemExit(f"no input run selected in {d}")
     rd, m = cur
     runs.check(rd, m)
     PI = pd.read_parquet(rd / "input.parquet")
@@ -87,7 +104,7 @@ def policy_input(day: str, policy_dir: Path | None = None) -> tuple[Path, dict, 
     if not PI["text_matches_judged"].fillna(False).astype(bool).all():
         problems.append("texts not matching what layer 3 judged")
     if problems:
-        raise SystemExit(f"policy-input run {m['run_id']}: " + "; ".join(problems))
+        raise SystemExit(f"input run {m['run_id']}: " + "; ".join(problems))
     return rd, m, PI
 
 
@@ -137,7 +154,8 @@ def tables(day: str, prd: Path, pm: dict, PI: pd.DataFrame, G: pd.DataFrame) -> 
 
     pool = pm["counts"].get("rescue_pool") or 0
     n_c = int((PI["tier"] == "C_rescue_audit").sum())
-    source = f"policy_input/{day}/runs/{pm['run_id']}/input.parquet"
+    folder = INPUTS.get(pm.get("version"), INPUTS["policy-input-v1"])["input_dir"].name
+    source = f"{folder}/{day}/runs/{pm['run_id']}/input.parquet"
     A = pd.DataFrame({
         "article_id": PI["article_id"], "dataset_version": VERSION, "source_file": source,
         "source_record_id": PI["GKGRECORDID"], "gkg_record_id": PI["GKGRECORDID"], "week_start": week_start(day),
@@ -155,8 +173,9 @@ def tables(day: str, prd: Path, pm: dict, PI: pd.DataFrame, G: pd.DataFrame) -> 
                       "label_note": None}).astype({c: "string" for c in ("weak_event_id", "weak_event_title",
                                                                          "label_note")})
 
-    l3 = {f"l3_{c}": PI[f"l3_{c}"] if f"l3_{c}" in PI else PI[c] for c in L3_FIELDS}
-    X = pd.DataFrame({"article_id": PI["article_id"], "gkg_record_id": PI["GKGRECORDID"], "tier": PI["tier"],
+    l3 = {f"l3_{c}": PI[f"l3_{c}"] if f"l3_{c}" in PI else PI[c] for c in L3_FIELDS if f"l3_{c}" in PI or c in PI}
+    scope = {"scope": PI["scope"]} if "scope" in PI else {}       # event-input-v1: the extractor it is routed to
+    X = pd.DataFrame({"article_id": PI["article_id"], "gkg_record_id": PI["GKGRECORDID"], "tier": PI["tier"], **scope,
                       "url": PI["url"], "final_url": PI["final_url"], "source_name": PI["SourceCommonName"],
                       "pub_date": PI["pub_date"], "available_at": PI["available_at"], **l3,
                       **{c: PI[c] for c in PI.columns if c.startswith("l2_")},
@@ -243,7 +262,7 @@ def _publish(out: Path, manifest: dict, frames: dict) -> dict:
                 df.to_parquet(tmp / name, index=False, compression="zstd")
             else:
                 pq.write_table(schema.table(df, sch), tmp / name, compression="zstd")
-        manifest = {"run_id": run_id, "created_at": runs.now(), "code_version": proc.CODE_VERSION, **manifest,
+        manifest = {"run_id": run_id, "created_at": runs.now(), "code_version": config.CODE_VERSION, **manifest,
                     "outputs": {n: {"rows": len(df), "sha256": runs.sha256(tmp / n)} for n, (df, _) in frames.items()}}
         runs.publish(out, tmp, manifest)
     except BaseException:
@@ -257,13 +276,19 @@ def _keep(out: Path, fp: str) -> dict | None:
     return cur[1] if cur and cur[1].get("input_fingerprint") == fp and runs.valid(*cur) else None
 
 
-def make(day: str, policy_dir: Path | None = None, root: Path | None = None, gold_dir: Path | None = None) -> dict:
-    """Build (or keep) the day's dataset run and full-text run. Returns both manifests and whether each was kept."""
+def make(day: str, policy_dir: Path | None = None, root: Path | None = None, gold_dir: Path | None = None,
+         input_version: str = "policy-input-v1") -> dict:
+    """Build (or keep) the day's dataset run and full-text run from its input run of input_version (INPUTS; policy_dir
+    and root override its folders). Returns both manifests and whether each was kept."""
+    spec = INPUTS[input_version]
+    policy_dir = Path(policy_dir or spec["input_dir"])
     prd, pm, PI = policy_input(day, policy_dir)
+    if pm.get("version") != input_version:
+        raise SystemExit(f"input run {pm['run_id']} is {pm.get('version')}, not {input_version}")
     G, gold_link = gold_splits(gold_dir)
     t = tables(day, prd, pm, PI, G)
-    out = dirs(day, root)
-    plink = {"dir": str(Path(policy_dir or POLICY_INPUT_DIR) / day), "run_id": pm["run_id"],
+    out = dirs(day, root, input_version)
+    plink = {"dir": str(policy_dir / day), "run_id": pm["run_id"],
              "version": pm.get("version"), "manifest_sha256": runs.sha256(prd / runs.MANIFEST),
              "input_sha256": pm["outputs"]["input.parquet"]["sha256"]}
     upstream = {k: pm[k] for k in ("layer3", "layer2", "layer1") if k in pm}
@@ -280,15 +305,16 @@ def make(day: str, policy_dir: Path | None = None, root: Path | None = None, gol
         "store_cap_truncated": int(X["store_cap_truncated"].sum()),
         "gold_overlap": {str(k): int(v) for k, v in X["gold_split"].value_counts(dropna=True).items()},
         "chunks": len(C)}
-    dfp = runs.fingerprint({"policy_input": plink, "version": VERSION, "gold": gold_link})
+    dfp = runs.fingerprint({"policy_input": plink, "version": spec["version"], "gold": gold_link})
     dm = _keep(out["dataset"], dfp)
     kept_d = dm is not None
     if dm is None:
         dm = _publish(out["dataset"], {
-            "dataset": "l3_policy", "version": VERSION, "day": day, "policy_input_run": plink, "upstream": upstream,
+            "dataset": spec["dataset"], "version": spec["version"], "day": day, "policy_input_run": plink,
+            "upstream": upstream,
             "gold_dataset_run": gold_link, "gold_unreadable_splits": list(GOLD_UNREADABLE),
             "rules": {"article_id": "build.article_id(url) = sha1(url)[:16], as the gold dataset",
-                      "sample_stratum": "policy-input tier", "sample_weight": "C: rescue pool / sample; A, B: 1",
+                      "sample_stratum": spec["stratum"], "sample_weight": spec["weight"],
                       "weak_labels": "none: all label fields null", "l3_fields": "article-level context only"},
             "input_fingerprint": dfp, "counts": counts},
             {"articles.parquet": (t["articles"], schema.ARTICLES), "weak_labels.parquet": (t["weak_labels"], None),
@@ -299,13 +325,13 @@ def make(day: str, policy_dir: Path | None = None, root: Path | None = None, gol
     settings = {"extract": {k: config.EXTRACT[k] for k in ("min_words", "title_match", "title_mismatch")},
                 "clean": config.CLEAN, "quality": config.QUALITY, "chunk": config.CHUNK,
                 "text_source": TEXT_SOURCE, "store_max_chars": STORE_MAX_CHARS}
-    tfp = runs.fingerprint({"dataset_run": link, "settings": settings, "version": VERSION,
+    tfp = runs.fingerprint({"dataset_run": link, "settings": settings, "version": spec["version"],
                             "texts": sorted(zip(T["article_id"], T["raw_text_sha256"]))})
     tm = _keep(out["text"], tfp)
     kept_t = tm is not None
     if tm is None:
         tm = _publish(out["text"], {
-            "dataset": "l3_policy_fulltext", "version": VERSION, "day": day, "dataset_run": link,
+            "dataset": f"{spec['dataset']}_fulltext", "version": spec["version"], "day": day, "dataset_run": link,
             "selection": {"mode": "all", "rule": "every article of the dataset run"}, "settings": settings,
             "clean_config": runs.fingerprint({"clean": config.CLEAN, "quality": config.QUALITY}),
             "chunk_config": runs.fingerprint(config.CHUNK), "input_fingerprint": tfp, "counts": counts},
@@ -318,21 +344,23 @@ def make(day: str, policy_dir: Path | None = None, root: Path | None = None, gol
 # ---------------------------------------------------------------- pilot and dry run
 
 
-def pilot(X: pd.DataFrame, eligible: set[str]) -> tuple[list[str], dict]:
-    """A stratified pilot per PILOT: eligible articles not in an unreadable gold split, in the seeded order (_order),
-    quotas filled round robin over the spread field, preferring source domains not yet taken. Returns the ids and
-    the shortfall per tier and quota value."""
-    P = X[X["article_id"].isin(eligible) & ~X["gold_split"].isin(GOLD_UNREADABLE)].copy()
+def pilot(X: pd.DataFrame, eligible: set[str], spec: dict | None = None, prefer: set[str] = frozenset(),
+          exclude: set[str] = frozenset()) -> tuple[list[str], dict]:
+    """A stratified pilot per spec (default PILOT): eligible articles not in an unreadable gold split nor in exclude,
+    the prefer ids first (in the seeded order _order), then the rest filled round robin over the spread field in the
+    seeded order, preferring source domains not yet taken. Returns the ids and the shortfall per tier and quota value."""
+    P = X[X["article_id"].isin(eligible) & ~X["gold_split"].isin(GOLD_UNREADABLE) & ~X["article_id"].isin(exclude)].copy()
     P["_o"] = P["article_id"].map(_order)
     domain = dict(zip(X["article_id"], X["source_name"].astype(str)))
     picked, short = [], {}
-    for tier, spec in PILOT.items():
+    for tier, spec in (spec or PILOT).items():
         Q = P[P["tier"] == tier].sort_values("_o")
         groups = [(v, n, Q[Q[spec["by"]] == v]) for v, n in spec["quota"].items()] if spec["by"] else \
             [(None, spec["n"], Q)]
         for v, n, g in groups:
-            queues = {s: list(h["article_id"]) for s, h in g.groupby(g[spec["spread"]].astype(str), sort=True)}
-            got = []
+            got = list(g[g["article_id"].isin(prefer)].sort_values("_o")["article_id"])[:n]     # prefer: first
+            rest = g[~g["article_id"].isin(got)]
+            queues = {s: list(h["article_id"]) for s, h in rest.groupby(rest[spec["spread"]].astype(str), sort=True)}
             while len(got) < n and any(queues.values()):
                 for s in sorted(queues, key=_order):
                     if len(got) >= n or not queues[s]:
@@ -348,16 +376,22 @@ def pilot(X: pd.DataFrame, eligible: set[str]) -> tuple[list[str], dict]:
     return picked, short
 
 
-def dry_run(day: str, root: Path | None = None, pilot_n: int = 40) -> dict:
-    """extractrun.dry_run over every eligible article of the day's L3 input (no request), with the estimate split by
-    tier and for the stratified pilot."""
-    out = dirs(day, root)
+def dry_run(day: str, root: Path | None = None, pilot_n: int = 40, scope: str = "policy",
+            input_version: str = "policy-input-v1", pilot_spec: dict | None = None, prefer: set[str] = frozenset(),
+            exclude: set[str] = frozenset(), tiers: tuple[str, ...] | None = None) -> dict:
+    """extractrun.dry_run with the scope's extractor over every eligible article of the day's L3 input (of tiers, if
+    given) (no request), with the estimate split by tier and for the stratified pilot (pilot_spec, prefer, exclude:
+    see pilot)."""
+    out = dirs(day, root, input_version)
     data = extractrun.load(out["dataset"], out["text"])
     dd, _ = data["dataset"]
     X = pd.read_parquet(dd / "l3_context.parquet")
     el = extractrun.eligibility(data["A"])
     eligible = set(el[el == "eligible"].index)
-    r = extractrun.dry_run("eligible", None, out["dataset"], out["text"])
+    if tiers is not None:
+        eligible &= set(X.loc[X["tier"].isin(tiers), "article_id"])
+    r = extractrun.dry_run("eligible", None, out["dataset"], out["text"], scope=scope) if tiers is None else \
+        extractrun.dry_run("ids", sorted(eligible, key=_order), out["dataset"], out["text"], scope=scope)
     R = pd.DataFrame(r["articles"]).merge(X[["article_id", "tier", "gold_split"]], on="article_id")
     day0 = r["estimate"]["day"]
     model = r["model"]
@@ -367,16 +401,17 @@ def dry_run(day: str, root: Path | None = None, pilot_n: int = 40) -> dict:
         return {"articles": len(rows), "chunks": int(rows["chunks"].sum()),
                 "input_tokens": int(rows["input_tokens"].sum()), "output_tokens": int(rows["output_tokens"].sum()),
                 "usd": extractrun.cost_range(e, model, day0)}
-    ids, short = pilot(X, eligible)
+    ids, short = pilot(X, eligible, pilot_spec, prefer, exclude)
     status = pd.DataFrame({"tier": X.set_index("article_id")["tier"], "eligibility": el})
     return {
         "dataset_run": r["dataset_run"], "text_run": r["text_run"], "model": model, "settings": config.LLM,
+        "scope": scope, "input_version": input_version,
         "prompt_version": r["prompt_version"], "prompt_sha256": r["prompt_sha256"],
         "schema_sha256": r["schema_sha256"], "ok": r["ok"], "cached": r["cached"],
         "input_problems": {a: p for a, p in zip(R["article_id"], R["input_problems"]) if p},
         "weak_label_leaks": {a: p for a, p in zip(R["article_id"], R["weak_label_leaks"]) if p},
         "eligibility": {f"{a}|{b}": int(v) for (a, b), v in status.groupby(["tier", "eligibility"]).size().items()},
-        "all_eligible": est(R), "by_tier": {t: est(R[R["tier"] == t]) for t in TIERS},
+        "all_eligible": est(R), "by_tier": {t: est(R[R["tier"] == t]) for t in TIERS if t in set(X["tier"])},
         "pilot": {"ids": ids, "shortfall": short, **est(R[R["article_id"].isin(ids)]),
                   "by_tier": {t: int(v) for t, v in R[R["article_id"].isin(ids)]["tier"].value_counts().items()}},
         "assumptions": r["estimate"]["assumptions"], "pricing": r["estimate"]["pricing"], "day": day0,

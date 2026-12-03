@@ -10,9 +10,9 @@ import pyarrow.parquet as pq
 import pytest
 from test_event_data import write_gold
 
-from trade_risk_processor import runs
-from trade_risk_processor.event_data import build, chunking, config, extraction, extractrun, llm, schema
-from trade_risk_processor.event_data.extraction import Article
+from trade_risk_event_extractor import runs
+from trade_risk_event_extractor import build, chunking, config, extraction, extractrun, llm, schema
+from trade_risk_event_extractor.extraction import Article
 
 P = [("New Delhi, October 16: India raised the export duty on petrol to Rs 2.5 per litre and cut the duty on diesel "
       "exports to Rs 8.5 per litre, effective from October 16, the finance ministry said."),

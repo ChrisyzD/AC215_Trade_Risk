@@ -1,12 +1,30 @@
-"""Inputs and fixed settings of the event dataset. Every value here is part of the build's input fingerprint, so a
-change makes the next build a new run instead of keeping the selected one."""
+"""Inputs and fixed settings of the event extractor and its event datasets. Every value here is part of a run's input
+fingerprint, so a change makes the next run a new run instead of keeping the selected one."""
 
-from trade_risk_processor import config as proc
-from trade_risk_processor.jev_lab.cli import GOLD_DIR  # noqa: F401  $JEV_LAB_GOLD_DIR, or src/data-collector/dev/gold
+import os
+from pathlib import Path
+
+# ---------------------------------------------------------------- where things are
+# The extractor shares the processor's data folder: it reads layer 3's runs there and writes under events/. The same
+# variables as the processor, with the same defaults, so every path below is the one it had in the processor.
+DATA_DIR = Path(os.environ.get("PROCESSOR_DATA_DIR", "data"))
+CODE_VERSION = os.environ.get("CODE_VERSION", "dev")
+LAYER3_DIR = DATA_DIR / "processed" / "layer3"  # <day>/runs/<run_id>/ and text/<week>/*.jsonl (the fetch log)
+STORE_MAX_CHARS = 50_000                        # layer 3's fetch-log cap per body (its config.STORE_MAX_CHARS)
+
+
+def _repo_root() -> Path:
+    """$TRADE_RISK_REPO_ROOT, else the checkout this file is in (src/event-extractor/src/trade_risk_event_extractor)."""
+    return Path(os.environ["TRADE_RISK_REPO_ROOT"]) if os.environ.get("TRADE_RISK_REPO_ROOT") else \
+        Path(__file__).resolve().parents[4]
+
+
+REPO_ROOT = _repo_root()
+GOLD_DIR = Path(os.environ.get("JEV_LAB_GOLD_DIR") or REPO_ROOT / "src" / "data-collector" / "dev" / "gold")
 
 DATASET = "event_gold"
 VERSION = "v1"                                  # bump when the schema or the split rules change
-OUT_DIR = proc.DATA_DIR / "events" / DATASET    # runs/<run_id>/ and CURRENT.json, as layers 1 and 2 (runs.py)
+OUT_DIR = DATA_DIR / "events" / DATASET         # runs/<run_id>/ and CURRENT.json, as layers 1 and 2 (runs.py)
 
 # The two gold weeks that carry event labels. week_20260928.csv has none: event_map_20260928.jsonl belongs to labels
 # that are not in the repository, so it is read only to flag measure names the two maps group differently.
@@ -73,8 +91,8 @@ def settings() -> dict:
 # An extraction run reads the selected dataset run, fetches and extracts the selected articles' pages, chunks the text,
 # and writes runs/<run_id>/ under TEXT_OUT_DIR. Pages and extractions are cached in TEXT_CACHE_DIR (mutable, local,
 # gitignored); a run records the hashes of what it used. Article text is never committed.
-TEXT_OUT_DIR = proc.DATA_DIR / "events" / "fulltext"
-TEXT_CACHE_DIR = proc.DATA_DIR / "events" / "fulltext_cache"
+TEXT_OUT_DIR = DATA_DIR / "events" / "fulltext"
+TEXT_CACHE_DIR = DATA_DIR / "events" / "fulltext_cache"
 MAX_SELECTED = 50                  # articles one run may fetch without --allow-large (no bulk fetching by accident)
 
 FETCH = {
@@ -120,16 +138,16 @@ CHUNK = {"tokenizer": "whitespace_words", "target_tokens": 200, "overlap_tokens"
 DUP_SHINGLE = 5                          # word shingles for full-text duplicate checks
 DUP_JACCARD = 0.8
 DUP_CONTAINMENT = 0.8                     # or this share of the shorter text's shingles (copies with extra teasers)
-PILOT_SUBSET = 25                        # first bounded test: this many pilot articles (selection in textrun)
 
 
 # ---------------------------------------------------------------- LLM event extraction (Module 3A)
 # extractrun reads the selected dataset run (OUT_DIR) and extraction run (TEXT_OUT_DIR), asks the model for the event
 # mentions of each selected article, and writes runs/<run_id>/ under LLM_OUT_DIR. API responses are cached in
 # LLM_CACHE_DIR (local, gitignored); a run records the cache keys it used. No weak label reaches a prompt.
-LLM_OUT_DIR = proc.DATA_DIR / "events" / "llm_extraction"
-LLM_CACHE_DIR = proc.DATA_DIR / "events" / "llm_cache"
-LLM = {                                  # the prompt version is extraction.PROMPT_VERSION
+LLM_OUT_DIR = DATA_DIR / "events" / "llm_extraction"
+LLM_CACHE_DIR = DATA_DIR / "events" / "llm_cache"
+LLM_DISRUPTION_OUT_DIR = DATA_DIR / "events" / "llm_extraction_disruption"   # extractrun's disruption scope
+LLM = {                                  # the prompt version is extraction.PROMPT_VERSION (disruption.PROMPT_VERSION)
     "provider": "vertex",                # google-genai on Vertex AI (ADC, GOOGLE_CLOUD_PROJECT); "gemini" for the
                                          # Gemini API with GEMINI_API_KEY, as rag-baseline and api-service
     "location": "global",                # Vertex AI endpoint (gemini-3.8-flash: global, us, eu)
@@ -179,6 +197,34 @@ PRICING = {
 # Offline estimate (no tokenizer call): ~4 characters per token for English, and an output allowance per call
 ESTIMATE = {"chars_per_token": 4.0, "output_base": 150, "output_per_event": 110, "words_per_event": 250,
             "max_events": 8, "thinking": {"low": 0, "expected": 1000, "high": 4000}, "invalid_retry_rate": 0.1}
+
+# Vertex endpoints a run can be sent to (extract --endpoint). The default is LLM["location"] (global). "us" is the US
+# multi-region endpoint, used when global capacity is exhausted (429). The model, request and cache key are unchanged;
+# which endpoint answered is recorded per response (cache record, spend ledger, run manifest).
+VERTEX_ENDPOINTS = {"global": {"location": "global", "base_url": "https://aiplatform.googleapis.com/"},
+                    "us": {"location": "us", "base_url": "https://aiplatform.us.rep.googleapis.com/"}}
+# Budget price per endpoint where it may differ from PRICING. The multi-region list price was not checked: the regional
+# SKU (1.65 / 8.25, see PRICING_SOURCE) is used as an upper bound, so the budget errs on the safe side.
+PRICING_ENDPOINT = {"us": {"gemini-3.8-flash": [{"from": "2026-01-01", "input": 1.65, "output": 8.25}]}}
+
+# Fallback extraction model (extract --model NAME, disruption scope only), used when Gemini capacity is exhausted: a
+# Vertex Model Garden partner model behind the OpenAI-compatible endpoint (ADC), the transport event_identity's
+# annotators use. The prompt, schema, taxonomy and validation are the scope's own, unchanged; the request carries the
+# model's own provider and settings, so its cache key is its own: an answer is never filed under another model's key.
+# A run asks Gemini's cache first (answered articles are never asked again), then the accepted fallbacks', in order.
+# This entry is part of the disruption-v1 runs' settings (their fingerprints): keep it as it is. min_interval_s spaces
+# requests for a model with a per-minute quota. The price is the ceiling event_identity charges (no official Vertex
+# page was readable; see its config).
+FALLBACK_MODELS = {
+    "deepseek": {"provider": "vertex-openapi", "model": "deepseek-ai/deepseek-v4.1-flash-1017-maas",
+                 "location": "global", "seed": SEED, "max_output_tokens": 16384, "reasoning_effort": "high",
+                 "min_interval_s": 0.0},
+}
+PRICING["vertex-openapi"] = {
+    "deepseek-ai/deepseek-v4.1-flash-1017-maas": [{"from": "2026-01-01", "input": 0.6, "output": 2.4}],
+}
+PRICING_SOURCE["vertex-openapi"] = {"source": "event_identity PROVIDERS ceilings (unverified third-party listings)",
+                                    "checked": "2026-11-30"}
 
 # Articles of the initial pilot (8-10 of the eligible full-text pilot), with why each is there. Chosen with the weak
 # labels in view; the labels never reach the model.

@@ -1,5 +1,9 @@
-"""Event extraction from one article: the prompt, the response schema, validation and mention ids. Pure: no I/O, no
-model SDK (pydantic comes with the main dependencies).
+"""Policy event extraction from one article (extract-v2): the prompt, the response schema, validation and mention ids.
+Pure: no I/O, no model SDK (pydantic comes with the main dependencies).
+
+FROZEN. SYSTEM, TEMPLATE, PROMPT_VERSION and the response models are what the frozen policy mentions were extracted
+with; prompt_sha() and schema_sha() must stay equal to tests/test_policy_freeze.py's pins (and event_identity's). The
+disruption extractor (disruption.py) reuses the input, validation and id code below with its own prompt and schema.
 
 The model sees one article: its title, source, the time GDELT first saw it, the page's own date, and the cleaned text
 (Module 2B) cut into its chunks, labelled C0, C1, ... Overlapping chunk text is shown once, under the earlier label,
@@ -21,6 +25,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 PROMPT_VERSION = "extract-v2"
+EVENT_TYPE = "policy"
+ID_PREFIX = "m"                  # mention ids <article_id>:m<NN>
 
 SYSTEM = """You extract trade-related events from a single news article for a news-event clustering system. Later
 steps group mentions of the same event across many articles, so each mention must describe one concrete development
@@ -140,6 +146,17 @@ def check_input(a: Article) -> list[str]:
 DATE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$")
 
 
+def check_date(v: str | None) -> str | None:
+    """A date field's value: null, YYYY-MM, or a real calendar day YYYY-MM-DD (the response models' validator)."""
+    if v is None:
+        return None
+    if not DATE.match(v):
+        raise ValueError("must be YYYY-MM-DD or YYYY-MM")
+    if len(v) == 10:
+        date.fromisoformat(v)       # a real calendar day
+    return v
+
+
 class LLMEventMention(BaseModel):
     description: str = Field(min_length=10, max_length=400,
                              description="One self-contained sentence, at most 40 words")
@@ -156,13 +173,7 @@ class LLMEventMention(BaseModel):
     @field_validator("event_date", "effective_date")
     @classmethod
     def _date(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        if not DATE.match(v):
-            raise ValueError("must be YYYY-MM-DD or YYYY-MM")
-        if len(v) == 10:
-            date.fromisoformat(v)       # a real calendar day
-        return v
+        return check_date(v)
 
 
 class LLMExtraction(BaseModel):
@@ -186,12 +197,12 @@ def _norm(s: str) -> str:
     return " ".join(s.lower().split())
 
 
-def parse(text: str | None) -> tuple[LLMExtraction | None, list[str]]:
-    """The model's raw JSON as LLMExtraction, or None and the schema errors."""
+def parse(text: str | None, model: type[BaseModel] | None = None) -> tuple[BaseModel | None, list[str]]:
+    """The model's raw JSON as LLMExtraction (or another response model), or None and the schema errors."""
     if not text:
         return None, ["empty_response"]
     try:
-        return LLMExtraction.model_validate_json(text), []
+        return (model or LLMExtraction).model_validate_json(text), []
     except ValidationError as e:
         return None, [f"schema: {'.'.join(str(p) for p in err['loc']) or '<root>'}: {err['msg']}"
                       for err in e.errors()][:20]
@@ -212,7 +223,7 @@ def _spans(a: Article, cited: list[str]) -> list[str]:
     return out
 
 
-def validate(x: LLMExtraction, a: Article) -> tuple[list[str], list[str]]:
+def validate(x: BaseModel, a: Article) -> tuple[list[str], list[str]]:
     """(errors, warnings) of a parsed answer against its article. Errors make the answer invalid (asked again, then
     invalid_output); warnings are recorded with the mentions."""
     errors, warnings = [], []
@@ -264,9 +275,10 @@ def feedback(errors: list[str]) -> str:
 # ---------------------------------------------------------------- stored mentions
 
 
-def mentions(x: LLMExtraction, a: Article, warnings: list[str]) -> list[dict]:
+def mentions(x: BaseModel, a: Article, warnings: list[str], prefix: str = ID_PREFIX) -> list[dict]:
     """The answer's mentions as stored rows, in a canonical order (primary first, then salience, then first supporting
-    chunk, then description) with ids <article_id>:m<NN>. The same answer always gives the same ids."""
+    chunk, then description) with ids <article_id>:<prefix><NN> (m for policy). The same answer always gives the same
+    ids. content_sha256 hashes every answered field but the chunk labels, plus the chunk ids."""
     labels = {lab: cid for lab, cid, _ in segments(a)}
     index = {lab: i for i, (lab, _, _) in enumerate(segments(a))}
     order = sorted(range(len(x.events)), key=lambda i: (
@@ -278,12 +290,9 @@ def mentions(x: LLMExtraction, a: Article, warnings: list[str]) -> list[dict]:
         body = e.model_dump(exclude={"supporting_chunks"})
         cids = [labels[c] for c in dict.fromkeys(sorted(e.supporting_chunks, key=index.get))]
         rows.append(body | {
-            "event_mention_id": f"{a.article_id}:m{rank:02d}", "article_id": a.article_id, "mention_index": rank,
+            "event_mention_id": f"{a.article_id}:{prefix}{rank:02d}", "article_id": a.article_id, "mention_index": rank,
             "supporting_chunk_ids": cids,
             "content_sha256": hashlib.sha256(json.dumps(body | {"chunks": cids}, sort_keys=True).encode()).hexdigest(),
             "warnings": [w.split(": ", 1)[1] for w in warnings if w.startswith(f"event {i}: ")]})
     return rows
 
-
-def estimate_tokens(text: str, chars_per_token: float) -> int:
-    return round(len(text) / chars_per_token)

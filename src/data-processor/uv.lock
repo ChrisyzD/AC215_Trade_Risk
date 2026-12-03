@@ -1361,6 +1361,34 @@ wheels = [
 ]
 
 [[package]]
+name = "trade-risk-event-extractor"
+version = "0.1.0"
+source = { editable = "../event-extractor" }
+dependencies = [
+    { name = "google-genai" },
+    { name = "httpx" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "pyarrow" },
+    { name = "pydantic" },
+    { name = "trafilatura" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "google-genai", specifier = ">=2.31" },
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "numpy", specifier = ">=2.0.0" },
+    { name = "pandas", specifier = ">=3.0.6" },
+    { name = "pyarrow", specifier = ">=26.0.0" },
+    { name = "pydantic", specifier = ">=2" },
+    { name = "trafilatura", specifier = ">=2.3.1" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9.1.1" }]
+
+[[package]]
 name = "trade-risk-processor"
 version = "0.1.0"
 source = { editable = "." }
@@ -1376,6 +1404,9 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
+]
+events = [
+    { name = "trade-risk-event-extractor" },
 ]
 gcp = [
     { name = "google-cloud-storage" },
@@ -1396,6 +1427,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.1.1" }]
+events = [{ name = "trade-risk-event-extractor", editable = "../event-extractor" }]
 gcp = [{ name = "google-cloud-storage", specifier = ">=3" }]
 jev = [{ name = "typesafe-sdk", specifier = ">=0.7.5" }]
 

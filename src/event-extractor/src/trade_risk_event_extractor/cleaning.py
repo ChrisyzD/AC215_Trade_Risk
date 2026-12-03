@@ -25,7 +25,7 @@ first match wins:
 
 import re
 
-from trade_risk_processor.layer1_eval.rules import NON_ALNUM, clean_title
+from trade_risk_event_extractor.upstream import NON_ALNUM, clean_title
 
 RULES = ("title_line", "url_line", "contact_line", "timestamp_line", "subscription_prompt", "site_promo",
          "navigation", "related_link", "teaser_list", "byline", "author_profile", "legal_footer", "metadata_block",

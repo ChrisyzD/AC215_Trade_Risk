@@ -79,22 +79,6 @@ SPLITS = pa.schema([
     _f("pilot_reasons", pa.string(), True, "why, ';'-separated"),
 ])
 
-# Future model outputs, one row per article and model run. Not written by this module.
-PREDICTIONS = pa.schema([
-    _f("article_id", pa.string(), False, "joins articles"),
-    _f("run_id", pa.string(), False, "the prediction run"),
-    _f("model_kind", pa.string(), False, "llm_extraction | encoder | clustering"),
-    _f("model_name", pa.string(), False, "model or checkpoint name"),
-    _f("model_version", pa.string(), False, "pinned version or revision"),
-    _f("config_fingerprint", pa.string(), False, "prompt, schema or training configuration hash"),
-    _f("created_at", TS, False, "when the prediction was made"),
-    _f("event_representation", pa.string(), True, "structured extraction as JSON"),
-    _f("embedding_path", pa.string(), True, "where the vector is stored"),
-    _f("predicted_event_id", pa.string(), True, "cluster or resolved event id"),
-    _f("confidence", pa.float64(), True, "model confidence, if any"),
-])
-
-
 REMOVED_LINE = pa.struct([pa.field("line", pa.int32(), nullable=False), pa.field("rule", pa.string(), nullable=False)])
 
 # Module 2B: one extraction run's article results (every dataset article; unselected ones not_attempted) and the
@@ -212,6 +196,39 @@ MENTIONS = pa.schema([
     _f("model", pa.string(), False, "model asked"),
     _f("prompt_version", pa.string(), False, "extraction.PROMPT_VERSION"),
     _f("request_key", pa.string(), False, "cache key of the response the mention comes from"),
+])
+
+
+_DISRUPTION_FIELDS = [
+    _f("disruption_type", pa.string(), False, "disruption.DISRUPTION_TYPES (layer 3's codes)"),
+    _f("disruption_status", pa.string(), False, "threatened | ongoing | resolved | unknown"),
+    _f("place", pa.string(), True, "most specific place the article names"),
+    _f("countries", pa.list_(pa.string()), False, "ISO 3166-1 alpha-2 codes, at most four"),
+    _f("chokepoint", pa.string(), False, "disruption.CHOKEPOINTS (layer 3's codes)"),
+]
+
+# A disruption extraction run's mentions (extract-disruption-v1): MENTIONS plus the disruption fields; ids
+# <article_id>:d<NN>
+DISRUPTION_MENTIONS = pa.schema([*list(MENTIONS)[:12], *_DISRUPTION_FIELDS, *list(MENTIONS)[12:]])
+
+# The extractor's output for event clustering: one row per mention of either type, from any extraction run of either
+# scope (unified.py). Policy rows are the policy runs' rows unchanged (same ids, same content_sha256); disruption
+# fields are null on them.
+EVENT_MENTIONS = pa.schema([
+    _f("mention_id", pa.string(), False, "<article_id>:m<NN> (policy) or <article_id>:d<NN> (disruption)"),
+    _f("article_id", pa.string(), False, "joins the dataset run's articles"),
+    _f("event_type", pa.string(), False, "policy | disruption"),
+    _f("mention_index", pa.int32(), False, "NN, the canonical order within the article and type"),
+    *list(MENTIONS)[3:14],                     # description .. content_sha256: as MENTIONS
+    *[pa.field(f.name, f.type, True, f.metadata) for f in _DISRUPTION_FIELDS],   # null on policy rows
+    _f("warnings", pa.list_(pa.string()), False, "validation warnings of this mention"),
+    _f("title", pa.string(), False, "the article's title (its dataset run)"),
+    _f("source_name", pa.string(), False, "the article's source (its dataset run)"),
+    _f("crawl_time", pa.string(), False, "when GDELT first saw the article, YYYY-MM-DDTHH:MM:SSZ (its dataset run)"),
+    _f("model", pa.string(), False, "model asked"),
+    _f("prompt_version", pa.string(), False, "extract-v2 (policy) | extract-disruption-v1 (disruption)"),
+    _f("request_key", pa.string(), False, "cache key of the response the mention comes from"),
+    _f("extraction_run", pa.string(), False, "run id of the extraction run the mention comes from"),
 ])
 
 

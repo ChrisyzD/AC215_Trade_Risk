@@ -10,8 +10,8 @@ import pandas as pd
 import pytest
 from test_event_extraction import FakeClient
 
-from trade_risk_processor import runs
-from trade_risk_processor.event_data import build, config, extraction, extractrun, l3input
+from trade_risk_event_extractor import runs
+from trade_risk_event_extractor import build, config, extraction, extractrun, l3input
 
 DAY = "20261012"
 BODY = ("Officials in {c} confirmed on Monday that the government raised import tariffs on steel and aluminium "

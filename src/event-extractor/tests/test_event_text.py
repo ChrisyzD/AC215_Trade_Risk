@@ -11,14 +11,14 @@ import pytest
 from test_event_chunking import para
 from test_event_data import write_gold
 
-from trade_risk_processor import runs
-from trade_risk_processor.event_data import build, cleaning, config, schema
+from trade_risk_event_extractor import runs
+from trade_risk_event_extractor import build, cleaning, config, schema
 
 # ---------------------------------------------------------------- extraction
 
 trafilatura = pytest.importorskip("trafilatura", reason="not installed")
 httpx = pytest.importorskip("httpx", reason="not installed")
-from trade_risk_processor.event_data import fulltext, textrun
+from trade_risk_event_extractor import fulltext, textrun
 
 
 def prose(n: int, i: int) -> str:
