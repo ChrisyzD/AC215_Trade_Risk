@@ -1,7 +1,7 @@
 """Moved to src/event-extractor (package trade_risk_event_extractor). Compatibility aliases only, no code.
 
-The data processor ends at layer 3; event extraction is its own component. The processor's earlier event experiments
-(event_identity, event_reference, event_protocol, event_cluster, event_expansion and their scripts) still import
+The data processor ends at layer 3; event extraction is its own component. The processor's reference annotation
+(event_identity, event_reference, event_protocol and their scripts) still imports
 trade_risk_processor.event_data.<module>; each such name is the extractor's module object itself (sys.modules), so
 reading or setting a module attribute (e.g. config.LLM_MAX_COST_USD) acts on the one implementation.
 

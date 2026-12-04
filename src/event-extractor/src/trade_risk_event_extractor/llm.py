@@ -174,7 +174,7 @@ class OpenAPIClient:
 
 
 # ---------------------------------------------------------------- cumulative spend (several runs, one budget)
-# The row format and billing rule of event_cluster.full_llm's ledger (technical debt: that module keeps its own copy).
+# The row format and billing rule of the Milestone 3 full-LLM clustering ledger (milestone3 branch, commit 2417367).
 NOT_BILLED = frozenset({400, 401, 402, 403, 404, 413, 422, 429})   # 402: billing / prepaid credits exhausted
 
 

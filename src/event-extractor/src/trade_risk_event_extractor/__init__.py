@@ -6,8 +6,8 @@
         --unified--> event_mentions (schema.EVENT_MENTIONS) --> event clustering
 
 The data processor's code is never imported: its outputs are read as files (upstream.py), as event clustering reads
-this package's. The modules came from trade_risk_processor.event_data and trade_risk_processor.policy_input, which are
-now compatibility aliases of these.
+this package's. The modules came from trade_risk_processor.event_data (now compatibility aliases of these) and
+trade_risk_processor.policy_input (now inputs.py; its alias was removed).
 
 The offline gold event dataset (build.py: articles with weak AI event labels from the committed gold files, and
 textrun/fulltext.py: their pages fetched) is the older input path of the same extractor; its three tables (articles,

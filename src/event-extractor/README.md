@@ -53,19 +53,9 @@ parent run ids. Article ids are layer 3's; text is identified by `text_sha256`, 
 
 ## Running a day
 
-```
-cd src/event-extractor && uv sync
-export PROCESSOR_DATA_DIR=../../data/dev
-uv run event-extractor day 20261123                         # cache only: refused if an article was never answered
-uv run event-extractor day 20261123 --live --max-cost 5 \
-    --ledger ../../data/dev/events/extraction_campaigns/<campaign>/spend_ledger.jsonl --ledger-cap 12
-uv run event-extractor day 20261123 --scopes disruption --live --model deepseek   # disruption by the fallback model
-```
-
-`day` works for any date with a selected layer-3 run. The single steps are also available as commands: `input`,
-`l3input build|dry-run`, `extract`, `unify`, `compat-check` and `pins check`. See `--help`.
-For example, `l3input dry-run DAY --scope disruption --pilot-spec disruption` checks the prompts and estimates tokens
-and cost without sending a request.
+Use the Docker commands below. `day` accepts a date with a selected layer-3 run. Its single steps remain available as
+`input`, `l3input build|dry-run`, `extract`, `unify`, `compat-check` and `pins check` inside the container. Cache-only is the default;
+paid requests require explicit live/budget settings.
 
 ## Docker
 
@@ -153,8 +143,8 @@ Event clustering's contract (`mention_id`, `article_id`, `description`, ...) is 
 
 ## Frozen datasets
 
-All paths are under `data/dev/events/`. The data is local; nothing here is uploaded. The checks are in
-`tests/test_frozen_datasets.py` (read only; they skip without the data).
+All paths are under `data/dev/events/` (local; nothing is uploaded). The `extract-v2` Policy prompt/schema and existing ids
+are frozen. Policy ids end in `:mNN`, Disruption ids in `:dNN`.
 
 | Dataset | Run (manifest SHA-256) | Rows | Consumers |
 |---|---|---|---|
@@ -163,31 +153,24 @@ All paths are under `data/dev/events/`. The data is local; nothing here is uploa
 | Disruption mentions, `disruption_mentions` | `20261203T022754607734Z-15eef3` (`3a291385…`) | 1,371: train 495, validation 546, test 330 | clustering |
 | Unified, `event_mentions` | `20261203T022755060257Z-e8034c` (`d34d44e9…`) | 3,174 (1,803 policy + 1,371 disruption) | clustering |
 
-- **Days and partitions.** 20261012 is train, 20261026 and 20261109 are validation, and 20261116 is test. These follow
-  the policy partition; no D/E article is in the policy table.
-- **Layer 3.** Both event types read the same layer-3 run per day:
-  - 20261012: `…c42cd4`
-  - 20261026: `…16c498`
-  - 20261109: `…18cbf3`
-  - 20261116: `…9cdfd0`
-
-  Every frozen policy article has the same text and chunks in the event input the disruption extractor read.
-- **Disruption-v1.**
-  - Articles: 1,065 eligible D/E articles. 852 have mentions, 209 have none, and 4 failed.
-  - Models: Gemini 3.8 Flash answered 701 articles (794 mentions); DeepSeek v4.1 Flash answered 364 (577 mentions).
-  - Spend: $9.45 on the campaign ledger.
-  - Records: `article_models.csv` and `final_qc.json`, next to the pins.
-- **Reproduction.** The per-day runs are reproduced byte for byte from the cache alone. `finalize.sh` in the campaign
-  folder rebuilds them and both tables.
-- **Pins.** Older pins, such as disruption-v1's, give each dir relative to the repository root. New pins (`pins.write`)
-  give it relative to the data dir. `pins.read` and `event-extractor pins check FILE` accept both forms and check each
-  run's manifest SHA-256.
+- **Days and partitions.** 20261012 is train, 20261026 and 20261109 are validation, and 20261116 is test, following the
+  policy partition. Both event types read the same layer-3 run per day (`…c42cd4`, `…16c498`, `…18cbf3`, `…9cdfd0`).
+  The research cohort is a filtered view of extraction; production applies no research splits or exclusions.
+- **Disruption-v1.** 1,065 eligible D/E articles: 852 with mentions, 209 without, 4 failed (no mentions, recorded in the
+  campaign QC). Gemini 3.8 Flash answered 701 articles (794 mentions) and DeepSeek v4.1 Flash 364 (577 mentions), with
+  different granularity, so keep the per-article `model` when comparing counts or quality. Campaign ledger spend $9.45;
+  `article_models.csv`, `final_qc.json` and `finalize.sh` sit next to the pins and rebuild the runs byte for byte from cache.
+- **Pins.** Older pins (disruption-v1's) give each dir relative to the repository root, new ones (`pins.write`) relative to
+  the data dir; `event-extractor pins check FILE` accepts both and checks each run's manifest SHA-256.
 - **Versioning.** Dataset versions (Cloud Storage and W&B references) are made by the processor's `event_versions`.
+
+[`test_frozen_datasets.py`](tests/test_frozen_datasets.py) reads the pinned releases without rewriting them (it skips
+without the data). The daily CLI/container path is implemented; Cloud Run scheduling and Backend consumption are separate work.
 
 ## Tests
 
 ```
-cd src/event-extractor && env -u VITE_API_URL -u GEMINI_API_KEY uv run pytest -q
+src/event-extractor/docker-shell.sh pytest -q
 ```
 
 The tests run offline, with a fake model client and a mocked HTTP transport. With `data/dev` present they include the
@@ -236,9 +219,9 @@ frozen-dataset checks; without it, those checks skip. They cover:
 
   `tests/test_upstream_parity.py` fails if any of these differ from the processor's source. The library versions are
   the processor's (`[tool.uv] constraint-dependencies`), so pydantic writes the same response schema.
-- **The processor's older names still resolve.** The processor's event experiments (event_identity, event_reference,
-  event_protocol, event_cluster, event_expansion) import `trade_risk_processor.event_data.*` and
-  `trade_risk_processor.policy_input`. These are aliases of this package's modules and need `uv sync --group events` in
-  data-processor.
+- **The processor's older names still resolve.** The processor's reference annotation (event_identity, event_reference,
+  event_protocol) imports `trade_risk_processor.event_data.*`, aliases supplied through the processor's optional events
+  dependency group. The `policy_input` alias was removed with the processor's Milestone 3 clustering code; run
+  `event-extractor input DAY --version policy-input-v1` instead.
 - **The earlier gold-dataset path.** `build.py`, `fulltext.py` and `textrun.py` are kept because those experiments
   still import them. The layer-3 path does not use them.

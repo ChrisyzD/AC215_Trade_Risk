@@ -114,8 +114,8 @@ def test_event_input_becomes_dataset_and_fulltext_runs_with_scopes(data, tmp_pat
                      gold_dir=tmp_path / "no_gold")
 
 
-def test_processor_alias_path_still_runs_policy_input_v1():
-    assert inputs.VERSION == "policy-input-v1"          # trade_risk_processor.policy_input's main() default
+def test_default_version_is_policy_input_v1():
+    assert inputs.VERSION == "policy-input-v1"          # the former trade_risk_processor.policy_input's main() default
 
 
 # ---------------------------------------------------------------- local data (skipped without it)
