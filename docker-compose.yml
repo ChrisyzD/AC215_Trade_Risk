@@ -404,6 +404,88 @@ services:
     networks:
       - mlops-network
 
+  # Production clustering is independent of research partitions/reference labels. Input and pretrained model cache
+  # are read-only, output/vector caches separate. No credentials, network, shared venv, or annotation dependencies.
+  event-clustering:
+    profiles: ["events"]
+    build:
+      context: ./src/event-clustering
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/event-clustering:cpu-local
+    environment:
+      CLUSTERING_OUTPUT_DIR: /outputs
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - ${CLUSTERING_INPUT_DIR:-./data}:/data:ro
+      - ${CLUSTERING_RESULTS_DIR:-./data/clustering-results}:/outputs
+      - ${CLUSTERING_WORK_DIR:-./data/clustering-work}:/work
+      - ${CLUSTERING_MODEL_CACHE:-./src/event-clustering-model/models/hf_cache}:/models:ro
+    network_mode: none
+    cpus: 2
+    mem_limit: 2g
+
+  dev-clustering:
+    profiles: ["dev"]
+    build:
+      context: ./src/event-clustering
+      target: dev
+    image: trade-risk/event-clustering:cpu-dev
+    environment:
+      CLUSTERING_OUTPUT_DIR: /outputs
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - ./src/event-clustering:/repo/src/event-clustering:ro
+      - ${CLUSTERING_INPUT_DIR:-./data}:/data:ro
+      - ${CLUSTERING_RESULTS_DIR:-./data/clustering-results}:/outputs
+      - ${CLUSTERING_WORK_DIR:-./data/clustering-work}:/work
+      - ${CLUSTERING_MODEL_CACHE:-./src/event-clustering-model/models/hf_cache}:/models:ro
+    network_mode: none
+    cpus: 2
+    mem_limit: 2g
+
+  # Independent offline model environment: explicit dependency on the sibling inference package. Annotation code is
+  # deliberately not mounted/moved here while the existing pinned worker owns it. No credentials or startup sync.
+  dev-clustering-model:
+    profiles: ["model"]
+    build:
+      context: .
+      dockerfile: src/event-clustering-model/Dockerfile
+      target: dev
+      args:
+        TORCH: ${CLUSTERING_MODEL_TORCH:-cpu}
+    image: trade-risk/event-clustering-model:dev
+    environment:
+      CLUSTERING_RESEARCH_ARTIFACTS: /research
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - ./src/event-clustering:/repo/src/event-clustering:ro
+      - ./src/event-clustering-model:/repo/src/event-clustering-model:ro
+      - ${CLUSTERING_MODEL_DATA:-./data/dev}:/data:ro
+      - ${CLUSTERING_RESEARCH_ARTIFACTS:-./src/event-clustering-model/experiments}:/research:ro
+      - ${CLUSTERING_MODEL_WORK:-./data/clustering-model-work}:/work
+      - ${CLUSTERING_MODEL_CACHE:-./src/event-clustering-model/models/hf_cache}:/models:ro
+    network_mode: none
+    cpus: 2
+    mem_limit: 4g
+
+  clustering-replay:
+    profiles: ["clustering-integration"]
+    build:
+      context: .
+      dockerfile: src/event-clustering/experiments/production_smoke/Dockerfile
+    image: trade-risk/clustering-replay:local
+    volumes:
+      - ${CLUSTERING_INTEGRATION_SOURCE:-./data/dev}:/data:ro
+      - ${CLUSTERING_TEST_WORK:-./data/clustering-test-work}:/scratch
+    network_mode: none
+    cpus: 2
+    mem_limit: 2g
+
   # API Service (profile "app"): docker compose --profile app up api-service frontend-app
   # It serves committed seeds from memory (seed/events.jsonl for v1, seed/measures.json.gz for /v2, the web app's
   # API), so it needs neither Postgres nor Chroma yet;

@@ -22,12 +22,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [data-collector, data-processor, api-service, rag-baseline, measure-registry, forecaster, event-extractor]
+        service: [data-collector, data-processor, api-service, rag-baseline, measure-registry, forecaster, event-clustering,
+                  event-extractor, event-clustering-model]
     defaults:
       run:
         working-directory: src/${{ matrix.service }}
     env:
-      # data-processor's earlier event experiments import the extractor (src/event-extractor) through aliases
+      # data-processor's event reference annotation imports the extractor (src/event-extractor) through aliases
       GROUPS: ${{ matrix.service == 'data-processor' && '--group events' || '' }}
     steps:
       - uses: actions/checkout@v5
@@ -56,6 +57,7 @@ jobs:
           uv run --frozen $GROUPS --with pytest-cov pytest -q \
             --ignore=tests/test_gcs_integration.py \
             --cov=src --cov-report=term --cov-report=xml:coverage.xml \
+            --cov-fail-under=${{ matrix.service == 'event-clustering' && '50' || '0' }} \
             --junitxml=junit.xml
 
       - name: Coverage summary

@@ -149,3 +149,7 @@ docs/tasks/
 
 # relevance-tuner: profiles, pairs, labels, datasets, evaluations and the answer cache (datasets go to GCS)
 src/relevance-tuner/work/
+
+# draw.io autosave backups and tool caches
+*.bkp
+.ruff_cache/
