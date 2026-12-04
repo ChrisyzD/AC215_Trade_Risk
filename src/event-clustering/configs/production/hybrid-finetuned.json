@@ -1,0 +1,33 @@
+{
+  "schema": "event-clustering-method-v1",
+  "method": "hybrid-finetuned",
+  "model_version": "unavailable",
+  "encoder": {
+    "kind": "checkpoint",
+    "checkpoint": null,
+    "variant": "desc"
+  },
+  "clustering": {
+    "algorithm": "online_best",
+    "threshold": 0.75,
+    "same_article": false,
+    "k": 10,
+    "reject_lo": 0.7,
+    "accept_hi": 0.85,
+    "batch": 40,
+    "reconcile_window": 1000,
+    "evidence_chars": 500,
+    "member_chars": 300,
+    "workers": 1
+  },
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-3.8-flash",
+    "version": "gemini-3.8-flash",
+    "prompt_version": "batch-cluster-v1",
+    "thinking_level": "LOW",
+    "max_output_tokens": 16384,
+    "seed": 215,
+    "location": "global"
+  }
+}
