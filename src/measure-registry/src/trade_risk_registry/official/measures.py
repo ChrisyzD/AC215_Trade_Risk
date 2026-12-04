@@ -1,0 +1,813 @@
+"""Documents -> measures (offline, rules only).
+
+A measure is one action under one legal basis, with every official document about it on a dated timeline. The
+documents are first merged into **acts** (a White House post and its Federal Register publication are one act; so
+are an FR document and its republication). Acts are then grouped, by instrument:
+
+| instrument | one measure per | how later acts join |
+|---|---|---|
+| adcvd | Commerce case number (A-570-198); a USITC number before Commerce opens a case | case numbers; ITC numbers, mapped to cases through USITC orders or by country, product and time |
+| s301 | USTR docket (dockets filed together are one) | dockets; FR citations |
+| export_control | regulation (RIN), else docket, else the rule itself | the same keys |
+| s232, s201 | product: the first act on a product starts it | product words (one set inside the other, or Jaccard >= 0.6); the documents it cites only when it names no product |
+| s338, s122, ieepa, other | signed action whose title says what it does to imports | the documents it cites; a modification citing nothing known, the same-country measure with the most title words in common |
+
+A modification, suspension or ending joins **every** measure it cites (membership, not merging), so one order that
+amends three proclamations appears on all three timelines without fusing them; a measure of another instrument only
+if its own authority clause names that instrument. CBP messages (CSMS) and CBP notices only join (CBP's FR notices by
+what their title and summary cite). An act that would start a measure must be a proposal or a decision; anything
+else that cites nothing known stays unattached (counted in the manifest).
+
+Documents shared by several measures. Section 338 on Canada is three proclamations (alcoholic beverages, dairy, motor
+vehicles) with one suspension and CBP messages about all three. Two rules keep such a document from spreading one
+measure's details to its siblings:
+
+- Joining (`_directly`, the instruments grouped by citation): an act that cites a measure through a document only that
+  measure holds joins it; a measure it reaches only through a shared document (the suspension) is dropped when
+  another is reached directly. A modification of the motor-vehicle proclamation that also cites the suspension joins
+  motor vehicles only. An act that reaches none directly joins all it cites, as before.
+- Goods and rates (tariff instruments): `hs`, `ch99` and `rates` come from the documents only this measure holds. What a
+  shared document lists goes to `hs_shared`, `ch99_shared` and `rates_shared`, since it does not say whose goods it
+  names; a measure with codes only there is flagged for review. AD/CVD keeps them together: a document shared by an
+  AD and a CVD case, or by several countries' cases of one investigation, covers the same goods.
+
+Stage of a measure: the highest of proposal < passed < in_force it has reached by `as_of`. For duties set by
+proclamation, order or USTR notice, in_force means the start time has passed (`schedule`); `in_force_evidence` says
+whether CBP's own implementation record exists for it ('cbp': a CSMS message, or a CBP notice in the Federal
+Register) or only the signed text gives the start ('text'). The CSMS archive starts in September 2026, so older
+measures often have only 'text'. AD/CVD duties are in force from the publication of Commerce's order; a rule from its
+effective date. A measure has ended at an ending document, a negative determination, or the end its decision states
+(a Section 122 surcharge's 150 days) once that has passed.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+
+from . import classify, countries
+
+TARIFF = ("s232", "s301", "s122", "s338", "s201", "ieepa", "other")
+LABELS = {
+    "s232": "Section 232 (national security)", "s301": "Section 301 (unfair trade practices)",
+    "s122": "Section 122 (balance of payments)", "s338": "Section 338 (discrimination)",
+    "s201": "Section 201 (safeguard)", "ieepa": "IEEPA (emergency powers)",
+    "adcvd": "Antidumping / countervailing duty", "export_control": "Export controls (BIS rule)",
+    "other": "Other presidential tariff action",
+}
+SOURCE_LABELS = {"federal_register": "Federal Register", "public_inspection": "Federal Register (public inspection)",
+                 "white_house": "White House", "csms": "CBP (CSMS)", "usitc": "USITC", "derived": "From the documents"}
+_FAMILY_GENERIC = frozenset(
+    "section 232 201 national security investigation notice request public comment adoption procedure process tariff "
+    "inclusion exclusion duty implementation guidance update updated information csms cert certification testing "
+    "environment trade act adjusting adjust action measure presidential proclamation executive order safeguard "
+    "regime further strengthening modifying amendment amendments competition facilitate positive adjustment "
+    "addressing threat ensuring resilience economic through new rule interim final temporary".split())
+
+
+def ts(s: str | None) -> datetime | None:
+    return datetime.fromisoformat(s) if s else None
+
+
+def iso(t: datetime | None) -> str | None:
+    return t.astimezone(UTC).isoformat(timespec="seconds") if t else None
+
+
+@dataclass(eq=False)                      # acts and measures are compared by identity
+class Act:
+    docs: list[dict]
+    key: str
+    instrument: str | None
+    stage: str | None
+    role: str | None
+    available_at: datetime
+    title: str
+    product: str
+    words: frozenset
+    title_words: frozenset
+    keys: set
+    cites: set
+    countries: list
+    all_partners: bool
+    agency: str
+    instruments: frozenset = frozenset()     # every authority its documents name (an order may invoke IEEPA and 232)
+
+    @property
+    def is_cbp(self) -> bool:
+        """CBP's implementation record: a CSMS message, or a CBP notice in the Federal Register."""
+        return any(d["source"] == "csms" or d["agency"] == "cbp" for d in self.docs)
+
+
+@dataclass(eq=False)
+class Measure:
+    instrument: str
+    key: str
+    acts: list[Act] = field(default_factory=list)
+    words: frozenset = frozenset()
+    keys: set = field(default_factory=set)
+    aliases: set = field(default_factory=set)
+    country: str | None = None
+    kind: str | None = None          # AD or CVD
+    joined_by_words: bool = False    # a modification joined by title words, not by a citation
+
+    def add(self, act: Act) -> None:
+        if act not in self.acts:
+            self.acts.append(act)
+            self.keys |= act.keys
+
+
+# ---------------------------------------------------------------- acts
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def acts_from(docs: list[dict]) -> list[Act]:
+    """Merge documents that are the same act: `same_as` (White House <-> FR) and shared FR document numbers."""
+    parent = {d["doc_id"]: d["doc_id"] for d in docs}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: str, b: str) -> None:
+        if a in parent and b in parent:
+            parent[find(a)] = find(b)
+
+    by_frdoc: dict[str, str] = {}
+    for d in docs:
+        for o in d.get("same_as") or []:
+            union(d["doc_id"], o)
+        for k in d["keys"]:
+            if k.startswith("FRDOC:"):
+                if k in by_frdoc:
+                    union(d["doc_id"], by_frdoc[k])
+                by_frdoc[k] = d["doc_id"]
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for d in docs:
+        groups[find(d["doc_id"])].append(d)
+    out = []
+    for group in groups.values():
+        group.sort(key=lambda d: (d["available_at"] or "", d["doc_id"]))
+        fr = [d for d in group if d["source"] in ("federal_register", "public_inspection")]
+        classified = [d for d in fr if d["instrument"]] + [d for d in group if d["instrument"] and d not in fr]
+        primary = classified[0] if classified else (fr or group)[0]
+        wh = next((d for d in group if d["source"] == "white_house"), None)
+        key = (f"wh-{wh['number']}" if wh else f"fr-{fr[0]['number']}" if fr else _slug(group[0]["doc_id"]))
+        keys = set().union(*(set(d["keys"]) for d in group))
+        cites = set().union(*(set(d["cites"]) for d in group)) - keys
+        title = (fr[0]["title"] if fr else primary["title"]) or ""
+        product = primary.get("product") or ""
+        out.append(Act(
+            docs=group, key=_slug(key), instrument=primary["instrument"], stage=primary["stage"], role=primary["role"],
+            available_at=min(ts(d["available_at"]) for d in group if d["available_at"]), title=title, product=product,
+            words=classify.product_words(product) - _FAMILY_GENERIC,
+            title_words=classify.product_words(title) - _FAMILY_GENERIC, keys=keys, cites=cites,
+            countries=primary.get("countries") or [], all_partners=any(d.get("all_partners") for d in group),
+            agency=primary["agency"], instruments=frozenset(i for d in group for i in d.get("instruments") or [])))
+    return sorted(out, key=lambda a: (a.available_at, a.key))
+
+
+# ---------------------------------------------------------------- grouping
+
+def related(act: Act, words: frozenset) -> bool:
+    """Product words: one set inside the other, or Jaccard >= 0.6. A phrase-less act uses its title's words, and
+    then only a measure whose words all appear in that title matches."""
+    if not words:
+        return False
+    if act.words:
+        p = act.words
+        if p <= words or words <= p:
+            return True
+        return len(p & words) / len(p | words) >= 0.6
+    return bool(act.title_words) and words <= act.title_words
+
+
+def _cited(act: Act, measures: list[Measure]) -> list[Measure]:
+    return [m for m in measures if act.cites & m.keys]
+
+
+CITATION_FAMILY = ("ieepa", "s122", "s338", "other")     # the instruments citation_family groups
+
+
+def _directly(act: Act, cited: list[Measure], pool: list[Measure]) -> list[Measure]:
+    """Of the measures an act cites, those it reaches through a document only that measure holds; all of them if it
+    reaches none that way. `pool` is every measure so far, to count who holds each act. Only when every cited measure
+    is one citation_family groups: AD/CVD cases, dockets and product families are matched by their own keys."""
+    if len(cited) < 2 or any(m.instrument not in CITATION_FAMILY for m in cited):
+        return cited
+    held: dict[int, int] = defaultdict(int)
+    for m in pool:
+        for a in m.acts:
+            held[id(a)] += 1
+    direct = [m for m in cited if any(act.cites & a.keys for a in m.acts if held[id(a)] == 1)]
+    return direct or cited
+
+
+def product_joins(act: Act, candidates: list[Measure]) -> list[Measure]:
+    """Product first: a proclamation on copper cites the steel proclamation in passing (stacking rules) and must
+    not join steel. Citations decide only for a document that names no product."""
+    by_product = [m for m in candidates if related(act, m.words)]
+    if by_product or act.words:
+        return by_product
+    return _cited(act, candidates)
+
+
+def product_family(acts: list[Act], instrument: str, measures: list[Measure], loose: list[Act]) -> None:
+    mine: list[Measure] = []
+    for act in acts:
+        joined = product_joins(act, mine)
+        if joined:
+            for m in joined:
+                m.add(act)
+        elif act.role in ("root", "member") and act.stage in ("proposal", "passed") and act.words:
+            m = Measure(instrument, act.key, words=act.words)
+            m.add(act)
+            mine.append(m)
+        else:
+            loose.append(act)
+    measures += mine
+
+
+def _same_subject(act: Act, candidates: list[Measure]) -> Measure | None:
+    """A modification that cites nothing known: the measure with the same countries whose first title shares the
+    most words with it (Jaccard >= 0.25). Countries must be named on both sides."""
+    if not act.countries:
+        return None
+    best, score = None, 0.25
+    for m in candidates:
+        root = m.acts[0]
+        if set(root.countries) != set(act.countries):
+            continue
+        s = len(act.title_words & root.title_words) / max(1, len(act.title_words | root.title_words))
+        if s >= score:
+            best, score = m, s
+    return best
+
+
+def _may_join(act: Act, m: Measure) -> bool:
+    """A signed document joins a measure of another instrument only if its own authority clause names that
+    instrument (the UK deal's order invokes section 232 and amends the steel duties; the Israel agreement's
+    proclamation only mentions them)."""
+    return m.instrument == act.instrument or m.instrument in act.instruments
+
+
+def citation_family(acts: list[Act], instrument: str, measures: list[Measure], loose: list[Act]) -> None:
+    mine: list[Measure] = []
+    for act in acts:
+        cited = _directly(act, [m for m in _cited(act, measures + mine) if _may_join(act, m)], measures + mine)
+        # a decision joins the proposal it cites; a modification, ending or notice joins what it cites
+        undecided = [m for m in cited if m.instrument == instrument and not any(a.stage == "passed" for a in m.acts)]
+        if act.role == "root" and act.stage in ("proposal", "passed") and not undecided:
+            m = Measure(instrument, act.key, words=act.words)
+            m.add(act)
+            mine.append(m)
+        elif cited:
+            for m in (undecided or cited):
+                m.add(act)
+        elif act.role == "member" and (near := _same_subject(act, [x for x in measures + mine if x.instrument == instrument])):
+            near.add(act)                 # 'Progress on the Situation at Our Northern Border' cites only by date
+            near.joined_by_words = True
+        elif act.stage in ("proposal", "passed") and act.role != "join_only":
+            m = Measure(instrument, act.key, words=act.words)     # a modification of a pre-2025 action
+            m.add(act)
+            mine.append(m)
+        else:
+            loose.append(act)
+    measures += mine
+
+
+def docket_family(acts: list[Act], prefix: str, instrument: str, measures: list[Measure], loose: list[Act]) -> None:
+    """One measure per docket group (dockets that appear on one document together)."""
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for act in acts:
+        ds = sorted(k for k in act.keys if k.startswith(prefix))
+        for d in ds[1:]:
+            parent[find(d)] = find(ds[0])
+        for d in ds[:1]:
+            find(d)
+    by_root: dict[str, Measure] = {}
+    for d in sorted(parent):
+        r = find(d)
+        if r not in by_root:
+            by_root[r] = Measure(instrument, _slug(r.split(":", 1)[1]))
+    mine = list(by_root.values())
+    cited_by: dict[str, Measure] = {}          # what the docketed documents cite -> their measure
+    for act in acts:
+        ds = [k for k in act.keys if k.startswith(prefix)]
+        if ds:
+            by_root[find(ds[0])].add(act)
+            for c in act.cites:
+                cited_by.setdefault(c, by_root[find(ds[0])])
+    for act in acts:
+        if any(k.startswith(prefix) for k in act.keys):
+            continue
+        # a document without a docket joins what it cites, or the docket whose documents cite it (an initiation
+        # filed without a docket, cited by the determinations filed under one)
+        cited = _cited(act, mine) or list({id(m): m for k in act.keys if (m := cited_by.get(k))}.values())
+        if cited:
+            for m in cited:
+                m.add(act)
+        elif act.stage in ("proposal", "passed") and act.role != "join_only":
+            m = Measure(instrument, act.key, words=act.words)
+            m.add(act)
+            mine.append(m)
+        else:
+            loose.append(act)
+    measures += [m for m in mine if m.acts]
+
+
+def _commerce_countries(acts: list[Act]) -> dict[str, str]:
+    """Commerce country codes learned from notices with one case number and one country, over the static table."""
+    learned = dict(countries.COMMERCE)
+    for act in acts:
+        cases = [k[5:] for k in act.keys if k.startswith("CASE:")]
+        if len(cases) == 1 and len(act.countries) == 1:
+            learned[cases[0].split("-")[1]] = act.countries[0]
+    return learned
+
+
+def adcvd_family(acts: list[Act], measures: list[Measure], loose: list[Act]) -> None:
+    commerce = [a for a in acts if a.agency == "ita"]
+    prefixes = _commerce_countries(commerce)
+    cases: dict[str, Measure] = {}
+    for act in commerce:
+        for k in sorted(k for k in act.keys if k.startswith("CASE:")):
+            c = k[5:]
+            if c not in cases:
+                cases[c] = Measure("adcvd", _slug(c), words=act.words, country=prefixes.get(c.split("-")[1]),
+                                   kind="AD" if c.startswith("A") else "CVD")
+            cases[c].add(act)
+            if not cases[c].words and act.words:
+                cases[c].words = act.words
+    inv: dict[str, Measure] = {}
+
+    def match(number: str, country: str | None, words: frozenset, when: datetime) -> Measure | None:
+        kind = "CVD" if number.startswith("701") else "AD"
+        best, score = None, 0.0
+        for m in cases.values():
+            if m.kind != kind or not country or m.country != country or not m.words:
+                continue
+            first = min(a.available_at for a in m.acts)
+            if abs((first - when).days) > 400:
+                continue
+            s = len(words & m.words) / len(words | m.words) if words else 0.0
+            if (words <= m.words or m.words <= words) and words:
+                s = max(s, 0.75)
+            if s >= 0.5 and s > score:
+                best, score = m, s
+        return best
+
+    records = [a for a in acts if a.agency == "itc" and any(d["source"] == "usitc" for d in a.docs)]
+    for act in records:
+        rec = act.docs[0]
+        by_case = {o.get("number"): o.get("case") for o in rec.get("orders") or []}
+        for sub in rec.get("subs") or []:
+            n = sub.get("number")
+            if not n or n.startswith("TA-201"):
+                continue
+            raw_n = n.replace("-TA-", "-")
+            m = cases.get(by_case.get(raw_n) or by_case.get(n) or "")
+            if m is None:
+                m = match(n, sub.get("country_code"), act.words, act.available_at)
+            if m is None:
+                m = inv.get(n) or Measure("adcvd", _slug(n), words=act.words, country=sub.get("country_code"),
+                                          kind="CVD" if n.startswith("701") else "AD")
+                inv[n] = m
+            m.aliases.add(n)
+            m.keys.add(f"INV:{n}")
+            m.add(act)
+    by_inv = {a: m for m in list(cases.values()) + list(inv.values()) for a in m.aliases}
+    for act in acts:
+        if act in commerce or act in records:
+            continue
+        hits = {id(m): m for k in act.keys if k.startswith("INV:") and (m := by_inv.get(k[4:]))}
+        if not hits:
+            for k in act.keys:
+                if k.startswith("INV:"):
+                    m = match(k[4:], (act.countries or [None])[0] if len(act.countries) == 1 else None, act.words,
+                              act.available_at)
+                    if m:
+                        hits[id(m)] = m
+        if hits:
+            for m in hits.values():
+                m.add(act)
+        else:
+            loose.append(act)
+    measures += [m for m in list(cases.values()) + list(inv.values())
+                 if any(a.stage not in (None, "procedural") for a in m.acts)]
+
+
+def group(acts: list[Act]) -> tuple[list[Measure], list[Act]]:
+    measures: list[Measure] = []
+    loose: list[Act] = []
+    joiners = [a for a in acts if a.role == "join_only" and a.agency in ("cbp",)]
+    by_inst: dict[str, list[Act]] = defaultdict(list)
+    for a in acts:
+        if a.instrument and a not in joiners:
+            by_inst[a.instrument].append(a)
+    adcvd_family(by_inst.pop("adcvd", []), measures, loose)
+    docket_family(by_inst.pop("s301", []), "DOCKET:USTR-", "s301", measures, loose)
+    for inst in ("s232", "s201"):
+        product_family(by_inst.pop(inst, []), inst, measures, loose)
+    for inst in ("ieepa", "s122", "s338", "other"):
+        citation_family(by_inst.pop(inst, []), inst, measures, loose)
+    ec = by_inst.pop("export_control", [])
+    keyed = []
+    for a in ec:
+        k = next((x for x in sorted(a.keys) if x.startswith("RIN:")), None) or \
+            next((x for x in sorted(a.keys) if x.startswith("DOCKET:BIS-")), None)
+        if k:
+            a.keys.add(f"GROUP:{k}")
+        keyed.append(a)
+    docket_family(keyed, "GROUP:", "export_control", measures, loose)
+    # CBP messages and notices, and anything left over: join what they cite, else (232/201) by product words
+    for act in sorted(joiners + loose, key=lambda a: a.available_at):
+        if act.instrument in ("s232", "s201"):
+            cited = product_joins(act, [m for m in measures if m.instrument == act.instrument])
+        elif act in joiners:
+            cited = _cited(act, measures)
+            same = [m for m in cited if m.instrument == act.instrument]
+            cited = _directly(act, same or cited, measures)   # a CBP message about Section 338: the 338 measures it cites
+        else:
+            cited = _directly(act, [m for m in _cited(act, measures) if _may_join(act, m)], measures)
+        for m in cited:
+            m.add(act)
+    attached = {id(a) for m in measures for a in m.acts}
+    return measures, [a for a in joiners + loose if id(a) not in attached]
+
+
+# ---------------------------------------------------------------- what a measure says
+
+def _starts(act: Act, floor: datetime | None = None) -> list[datetime]:
+    """Start times an act states, from `floor` on. By default the floor is the act's own signing or publication:
+    an earlier date in a signed text is a reference to an earlier action, not a start."""
+    if floor is None:
+        # implementing notices are often published a few days after the start they state (USTR's notice of July 28
+        # for duties from July 24); a reference to an earlier action is months back
+        floor = act.available_at - timedelta(days=10)
+        signed = [ts(d["signed_on"] + "T00:00:00+00:00") for d in act.docs if d.get("signed_on")]
+        if signed:
+            floor = min(floor, min(signed) - timedelta(days=1))
+    return sorted({t for d in act.docs for e in d.get("effective_times") or [] if (t := ts(e["at"])) >= floor})
+
+
+def schedule(m: Measure) -> tuple[datetime | None, str | None, Act | None, bool]:
+    """(start, 'cbp' or 'text', the act that states it, whether CBP has implementation records from the start on).
+
+    The signed texts set the schedule: the first decision's start, moved later by a document published before that
+    start (a suspension, a delay); never earlier. CBP's own start time wins when it falls on the same day or up to a week
+    later (CBP states the implemented time; 'went into effect on ...' may report it after the fact). A CBP date
+    before the schedule (a back-dated technical change) or long after it (a later change) does not move the start.
+    With no start in the signed texts, CBP's earliest start is used."""
+    passed = [a for a in m.acts if a.stage == "passed" and not a.is_cbp]
+    floor = min((a.available_at for a in m.acts if a.stage == "passed"), default=None)
+    if floor is None:
+        return None, None, None, False
+    when, src = None, None
+    for a in sorted(passed, key=lambda a: a.available_at):
+        starts = _starts(a)
+        # a document published before the start can only delay it (a suspension, a pause): a rule carrying out
+        # another part of the action ("Measures To Restrict Stockpiling of Polysilicon ...", in force at once) does
+        # not bring the duties forward
+        if starts and (when is None or (a.available_at < when and starts[0] > when)):
+            when, src = starts[0], a
+    cbp = sorted(((t, a) for a in m.acts if a.is_cbp for t in _starts(a, floor - timedelta(days=1))),
+                 key=lambda x: x[0])
+    week = timedelta(days=7)
+    if when is None:
+        return (cbp[0][0], "cbp", cbp[0][1], True) if cbp else (None, None, None, False)
+    # same day, or a delay of up to a week; an earlier date in a CBP notice is a back-dated technical change
+    near = sorted(((abs(t - when), t, a) for t, a in cbp if t.date() == when.date() or when <= t <= when + week),
+                  key=lambda x: x[0])
+    if near:
+        return near[0][1], "cbp", near[0][2], True
+    confirmed = any(a.is_cbp and a.available_at >= when - week for a in m.acts)
+    return when, "text", src, confirmed
+
+
+def _rule_effective(m: Measure) -> datetime | None:
+    out = []
+    for a in m.acts:
+        if a.stage != "passed":
+            continue
+        for d in a.docs:
+            if d.get("effective_on"):
+                out.append(ts(d["effective_on"][:10] + "T05:00:00+00:00"))
+            elif d.get("effective_times"):
+                out.append(ts(d["effective_times"][0]["at"]))
+            elif d.get("published_on"):
+                out.append(ts(d["published_on"][:10] + "T12:00:00+00:00"))
+    return min(out) if out else None
+
+
+def _doc_starts(instrument: str, a: Act, d: dict) -> list[str]:
+    """The start times a decided document sets: a tariff decision's or notice's stated effective times (from its own
+    date on, as `_starts` reads them); an AD/CVD order's publication; an export-control rule's effective date."""
+    if a.stage not in ("passed", "in_force"):
+        return []
+    if instrument in TARIFF:
+        return [iso(t) for t in _starts(a)]
+    if instrument == "adcvd" and a.stage == "in_force" and a.agency == "ita" and d.get("published_on"):
+        return [d["published_on"][:10] + "T12:00:00+00:00"]
+    if instrument == "export_control" and a.stage == "passed":
+        if d.get("effective_on"):
+            return [d["effective_on"][:10] + "T05:00:00+00:00"]
+        if d.get("effective_times"):
+            return [iso(ts(d["effective_times"][0]["at"]))]
+    return []
+
+
+def _effective(instrument: str, acts: list[Act], events: list[dict]) -> datetime | None:
+    """When the duties (or the rule) start, as the given acts and USITC steps set it: `schedule` for tariffs, the
+    first order for AD/CVD, the rule's effective date for export controls."""
+    if instrument in TARIFF:
+        return schedule(Measure(instrument, "", acts=list(acts)))[0]
+    if instrument == "adcvd":
+        orders = [ts(d["published_on"] + "T12:00:00+00:00") for a in acts if a.stage == "in_force" and a.agency == "ita"
+                  for d in a.docs if d.get("published_on")]
+        orders += [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] == "in_force"]
+        return min(orders) if orders else None
+    if instrument == "export_control":
+        return _rule_effective(Measure(instrument, "", acts=list(acts)))
+    return None
+
+
+def schedule_history(m: Measure, events: list[dict]) -> list[dict]:
+    """The start as it was known over time: when one first became known and each time it changed, oldest first,
+    `[{"known_at", "effective_at"}]` (`effective_at` null when a later document dropped it). The API reads the
+    measure's start as it stood at any time from it (step 3 of the plan: forecasts issued in the past, base rates)."""
+    acts = sorted(m.acts, key=lambda a: a.available_at)
+    dated = [(ts(e["date"] + "T12:00:00+00:00"), e) for e in events]
+    out: list[dict] = []
+    last = None
+    for t in sorted({a.available_at for a in acts} | {t for t, _ in dated}):
+        when = _effective(m.instrument, [a for a in acts if a.available_at <= t], [e for u, e in dated if u <= t])
+        if when != last:
+            out.append({"known_at": iso(t), "effective_at": iso(when)})
+            last = when
+    return out
+
+
+def _says(d: dict, shared: bool, decided: bool, starts: list[str] | None = None) -> dict:
+    """What one document says about whom and which goods, so that a reader of the timeline can see the measure as it
+    stood at any time (the API's linker and forecasts, steps 2 and 3 of docs/official-verification/PLAN.md): the
+    countries it names, whether it reaches every trading partner, the HS headings (4 digits) it lists, the duty rates
+    it sets (a decision's or an implementation notice's, as `rates` counts them), the start times it sets, and whether
+    it sits on other measures too (its goods and rates are then not this measure's alone)."""
+    hs = {h.replace(".", "")[:4] for h in d.get("hs") or []}
+    return {"countries": [c for c in d.get("countries") or [] if c != "US"], "all_partners": bool(d.get("all_partners")),
+            "hs4": sorted(h for h in hs if len(h) == 4),
+            "rates": sorted({float(r) for r in d.get("rates") or []}) if decided else [],
+            "starts": starts or [], "shared": shared}
+
+
+def _entries(m: Measure, shared: frozenset[int] = frozenset()) -> list[dict]:
+    """One timeline entry per document; a USITC record gives one per dated step (an order only for its own case).
+    `shared`: the ids of acts that sit on more than one measure (summarise)."""
+    rows = []
+    for a in m.acts:
+        sh = m.instrument in TARIFF and id(a) in shared
+        for d in a.docs:
+            says = _says(d, sh, a.stage in ("passed", "in_force"), _doc_starts(m.instrument, a, d))
+            if d["source"] == "usitc":
+                for e in d.get("events") or []:
+                    if e.get("case") and m.instrument == "adcvd" and _slug(e["case"]) != m.key and \
+                            not any(_slug(x) == _slug(e["case"]) for x in m.aliases):
+                        continue
+                    rows.append({"at": e["date"] + "T12:00:00+00:00", "date": e["date"], "stage": e["stage"],
+                                 "source": "usitc", "source_label": SOURCE_LABELS["usitc"], "doc_id": d["doc_id"],
+                                 "title": e["what"], "url": d.get("url"), "note": d.get("title"), **says})
+                continue
+            note = {"white_house": "Signed and posted", "csms": "CBP filing guidance",
+                    "public_inspection": "Filed for public inspection"}.get(d["source"])
+            if d["source"] == "federal_register" and d["agency"] == "president":
+                note = "Published in the Federal Register"
+            rows.append({"at": d["available_at"], "date": (d["available_at"] or "")[:10], "stage": d["stage"],
+                         "source": d["source"], "source_label": SOURCE_LABELS.get(d["source"], d["source"]),
+                         "doc_id": d["doc_id"], "title": d["title"], "url": d.get("url"), "note": note, **says})
+    return rows
+
+
+_STEP_PREFIX = re.compile(r"^(?:Notice\s+of\s+|Initiation\s+of\s+|Request\s+for\s+|Determination|Proposed\s+Action|"
+                          r"Section\s+301|Notice\b)", re.I)
+
+
+_DOCKET_TAIL = re.compile(r"(?:;\s*(?:Notice\s+of\s+)?(?:Public\s+)?Hearings?|;\s*(?:and\s+)?Request\s+for\s+(?:Public\s+)?"
+                          r"Comments?).*$", re.I)
+_STEP_301 = re.compile(r"^(?:Initiation\s+of\s+(?:a\s+)?Section\s+301\s+Investigations?|Notice\s+of\s+Actions?\s+in\s+"
+                       r"Section\s+301\s+Investigations?)\s+(?:of|into|concerning)\s+", re.I)
+
+
+def measure_title(m: Measure, root: Act, acts: list[Act]) -> str:
+    """What the measure is about, not its first step: the AD/CVD case, the signed action on a product, the subject
+    of a USTR investigation."""
+    if m.instrument == "adcvd":           # 'Pipe From Georgia and India: Initiation of ...' -> one case, one country
+        kind = "antidumping" if m.kind == "AD" else "countervailing"
+        product = re.split(r"\s+from\s+", root.title.split(":")[0].split(";")[0], maxsplit=1, flags=re.I)[0].strip()
+        if m.country and product:
+            return f"{product} from {countries.name_of(m.country)} ({kind} duty)"
+        return f"{root.title.split(':')[0].split(';')[0].strip()} ({kind} duty)"
+    if m.instrument in ("s232", "s201"):
+        decision = next((a for a in acts if a.stage == "passed" and a.agency == "president"), None)
+        if decision:
+            return decision.title
+        if root.product:
+            return f"Section {m.instrument[1:]} investigation of imports of {root.product}"
+    if m.instrument == "s301":
+        t = root.title
+        if ":" in t and _STEP_PREFIX.search(t):
+            t = t.rsplit(":", 1)[1].strip()
+        elif (rest := _STEP_301.sub("", t)) != t and len(rest) > 20:
+            t = rest[0].upper() + rest[1:]
+        return _DOCKET_TAIL.sub("", t)        # "...; Hearing; and Request for Public Comments"
+    return root.title
+
+
+def _rates_of(acts: list[Act]) -> set[float]:
+    return {r for a in acts if a.stage in ("passed", "in_force") for d in a.docs for r in d.get("rates") or []}
+
+
+def _codes_of(acts: list[Act], name: str) -> set[str]:
+    return {h for a in acts for d in a.docs for h in d.get(name) or []}
+
+
+def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: frozenset[int] = frozenset()) -> dict:
+    """One measure as a row. `shared`: the ids of acts that sit on more than one measure (see the module docstring)."""
+    acts = sorted(m.acts, key=lambda a: a.available_at)
+    root = next((a for a in acts if a.role in ("root", "member") and a.stage in ("proposal", "passed")), acts[0])
+    if m.instrument == "adcvd":
+        commerce = [a for a in acts if a.agency == "ita"]
+        root = commerce[0] if commerce else root
+    reasons: list[str] = ["member_joined_by_title_words"] if m.joined_by_words else []
+    events = [e for a in acts for d in a.docs if d["source"] == "usitc" for e in d.get("events") or []]
+
+    def first(stages: tuple[str, ...]) -> datetime | None:
+        t = [a.available_at for a in acts if a.stage in stages and not a.is_cbp]
+        t += [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] in stages]
+        return min(t) if t else None
+
+    proposed_at, passed_at = first(("proposal",)), first(("passed",))
+    effective_at, evidence, sched_act = None, None, None
+    in_force_at = None
+    effective_source = None
+    if m.instrument in TARIFF:
+        effective_at, effective_source, sched_act, confirmed = schedule(m)
+        evidence = "cbp" if confirmed else "text"
+        if effective_at and effective_at <= as_of:
+            in_force_at = effective_at
+        if sched_act is not None and len({e["at"] for d in sched_act.docs for e in d.get("effective_times") or []}) > 1:
+            reasons.append("several_effective_times")
+        if passed_at and not effective_at:
+            reasons.append("passed_without_effective_time")
+    elif m.instrument == "adcvd":
+        # an order takes effect when it is published (its public-inspection filing is the day before)
+        orders = [ts(d["published_on"] + "T12:00:00+00:00") for a in acts if a.stage == "in_force" and a.agency == "ita"
+                  for d in a.docs if d.get("published_on")]
+        orders += [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] == "in_force"]
+        effective_at = min(orders) if orders else None
+        evidence = "order" if orders else None
+        in_force_at = effective_at if effective_at and effective_at <= as_of else None
+        if m.country is None:
+            reasons.append("country_unknown")
+    elif m.instrument == "export_control":
+        effective_at = _rule_effective(m)
+        evidence = "rule" if effective_at else None
+        in_force_at = effective_at if effective_at and effective_at <= as_of else None
+    history = schedule_history(m, events)
+    if history and history[-1]["effective_at"] != iso(effective_at):
+        reasons.append("schedule_history_disagrees")
+    if in_force_at:
+        stage = "in_force"
+    elif passed_at:
+        stage = "passed"
+    else:
+        stage = "proposal"
+    if stage != "in_force":
+        evidence = None
+    ended = [a.available_at for a in acts if a.stage == "ended"] + \
+            [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] == "ended"]
+    later = [a.available_at for a in acts if a.stage in ("passed", "in_force") and not a.is_cbp]
+    # an ending wins over a decision of the same day ("Ending Certain Tariff Actions" and an order signed with it)
+    ended_at = max(ended) if ended and max(ended).date() >= max(later, default=max(ended)).date() else None
+    # a stated end (a Section 122 surcharge's 150 days): the latest one the decisions state, if it has passed
+    expiries = [ts(d["expires_at"]) for a in acts if a.stage == "passed" for d in a.docs if d.get("expires_at")]
+    expires_at = max(expiries) if expiries else None
+    if ended_at is None and expires_at and expires_at <= as_of:
+        ended_at = expires_at
+        reasons.append("expired")
+    for a in acts:
+        if a.stage == "ended" and sum(1 for c in a.cites if c.startswith(("EO:", "PROC:"))) > 3:
+            reasons.append("ended_by_broad_act")
+            break
+    # goods and rates: a tariff measure's own documents only; what documents shared with other measures list is kept
+    # apart. AD/CVD pools them: its shared documents cover the same goods (module docstring)
+    split = m.instrument in TARIFF
+    own = [a for a in acts if not (split and id(a) in shared)]
+    others = [a for a in acts if split and id(a) in shared]
+    rates = sorted(_rates_of(own), reverse=True)
+    hs, ch99 = sorted(_codes_of(own, "hs")), sorted(_codes_of(own, "ch99"))
+    rates_shared = sorted(_rates_of(others) - set(rates), reverse=True)
+    hs_shared = sorted(_codes_of(others, "hs") - set(hs))
+    ch99_shared = sorted(_codes_of(others, "ch99") - set(ch99))
+    if not hs and hs_shared:
+        reasons.append("goods_only_in_shared_documents")
+    if m.instrument == "adcvd":
+        cs = [m.country] if m.country else []
+        general = False
+    else:
+        cs = list(dict.fromkeys(c for c in root.countries if c != "US"))
+        general = root.all_partners or (not cs and m.instrument in ("s232", "s122", "s201"))
+    upcoming = []
+    if effective_at and effective_at > as_of:
+        upcoming.append((effective_at, "scheduled_effective"))
+    if expires_at and expires_at > as_of and not ended_at:
+        upcoming.append((expires_at, "scheduled_end"))
+    for a in acts:
+        for d in a.docs:
+            c = d.get("comments_close_on")
+            if c and ts(c[:10] + "T23:59:00+00:00") > as_of:
+                upcoming.append((ts(c[:10] + "T23:59:00+00:00"), "comments_close"))
+    for e in events:
+        if e["stage"] == "scheduled" and ts(e["date"] + "T12:00:00+00:00") > as_of:
+            upcoming.append((ts(e["date"] + "T12:00:00+00:00"), "itc_vote"))
+    nxt = min(upcoming) if upcoming else None
+    timeline = _entries(m, shared)
+    if effective_at:
+        timeline.append({"at": iso(effective_at), "date": iso(effective_at)[:10],
+                         "stage": "in_force" if effective_at <= as_of else "scheduled", "source": "derived",
+                         "source_label": SOURCE_LABELS["derived"], "doc_id": sched_act.docs[0]["doc_id"] if sched_act else None,
+                         "title": ("Duties in force" if effective_at <= as_of else "Duties scheduled to start") +
+                         (" (12:01 a.m. Eastern)" if effective_at.minute == 1 else ""),
+                         "url": None, "note": {"cbp": "as CBP's implementation notice states", "text": "as the signed text states",
+                                               "order": "Commerce's order", "rule": "the rule's effective date"}.get(
+                             effective_source or evidence or "")})
+    timeline.sort(key=lambda e: (e["at"] or "", e["source"]))
+    last_event = max((e["at"] for e in timeline if e["at"] and e["at"] <= iso(as_of)), default=None)
+    mid = f"{m.instrument}-{m.key}"
+    aliases = sorted(f"{m.instrument}-{_slug(a)}" for a in m.aliases if f"{m.instrument}-{_slug(a)}" != mid)
+    hts_seen = sorted(hts_first[h] for h in ch99 if h in hts_first)
+    sources_count: dict[str, int] = defaultdict(int)
+    for a in acts:
+        for d in a.docs:
+            sources_count[d["source"]] += 1
+    title = measure_title(m, root, acts)
+    return {
+        "measure_id": mid, "aliases": aliases, "instrument": m.instrument, "instrument_label": LABELS[m.instrument],
+        "title": title, "product": root.product, "kind": m.kind, "countries": cs, "all_partners": bool(general),
+        "stage": stage, "status": "ended" if ended_at else "active", "in_force_evidence": evidence,
+        "first_seen_at": iso(acts[0].available_at), "last_event_at": last_event, "proposed_at": iso(proposed_at),
+        "passed_at": iso(passed_at),
+        "effective_at": iso(effective_at), "effective_source": sched_act.docs[0]["doc_id"] if sched_act else None,
+        "in_transit_until": next((d["in_transit_until"] for d in (sched_act.docs if sched_act else [])
+                                  if d.get("in_transit_until")), None),
+        "in_force_at": iso(in_force_at), "expires_at": iso(expires_at), "ended_at": iso(ended_at),
+        "schedule": history,
+        "next_date": iso(nxt[0]) if nxt else None, "next_date_kind": nxt[1] if nxt else None,
+        "rates": rates[:12], "hs": hs[:3000], "ch99": ch99[:500], "hts_release": hts_seen[0] if hts_seen else None,
+        "rates_shared": rates_shared[:12], "hs_shared": hs_shared[:3000], "ch99_shared": ch99_shared[:500],
+        "doc_ids": [d["doc_id"] for a in acts for d in a.docs], "n_documents": sum(len(a.docs) for a in acts),
+        "sources": dict(sources_count), "needs_review": bool(reasons), "review_reasons": reasons,
+        "timeline": timeline,
+    }
+
+
+def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = None) -> tuple[list[dict], dict]:
+    """(measures, counts). Only documents that are in scope (an instrument, or a CBP message about duties) take part."""
+    inside = {d["doc_id"] for d in docs if (d.get("rule") or "").startswith("in.")}
+    # a document in scope brings its other appearances, even unclassified ones (an FR publication whose body has
+    # not been fetched yet still carries the proclamation number that later documents cite)
+    inside |= {o for d in docs if d["doc_id"] in inside for o in d.get("same_as") or []}
+    acts = acts_from([d for d in docs if d["doc_id"] in inside])
+    measures, loose = group(acts)
+    held: dict[int, int] = defaultdict(int)
+    for m in measures:
+        for a in m.acts:
+            held[id(a)] += 1
+    shared = frozenset(k for k, n in held.items() if n > 1)
+    out = [summarise(m, as_of, hts_first or {}, shared) for m in measures]
+    seen: dict[str, int] = defaultdict(int)
+    for r in out:                       # two measures with one id (rare: a slug collision) get a suffix
+        seen[r["measure_id"]] += 1
+        if seen[r["measure_id"]] > 1:
+            r["measure_id"] += f"-{seen[r['measure_id']]}"
+    out.sort(key=lambda r: (r["last_event_at"] or r["first_seen_at"] or "", r["measure_id"]), reverse=True)
+    counts = {"acts": len(acts), "measures": len(out), "unattached_acts": len(loose),
+              "by_instrument": dict(sorted(defaultdict(int, {k: sum(1 for r in out if r["instrument"] == k)
+                                                             for k in {r["instrument"] for r in out}}).items())),
+              "by_stage": {s: sum(1 for r in out if r["stage"] == s) for s in ("proposal", "passed", "in_force")},
+              "ended": sum(1 for r in out if r["status"] == "ended"),
+              "needs_review": sum(1 for r in out if r["needs_review"])}
+    return out, counts

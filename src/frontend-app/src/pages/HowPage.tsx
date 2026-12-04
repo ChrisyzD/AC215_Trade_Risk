@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
+import { StageLegend } from "../components/visual";
 import { presets } from "../presets";
 import { useApp } from "../state";
 import type { Explain, ExplainCall, StoryMatch } from "../types";
@@ -33,31 +34,79 @@ export function HowPage() {
   }, []);
   return (
     <>
-      <section className="stack" style={{ gap: 12, paddingTop: 8 }}>
+      <section className="stack" style={{ gap: 16, paddingTop: 8 }}>
         <h1 className="h1">How it works</h1>
-        <dl className="kv how-plain">
-          <dt>What we read</dt>
-          <dd>News from around the world as it is published, every 15 minutes, through GDELT: a public index that lists new online news articles in over 100 languages. Not official notices: we do not read the Federal Register or customs messages for the news page.</dd>
-          <dt>What we keep</dt>
-          <dd>Reports on trade policy (tariffs, import and export limits, sanctions, trade agreements) and on disruptions to supply routes (ports, straits, strikes, attacks, disasters). Reports on the same thing are grouped and counted.</dd>
-          <dt>How reports are grouped</dt>
-          <dd>Reports on the same thing (the same strait; the same pair of countries and kind of measure) are one item, with a count. A story reprinted by several sites counts once. For each line of your trade we read at least the three strongest groups, then the strongest of the rest; the results page says how many were read and how many were set aside.</dd>
-          <dt>What you see</dt>
-          <dd>Only what lands on your goods and routes: a measure by or on a country you trade with on goods like yours, or a disruption at one end of your route or on a strait it passes. A model reads each match and writes why it matters to you.</dd>
-          <dt>What the statuses mean</dt>
-          <dd><b>In force</b>: reports say it applies now. <b>Adopted, not yet in force</b>: decided, with a later effective date. <b>Agreement in force</b>, <b>Agreed, not yet in force</b>: the same, for a trade agreement. <b>Proposed</b>, <b>Rumoured</b>, <b>In talks</b>: not law. <b>Ongoing</b>, <b>Resolved</b>: a disruption under way, or over. <b>Reported suspended or lifted</b>: reports say a measure was paused or removed. A stage counts once two different reports say it; one report, or one reprinted, is shown as “One report says: …”.</dd>
-          <dt>What the groups mean</dt>
-          <dd><b>In effect or under way</b>: in force, or a disruption that is happening. <b>Adopted, not yet in force</b>: decided, with the date ahead. <b>Proposed or in talks</b>: not law. <b>Reported once, not confirmed</b>: only one report so far, whatever it claims. <b>Possibly related</b>: the reports name other goods in the same HS chapter or sector as yours, not your goods. <b>Resolved, lifted or unclear</b>: for information; we state no effect on you.</dd>
-          <dt>How sources are weighed</dt>
-          <dd>They are counted, not ranked: a blog and a wire each count as one report. Reports from news wires, the business press and the shipping and trade press (a fixed list of well-known titles, not a judgement on the others) are tagged “wire, business or trade press”, and each update says how many of its newest reports carry that tag. We have not measured an error rate for the statuses; on a labelled sample, reports we grouped as one thing belonged together 99 times in 100, and about one in six that belonged together was missed.</dd>
-          <dt>The “next step” estimate</dt>
-          <dd>For a measure that is not yet in force, how often cases like it moved to the next stage within a week, in a month of past news: for example “Unlikely (about 1 in 8; usually 1 in 50)”. A rough guide, checked for one week ahead only. Shown only for a measure that is not yet in force and that more than one report carries; not for talks or disruptions.</dd>
-          <dt>Where it can differ or miss</dt>
-          <dd>Your sentence is read by a language model: typed another way, the goods and HS codes it reads can differ, and so can which policy items match. A strait or port on the route between your two countries is matched by rule and does not depend on wording. An item can be missed; “nothing found” covers only the reports and days stated on the page. When the banner says “Not live”, the page runs on a saved sample.</dd>
-          <dt>Who runs it</dt>
-          <dd>A university course project team, as a working demonstration. It is not a commercial service and not advice.</dd>
-          <dt>What it cannot tell you</dt>
-          <dd>The exact duty rate, the legal reference, or whether goods already in transit are covered: these are in the linked reports and the official notice. A report can be wrong, and so can our reading of it. Confirm with your broker before you act.</dd>
+        <p className="lede">We read the world's trade news every 15 minutes, keep what is about trade policy or supply routes, and show you only what lands on your goods and lanes.</p>
+        <ol className="how-flow" aria-label="From the news to your page">
+          <li>
+            <h2 className="h3">What we read</h2>
+            <p>News from around the world as it is published, every 15 minutes, through GDELT: a public index that lists new online news articles in over 100 languages. Not official notices: we do not read the Federal Register or customs messages for the news page.</p>
+          </li>
+          <li>
+            <h2 className="h3">What we keep</h2>
+            <p>Reports on trade policy (tariffs, import and export limits, sanctions, trade agreements) and on disruptions to supply routes (ports, straits, strikes, attacks, disasters).</p>
+          </li>
+          <li>
+            <h2 className="h3">How reports are grouped</h2>
+            <p>Reports on the same thing (the same strait; the same pair of countries and kind of measure) are one item, with a count. A story reprinted by several sites counts once. For each line of your trade we read at least the three strongest groups, then the strongest of the rest; the results page says how many were read and how many were set aside.</p>
+          </li>
+          <li>
+            <h2 className="h3">What you see</h2>
+            <p>Only what lands on your goods and routes: a measure by or on a country you trade with on goods like yours, or a disruption at one end of your route or on a strait it passes. A model reads each match and writes why it matters to you.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="card" aria-labelledby="how-statuses">
+        <h2 className="h2" id="how-statuses">What the statuses mean</h2>
+        <p className="muted" style={{ margin: 0, maxWidth: "72ch" }}>A government measure moves along four stages. The colour warms as it gets closer to being applied at the border.</p>
+        <StageLegend />
+        <ul className="how-scale">
+          <li><span className="status act"><i aria-hidden />In force</span><span>Reports say it applies now.</span></li>
+          <li><span className="status soon"><i aria-hidden />Adopted, not yet in force</span><span>Decided, with a later effective date.</span></li>
+          <li><span className="status watch"><i aria-hidden />Proposed</span><span>Also <b>Rumoured</b> and <b>In talks</b>: not law.</span></li>
+          <li><span className="status act"><i aria-hidden />Ongoing</span><span>A disruption under way. <b>Resolved</b>: it is over.</span></li>
+          <li><span className="status done"><i aria-hidden />Agreement in force</span><span>A trade agreement that applies. <b>Agreed, not yet in force</b>: decided, the date ahead.</span></li>
+          <li><span className="status info"><i aria-hidden />Reported suspended or lifted</span><span>Reports say a measure was paused or removed.</span></li>
+        </ul>
+        <p className="note">A stage counts once two different reports say it; one report, or one reprinted, is shown as “One report says: …”.</p>
+      </section>
+
+      <section className="card" aria-labelledby="how-groups">
+        <h2 className="h2" id="how-groups">What the groups mean</h2>
+        <p className="muted" style={{ margin: 0, maxWidth: "72ch" }}>The news page sorts every update into six groups, the strongest first. Law comes before talk.</p>
+        <ul className="how-groups">
+          <li className="tier-group now"><i className="tier-mark" aria-hidden="true" /><b>In effect or under way</b><span>In force, or a disruption that is happening.</span></li>
+          <li className="tier-group soon"><i className="tier-mark" aria-hidden="true" /><b>Adopted, not yet in force</b><span>Decided, with the date ahead.</span></li>
+          <li className="tier-group early"><i className="tier-mark" aria-hidden="true" /><b>Proposed or in talks</b><span>Not law.</span></li>
+          <li className="tier-group loose"><i className="tier-mark" aria-hidden="true" /><b>Possibly related</b><span>The reports name other goods in the same HS chapter or sector as yours, not your goods.</span></li>
+          <li className="tier-group single"><i className="tier-mark" aria-hidden="true" /><b>Reported once, not confirmed</b><span>Only one report so far, whatever it claims.</span></li>
+          <li className="tier-group over"><i className="tier-mark" aria-hidden="true" /><b>Resolved, lifted or unclear</b><span>For information; we state no effect on you.</span></li>
+        </ul>
+      </section>
+
+      <section aria-label="What to keep in mind">
+        <dl className="how-cards">
+          <div className="how-card">
+            <dt>How sources are weighed</dt>
+            <dd>They are counted, not ranked: a blog and a wire each count as one report. Reports from news wires, the business press and the shipping and trade press (a fixed list of well-known titles, not a judgement on the others) are tagged “wire, business or trade press”, and each update says how many of its newest reports carry that tag. We have not measured an error rate for the statuses; on a labelled sample, reports we grouped as one thing belonged together 99 times in 100, and about one in six that belonged together was missed.</dd>
+          </div>
+          <div className="how-card">
+            <dt>What may happen next</dt>
+            <dd>For an update about a US measure, up to three forecasts: whether a first official document appears within 30, 60 or 90 days; whether the duties are collected by a date 8 or 12 weeks ahead; and whether it lands later, or at a lower rate, than announced. Each figure is how often similar past cases went that way, not yet a model of this case. Every forecast is logged and checked against the official record when it is due, on the track record page.</dd>
+          </div>
+          <div className="how-card">
+            <dt>Where it can differ or miss</dt>
+            <dd>Your sentence is read by a language model: typed another way, the goods and HS codes it reads can differ, and so can which policy items match. A strait or port on the route between your two countries is matched by rule and does not depend on wording. An item can be missed; “nothing found” covers only the reports and days stated on the page. When the banner says “Not live”, the page runs on a saved sample.</dd>
+          </div>
+          <div className="how-card">
+            <dt>What it cannot tell you</dt>
+            <dd>The exact duty rate, the legal reference, or whether goods already in transit are covered: these are in the linked reports and the official notice. A report can be wrong, and so can our reading of it. Confirm with your broker before you act.</dd>
+          </div>
+          <div className="how-card wide">
+            <dt>Who runs it</dt>
+            <dd>A university course project team, as a working demonstration. It is not a commercial service and not advice.</dd>
+          </div>
         </dl>
       </section>
       <section className="stack" style={{ gap: 12 }}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { api } from "../api";
 import { ago, fmt, span, utcTime } from "../format";
-import type { Live, LiveBatch, LiveLine, Profile } from "../types";
+import type { Live, LiveBatch, LiveLine, LiveOfficial, Profile } from "../types";
 
 const POLL_MS = 60_000;
 const MINE = 5;      // storylines shown per batch, at most: on the user's lanes, and the others
@@ -52,21 +52,47 @@ function Line({ x }: { x: LiveLine }) {
   );
 }
 
+const STAGE: Record<string, string> = { proposal: "proposed", passed: "decided", in_force: "in force" };
+const OFFICIAL_SHOWN = 3;
+
+/** A document, or the start of duties, that the official record gained: which measure, how its stage moved, and the
+ *  storylines in the feed that are about it. */
+function Official({ x }: { x: LiveOfficial }) {
+  const moved = x.stage && x.stage !== x.stage_before;
+  const top = x.storylines[0];
+  return (
+    <li className="live-line">
+      <div className="chips">
+        {x.for_you > 0 && top?.for_you && <span className="chip flag">On your lane: {lane(top.for_you.lane)}</span>}
+        <span className="chip ink">Official record</span>
+        {moved && <span className="chip inset">{x.stage_before ? STAGE[x.stage_before] : "new"} → {x.ended ? "ended" : STAGE[x.stage ?? ""]}</span>}
+      </div>
+      {x.url ? <a href={x.url} target="_blank" rel="noreferrer">{x.title}</a> : <span>{x.title}</span>}
+      <span className="muted s15"> · {x.kind === "in_force" ? "duties start" : x.source_label} · {x.instrument_label}
+        {x.storylines.length > 0 && ` · ${x.storylines.length} storyline${x.storylines.length === 1 ? "" : "s"} in the news about it`}</span>
+    </li>
+  );
+}
+
 function Batch({ b }: { b: LiveBatch }) {
   const c = b.in_batch;
   const mine = b.storylines.filter((x) => x.for_you);
   const rest = b.storylines.filter((x) => !x.for_you);
   const more = Math.max(0, mine.length - MINE) + Math.max(0, rest.length - OTHERS);
+  const off = [...(b.official ?? [])].sort((x, y) => y.for_you - x.for_you || y.storylines.length - x.storylines.length);
   return (
     <li className="live-batch">
       <p className="s15" style={{ margin: 0 }}>
         <b>{utcTime(b.batch)}</b>
         <span className="muted"> · {c.collected.toLocaleString()} articles read, {c.stories} kept
           {b.for_you > 0 && `, ${b.for_you} on your lanes`}{b.stage_changes > 0 && `, ${b.stage_changes} changed stage`}
-          {b.updated_stories > 0 && `, ${b.updated_stories} re-read from the full article`}</span>
+          {b.updated_stories > 0 && `, ${b.updated_stories} re-read from the full article`}
+          {off.length > 0 && `, ${off.length} new in the official record`}</span>
       </p>
-      {b.storylines.length > 0 && (
+      {(b.storylines.length > 0 || off.length > 0) && (
         <ul className="live-lines">
+          {off.slice(0, OFFICIAL_SHOWN).map((x) => <Official key={x.measure_id + x.at + x.title} x={x} />)}
+          {off.length > OFFICIAL_SHOWN && <li className="muted s15">and {off.length - OFFICIAL_SHOWN} more official {off.length - OFFICIAL_SHOWN === 1 ? "document" : "documents"}</li>}
           {mine.slice(0, MINE).map((x) => <Line key={x.storyline + x.new[0].id} x={x} />)}
           {rest.slice(0, OTHERS).map((x) => <Line key={x.storyline + x.new[0].id} x={x} />)}
           {more > 0 && <li className="muted s15">and {more} more storyline{more === 1 ? "" : "s"}</li>}

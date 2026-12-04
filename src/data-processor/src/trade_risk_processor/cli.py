@@ -11,14 +11,20 @@ prints the calls and cost a run would make, and calls nothing.
 
              uv run processor live [--through TS] [--watch SECONDS] [--allow-missing]
 
-The day in progress, up to its newest batch, through all three layers, and the stories the app reads (live.py)."""
+The day in progress, up to its newest batch, through all three layers, and the stories the app reads (live.py).
+
+             uv run processor stories START END --out FILE
+
+Every day's stories with a layer 3 run, as the app reads them (stories.py), into one JSONL: the news history the API's
+base rates replay (src/api-service/scripts/base_rates.py, step 3 of docs/official-verification/PLAN.md). Days without
+a layer 3 run are skipped and listed."""
 
 import argparse
 import json
 import logging
 import re
 
-from trade_risk_processor import live, runs, steps, steps_layer2, steps_layer3
+from trade_risk_processor import live, runs, steps, steps_layer2, steps_layer3, stories
 
 
 def _ts(s: str) -> str:
@@ -56,7 +62,14 @@ def main() -> None:
     s.add_argument("--watch", type=float, metavar="SECONDS", help="stay up and run again whenever a newer batch is on disk")
     s.add_argument("--allow-missing", action="store_true",
                    help="go on when an earlier batch of the week is not on disk (GDELT never published it)")
+    s = sub.add_parser("stories", help="each day's stories (layer 3 kept, as the app reads them) -> one JSONL")
+    s.add_argument("start", type=_ts)
+    s.add_argument("end", type=_ts)
+    s.add_argument("--out", required=True, help="the JSONL to write")
     args = p.parse_args()
+    if args.step == "stories":
+        print(json.dumps(export_stories(args.start[:8], args.end[:8], args.out), indent=2))
+        return
     if args.step == "live":
         _logging()
         if args.watch:
@@ -101,6 +114,30 @@ def main() -> None:
                        "kept": m["outputs"]["articles.parquet"]["rows"], "run_id": m["run_id"],
                        "out": str(runs.run_dir(steps.day_dir(m["day"]), m["run_id"]))}
                       for m in manifests], indent=2))
+
+
+def export_stories(start: str, end: str, out: str) -> dict:
+    """Write the stories of every day from start to end that has a layer 3 run to one JSONL, oldest first."""
+    from datetime import date, timedelta
+    from pathlib import Path
+
+    start, end = start[:8], end[:8]          # days, or the collector's window format
+    d, last = date.fromisoformat(f"{start[:4]}-{start[4:6]}-{start[6:]}"), date.fromisoformat(f"{end[:4]}-{end[4:6]}-{end[6:]}")
+    days, missing, n = [], [], 0
+    target = Path(out)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(target.name + ".tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        while d <= last:
+            day = f"{d:%Y%m%d}"
+            rows = stories.rows(day)
+            (days if rows else missing).append(day)
+            for r in rows:
+                fh.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
+                n += 1
+            d += timedelta(days=1)
+    tmp.replace(target)
+    return {"out": str(target), "stories": n, "days": days, "missing": missing}
 
 
 def _logging() -> None:

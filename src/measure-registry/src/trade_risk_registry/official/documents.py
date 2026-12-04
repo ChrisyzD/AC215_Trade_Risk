@@ -1,0 +1,464 @@
+"""The raw archive -> one row per official document (offline).
+
+Sources and their `doc_id`s: Federal Register `fr:<document number>` (a public-inspection filing has the same id
+until the FR publishes it), White House `wh:<id>`, CBP messages `csms:<number>`, USITC investigation records
+`usitc:<number>:<phase>`. Each row has its classification (classify.py), what the text states (text.py), the
+identifiers it is known by (`keys`) and the ones it cites (`cites`).
+
+`available_at` is when the document became public: a Federal Register filing's public-inspection time, else its
+publication day at 12:00 UTC (late on purpose, as in the 2018-2024 registry); the White House post time; the CSMS
+send time; for a USITC record, its first dated step.
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+import re
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from .. import parse
+from ..adcvd import HEADER, expand_numbers
+from . import classify, countries, pull, sources
+from . import text as tx
+
+SOURCE_ORDER = [*sources.FR_AGENCIES, sources.PRESIDENT]
+TITLE_CITERS = {sources.PRESIDENT, "cbp", "ustr", "bis"}   # FR sources whose texts cite presidential actions by title
+MIN_TITLE = 30                                            # shorter titles are too generic to cite by
+_SUBTYPE = {"Proclamations": "Proclamation", "Executive Orders": "Executive Order",
+            "Presidential Memoranda": "Memorandum"}
+_SMALL = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with"}
+
+
+def iso(t: datetime | None) -> str | None:
+    return t.astimezone(UTC).isoformat(timespec="seconds") if t else None
+
+
+def noon(d: str) -> datetime:
+    x = date.fromisoformat(d[:10])
+    return datetime(x.year, x.month, x.day, 12, tzinfo=UTC)
+
+
+def title_case(t: str) -> str:
+    """White House titles are sometimes in capitals: 'ADJUSTING IMPORTS OF ...' -> 'Adjusting Imports of ...'."""
+    if not t or t.upper() != t:
+        return t
+    words = t.lower().split()
+    return " ".join(w if i and w in _SMALL else w[:1].upper() + w[1:] for i, w in enumerate(words))
+
+
+def norm_title(t: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+
+
+def extract(body: str, title: str, abstract: str = "") -> dict:
+    """What a document's text states. Times are ISO strings (UTC) so rows serialise as they are."""
+    full = " ".join(filter(None, [title, abstract, body]))
+    starts = tx.effective_starts(full)
+    transit = tx.in_transit_until(full)
+    ends = tx.expiry(full)
+    hs, ch99 = tx.hts_codes(full)
+    targets, general = tx.target_countries(body) if body else ([], False)
+    return {
+        "effective_times": [{"at": iso(s["at"]), "precision": s["precision"], "span": s["span"]} for s in starts],
+        "in_transit_until": iso(transit["at"]) if transit else None,
+        "in_transit_span": transit["span"] if transit else None,
+        "expires_at": iso(ends["at"]) if ends else None, "expires_span": ends["span"] if ends else None,
+        "rates": [r["rate"] for r in tx.rates(full)],
+        "rate_spans": [r["span"] for r in tx.rates(full)[:3]],
+        "hs": hs, "ch99": ch99,
+        "cites": sorted(tx.citations(full)),
+        "target_countries": targets, "all_partners": general,
+    }
+
+
+# ---------------------------------------------------------------- Federal Register and public inspection
+
+def _fr_keys(doc: dict, source: str, body: str) -> list[str]:
+    dn = doc["document_number"]
+    keys = [f"FRDOC:{dn}"]
+    m = re.match(r"^R\d+-(.+)$", dn)            # a republication is the same document
+    if m:
+        keys.append(f"FRDOC:{m.group(1)}")
+    cit = re.match(r"^\s*(\d+)\s+FR\s+(\d+)", doc.get("citation") or "")
+    if cit:
+        keys.append(tx.fr_key(cit.group(1), cit.group(2)))
+    num = doc.get("presidential_document_number") or doc.get("proclamation_number") or doc.get("executive_order_number")
+    if num and str(num).isdigit():
+        sub = doc.get("subtype") or ""
+        keys.append(f"PROC:{num}" if sub == "Proclamation" else f"EO:{num}" if sub == "Executive Order" else f"PRES:{num}")
+    keys += [f"DOCKET:{d}" for d in parse.normalise_dockets(doc.get("docket_ids"))]
+    keys += [f"DOCKET:{a.upper()}-{y}-{int(n):04d}" for a, y, n in
+             re.findall(r"\b(BIS|ITA|CBP)-(\d{4})-(\d{1,4})\b", " ".join(map(str, doc.get("docket_ids") or [])), re.I)]
+    cases = tx.case_numbers(doc.get("docket_ids"))
+    if not cases and source == "ita":
+        cases = tx.case_numbers(body[:3000])           # some notices carry the case number only in the body
+    keys += [f"CASE:{c}" for c in cases]
+    keys += [f"RIN:{r}" for r in doc.get("regulation_id_numbers") or [] if isinstance(r, str)]
+    if source == "itc" and body:
+        h = HEADER.search(body)
+        if h:
+            keys += [f"INV:{n}" for n in expand_numbers(h.group(1))]
+    return list(dict.fromkeys(keys))
+
+
+def _countries(source: str, title: str, abstract: str, ext: dict) -> list[str]:
+    if source in ("ita", "itc") and " from " in title.lower():
+        after = re.split(r"\s+from\s+", title, maxsplit=1, flags=re.I)[1]
+        return countries.countries_in(re.split(r"[:;]", after)[0])
+    named = countries.countries_in(title)
+    if source in (sources.PRESIDENT, "cbp") and ext["target_countries"]:
+        return ext["target_countries"]
+    if source == "ustr":
+        return named or countries.countries_in(abstract)[:3]
+    return named
+
+
+def _product(source: str, title: str) -> str:
+    if source in ("ita", "itc") and " from " in title.lower():
+        return re.split(r"\s+from\s+", title, maxsplit=1, flags=re.I)[0].strip()
+    return classify.product_phrase(title)
+
+
+def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
+    dn = doc["document_number"]
+    title = re.sub(r"\s+", " ", doc.get("title") or "").strip()
+    abstract = doc.get("abstract") or ""
+    published = doc.get("publication_date")
+    pi_at = parse.public_inspection_at(doc) if published else None
+    if pi and pi["item"].get("filed_at"):
+        filed = datetime.fromisoformat(pi["item"]["filed_at"]).astimezone(UTC)
+        pi_at = min(pi_at, filed) if pi_at else filed
+    available = min(x for x in [pi_at, noon(published) if published else None] if x)
+    cls = classify.fr(doc, source, body)
+    head = " ".join(filter(None, [abstract, doc.get("dates") or ""]))
+    ext = extract(body, title, head)
+    keys = _fr_keys(doc, source, body)
+    if source == "cbp":   # CBP's notices list every proclamation they touch in passing; what they implement is up front
+        ext["cites"] = sorted(tx.citations(" ".join([title, head])))
+    cites = [c for c in ext.pop("cites") if c not in keys]
+    m = re.match(r"^C\d+-(.+)$", dn)               # a correction cites the document it corrects
+    if m:
+        cites.append(f"FRDOC:{m.group(1)}")
+    return {
+        "doc_id": f"fr:{dn}", "source": "federal_register" if published else "public_inspection", "agency": source,
+        "number": dn, "citation": doc.get("citation"), "type": doc.get("type"), "subtype": doc.get("subtype"),
+        "title": title, "url": doc.get("html_url"), "pdf_url": doc.get("pdf_url"),
+        "published_on": published, "signed_on": doc.get("signing_date"), "public_inspection_at": iso(pi_at),
+        "available_at": iso(available), "first_seen_at": pi["first_seen_at"] if pi else None,
+        "effective_on": doc.get("effective_on"), "comments_close_on": doc.get("comments_close_on"),
+        "instrument": cls.get("instrument"), "instruments": cls.get("instruments") or
+        ([cls["instrument"]] if cls.get("instrument") else []), "stage": cls.get("stage"), "role": cls.get("role"),
+        "rule": cls.get("rule"), "stage_rule": cls.get("stage_rule"),
+        "product": _product(source, title), "countries": _countries(source, title, abstract, ext),
+        "keys": keys, "cites": sorted(set(cites)), "text_chars": len(body), **ext,
+        "_search": norm_title(" ".join([title, head] + ([] if source == "cbp" else [body])))
+        if source in TITLE_CITERS else None,
+    }
+
+
+def fr_rows(raw: Path) -> list[dict]:
+    pi = {}
+    for p in sorted((raw / "public_inspection").glob("*.json")):
+        rec = json.loads(p.read_text(encoding="utf-8"))
+        pi[rec["item"]["document_number"]] = rec
+    rows: dict[str, dict] = {}
+    for source, doc in sorted(pull.fr_documents(raw), key=lambda sd: SOURCE_ORDER.index(sd[0])):
+        dn = doc["document_number"]
+        if dn in rows and rows[dn]["instrument"] is not None:
+            continue                                # filed by two agencies: the first that classifies it wins
+        body = tx.clean(_read(raw / "fr" / "text" / f"{dn}.txt") or _read(raw / "public_inspection" / "text" / f"{dn}.txt"))
+        row = fr_row(source, doc, body, pi.get(dn))
+        if dn not in rows or row["instrument"] is not None:
+            rows[dn] = row
+    for dn, rec in pi.items():
+        if dn in rows:
+            continue
+        doc, source = pull.pi_as_fr(rec["item"]), pull.pi_source(rec["item"])
+        doc["publication_date"] = None              # not published yet: availability is the filing time
+        body = tx.clean(_read(raw / "public_inspection" / "text" / f"{dn}.txt"))
+        row = fr_row(source, {**doc, "html_url": rec["item"].get("html_url")}, body, rec)
+        row["published_on"] = None
+        row["scheduled_publication"] = rec["item"].get("publication_date")
+        rows[dn] = row
+    return list(rows.values())
+
+
+# ---------------------------------------------------------------- White House
+
+_BODY_START = re.compile(r"BY THE PRESIDENT OF THE UNITED STATES|By the authority vested in me|MEMORANDUM FOR", re.I)
+_BODY_END = re.compile(r"The post .{0,400}? appeared first on The White House", re.S)
+
+
+def wh_body(html: str) -> str:
+    t = tx.clean(html)
+    m = _BODY_START.search(t)
+    if m:
+        t = t[m.start():]
+    return _BODY_END.split(t)[0].strip()
+
+
+def infer_subtype(body: str) -> str | None:
+    """Early 2025 posts carry no category: the text says what the document is."""
+    if re.search(r"\bA PROCLAMATION\b", body[:400]):
+        return "Proclamation"
+    if re.search(r"\bMEMORANDUM FOR\b", body[:400]):
+        return "Memorandum"
+    if re.match(r"By the authority vested in me as President", body) or \
+            re.search(r"it\s+is\s+hereby\s+ordered", body[:3000], re.I):
+        return "Executive Order"
+    return None
+
+
+def wh_rows(raw: Path) -> list[dict]:
+    rows = []
+    for p in sorted((raw / "white_house").glob("*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        title = title_case(re.sub(r"\s+", " ", it.get("title") or "").strip())
+        body = wh_body(it.get("html") or "")
+        subtype = next((_SUBTYPE[c] for c in it.get("categories") or [] if c in _SUBTYPE), None) or infer_subtype(body)
+        cls = classify.presidential(subtype, title, body)
+        ext = extract(body, title)
+        key = f"WH:{p.stem}"
+        rows.append({
+            "doc_id": f"wh:{p.stem}", "source": "white_house", "agency": sources.PRESIDENT, "number": p.stem,
+            "citation": None, "type": "Presidential Document", "subtype": subtype, "title": title,
+            "url": it.get("link"), "pdf_url": None, "published_on": (it.get("published_at") or "")[:10] or None,
+            "signed_on": (it.get("published_at") or "")[:10] or None, "public_inspection_at": None,
+            "available_at": it.get("published_at"), "first_seen_at": it.get("first_seen_at"),
+            "effective_on": None, "comments_close_on": None,
+            "instrument": cls.get("instrument"), "instruments": cls.get("instruments") or [],
+            "stage": cls.get("stage"), "role": cls.get("role"), "rule": cls.get("rule"),
+            "stage_rule": cls.get("stage_rule"), "product": classify.product_phrase(title),
+            "countries": ext["target_countries"] or countries.countries_in(title),
+            "keys": [key], "cites": [c for c in ext.pop("cites") if c != key], "text_chars": len(body), **ext,
+            "_search": norm_title(body),
+        })
+    return rows
+
+
+# ---------------------------------------------------------------- CBP messages
+
+def csms_rows(raw: Path) -> list[dict]:
+    rows = []
+    for p in sorted((raw / "csms").glob("*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        title = re.sub(r"\s+", " ", it.get("title") or "").strip()
+        body = tx.clean(it.get("html") or "")
+        cls = classify.csms(title, body)
+        ext = extract(body, title)
+        key = f"CSMS:{it['number']}"
+        short = re.sub(r"^CSMS\s*#\s*\d+\s*-\s*", "", title)
+        rows.append({
+            "doc_id": f"csms:{it['number']}", "source": "csms", "agency": "cbp", "number": it["number"],
+            "citation": None, "type": "CSMS", "subtype": None, "title": title, "url": it.get("link"),
+            "pdf_url": None, "published_on": (it.get("published_at") or "")[:10] or None, "signed_on": None,
+            "public_inspection_at": None, "available_at": it.get("published_at"),
+            "first_seen_at": it.get("first_seen_at"), "effective_on": None, "comments_close_on": None,
+            "instrument": cls.get("instrument"), "instruments": [cls["instrument"]] if cls.get("instrument") else [],
+            "stage": cls.get("stage"), "role": cls.get("role"), "rule": cls.get("rule"),
+            "stage_rule": cls.get("stage_rule"), "product": classify.product_phrase(short) or short,
+            "countries": ext["target_countries"] or countries.countries_in(short),
+            "keys": [key], "cites": [c for c in ext.pop("cites") if c != key], "text_chars": len(body), **ext,
+            "_search": norm_title(" ".join([title, body])),
+        })
+    return rows
+
+
+# ---------------------------------------------------------------- USITC investigation records
+
+def inv_number(n: str | None) -> str | None:
+    """'731-1732' or '731-TA-1732' -> '731-TA-1732'; 'TA-201-079' or '201-79' -> 'TA-201-79'."""
+    if not n:
+        return None
+    m = re.match(r"^\s*(701|731)-(?:TA-)?(\d+)", n)
+    if m:
+        return f"{m.group(1)}-TA-{int(m.group(2))}"
+    m = re.match(r"^\s*(?:TA-)?201-(?:TA-)?(\d+)", n)
+    if m:
+        return f"TA-201-{int(m.group(1))}"
+    return None
+
+
+def latest_ids(raw: Path) -> dict | None:
+    snaps = sorted((raw / "usitc").glob("ids-*.json.gz"))
+    if not snaps:
+        return None
+    with gzip.open(snaps[-1], "rt", encoding="utf-8") as fh:
+        return {**json.load(fh), "file": snaps[-1].name}
+
+
+def ids_events(rec: dict) -> list[dict]:
+    """The dated steps of one USITC record, each with what it means for the measure."""
+    d, phase = rec["dates"], (rec.get("phase") or "").lower()
+    outcome = sorted({x for s in rec["subs"] for x in s["determinations"]})
+    ev = []
+    if phase == "preliminary" and (d.get("Start Date") or d.get("Initiating Document Received Date")):
+        ev.append({"date": d.get("Start Date") or d.get("Initiating Document Received Date"), "stage": "proposal",
+                   "what": "Petition filed; ITC investigation instituted"})
+    if d.get("Commerce Initiation Date"):
+        ev.append({"date": d["Commerce Initiation Date"], "stage": "proposal", "what": "Commerce initiated its investigation"})
+    for k, what in (("Commerce Preliminary AD Determination Date", "Commerce preliminary antidumping determination"),
+                    ("Commerce Preliminary CVD Determination Date", "Commerce preliminary countervailing determination"),
+                    ("Commerce Final AD Determination Date", "Commerce final antidumping determination"),
+                    ("Commerce Final Determination Date", "Commerce final determination")):
+        if d.get(k):
+            ev.append({"date": d[k], "stage": "passed" if "Final" in k else "proposal", "what": what})
+    if d.get("Vote Date"):
+        neg = outcome == ["Negative"]
+        stage = "ended" if neg else ("passed" if phase == "final" else "proposal")
+        ev.append({"date": d["Vote Date"], "stage": stage if outcome else "scheduled",
+                   "what": f"ITC {phase or 'commission'} vote" + (f": {', '.join(outcome).lower()}" if outcome else
+                                                                  " (scheduled)")})
+    for o in rec.get("orders") or []:
+        if o.get("order_date"):
+            ev.append({"date": o["order_date"], "stage": "in_force", "what": f"Commerce order {o.get('case') or ''}".strip(),
+                       "case": o.get("case")})
+    status = (rec.get("status") or "").lower()
+    end = d.get("Investigation Termination Date") or (d.get("Investigation End Date") if "withdrawn" in status or
+                                                       "terminated" in status else None)
+    if end and ("terminated" in status or "withdrawn" in status):
+        ev.append({"date": end, "stage": "ended", "what": f"ITC investigation {status}"})
+    return sorted(ev, key=lambda e: e["date"])
+
+
+def usitc_rows(raw: Path, since: date) -> list[dict]:
+    snap = latest_ids(raw)
+    if not snap:
+        return []
+    rows = []
+    for rec in snap["records"]:
+        cats = set(rec.get("categories") or [])
+        inst = "s201" if "Global Safeguard" in cats else "adcvd" if cats & {"AD", "CVD"} else None
+        phase = (rec.get("phase") or "").lower()
+        if inst is None or phase not in ("preliminary", "final", "injury", "remedy"):
+            continue
+        events = ids_events(rec)
+        dated = [e["date"] for e in events if e["stage"] != "scheduled"]
+        if not dated or max(dated) < since.isoformat():
+            continue
+        numbers = [n for n in (inv_number(s["number"]) for s in rec["subs"]) if n] or \
+            [n for n in [inv_number(rec.get("number"))] if n]
+        subs = [{**s, "number": inv_number(s["number"]), "country_code": (countries.countries_in(s.get("country")) or
+                                                                          [None])[0]} for s in rec["subs"]]
+        stage = max((e["stage"] for e in events if e["stage"] in classify.LADDER),
+                    key=lambda s: classify.LADDER[s], default="proposal")
+        if any(e["stage"] == "ended" for e in events):
+            stage = "ended"
+        rows.append({
+            "doc_id": f"usitc:{numbers[0] if numbers else rec['investigation_id']}:{phase}", "source": "usitc",
+            "agency": "itc", "number": rec.get("number"), "citation": rec.get("fr_citation"), "type": "Investigation",
+            "subtype": rec.get("phase"), "title": rec.get("title") or rec.get("topic"),
+            "url": sources.USITC_CASE_URL.format(case=rec.get("case_id"), inv=rec.get("investigation_id")),
+            "pdf_url": None, "published_on": min(dated), "signed_on": None, "public_inspection_at": None,
+            "available_at": iso(noon(min(dated))), "first_seen_at": snap.get("fetched_at"), "effective_on": None,
+            "comments_close_on": None, "instrument": inst, "instruments": [inst], "stage": stage,
+            "role": "root" if inst == "s201" else "join_only", "rule": f"in.usitc_{inst}", "stage_rule": f"usitc.{phase}",
+            "product": rec.get("topic") or "", "countries": sorted({c for s in subs for c in [s["country_code"]] if c}),
+            "keys": [f"INV:{n}" for n in numbers] + [f"CASE:{o['case']}" for o in rec.get("orders") or [] if o.get("case")],
+            "cites": [], "text_chars": 0, "effective_times": [], "in_transit_until": None, "in_transit_span": None,
+            "expires_at": None, "expires_span": None,
+            "rates": [], "rate_spans": [], "hs": [h for h in rec.get("hts") or [] if isinstance(h, str)][:200],
+            "ch99": [], "target_countries": [], "all_partners": False,
+            "events": events, "subs": subs, "orders": rec.get("orders") or [], "ids_status": rec.get("status"),
+        })
+    return rows
+
+
+# ---------------------------------------------------------------- all of them
+
+_TWIN_STOP = frozenset("a an and as at by for from in into of on or the to with".split())
+
+
+def _title_words(t: str) -> set[str]:
+    return set(norm_title(t).split()) - _TWIN_STOP
+
+
+def link_twins(rows: list[dict]) -> None:
+    """A White House post and the FR publication of the same presidential document get each other's id in
+    `same_as`: the same normalised title, signed within two days of the post. The two sometimes word the title
+    differently ('Excluding Certain Canadian Alcoholic Beverages from Importation ...' / 'Excluding Certain Canadian
+    Products From Importation ... With Respect to Alcoholic Beverages'); then the FR document of the same kind signed
+    within two days whose title shares the most words (Jaccard >= 0.6, clearly ahead of the next) is taken."""
+    fr = [r for r in rows if r["source"] in ("federal_register", "public_inspection") and r["agency"] == sources.PRESIDENT]
+    by_title: dict[str, list[dict]] = {}
+    for r in fr:
+        by_title.setdefault(norm_title(r["title"]), []).append(r)
+
+    def near(f: dict, r: dict) -> bool:
+        signed = f.get("signed_on") or f.get("published_on") or f.get("scheduled_publication")
+        return bool(signed and r["signed_on"]) and \
+            abs((date.fromisoformat(signed) - date.fromisoformat(r["signed_on"])).days) <= 2
+
+    taken: set[str] = set()
+    for r in rows:
+        if r["source"] != "white_house":
+            continue
+        exact = [f for f in by_title.get(norm_title(r["title"]), []) if near(f, r)]
+        if not exact:
+            words = _title_words(r["title"])
+            scored = sorted(((len(words & (w := _title_words(f["title"]))) / max(1, len(words | w)), f["doc_id"], f)
+                             for f in fr if f["doc_id"] not in taken and near(f, r)
+                             and (not r.get("subtype") or not f.get("subtype") or f["subtype"] == r["subtype"])),
+                            key=lambda x: (-x[0], x[1]))
+            if scored and scored[0][0] >= 0.6 and (len(scored) == 1 or scored[0][0] - scored[1][0] >= 0.05):
+                exact = [scored[0][2]]
+        for f in exact:
+            taken.add(f["doc_id"])
+            r.setdefault("same_as", []).append(f["doc_id"])
+            f.setdefault("same_as", []).append(r["doc_id"])
+
+
+def cite_titles(rows: list[dict]) -> None:
+    """Until the Federal Register numbers it (3 to 11 days after signing), a presidential action is cited by title:
+    'the Executive Order of February 1, 2025 (Imposing Duties To Address ...)'. Every in-scope presidential action
+    is known by its normalised title (`TITLE:` key); a text that contains that title cites it."""
+    titles = {}
+    for r in rows:
+        t = norm_title(r["title"])
+        if r["agency"] == sources.PRESIDENT and (r.get("rule") or "").startswith("in.") and len(t) >= MIN_TITLE:
+            titles[t] = f"TITLE:{t[:120]}"
+            r["keys"] = list(dict.fromkeys([*r["keys"], titles[t]]))
+    for r in rows:
+        text = r.pop("_search", None)
+        if not text:
+            continue
+        own = norm_title(r["title"])
+        found = [k for t, k in titles.items() if t != own and t in text]
+        if found:
+            r["cites"] = sorted(set(r["cites"]) | set(found))
+
+
+def cbp_cites_action(rows: list[dict]) -> None:
+    """A CBP message that cites an in-scope presidential action (by number, or by title once cite_titles has read it)
+    implements it, whatever its title says: a quota bulletin for a tariff-rate quota, an HTS update, cargo-release
+    codes for an import ban. It joins that action's measure as CBP's implementation record, as a duty message does."""
+    actions = {k for r in rows if r["agency"] == sources.PRESIDENT and (r.get("rule") or "").startswith("in.")
+               for k in r["keys"] if k.startswith(("TITLE:", "PROC:", "EO:"))}
+    for r in rows:
+        if r["source"] == "csms" and r.get("rule") == "out.csms" and set(r["cites"]) & actions:
+            r.update({"stage": "in_force", "role": "join_only", "rule": "in.csms_cites_action", "stage_rule": "stage.csms"})
+
+
+def load(raw: Path, as_of: datetime | None = None, since: date = sources.SINCE) -> list[dict]:
+    """Every document in the archive that was public by `as_of` (all of them when None)."""
+    rows = fr_rows(raw) + wh_rows(raw) + csms_rows(raw) + usitc_rows(raw, since)
+    for r in rows:
+        r.setdefault("same_as", [])
+    if as_of is not None:
+        cut = iso(as_of)
+        rows = [r for r in rows if r["available_at"] and r["available_at"] <= cut]
+        for r in rows:
+            if r.get("events"):
+                r["events"] = [e for e in r["events"] if e["date"] <= cut[:10] or e["stage"] == "scheduled"]
+    cite_titles(rows)
+    cbp_cites_action(rows)
+    for r in rows:
+        r.pop("_search", None)
+    link_twins(rows)
+    return rows

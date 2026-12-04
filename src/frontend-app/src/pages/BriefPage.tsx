@@ -49,7 +49,7 @@ function DutyLine({ profile }: { profile: Profile }) {
       {cases.length > 0 && <ul className="checks">{cases.slice(0, 6).map((c) => <li key={c.id}><Link to={link(`/measures/${c.id}`)}>{c.title}</Link></li>)}</ul>}
       <div className="row" style={{ gap: 10 }}>
         {cases.length > 0 && <Link to={link("/brief")} className="btn-outline">Open the duty-case view for your goods</Link>}
-        <Link to={link("/explore")} className="btn-outline">Browse all duty cases</Link>
+        <Link to={link("/explore?list=duty")} className="btn-outline">Browse all duty cases</Link>
       </div>
     </details>
   );
@@ -174,7 +174,7 @@ function TrackNote({ b, first = false }: { b: Brief; first?: boolean }) {
   return (
     <p className="muted s15" style={{ margin: 0, padding: "4px 4px 0" }}>
       {first ? "New to our numbers? " : ""}When we said {b.track_note.band}, it happened {pct(b.track_note.happened)} of the time.{" "}
-      <Link to={link("/track-record")} className="semibold">See the track record</Link>
+      <Link to={link("/track-record#duty-cases")} className="semibold">See the track record</Link>
     </p>
   );
 }
@@ -299,7 +299,7 @@ function NoMeasures({ profile }: { profile: Profile }) {
       </p>
       <div className="row" style={{ gap: 10 }}>
         <Link to={link("/profile")} className="btn-outline">Change your trade</Link>
-        <Link to={link("/explore")} className="btn-outline">Browse all duty cases</Link>
+        <Link to={link("/explore?list=duty")} className="btn-outline">Browse all duty cases</Link>
       </div>
     </section>
   );

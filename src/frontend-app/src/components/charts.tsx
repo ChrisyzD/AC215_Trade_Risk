@@ -51,7 +51,9 @@ export function RoadChart({ points, target, next, quietUntil, outcome, startLabe
   const tx = X(target.date);
   const atT = before[before.length - 1];
   const ticks = [start];
-  for (let d = addDays(start, 28); d < target.date; d = addDays(d, 28)) if (X(target.date) - X(d) > 60) ticks.push(d);
+  // every four weeks, or every eight, twelve... when the order is so far off that the dates would run together
+  const every = 28 * Math.max(1, Math.ceil(76 / (X(addDays(start, 28)) - X(start))));
+  for (let d = addDays(start, every); d < target.date; d = addDays(d, every)) if (X(target.date) - X(d) > 76) ticks.push(d);
   ticks.push(target.date);
   const p8Date = addDays(start, 56);
   const p8 = points.find((p) => p.date === p8Date);
@@ -102,7 +104,7 @@ export function RoadChart({ points, target, next, quietUntil, outcome, startLabe
       </text>
       <circle cx={tx} cy={Y(atT.main)} r={9} style={{ fill: "var(--main)", stroke: "var(--surface)", strokeWidth: 3 }} />
       <circle cx={tx} cy={Y(atT.second)} r={7} style={{ fill: "var(--surface)", stroke: "var(--ink)", strokeWidth: 3 }} />
-      <text x={tx - 14} y={Math.min(Y(atT.main) - 12, 250)} textAnchor="end" style={{ fill: "var(--main)", fontFamily: "var(--display)", fontSize: 24, fontWeight: 700 }}>{pct(atT.main)}</text>
+      <text x={tx - 14} y={Math.min(Y(atT.main) - 12, 250)} textAnchor="end" style={{ fill: "var(--link)", fontFamily: "var(--display)", fontSize: 24, fontWeight: 700 }}>{pct(atT.main)}</text>
       <text x={tx - 14} y={Math.max(Y(atT.second) - 13, 60)} textAnchor="end" style={T.ink}>{pct(atT.second)} second opinion</text>
       {p8 && p8Date < target.date && !outcome && (
         <text x={X(p8Date) + 8} y={Math.min(Y(p8.main) + 28, 252)} style={T.ink}>{pct(p8.main)} by {fmt(p8Date, start)}</text>
@@ -212,7 +214,7 @@ export function WhyChart(p: WhyProps) {
         <>
           <path d={`M${poly(curve.map((x) => [X(x.date), Y(x.main)])).replace(/ /g, " L")} L${tx},220 L${X(p.today)},220 Z`} style={{ fill: "var(--main)", fillOpacity: 0.14 }} />
           <line x1={X(p.today)} x2={X(addDays(p.today, 56))} y1={Y(p.p8)} y2={Y(p.p8)} style={{ stroke: "var(--main)", strokeWidth: 1.5, strokeDasharray: "2 4" }} />
-          <text x={X(p.today) + 9} y={Y(p.p8) - 8} style={{ fill: "var(--main)", fontSize: 13, fontWeight: 600 }}>{pct(p.p8)} within 8 weeks</text>
+          <text x={X(p.today) + 9} y={Y(p.p8) - 8} style={{ fill: "var(--link)", fontSize: 13, fontWeight: 600 }}>{pct(p.p8)} within 8 weeks</text>
           <polyline points={poly(tail.map((x) => [X(x.date), Y(x.second)]))} style={{ fill: "none", stroke: "var(--ink)", strokeWidth: 3, strokeDasharray: "1 8", strokeLinecap: "round", strokeOpacity: 0.45 }} />
           <polyline points={poly(tail.map((x) => [X(x.date), Y(x.main)]))} style={{ fill: "none", stroke: "var(--main)", strokeWidth: 5, strokeLinecap: "round", strokeOpacity: 0.4 }} />
           <polyline points={poly(curve.map((x) => [X(x.date), Y(x.second)]))} style={{ fill: "none", stroke: "var(--ink)", strokeWidth: 3, strokeDasharray: "1 8", strokeLinecap: "round", strokeLinejoin: "round" }} />
@@ -230,7 +232,7 @@ export function WhyChart(p: WhyProps) {
           </text>
           <circle cx={tx} cy={Y(atT.main)} r={8} style={{ fill: "var(--main)", stroke: "var(--surface)", strokeWidth: 3 }} />
           <circle cx={tx} cy={Y(atT.second)} r={6.5} style={{ fill: "var(--surface)", stroke: "var(--ink)", strokeWidth: 3 }} />
-          <text x={tx - 14} y={Y(atT.main) - 13} textAnchor="end" style={{ fill: "var(--main)", fontFamily: "var(--display)", fontSize: 20, fontWeight: 700 }}>{pct(atT.main)}</text>
+          <text x={tx - 14} y={Y(atT.main) - 13} textAnchor="end" style={{ fill: "var(--link)", fontFamily: "var(--display)", fontSize: 20, fontWeight: 700 }}>{pct(atT.main)}</text>
           <text x={tx - 14} y={Math.max(Y(atT.second) - 14, 50)} textAnchor="end" style={T.ink}>{pct(atT.second)} second opinion</text>
         </>
       )}
@@ -301,7 +303,7 @@ export function TwoEstimates({ main, second }: { main: number; second: number })
       <line x1={X(Math.min(main, second))} x2={X(Math.max(main, second))} y1={34} y2={34} style={{ stroke: "var(--edge)", strokeWidth: 8 }} />
       <circle cx={X(main)} cy={34} r={10} style={{ fill: "var(--main)", stroke: "var(--surface)", strokeWidth: 3 }} />
       <circle cx={X(second)} cy={34} r={8} style={{ fill: "var(--surface)", stroke: "var(--ink)", strokeWidth: 3 }} />
-      <text x={Math.max(40, X(main))} y={14} textAnchor="middle" style={{ fill: "var(--main)", fontSize: 14, fontWeight: 700 }}>{pct(main)} main</text>
+      <text x={Math.max(40, X(main))} y={14} textAnchor="middle" style={{ fill: "var(--link)", fontSize: 14, fontWeight: 700 }}>{pct(main)} main</text>
       <text x={Math.min(300, X(second))} y={close ? 62 : 14} textAnchor="middle" style={{ fill: "var(--ink)", fontSize: 14, fontWeight: 700 }}>{pct(second)} second</text>
       {!close && <text x={14} y={60} style={T.muted}>0</text>}
       {!close && <text x={326} y={60} textAnchor="end" style={T.muted}>100%</text>}

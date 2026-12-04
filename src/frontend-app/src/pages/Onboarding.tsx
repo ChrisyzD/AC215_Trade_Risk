@@ -6,6 +6,7 @@ import { Problem } from "../components/Shell";
 import { country, fmt, joinNames, mondayOf } from "../format";
 import { LiveStrip, useLive } from "../components/Live";
 import { goodName, TRY_KEY } from "../components/News";
+import { StageLegend } from "../components/visual";
 import { presets } from "../presets";
 import { useApp } from "../state";
 import { forgetTrade, savedTrades, saveTrade } from "../trades";
@@ -272,13 +273,20 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
         <button type="button" className="btn-hero" style={{ alignSelf: "stretch" }} disabled={!ready} aria-busy={reading || (!!m && !current)} onClick={start}>
           {ready ? "Show what affects my trade" : m && !current ? "Reading your change…" : "Type your trade on the left first"}
         </button>
+        {!m && !reading && (
+          <div className="card legend-card">
+            <div className="card-title">How to read what you get</div>
+            <p className="muted s15" style={{ margin: 0 }}>Every update is placed on the road from talk to law, so you can tell at a glance what applies now and what is only being discussed.</p>
+            <StageLegend />
+          </div>
+        )}
         {initial ? (
           <p className="small muted" style={{ margin: 0, textAlign: "center" }}>
             <button type="button" className="linkish" onClick={() => { setProfile(null); navigate(link("/")); }}>Start over with an empty box</button>
           </p>
         ) : (
           <p className="small muted" style={{ margin: 0, textAlign: "center" }}>
-            <Link to={link("/explore")}>Or browse US duty cases (a separate dataset, to {fmt(meta.data_ends)})</Link>
+            <Link to={link("/explore")}>Or browse every US measure from 2025 on, from official documents</Link>
           </p>
         )}
       </aside>

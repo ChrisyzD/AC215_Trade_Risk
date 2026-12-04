@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import UTC, date, datetime
 from datetime import date as Date
 from functools import lru_cache
 from typing import Literal
@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import live, matching, onboard, stories, views
+from trade_risk_api.v2 import live, matching, official, onboard, stories, track, views
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -27,6 +27,7 @@ def store() -> Store:
 
 
 feed = live.Feed()
+record = official.RECORD
 
 
 def story_store() -> stories.Stories:
@@ -243,7 +244,20 @@ def post_measure(measure_id: str, body: WithProfile) -> dict:
 
 @router.get("/track-record")
 def track_record(as_of: date | None = None) -> dict:
+    """The duty cases' backtest (2020-2024), as of a date. The news line's track record is /track-record/news."""
     return views.track_record(store(), as_of_or_default(as_of))
+
+
+@router.get("/track-record/news")
+def track_record_news(question: Literal["q1", "q2", "q3_date", "q3_rate"] | None = None,
+                      outcome: Literal["settled", "happened", "did_not_happen", "void", "pending"] | None = None,
+                      limit: int = Query(30, ge=1, le=100), offset: int = Query(0, ge=0)) -> dict:
+    """The news line's track record (step 4 of docs/official-verification/PLAN.md): every forecast issued on the news
+    since the log began, frozen when issued and settled by the official record when due (forecast-live). For each
+    question, how many were issued, settled and not yet due, and by probability range how many came true, beside its
+    baselines; then the forecasts, each with its outcome and the official documents to check it by. Live, not as of a
+    date. `source` is "none" where no forecast folder is served (API_FORECAST_DIR)."""
+    return track.news(track.LOG.get(), record.get(), datetime.now(UTC), question, outcome, limit, offset)
 
 
 @router.get("/countries")
@@ -278,6 +292,26 @@ def live_for_user(body: LiveIn) -> dict:
     p = (matching.Profile.from_read(body.matching) if body.matching
          else _user(body.profile, body.text) if body.profile else None)
     return live.status(story_store(), p, body.batches)
+
+
+@router.get("/official")
+def official_list(instrument: str | None = Query(None, pattern=r"^[a-z0-9_]{2,20}$"),
+                  country: str | None = Query(None, pattern=r"^[A-Za-z]{2}$"),
+                  stage: Literal["proposal", "passed", "in_force"] | None = None,
+                  status: Literal["active", "ended"] | None = None, q: str | None = Query(None, max_length=200),
+                  limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)) -> dict:
+    """US trade measures from 2025 on, from the official record (Federal Register, White House, CBP, USITC): each with
+    its stage, dates and a timeline of the documents, most recently active first. No model: rules on the documents
+    (src/measure-registry, official-build). `source` is "none" when no record has been built here."""
+    return official.listing(record.get(), instrument, country, stage, status, q or "", limit, offset)
+
+
+@router.get("/official/{measure_id}")
+def official_measure(measure_id: str) -> dict:
+    m = official.one(record.get(), measure_id)
+    if m is None:
+        raise HTTPException(404, f"No official measure {measure_id}.")
+    return m
 
 
 @router.post("/stories/feedback", status_code=204)

@@ -9,8 +9,9 @@ The news filter's three layers, one UTC day at a time, on the collector's clean 
   `v2_mean`, set to keep 12% of layer 1's pass set): recall 96.2% on three labelled weeks
   ([experiments/layer2/QUESTION_SETS.md](experiments/layer2/QUESTION_SETS.md), step 5).
 - **Layer 3** fetches the full text of every article layer 2 keeps, and Gemini labels it relevant, borderline or none,
-  with a category (policy / disruption) and tags. The default profile `quality` (gemini-3.8-flash, prompt v1) reached
-  precision 88.4% and recall 88.4% against the reference labels on a sealed test week
+  with a category (policy / disruption) and tags. The default profile `quality` (gemini-3.8-flash) reached
+  precision 88.4% and recall 88.4% against the reference labels on a sealed test week with prompt v1; it now runs v5,
+  which is v1 plus `announced_rate`, the duty rate a policy article states
   ([experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md)).
 
 The event steps after layer 3 are separate components: [src/event-extractor](../event-extractor/README.md),
@@ -148,9 +149,15 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   names a specific measure is policy at stage rumor.
 - **Point in time**: `available_at` is the latest of the crawl, fetch and answer times; work as of a date uses only
   rows available before it.
-- **Profiles**: `LAYER3_PROFILE` picks `quality` (default: gemini-3.8-flash, prompt v1; test week precision 88.4%,
-  recall 88.4%; ~$22 a week, ~$45 from 2027-01-01) or `economy` (gemini-3.5-flash-lite, prompt v2; precision 79.7%,
-  recall 90.8%; ~$11 a week). Switching changes the fingerprint, so later days are new runs with new answers.
+- **Profiles**: `LAYER3_PROFILE` picks `quality` (default: gemini-3.8-flash, prompt v5 = v1 + `announced_rate`; v1's
+  test week precision 88.4%, recall 88.4%; on the dev week v5's labels stay within v1's run-to-run noise, precision
+  +2.3 pt; ~$47 a week at the online price) or `economy` (gemini-3.5-flash-lite, prompt v2, no `announced_rate`;
+  precision 79.7%, recall 90.8%; ~$11 a week). Switching changes the fingerprint, so later days are new runs with new
+  answers.
+- **Input** (`LAYER3_INPUT`): `all` (the default, the live path) sends every article layer 2 keeps; `us_policy`, for the
+  2026 backfill (`src/api-service/scripts/backfill2026.sh`), sends only those layer 2 calls policy that mention the US
+  in the title, a GKG location (country code US) or an organization (`layer3.us_policy`). Each run's manifest records
+  the mode, the rule's hash and how many articles it passed; `--plan` and `layer3_guard` follow it.
 - **Explicit caching** (`LAYER3_EXPLICIT_CACHE=1`) is built but off: our project's org policy refuses cache resources
   in the global location. **Batch prediction** is not built; the probe is in
   [experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md).
@@ -169,8 +176,14 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   1500 --ledger /data/guards/l3_DAY.jsonl` runs one day without changing layer 3. Before each chunk of calls it
   reserves the chunk's worst case and stops if spent + reservation exceeds the cap; it charges the returned usage at
   the Vertex standard online list price ($1.50 / $7.50 per 1M for gemini-3.8-flash, twice `PRICES` above, which is
-  the batch price), plus retried and failed attempts at their worst case. The ledger carries the spend across
-  re-runs. It refuses to run unless the calls go to Vertex AI (GEMINI_API_KEY empty) and explicit caching is off.
+  the batch price), plus each failed attempt at its worst case, except a 429, which Vertex refuses before the model
+  runs and does not bill (guard v3, 2026-12-02; v2 charged 429s too, and during bursts of them its ledger read about
+  three times the tokens' cost). The ledger carries the spend across re-runs. `--concurrency N` lowers
+  `LLM_CONCURRENCY` for the run, when Vertex answers many calls with 429. `--stop-failed-per-call X` ends the run
+  after a chunk with more than X charged failed attempts per call, so that hours of timeouts (Vertex answered most
+  calls with 504 on 2026-12-02) do not use up the cap; `--timeout-s S` gives each call a longer deadline than
+  `LLM_TIMEOUT_S` (60 s); `--allow-unjudged` publishes a day with articles still unanswered, as `processor layer3`
+  does. It refuses to run unless the calls go to Vertex AI (GEMINI_API_KEY empty) and explicit caching is off.
 - **Event extraction input** moved to [src/event-extractor](../event-extractor/README.md). That component reads layer
   3's output and routes policy and disruption articles to their extractors (policy-input-v1: `event-extractor input
   DAY --version policy-input-v1`).
@@ -329,7 +342,7 @@ processed/layer3/weekly/<monday>.json                 the week's monitoring reco
 | `layer1/…/manifest.json` | `day`, `week_start`, `method` and its fingerprints, the input batches (file, SHA-256, rows), `missing`, `stories`, the output's rows and SHA-256, `code_version`, `created_at`, `run_id`, `input_fingerprint`, `checked_against` |
 | `layer2/…/scores.parquet` | One row per layer-1 article, kept or not: `GKGRECORDID`, `dkey`, `scored`, `score`, `kept`, the probabilities, `trade_effect`, the tags, `tokens`, `model`. Join the kept rows to the layer-1 run named in the manifest by `GKGRECORDID` |
 | `layer2/…/manifest.json` | The layer-1 run read and its hashes, `question_set`, `threshold`, `allow_unscored`, `counts`, `jev` (calls, tokens, cost), the output's rows and SHA-256, `code_version`, `created_at`, `run_id`, `input_fingerprint` |
-| `layer3/…/judgments.parquet` | One row per article layer 2 kept, relevant or not: `GKGRECORDID`, `dkey`, the times (`crawl_time`, `pub_date`, `fetched_at`, `judged_at`, `available_at`), what was read (`text_source` full_text or gkg_card, `fetch_status`, `text_chars`, `text_sha256`), the judgment (`judge_status`, `relevant`, `label`, `category`, `borderline_type`, `summary`, …), the policy fields (`implementers`, `instrument`, `stage`, `hs_codes`, `effective_date`, …), the disruption fields (`disruption_type`, `place`, `chokepoint`, …), `repairs`, `model`, `model_version`, tokens |
+| `layer3/…/judgments.parquet` | One row per article layer 2 kept, relevant or not: `GKGRECORDID`, `dkey`, the times (`crawl_time`, `pub_date`, `fetched_at`, `judged_at`, `available_at`), what was read (`text_source` full_text or gkg_card, `fetch_status`, `text_chars`, `text_sha256`), the judgment (`judge_status`, `relevant`, `label`, `category`, `borderline_type`, `summary`, …), the policy fields (`implementers`, `instrument`, `stage`, `hs_codes`, `effective_date`, `announced_rate` in percent from prompt v5 on, …), the disruption fields (`disruption_type`, `place`, `chokepoint`, …), `repairs`, `model`, `model_version`, tokens |
 | `layer3/…/texts.parquet` | The text each article's call was sent (capped at 8,000 characters; empty for a card), with its URL, fetch status and time |
 | `layer3/…/manifest.json` | The layer-2 run read (hashes, kept set) and the layer-1 run behind it, `prompt` (profile, fingerprint, model, settings), `fetch` counts, `counts` (labels, categories, text sources), `llm` (cached, new and failed calls, tokens, cost, model versions), `allow_unjudged`, the outputs' rows and SHA-256, `code_version`, `created_at`, `run_id`, `input_fingerprint` |
 

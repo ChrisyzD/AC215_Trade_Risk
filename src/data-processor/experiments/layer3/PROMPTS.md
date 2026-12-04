@@ -424,3 +424,119 @@ Two more things to weigh at that point:
 - **Delay.** Answers come back minutes to hours later, which delays the instant alerts.
 - **Two endpoints.** Batch would run on `us` while the online sweep stays on `global`: the same model name and
   fingerprint, but different endpoints. The validation would test whether that matters.
+
+## v5: the announced rate (written 2026-12-01, before any v5 result)
+
+Step 5 of [docs/official-verification/PLAN.md](../../../../docs/official-verification/PLAN.md). The official record
+(step 1) reads the rate each signed text sets; the forecast of whether a measure lands at the rate that was announced
+also needs the rate the news announced. v5 is v1 plus one policy field, `announced_rate`: the duty, tariff or tax rate
+in percent the article states for its main measure (the new rate of a change, the highest of several, null when none
+is stated). One bullet after `effective_date` and one schema field in the same place; every other word is v1's, so
+the labels should not move. The check is that they do not.
+
+**The noise floor first.** gemini-3.8-flash v1's repeat run on the dev week stopped after 53 rows. It is completed
+(277 calls) before v5 runs, so that v5's difference from v1 can be read against v1's difference from itself.
+
+**Rule:** v5 replaces v1 in the quality profile if, on the 300 dev sample rows and paired with v1, relevant precision,
+relevant recall and policy recall each move by no more than 2 pt or by no more than v1's repeat moves them, whichever
+is larger, and v5 changes the relevant decision on no more rows than the repeat does, plus 2 pt. The rates have no
+reference labels: each one must appear in its article's text as a percentage (checked by script), and 20 are read by
+hand against the article.
+
+## v5 on the dev week (2026-12-01: 277 + 330 calls, $4.01)
+
+**The noise floor.** gemini-3.8-flash v1's repeat run is now complete (277 calls, $1.79). Paired with v1 on the 300
+sample rows it keeps the same class on 95.3% of rows and the same relevant decision on 96.7%; its precision, recall
+and policy recall move by +0.0 pt each (intervals about ±2.7 pt). This repeat is also the one the batch validation
+above needs.
+
+**v5 against v1** (330 calls, $2.22), paired on the same 300 rows:
+
+| | v1 | v5 | v5 − v1 [95%] |
+|---|---|---|---|
+| same relevant decision as v1 | | 96.7% | the repeat: 96.7% |
+| relevant precision | 91.2% | 93.5% | +2.3 pt [+0.4, +4.8] |
+| relevant recall | 90.1% | 88.9% | −1.2 pt [−4.3, +1.8] |
+| relevant F1 | 90.7% | 91.1% | +0.5 pt [−1.5, +2.5] |
+| policy recall | 84.2% | 86.3% | +2.1 pt [+0.0, +5.6] |
+| disruption recall | 92.5% | 88.1% | −4.5 pt [−10.0, +0.0] |
+| kept share | 53.3% | 51.3% | −2.0 pt [−4.0, +0.0] |
+
+**Rule, as written:** not met. Relevant precision (+2.3 pt) and policy recall (+2.1 pt) moved by more than 2 pt, both
+upward; recall moved within the noise, and v5 changes the relevant decision on as many rows as v1's own repeat. The
+rule was two-sided where it should have said "no worse": v5 calls slightly fewer articles relevant (kept share −2 pt),
+which raises precision. Disruption recall (−4.5 pt, interval reaching 0) is outside the rule and is noted here.
+
+**The rates.** 11 of the 101 relevant policy rows have a rate (five 100s, three 0s, 500, 12.5, 5). Only 16 of the 101
+texts state a duty-like percentage at all; most of the 9 left empty give shares of tariff lines ("duty-free access for
+100 per cent of exports"), not rates. All 11 were read against their articles and follow the prompt's rules: the
+Graham Act's "up to 100%", its 500% headline rate, the higher of two Indian edible-oil duties (cut to nil and to 5%),
+duty-free access under the India-New Zealand agreement (0, kept: `_rate` accepts 0), and the forced-labor Section 301
+rates of 10% and 12.5% (12.5), which the official record (measure-registry) also reads from USTR's notice.
+
+**Cost:** 3,653 input tokens a call instead of 3,498 (+4%): about $47 a week instead of $45 at the online price.
+
+**Decision:** v5 is switched in as the quality profile (fingerprint `bab11a8108d2`, `tokens_in` 3,650) in the working
+tree, for the user to confirm or revert (one line in `config.LAYER3_PROFILES`). The economy profile (flash-lite, v2)
+has no `announced_rate`; a backfill run on economy would need a v2-based version first.
+
+**A results file was overwritten and restored.** `layer3-eval eval v1` wrote `results/v1-20260921.*`, which held
+flash-lite's v1 result of 2026-11-11: a variant without `model=` means the profile's model of the day, gemini-3.8-flash
+since the quality profile became the default. Restored from git; `report.py` now refuses to replace a results file that
+records another identity (or none). The results above are under explicit names
+(`v5_model-gemini-3.8-flash_thinking-LOW-20260921`, the two `compare-v1_model-…` files).
+
+## The US-policy prefilter for the 2026 backfill (2026-12-02)
+
+The backfill ([docs/official-verification/PLAN.md](../../../../docs/official-verification/PLAN.md), "Backfill")
+sends layer 3 only what step 6 can use: articles layer 2 keeps and calls policy, that mention the US in the title, a
+GKG location (FIPS code US) or a GKG organization (`layer3.us_policy`, rule `us_policy-v1`; switched on with
+`LAYER3_INPUT=us_policy`, off on the live path). Measured on 2026-09-21, the day processed locally, against the
+articles layer 3 (gemini-3.8-flash, v1) judged relevant policy with the US among the implementers (157). No call cost.
+
+| layer 2 | kept by layer 2 | the rule keeps | recall on the 157 | lost because |
+|---|---|---|---|---|
+| Jev (that day's run) | 1,278 | 336 (26.3%) | 145 (92.4%) | 9 not policy at layer 2, 3 no US mention |
+| the student (the backfill's layer 2) | 1,307 | 358 (27.4%) | 143 (91.1%) | 4 not kept, 8 not policy, 2 no US mention |
+
+The parts, with Jev's categories: title alone 81.5%, location alone 80.3%, organization alone 63.1%; title or location
+92.4% (332 kept); adding organizations keeps 4 more and finds no more on this day. Without the US condition (policy
+only) recall is 94.3% at 527 kept; without the policy condition 98.1% at 756 kept. The rule meets the plan's target
+(about 90% or more) at about a quarter of what layer 2 keeps: about $2.40 a day at v5's measured cost per call.
+
+The day also showed a production bug: GKG sometimes holds a press release's whole body as the title, and the student
+API refuses titles over 1,000 characters (422), which failed the whole call and so the day. `student.article` now
+clips every field to the API's limits; the model reads only its first 64 tokens, so nothing it sees changes.
+
+## gemini-3.7-flash v5 on the dev week (2026-12-02: 400 calls, $2.30)
+
+Why: from 18:04 UTC on 2026-12-02 Vertex refused nearly every gemini-3.8-flash call from this project with 429, after
+about 6,700 answered calls in the Pacific day, as on the day before (6,796; that refusal ended at 08:04 UTC, just
+after midnight Pacific). No quota in the project's list explains it, and the error names none. gemini-3.7-flash and
+gemini-3.5-flash-lite answered at the same time, so a second model could carry the backfill on such days. Asked by the
+user; the test week is spent, so this is a dev-week reading only.
+
+gemini-3.7-flash costs the same as gemini-3.8-flash (Cloud Billing Catalog, read 2026-12-02: $1.50 / $0.15 / $7.50 per
+1M), and with thinking LOW it thinks a little (35 tokens a call): $0.0070 a call. Pass 1 met 69 429s of its own (and one
+504); pass 2 answered them.
+
+Paired with gemini-3.8-flash v5 on the 300 dev sample rows (reference: Opus medium):
+
+| | gemini-3.8-flash v5 | gemini-3.7-flash v5 | 3.7 − 3.8 [95%] |
+|---|---|---|---|
+| same relevant decision | | 94.7% | (3.8's own repeat: 96.7%) |
+| relevant precision | 93.5% | 91.9% | −1.6 pt [−3.6, −0.2] |
+| relevant recall | 88.9% | 84.0% | −4.9 pt [−9.3, −0.6] |
+| relevant F1 | 91.1% | 87.7% | −3.4 pt [−6.1, −0.9] |
+| policy precision | 95.3% | 91.7% | −3.7 pt [−7.8, −0.3] |
+| policy recall | 86.3% | 81.0% | −5.3 pt [−10.8, +0.0] |
+| disruption recall | 88.1% | 82.1% | −6.0 pt [−13.3, +0.0] |
+| relevant lost to borderline | 8.6% | 13.0% | +4.3 pt [+0.0, +8.8] |
+
+Against the xhigh labels on the 100 random rows (`results/check_xhigh-v5_gemini-3.8-flash-vs-3.7-flash.md`):
+precision 85.0% (3.8) and 85.7% (3.7), recall 89.5% and 84.2%. Policy fields on the rows both call relevant policy are
+close to 3.8's (implementers 92%, stage 90%, effective date 99%, HS4 97%).
+
+Reading: much closer to gemini-3.8-flash than flash-lite (whose precision was 9-14 pt lower), but it misses about one
+relevant article in twenty more, mostly by calling it borderline, and policy recall falls the most. No decision yet:
+whether the backfill uses it on days gemini-3.8-flash refuses calls is the user's call.

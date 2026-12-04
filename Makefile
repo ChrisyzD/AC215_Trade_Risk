@@ -66,8 +66,8 @@ seed:  ## rebuild the API's demo seed from the local baseline run
 app:  ## build and run the API and web app in Docker (profile "app"): http://localhost:3000
 	docker compose --profile app up --build api-service frontend-app
 
-live:  ## the app plus the live path: each new batch in data/clean/gkg reaches the page (needs TYPESAFE_API_KEY and gcloud ADC)
-	docker compose --profile app --profile live up --build api-service frontend-app processor-live
+live:  ## the app plus the live path (each new batch in data/clean/gkg reaches the page; needs TYPESAFE_API_KEY and gcloud ADC), the hourly official record and the daily forecasts
+	docker compose --profile app --profile live up --build api-service frontend-app processor-live official-live forecast-live
 
 app-data:  ## rebuild the app's data (seed/measures.json.gz) from the AD/CVD registry and the hazard models, in Docker
 	docker compose --profile model run --build --rm forecaster-export

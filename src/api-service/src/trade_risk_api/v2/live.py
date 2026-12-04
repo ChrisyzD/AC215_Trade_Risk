@@ -17,6 +17,11 @@ after. With a user, each storyline says whether it lands on one of their lanes (
 call). A story is listed under the batch it was seen in, whichever run first reported it: a run that starts with
 several batches on disk, or one that gets an answer Gemini failed to give earlier, reports stories of earlier
 batches too.
+
+Each batch also lists what the official record (official.RECORD, rebuilt hourly) gained in its window: a document,
+or the start of duties, on a US measure that a storyline in the feed is about or that moves the measure's stage,
+with the measure's stage before and after and the storylines linked to it (`official`, step 2 of
+docs/official-verification/PLAN.md).
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from trade_risk_api import config
-from trade_risk_api.v2 import matching, odds, stories
+from trade_risk_api.v2 import matching, odds, official, stories
 
 STAGES = {v: k for k, v in odds.LADDER.items() if k != "threatened"}
 
@@ -152,8 +157,59 @@ def _touched(st: stories.Stories, batch: str, new: list[dict], p: matching.Profi
     return out
 
 
+BATCH_STEP = timedelta(minutes=15)
+CHANGES = ("proposal", "passed", "in_force", "ended")    # a document at one of these stages changes where a measure is
+
+
+def _official(st: stories.Stories, ends: list[datetime], p: matching.Profile | None) -> dict[datetime, list[dict]]:
+    """Batch time -> what the official record gained in the batch's window (after the batch before it, up to it): each
+    document, or start of duties, on a US trade measure that a storyline in the feed is about or that moves the
+    measure to a stage of CHANGES. Each with the measure's stage before and after it, and those storylines (linked
+    as the cards link them, as of the data's now), the ones on the user's lanes first."""
+    data = official.RECORD.get()
+    if not data or not ends or st.now is None:
+        return {}
+    lo, hi = min(ends) - BATCH_STEP, max(ends)
+    found = [(t, e, m) for m in data["measures"] for e in m.get("timeline") or []
+             if (t := official.ts(e.get("at"))) is not None and lo < t <= hi]
+    if not found:
+        return {}
+    L = st.lines
+    about: dict[str, list[int]] = {}
+    for li, evs in enumerate(L.lines):
+        reps = [x for e in evs for x in L.events[e].members]
+        if any(official.about_us(r) for r in reps):
+            for k in official.link(reps, data, st.now):
+                about.setdefault(k.measure_id, []).append(li)
+    out: dict[datetime, list[dict]] = {}
+    for t, e, m in sorted(found, key=lambda x: x[0]):
+        lines = about.get(m["measure_id"], [])
+        if not lines and e.get("stage") not in CHANGES:
+            continue
+        before, after = official.view(m, t - timedelta(seconds=1)), official.view(m, t)
+        told = []
+        for li in lines:
+            reps = sorted((x for ev in L.lines[li] for x in L.events[ev].members), key=lambda x: str(x["crawl_time"]))
+            hits = [h for s in reps if p and (h := matching.recall(p, s))] if p else []
+            hit = min(hits, key=lambda h: h.rank()) if hits else None
+            told.append({"storyline": L.summary(li)["id"], "title": reps[-1]["title"], "url": reps[-1]["url"],
+                         "source": reps[-1]["source"], "reports": len(reps), "for_you": hit.public() if hit else None})
+        told.sort(key=lambda x: (x["for_you"] is None, -x["reports"]))
+        batch = min(b for b in ends if b >= t)
+        out.setdefault(batch, []).append({
+            "kind": "in_force" if e.get("source") == "derived" else "document",
+            "at": t.isoformat(), "title": e.get("title"), "url": e.get("url"), "source_label": e.get("source_label"),
+            "doc_stage": e.get("stage"), "measure_id": m["measure_id"], "measure_title": m.get("title"),
+            "instrument_label": m.get("instrument_label"),
+            "stage_before": before.stage if before else None, "stage": after.stage if after else None,
+            "ended": bool(after and after.ended), "storylines": told,
+            "for_you": sum(x["for_you"] is not None for x in told)})
+    return out
+
+
 def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, now: datetime | None = None) -> dict:
-    """Where the feed stands and what its last n batches changed."""
+    """Where the feed stands and what its last n batches changed: the storylines their reports started or joined,
+    and what the official record gained in their windows."""
     recs = batches(n) if st.meta.get("source") == "live" else []
     now = now or datetime.now(UTC)
     days = p.horizon_days if p else 56
@@ -174,13 +230,15 @@ def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, n
     for i in dict.fromkeys(i for rec in recs for i in rec["new"]):
         if i in by_id:
             seen_in.setdefault(odds._t(by_id[i]).strftime("%Y%m%d%H%M%S"), []).append(by_id[i])
+    gained = _official(st, [_when(rec["batch"]) for rec in recs], p)
     for rec in recs:
         new = seen_in.get(rec["batch"], [])
         touched = _touched(st, rec["batch"], new, p, days)
+        docs = gained.get(_when(rec["batch"]), [])
         out["batches"].append({
             "batch": _when(rec["batch"]).isoformat(), "finished_at": rec["finished_at"], "in_batch": rec["in_batch"],
             "new_stories": len(new), "updated_stories": len(rec["updated"]),
             "for_you": sum(x["for_you"] is not None for x in touched),
             "stage_changes": sum(x["stage"] != x["stage_before"] and not x["started"] for x in touched),
-            "storylines": touched})
+            "storylines": touched, "official": docs})
     return out

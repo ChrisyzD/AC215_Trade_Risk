@@ -69,12 +69,16 @@ def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
     from trade_risk_api.v2 import playbook
 
     h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
-    lines = playbook.actions(h, {"p": 0.2, "days": 7, "next": "in_force", "band": "much_more"}, "passed")
+    q2 = {"question": "q2", "window_days": 56, "p": 0.8, "word": "Likely", "text": "Duties collected by 24 Jan 2027"}
+    lines = playbook.actions(h, [q2], "proposal")
     text = " ".join(lines)
     assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than {CN}" in text
+    assert "Map your open orders" in text      # duties likely within the window: act as if they will
     assert "unit cost" in text   # plywood is an input to their furniture
-    calm = " ".join(playbook.actions(h, {"p": 0.01, "days": 7, "next": "passed", "band": "usual"}, "proposal"))
-    assert "No need to move orders yet (about as likely as usual to be passed within a week)" in calm and "%" not in calm
+    q1 = {"question": "q1", "window_days": 30, "p": 0.05, "word": "Very unlikely",
+          "text": "An official document within 30 days"}
+    calm = " ".join(playbook.actions(h, [q1, {**q1, "window_days": 60, "p": 0.09}], "proposal"))
+    assert "No need to move orders yet (very unlikely, 5%: an official document within 30 days)" in calm
 
 
 def test_an_unknown_stage_claims_no_stage():

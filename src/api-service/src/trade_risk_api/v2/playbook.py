@@ -1,7 +1,7 @@
 """What a trader would look at: two to four concrete checks for one user and one storyline.
 
-Keyed by how the storyline touches the user's lane (matching: channel and sign), where it stands, and the odds of its
-next stage within the user's horizon. Deterministic and short on purpose: every line is something an experienced
+Keyed by how the storyline touches the user's lane (matching: channel and sign), where it stands, and the forecasts of
+the three questions (forecast.py): above all, how likely its duties are to be collected within weeks. Deterministic and short on purpose: every line is something an experienced
 importer or exporter checks when such news lands, said in the user's terms. The model's `why` says what happened; this
 says what to look at.
 """
@@ -11,19 +11,30 @@ from __future__ import annotations
 from trade_risk_api.v2.matching import Hit
 
 
-def _when(odds: dict | None) -> str:
-    if not odds:
+LIKELY = 0.66      # "likely" on forecast.word's scale: act as if it will
+
+
+def _first(questions: list[dict] | None, name: str) -> dict | None:
+    """The question of that kind with the shortest window (the one an order placed now would meet first)."""
+    qs = [q for q in questions or [] if q["question"] == name and q.get("p") is not None]
+    return min(qs, key=lambda q: q.get("window_days") or 0) if qs else None
+
+
+def _when(questions: list[dict] | None) -> str:
+    """The forecast an importer times orders by, in a few words: duties collected by a date, else an official
+    document within a month."""
+    q = _first(questions, "q2") or _first(questions, "q1")
+    if not q:
         return ""
-    band = {"much_more": "much more likely than usual", "more": "more likely than usual",
-            "usual": "about as likely as usual", "less": "less likely than usual"}[odds["band"]]
-    return f"{band} to be {odds['next'].replace('_', ' ')} within a week"
+    return f"{q['word'].lower()}, {round(100 * q['p'])}%: {q['text'][0].lower()}{q['text'][1:]}"
 
 
-def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
+def actions(h: Hit, questions: list[dict] | None, stage: str | None) -> list[str]:
     g, o, d = h.lane.good.label, h.lane.origin, h.lane.dest
     # countries as `{CODE}` marks: the page writes the names (it has every country's)
     o, d = (f"{{{o}}}" if o else "the origin"), (f"{{{d}}}" if d else "the destination")
-    likely = bool(odds and odds["band"] == "much_more")   # the one band whose record says: act as if it will
+    q2 = _first(questions, "q2")
+    likely = bool(q2 and q2["p"] >= LIKELY)        # duties likely to be collected within the window: act as if they will
     early = stage in ("rumor", "threatened", "proposal")   # known to be early; an unknown stage claims nothing
     out: list[str] = []
     c, s = h.channel, h.sign
@@ -31,8 +42,8 @@ def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
         if likely or stage in ("passed", "in_force"):
             out.append(f"Map your open orders of {g} by customs-entry date: what lands after the effective date pays the "
                        "new rate. Pulling shipments forward can be cheaper than the duty.")
-        elif odds or early:
-            out.append(f"No need to move orders yet ({_when(odds) or 'early stage'}); know which open orders of {g} "
+        elif questions or early:
+            out.append(f"No need to move orders yet ({_when(questions) or 'early stage'}); know which open orders of {g} "
                        "would land after a likely effective date.")
         else:
             out.append(f"Know which open orders of {g} would land after the effective date; the reports do not yet "

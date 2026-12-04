@@ -1,0 +1,1313 @@
+{
+ "built_at": "2026-12-02T05:07:34+00:00",
+ "as_of": "2026-12-02T05:07:34+00:00",
+ "since": "2025-01-01",
+ "code_version": "947d2d1e31a2b77bff32306049206d5412908f97",
+ "coverage": {
+  "csms": {
+   "documents": 100,
+   "from": "2026-09-15",
+   "to": "2026-12-01"
+  },
+  "federal_register": {
+   "documents": 4397,
+   "from": "2024-12-30",
+   "to": "2026-11-30"
+  },
+  "public_inspection": {
+   "documents": 7,
+   "from": "2026-12-01",
+   "to": "2026-12-01"
+  },
+  "usitc": {
+   "documents": 102,
+   "from": "2023-03-06",
+   "to": "2026-11-30"
+  },
+  "white_house": {
+   "documents": 607,
+   "from": "2025-01-20",
+   "to": "2026-11-25"
+  },
+  "last_pull": {
+   "finished_at": "2026-12-02T00:39:43+00:00",
+   "errors": []
+  },
+  "usitc_snapshot": {
+   "file": "ids-20261202.json.gz",
+   "source_date": "2026-12-01T23:00:04.186Z"
+  }
+ },
+ "hts_snapshots": [
+  "2026HTSRev23"
+ ],
+ "counts": {
+  "measures": 10,
+  "fixture": "10 measures cut from the record built 2026-12-02T05:07:34+00:00"
+ },
+ "measures": [
+  {
+   "measure_id": "s232-fr-2025-06591",
+   "aliases": [],
+   "instrument": "s232",
+   "instrument_label": "Section 232 (national security)",
+   "title": "Adjusting Imports of Semiconductors, Semiconductor Manufacturing Equipment, and Their Derivative Products Into the United States",
+   "product": "Semiconductors and Semiconductor Manufacturing Equipment",
+   "kind": null,
+   "countries": [],
+   "all_partners": true,
+   "stage": "in_force",
+   "status": "active",
+   "in_force_evidence": "text",
+   "first_seen_at": "2025-04-14T20:15:09+00:00",
+   "last_event_at": "2026-01-16T16:15:08+00:00",
+   "proposed_at": "2025-04-14T20:15:09+00:00",
+   "passed_at": "2026-01-14T21:38:15+00:00",
+   "effective_at": "2026-01-15T05:01:00+00:00",
+   "effective_source": "wh:2026-01-adjusting-imports-of-semiconductors-semiconductor-manufactur-1b530efa",
+   "in_transit_until": null,
+   "in_force_at": "2026-01-15T05:01:00+00:00",
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [
+    {
+     "known_at": "2026-01-14T21:38:15+00:00",
+     "effective_at": "2026-01-15T05:01:00+00:00"
+    }
+   ],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [
+    25.0
+   ],
+   "hs": [],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "fr:2025-06591",
+    "wh:2026-01-adjusting-imports-of-semiconductors-semiconductor-manufactur-1b530efa",
+    "fr:2026-01052"
+   ],
+   "n_documents": 3,
+   "sources": {
+    "federal_register": 2,
+    "white_house": 1
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2025-04-14T20:15:09+00:00",
+     "date": "2025-04-14",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-06591",
+     "title": "Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Semiconductors and Semiconductor Manufacturing Equipment",
+     "url": "https://www.federalregister.gov/documents/2025/04/16/2025-06591/notice-of-request-for-public-comments-on-section-232-national-security-investigation-of-imports-of",
+     "note": null,
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2026-01-14T21:38:15+00:00",
+     "date": "2026-01-14",
+     "stage": "passed",
+     "source": "white_house",
+     "source_label": "White House",
+     "doc_id": "wh:2026-01-adjusting-imports-of-semiconductors-semiconductor-manufactur-1b530efa",
+     "title": "Adjusting Imports of Semiconductors, Semiconductor Manufacturing Equipment, and Their Derivative Products into the United States",
+     "url": "https://www.whitehouse.gov/presidential-actions/2026/01/adjusting-imports-of-semiconductors-semiconductor-manufacturing-equipment-and-their-derivative-products-into-the-united-states/",
+     "note": "Signed and posted",
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [
+      25.0
+     ],
+     "starts": [
+      "2026-01-15T05:01:00+00:00"
+     ],
+     "shared": false
+    },
+    {
+     "at": "2026-01-15T05:01:00+00:00",
+     "date": "2026-01-15",
+     "stage": "in_force",
+     "source": "derived",
+     "source_label": "From the documents",
+     "doc_id": "wh:2026-01-adjusting-imports-of-semiconductors-semiconductor-manufactur-1b530efa",
+     "title": "Duties in force (12:01 a.m. Eastern)",
+     "url": null,
+     "note": "as the signed text states"
+    },
+    {
+     "at": "2026-01-16T16:15:08+00:00",
+     "date": "2026-01-16",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-01052",
+     "title": "Adjusting Imports of Semiconductors, Semiconductor Manufacturing Equipment, and Their Derivative Products Into the United States",
+     "url": "https://www.federalregister.gov/documents/2026/01/20/2026-01052/adjusting-imports-of-semiconductors-semiconductor-manufacturing-equipment-and-their-derivative",
+     "note": "Published in the Federal Register",
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [
+      25.0
+     ],
+     "starts": [
+      "2026-01-15T05:01:00+00:00"
+     ],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "s232-fr-2025-16191",
+   "aliases": [],
+   "instrument": "s232",
+   "instrument_label": "Section 232 (national security)",
+   "title": "Adjusting Imports of Wind Turbines and Their Parts and Components Into the United States",
+   "product": "Wind Turbines and Their Parts and Components",
+   "kind": null,
+   "countries": [],
+   "all_partners": true,
+   "stage": "passed",
+   "status": "active",
+   "in_force_evidence": null,
+   "first_seen_at": "2025-08-21T15:15:11+00:00",
+   "last_event_at": "2026-10-27T15:15:09+00:00",
+   "proposed_at": "2025-08-21T15:15:11+00:00",
+   "passed_at": "2026-10-22T19:32:11+00:00",
+   "effective_at": null,
+   "effective_source": null,
+   "in_transit_until": null,
+   "in_force_at": null,
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [],
+   "hs": [],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "fr:2025-16191",
+    "wh:2026-10-adjusting-imports-of-wind-turbines-and-their-parts-and-compo-eefb36df",
+    "fr:2026-22049"
+   ],
+   "n_documents": 3,
+   "sources": {
+    "federal_register": 2,
+    "white_house": 1
+   },
+   "needs_review": true,
+   "review_reasons": [
+    "passed_without_effective_time"
+   ],
+   "timeline": [
+    {
+     "at": "2025-08-21T15:15:11+00:00",
+     "date": "2025-08-21",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-16191",
+     "title": "Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Wind Turbines and Their Parts and Components",
+     "url": "https://www.federalregister.gov/documents/2025/08/25/2025-16191/notice-of-request-for-public-comments-on-section-232-national-security-investigation-of-imports-of",
+     "note": null,
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2026-10-22T19:32:11+00:00",
+     "date": "2026-10-22",
+     "stage": "passed",
+     "source": "white_house",
+     "source_label": "White House",
+     "doc_id": "wh:2026-10-adjusting-imports-of-wind-turbines-and-their-parts-and-compo-eefb36df",
+     "title": "Adjusting Imports of Wind Turbines and Their Parts and Components into the United States",
+     "url": "https://www.whitehouse.gov/presidential-actions/2026/10/adjusting-imports-of-wind-turbines-and-their-parts-and-components-into-the-united-states/",
+     "note": "Signed and posted",
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2026-10-27T15:15:09+00:00",
+     "date": "2026-10-27",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-22049",
+     "title": "Adjusting Imports of Wind Turbines and Their Parts and Components Into the United States",
+     "url": "https://www.federalregister.gov/documents/2026/10/28/2026-22049/adjusting-imports-of-wind-turbines-and-their-parts-and-components-into-the-united-states",
+     "note": "Published in the Federal Register",
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "s301-fr-2025-01540",
+   "aliases": [],
+   "instrument": "s301",
+   "instrument_label": "Section 301 (unfair trade practices)",
+   "title": "China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+   "product": "",
+   "kind": null,
+   "countries": [
+    "CN"
+   ],
+   "all_partners": false,
+   "stage": "in_force",
+   "status": "active",
+   "in_force_evidence": "text",
+   "first_seen_at": "2025-01-22T13:45:13+00:00",
+   "last_event_at": "2026-11-09T13:45:11+00:00",
+   "proposed_at": "2025-01-22T13:45:13+00:00",
+   "passed_at": "2025-04-22T12:45:11+00:00",
+   "effective_at": "2025-11-10T05:01:00+00:00",
+   "effective_source": "fr:2025-19873",
+   "in_transit_until": null,
+   "in_force_at": "2025-11-10T05:01:00+00:00",
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [
+    {
+     "known_at": "2025-11-12T13:45:12+00:00",
+     "effective_at": "2025-11-10T05:01:00+00:00"
+    }
+   ],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [
+    100.0
+   ],
+   "hs": [
+    "8426.12",
+    "8426.19",
+    "8426.41",
+    "8426.49",
+    "8427.20",
+    "8429.51",
+    "8431.20",
+    "8431.41",
+    "8431.49",
+    "8609.00",
+    "8701.95",
+    "8709.11",
+    "8709.19",
+    "8709.90",
+    "8716.39",
+    "8716.90"
+   ],
+   "ch99": [
+    "9903.91.09",
+    "9903.91.11",
+    "9903.91.12",
+    "9903.91.13",
+    "9903.91.14",
+    "9903.91.15",
+    "9903.91.16",
+    "9903.92.10"
+   ],
+   "hts_release": "2026HTSRev23",
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "fr:2025-01540",
+    "fr:2025-03134",
+    "fr:2025-06927",
+    "fr:2025-10660",
+    "fr:2025-19568",
+    "fr:2025-19839",
+    "fr:2025-19873",
+    "fr:2026-21755",
+    "fr:2026-22867"
+   ],
+   "n_documents": 9,
+   "sources": {
+    "federal_register": 9
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2025-01-22T13:45:13+00:00",
+     "date": "2025-01-22",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-01540",
+     "title": "Notice of Determination Pursuant to Section 301: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2025/01/23/2025-01540/notice-of-determination-pursuant-to-section-301-chinas-targeting-of-the-maritime-logistics-and",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-02-26T13:45:08+00:00",
+     "date": "2025-02-26",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-03134",
+     "title": "Proposed Action in Section 301 Investigation of China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2025/02/27/2025-03134/proposed-action-in-section-301-investigation-of-chinas-targeting-of-the-maritime-logistics-and",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-04-22T12:45:11+00:00",
+     "date": "2025-04-22",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-06927",
+     "title": "Notice of Action and Proposed Action in Section 301 Investigation of China's Targeting the Maritime, Logistics, and Shipbuilding Sectors for Dominance, Request for Comments",
+     "url": "https://www.federalregister.gov/documents/2025/04/23/2025-06927/notice-of-action-and-proposed-action-in-section-301-investigation-of-chinas-targeting-the-maritime",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [
+      "8426",
+      "8609",
+      "8716"
+     ],
+     "rates": [
+      100.0
+     ],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-06-11T12:45:11+00:00",
+     "date": "2025-06-11",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-10660",
+     "title": "Notice of Proposed Modification of Action in Section 301 Investigation of China's Targeting the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2025/06/12/2025-10660/notice-of-proposed-modification-of-action-in-section-301-investigation-of-chinas-targeting-the",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-10-15T12:45:06+00:00",
+     "date": "2025-10-15",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-19568",
+     "title": "Notice of Modification and Proposed Modification of Section 301 Action: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2025/10/16/2025-19568/notice-of-modification-and-proposed-modification-of-section-301-action-chinas-targeting-of-the",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [
+      "8426",
+      "8427",
+      "8429",
+      "8431",
+      "8701",
+      "8709",
+      "8716"
+     ],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-11-06T21:15:05+00:00",
+     "date": "2025-11-06",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-19839",
+     "title": "Request for Comments on Suspending Section 301 Action for One Year: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2025/11/10/2025-19839/request-for-comments-on-suspending-section-301-action-for-one-year-chinas-targeting-of-the-maritime",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-11-10T05:01:00+00:00",
+     "date": "2025-11-10",
+     "stage": "in_force",
+     "source": "derived",
+     "source_label": "From the documents",
+     "doc_id": "fr:2025-19873",
+     "title": "Duties in force (12:01 a.m. Eastern)",
+     "url": null,
+     "note": "as the signed text states"
+    },
+    {
+     "at": "2025-11-12T13:45:12+00:00",
+     "date": "2025-11-12",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-19873",
+     "title": "Notice of Modification of Section 301 Action: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2025/11/13/2025-19873/notice-of-modification-of-section-301-action-chinas-targeting-of-the-maritime-logistics-and",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [
+      "2025-11-10T05:01:00+00:00"
+     ],
+     "shared": false
+    },
+    {
+     "at": "2026-10-23T12:45:13+00:00",
+     "date": "2026-10-23",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-21755",
+     "title": "Request for Comments on Further Suspension of Section 301 Action: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2026/10/26/2026-21755/request-for-comments-on-further-suspension-of-section-301-action-chinas-targeting-of-the-maritime",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2026-11-09T13:45:11+00:00",
+     "date": "2026-11-09",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-22867",
+     "title": "Notice of Modification of Section 301 Action: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance",
+     "url": "https://www.federalregister.gov/documents/2026/11/10/2026-22867/notice-of-modification-of-section-301-action-chinas-targeting-of-the-maritime-logistics-and",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "s301-ustr-2026-0364",
+   "aliases": [],
+   "instrument": "s301",
+   "instrument_label": "Section 301 (unfair trade practices)",
+   "title": "Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+   "product": "",
+   "kind": null,
+   "countries": [
+    "VN"
+   ],
+   "all_partners": false,
+   "stage": "proposal",
+   "status": "active",
+   "in_force_evidence": null,
+   "first_seen_at": "2026-06-02T12:45:10+00:00",
+   "last_event_at": "2026-11-09T13:45:11+00:00",
+   "proposed_at": "2026-06-02T12:45:10+00:00",
+   "passed_at": null,
+   "effective_at": null,
+   "effective_source": null,
+   "in_transit_until": null,
+   "in_force_at": null,
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [],
+   "hs": [],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "fr:2026-11043",
+    "fr:2026-22868"
+   ],
+   "n_documents": 2,
+   "sources": {
+    "federal_register": 2
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2026-06-02T12:45:10+00:00",
+     "date": "2026-06-02",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-11043",
+     "title": "Initiation of Section 301 Investigation and Request for Public Comments: Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+     "url": "https://www.federalregister.gov/documents/2026/06/03/2026-11043/initiation-of-section-301-investigation-and-request-for-public-comments-vietnams-acts-policies-and",
+     "note": null,
+     "countries": [
+      "VN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2026-11-09T13:45:11+00:00",
+     "date": "2026-11-09",
+     "stage": "proposal",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-22868",
+     "title": "Notice of Determination To Extend Section 301 Investigation of Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+     "url": "https://www.federalregister.gov/documents/2026/11/10/2026-22868/notice-of-determination-to-extend-section-301-investigation-of-vietnams-acts-policies-and-practices",
+     "note": null,
+     "countries": [
+      "VN"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "adcvd-a-201-820",
+   "aliases": [],
+   "instrument": "adcvd",
+   "instrument_label": "Antidumping / countervailing duty",
+   "title": "Fresh Tomatoes from Mexico (antidumping duty)",
+   "product": "Fresh Tomatoes",
+   "kind": "AD",
+   "countries": [
+    "MX"
+   ],
+   "all_partners": false,
+   "stage": "in_force",
+   "status": "active",
+   "in_force_evidence": "order",
+   "first_seen_at": "2026-02-17T13:45:26+00:00",
+   "last_event_at": "2026-04-01T12:45:19+00:00",
+   "proposed_at": null,
+   "passed_at": null,
+   "effective_at": "2026-02-18T12:00:00+00:00",
+   "effective_source": null,
+   "in_transit_until": null,
+   "in_force_at": "2026-02-18T12:00:00+00:00",
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [
+    {
+     "known_at": "2026-02-17T13:45:26+00:00",
+     "effective_at": "2026-02-18T12:00:00+00:00"
+    }
+   ],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [],
+   "hs": [],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "fr:2026-03195",
+    "fr:2026-06420"
+   ],
+   "n_documents": 2,
+   "sources": {
+    "federal_register": 2
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2026-02-17T13:45:26+00:00",
+     "date": "2026-02-17",
+     "stage": "in_force",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-03195",
+     "title": "Fresh Tomatoes From Mexico: Final Clarification of the Scope of the Antidumping Duty Order",
+     "url": "https://www.federalregister.gov/documents/2026/02/18/2026-03195/fresh-tomatoes-from-mexico-final-clarification-of-the-scope-of-the-antidumping-duty-order",
+     "note": null,
+     "countries": [
+      "MX"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [
+      "2026-02-18T12:00:00+00:00"
+     ],
+     "shared": false
+    },
+    {
+     "at": "2026-02-18T12:00:00+00:00",
+     "date": "2026-02-18",
+     "stage": "in_force",
+     "source": "derived",
+     "source_label": "From the documents",
+     "doc_id": null,
+     "title": "Duties in force",
+     "url": null,
+     "note": "Commerce's order"
+    },
+    {
+     "at": "2026-04-01T12:45:19+00:00",
+     "date": "2026-04-01",
+     "stage": "procedural",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-06420",
+     "title": "Fresh Tomatoes From Mexico: Extension of Deadline To Certify",
+     "url": "https://www.federalregister.gov/documents/2026/04/02/2026-06420/fresh-tomatoes-from-mexico-extension-of-deadline-to-certify",
+     "note": null,
+     "countries": [
+      "MX"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "adcvd-731-ta-1815",
+   "aliases": [],
+   "instrument": "adcvd",
+   "instrument_label": "Antidumping / countervailing duty",
+   "title": "Gas Powered Pressure Washers from Thailand (antidumping duty)",
+   "product": "Gas Powered Pressure Washers",
+   "kind": "AD",
+   "countries": [
+    "TH"
+   ],
+   "all_partners": false,
+   "stage": "proposal",
+   "status": "active",
+   "in_force_evidence": null,
+   "first_seen_at": "2026-11-30T12:00:00+00:00",
+   "last_event_at": "2026-11-30T12:00:00+00:00",
+   "proposed_at": "2026-11-30T12:00:00+00:00",
+   "passed_at": null,
+   "effective_at": null,
+   "effective_source": null,
+   "in_transit_until": null,
+   "in_force_at": null,
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [],
+   "next_date": "2027-01-13T12:00:00+00:00",
+   "next_date_kind": "itc_vote",
+   "rates": [],
+   "hs": [],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "usitc:701-TA-813:preliminary"
+   ],
+   "n_documents": 1,
+   "sources": {
+    "usitc": 1
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2026-11-30T12:00:00+00:00",
+     "date": "2026-11-30",
+     "stage": "proposal",
+     "source": "usitc",
+     "source_label": "USITC",
+     "doc_id": "usitc:701-TA-813:preliminary",
+     "title": "Petition filed; ITC investigation instituted",
+     "url": "https://ids.usitc.gov/case/8433/investigation/9037",
+     "note": "Gas Powered Pressure Washers from Thailand; Inv. No. 701-TA-813 and 731-TA-1815 (Preliminary)",
+     "countries": [
+      "TH"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2027-01-13T12:00:00+00:00",
+     "date": "2027-01-13",
+     "stage": "scheduled",
+     "source": "usitc",
+     "source_label": "USITC",
+     "doc_id": "usitc:701-TA-813:preliminary",
+     "title": "ITC preliminary vote (scheduled)",
+     "url": "https://ids.usitc.gov/case/8433/investigation/9037",
+     "note": "Gas Powered Pressure Washers from Thailand; Inv. No. 701-TA-813 and 731-TA-1815 (Preliminary)",
+     "countries": [
+      "TH"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "adcvd-a-570-162",
+   "aliases": [],
+   "instrument": "adcvd",
+   "instrument_label": "Antidumping / countervailing duty",
+   "title": "Certain Glass Wine Bottles from China (antidumping duty)",
+   "product": "Certain Glass Wine Bottles",
+   "kind": "AD",
+   "countries": [
+    "CN"
+   ],
+   "all_partners": false,
+   "stage": "passed",
+   "status": "active",
+   "in_force_evidence": null,
+   "first_seen_at": "2024-12-31T13:45:12+00:00",
+   "last_event_at": "2025-02-21T13:45:10+00:00",
+   "proposed_at": null,
+   "passed_at": "2024-12-31T13:45:12+00:00",
+   "effective_at": null,
+   "effective_source": null,
+   "in_transit_until": null,
+   "in_force_at": null,
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [],
+   "hs": [
+    "7010.90"
+   ],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "fr:2024-31450",
+    "fr:2025-00586",
+    "fr:2025-02959"
+   ],
+   "n_documents": 3,
+   "sources": {
+    "federal_register": 3
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2024-12-31T13:45:12+00:00",
+     "date": "2024-12-31",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2024-31450",
+     "title": "Certain Glass Wine Bottles From the People's Republic of China: Final Affirmative Determination of Sales at Less Than Fair Value and Final Affirmative Determination of Critical Circumstances, in Part",
+     "url": "https://www.federalregister.gov/documents/2025/01/02/2024-31450/certain-glass-wine-bottles-from-the-peoples-republic-of-china-final-affirmative-determination-of",
+     "note": null,
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "hs4": [
+      "7010"
+     ],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-01-13T13:45:28+00:00",
+     "date": "2025-01-13",
+     "stage": "procedural",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-00586",
+     "title": "Glass Wine Bottles From China and Mexico; Supplemental Schedule for the Final Phase of Antidumping Duty Investigations",
+     "url": "https://www.federalregister.gov/documents/2025/01/14/2025-00586/glass-wine-bottles-from-china-and-mexico-supplemental-schedule-for-the-final-phase-of-antidumping",
+     "note": null,
+     "countries": [
+      "CN",
+      "MX"
+     ],
+     "all_partners": false,
+     "hs4": [
+      "7010"
+     ],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    },
+    {
+     "at": "2025-02-21T13:45:10+00:00",
+     "date": "2025-02-21",
+     "stage": "procedural",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-02959",
+     "title": "Glass Wine Bottles From China and Mexico",
+     "url": "https://www.federalregister.gov/documents/2025/02/24/2025-02959/glass-wine-bottles-from-china-and-mexico",
+     "note": null,
+     "countries": [
+      "CN",
+      "MX"
+     ],
+     "all_partners": false,
+     "hs4": [
+      "7010"
+     ],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "ieepa-wh-2025-03-imposing-tariffs-on-countries-importing-venezuelan-oil-854ab585",
+   "aliases": [],
+   "instrument": "ieepa",
+   "instrument_label": "IEEPA (emergency powers)",
+   "title": "Imposing Tariffs on Countries Importing Venezuelan Oil",
+   "product": "",
+   "kind": null,
+   "countries": [
+    "VE"
+   ],
+   "all_partners": false,
+   "stage": "in_force",
+   "status": "ended",
+   "in_force_evidence": "text",
+   "first_seen_at": "2025-03-24T22:39:30+00:00",
+   "last_event_at": "2026-02-24T16:15:08+00:00",
+   "proposed_at": null,
+   "passed_at": "2025-03-24T22:39:30+00:00",
+   "effective_at": "2025-04-02T04:01:00+00:00",
+   "effective_source": "wh:2025-03-imposing-tariffs-on-countries-importing-venezuelan-oil-854ab585",
+   "in_transit_until": null,
+   "in_force_at": "2025-04-02T04:01:00+00:00",
+   "expires_at": null,
+   "ended_at": "2026-02-21T00:12:16+00:00",
+   "schedule": [
+    {
+     "known_at": "2025-03-24T22:39:30+00:00",
+     "effective_at": "2025-04-02T04:01:00+00:00"
+    }
+   ],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [
+    25.0
+   ],
+   "hs": [],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "wh:2025-03-imposing-tariffs-on-countries-importing-venezuelan-oil-854ab585",
+    "fr:2025-05440",
+    "wh:2026-02-ending-certain-tariff-actions-0913a201",
+    "fr:2026-03832"
+   ],
+   "n_documents": 4,
+   "sources": {
+    "white_house": 2,
+    "federal_register": 2
+   },
+   "needs_review": true,
+   "review_reasons": [
+    "ended_by_broad_act"
+   ],
+   "timeline": [
+    {
+     "at": "2025-03-24T22:39:30+00:00",
+     "date": "2025-03-24",
+     "stage": "passed",
+     "source": "white_house",
+     "source_label": "White House",
+     "doc_id": "wh:2025-03-imposing-tariffs-on-countries-importing-venezuelan-oil-854ab585",
+     "title": "Imposing Tariffs on Countries Importing Venezuelan Oil",
+     "url": "https://www.whitehouse.gov/presidential-actions/2025/03/imposing-tariffs-on-countries-importing-venezuelan-oil/",
+     "note": "Signed and posted",
+     "countries": [
+      "VE"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [
+      25.0
+     ],
+     "starts": [
+      "2025-04-02T04:01:00+00:00"
+     ],
+     "shared": false
+    },
+    {
+     "at": "2025-03-26T12:45:29+00:00",
+     "date": "2025-03-26",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2025-05440",
+     "title": "Imposing Tariffs on Countries Importing Venezuelan Oil",
+     "url": "https://www.federalregister.gov/documents/2025/03/27/2025-05440/imposing-tariffs-on-countries-importing-venezuelan-oil",
+     "note": "Published in the Federal Register",
+     "countries": [
+      "VE"
+     ],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [
+      25.0
+     ],
+     "starts": [
+      "2025-04-02T04:01:00+00:00"
+     ],
+     "shared": false
+    },
+    {
+     "at": "2025-04-02T04:01:00+00:00",
+     "date": "2025-04-02",
+     "stage": "in_force",
+     "source": "derived",
+     "source_label": "From the documents",
+     "doc_id": "wh:2025-03-imposing-tariffs-on-countries-importing-venezuelan-oil-854ab585",
+     "title": "Duties in force (12:01 a.m. Eastern)",
+     "url": null,
+     "note": "as the signed text states"
+    },
+    {
+     "at": "2026-02-21T00:12:16+00:00",
+     "date": "2026-02-21",
+     "stage": "ended",
+     "source": "white_house",
+     "source_label": "White House",
+     "doc_id": "wh:2026-02-ending-certain-tariff-actions-0913a201",
+     "title": "Ending Certain Tariff Actions",
+     "url": "https://www.whitehouse.gov/presidential-actions/2026/02/ending-certain-tariff-actions/",
+     "note": "Signed and posted",
+     "countries": [],
+     "all_partners": true,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": true
+    },
+    {
+     "at": "2026-02-24T16:15:08+00:00",
+     "date": "2026-02-24",
+     "stage": "ended",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-03832",
+     "title": "Ending Certain Tariff Actions",
+     "url": "https://www.federalregister.gov/documents/2026/02/25/2026-03832/ending-certain-tariff-actions",
+     "note": "Published in the Federal Register",
+     "countries": [],
+     "all_partners": true,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": true
+    }
+   ]
+  },
+  {
+   "measure_id": "export_control-rin-0694-ak59",
+   "aliases": [],
+   "instrument": "export_control",
+   "instrument_label": "Export controls (BIS rule)",
+   "title": "Additions to the Entity List",
+   "product": "",
+   "kind": null,
+   "countries": [],
+   "all_partners": false,
+   "stage": "in_force",
+   "status": "active",
+   "in_force_evidence": "rule",
+   "first_seen_at": "2026-11-23T21:15:11+00:00",
+   "last_event_at": "2026-11-23T21:15:11+00:00",
+   "proposed_at": null,
+   "passed_at": "2026-11-23T21:15:11+00:00",
+   "effective_at": "2026-11-23T05:00:00+00:00",
+   "effective_source": null,
+   "in_transit_until": null,
+   "in_force_at": "2026-11-23T05:00:00+00:00",
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [
+    {
+     "known_at": "2026-11-23T21:15:11+00:00",
+     "effective_at": "2026-11-23T05:00:00+00:00"
+    }
+   ],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [],
+   "hs": [],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "fr:2026-23999"
+   ],
+   "n_documents": 1,
+   "sources": {
+    "federal_register": 1
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2026-11-23T05:00:00+00:00",
+     "date": "2026-11-23",
+     "stage": "in_force",
+     "source": "derived",
+     "source_label": "From the documents",
+     "doc_id": null,
+     "title": "Duties in force",
+     "url": null,
+     "note": "the rule's effective date"
+    },
+    {
+     "at": "2026-11-23T21:15:11+00:00",
+     "date": "2026-11-23",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-23999",
+     "title": "Additions to the Entity List",
+     "url": "https://www.federalregister.gov/documents/2026/11/25/2026-23999/additions-to-the-entity-list",
+     "note": null,
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [
+      "2026-11-23T05:00:00+00:00"
+     ],
+     "shared": false
+    }
+   ]
+  },
+  {
+   "measure_id": "s201-wh-2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30",
+   "aliases": [],
+   "instrument": "s201",
+   "instrument_label": "Section 201 (safeguard)",
+   "title": "To Facilitate Positive Adjustment to Competition From Imports of Quartz Surface Products",
+   "product": "Quartz Surface Products",
+   "kind": null,
+   "countries": [],
+   "all_partners": true,
+   "stage": "in_force",
+   "status": "active",
+   "in_force_evidence": "cbp",
+   "first_seen_at": "2026-07-31T21:00:00+00:00",
+   "last_event_at": "2026-10-20T14:12:27+00:00",
+   "proposed_at": null,
+   "passed_at": "2026-07-31T21:00:00+00:00",
+   "effective_at": "2026-08-15T04:01:00+00:00",
+   "effective_source": "wh:2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30",
+   "in_transit_until": null,
+   "in_force_at": "2026-08-15T04:01:00+00:00",
+   "expires_at": null,
+   "ended_at": null,
+   "schedule": [
+    {
+     "known_at": "2026-07-31T21:00:00+00:00",
+     "effective_at": "2026-08-15T04:01:00+00:00"
+    }
+   ],
+   "next_date": null,
+   "next_date_kind": null,
+   "rates": [],
+   "hs": [
+    "6810.99",
+    "7020.00"
+   ],
+   "ch99": [],
+   "hts_release": null,
+   "rates_shared": [],
+   "hs_shared": [],
+   "ch99_shared": [],
+   "doc_ids": [
+    "wh:2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30",
+    "fr:2026-15975",
+    "csms:70241036"
+   ],
+   "n_documents": 3,
+   "sources": {
+    "white_house": 1,
+    "federal_register": 1,
+    "csms": 1
+   },
+   "needs_review": false,
+   "review_reasons": [],
+   "timeline": [
+    {
+     "at": "2026-07-31T21:00:00+00:00",
+     "date": "2026-07-31",
+     "stage": "passed",
+     "source": "white_house",
+     "source_label": "White House",
+     "doc_id": "wh:2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30",
+     "title": "To Facilitate Positive Adjustment to Competition from Imports of Quartz Surface Products",
+     "url": "https://www.whitehouse.gov/presidential-actions/2026/07/to-facilitate-positive-adjustment-to-competition-from-imports-of-quartz-surface-products/",
+     "note": "Signed and posted",
+     "countries": [],
+     "all_partners": true,
+     "hs4": [
+      "6810",
+      "7020"
+     ],
+     "rates": [],
+     "starts": [
+      "2026-08-15T04:01:00+00:00"
+     ],
+     "shared": false
+    },
+    {
+     "at": "2026-08-04T15:15:07+00:00",
+     "date": "2026-08-04",
+     "stage": "passed",
+     "source": "federal_register",
+     "source_label": "Federal Register",
+     "doc_id": "fr:2026-15975",
+     "title": "To Facilitate Positive Adjustment to Competition From Imports of Quartz Surface Products",
+     "url": "https://www.federalregister.gov/documents/2026/08/05/2026-15975/to-facilitate-positive-adjustment-to-competition-from-imports-of-quartz-surface-products",
+     "note": "Published in the Federal Register",
+     "countries": [],
+     "all_partners": true,
+     "hs4": [
+      "6810",
+      "7020"
+     ],
+     "rates": [],
+     "starts": [
+      "2026-08-15T04:01:00+00:00"
+     ],
+     "shared": false
+    },
+    {
+     "at": "2026-08-15T04:01:00+00:00",
+     "date": "2026-08-15",
+     "stage": "in_force",
+     "source": "derived",
+     "source_label": "From the documents",
+     "doc_id": "wh:2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30",
+     "title": "Duties in force (12:01 a.m. Eastern)",
+     "url": null,
+     "note": "as the signed text states"
+    },
+    {
+     "at": "2026-10-20T14:12:27+00:00",
+     "date": "2026-10-20",
+     "stage": "in_force",
+     "source": "csms",
+     "source_label": "CBP (CSMS)",
+     "doc_id": "csms:70241036",
+     "title": "CSMS # 70241036 - Information: Quota Bulletin 26-601 2027 Quartz Surface Products Second Quarter",
+     "url": "https://content.govdelivery.com/accounts/USDHSCBP/bulletins/42fcb0c",
+     "note": "CBP filing guidance",
+     "countries": [],
+     "all_partners": false,
+     "hs4": [],
+     "rates": [],
+     "starts": [],
+     "shared": false
+    }
+   ]
+  }
+ ]
+}

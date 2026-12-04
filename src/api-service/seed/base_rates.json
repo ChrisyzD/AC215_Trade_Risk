@@ -1,0 +1,498 @@
+{
+ "version": "20261202-2726d34e",
+ "built_at": "2026-12-02T05:13:04+00:00",
+ "record_as_of": "2026-12-02T05:07:34+00:00",
+ "record_built_at": "2026-12-02T05:07:34+00:00",
+ "sources": {
+  "record": {
+   "measures": 359,
+   "measure_weeks": 12058
+  },
+  "news": [
+   {
+    "file": "backfill_20260601_20260906.jsonl",
+    "days": [
+     "20260824",
+     "20260825",
+     "20260826",
+     "20260827",
+     "20260828",
+     "20260831",
+     "20260901",
+     "20260902",
+     "20260903",
+     "20260904",
+     "20260905",
+     "20260906"
+    ],
+    "storylines": 237,
+    "questions": 471,
+    "settled": 433
+   },
+   {
+    "file": "day_20260921.jsonl",
+    "days": [
+     "20260921"
+    ],
+    "storylines": 47,
+    "questions": 96,
+    "settled": 64
+   },
+   {
+    "file": "stories.jsonl.gz",
+    "days": [
+     "20260926",
+     "20260927"
+    ],
+    "storylines": 31,
+    "questions": 61,
+    "settled": 41
+   }
+  ]
+ },
+ "note": "Q1 and Q3 rest on the linker (official.link) and on the news stretches listed; Q2 on the official record from 2025 on. scripts/base_rates.py says how each count is made.",
+ "record_stats": {
+  "days": {
+   "adcvd": {
+    "proposal_to_decision": {
+     "n": 160,
+     "median": 226.0,
+     "p25": 199.0,
+     "p75": 421.0
+    },
+    "decision_to_start": {
+     "n": 133,
+     "median": 58.0,
+     "p25": 54.5,
+     "p75": 61.9
+    }
+   },
+   "export_control": {
+    "decision_to_start": {
+     "n": 29,
+     "median": 0.6,
+     "p25": 0.0,
+     "p75": 2.3
+    }
+   },
+   "presidential": {
+    "decision_to_start": {
+     "n": 18,
+     "median": 20.2,
+     "p25": 2.5,
+     "p75": 32.3
+    }
+   },
+   "s201": {
+    "decision_to_start": {
+     "n": 1,
+     "median": 14.3,
+     "p25": 14.3,
+     "p75": 14.3
+    }
+   },
+   "s232": {
+    "decision_to_start": {
+     "n": 9,
+     "median": 14.2,
+     "p25": 4.3,
+     "p75": 28.6
+    },
+    "proposal_to_decision": {
+     "n": 10,
+     "median": 370.5,
+     "p25": 258.5,
+     "p75": 405.7
+    }
+   },
+   "s301": {
+    "proposal_to_decision": {
+     "n": 4,
+     "median": 141.7,
+     "p25": 99.8,
+     "p75": 312.2
+    },
+    "decision_to_start": {
+     "n": 3,
+     "median": 4.6,
+     "p25": 0.2,
+     "p75": 201.7
+    }
+   }
+  },
+  "first_start_held": {
+   "export_control": {
+    "k": 30,
+    "n": 30
+   },
+   "presidential": {
+    "k": 11,
+    "n": 18
+   },
+   "s201": {
+    "k": 1,
+    "n": 1
+   },
+   "s232": {
+    "k": 9,
+    "n": 9
+   },
+   "s301": {
+    "k": 3,
+    "n": 3
+   }
+  }
+ },
+ "cells": {
+  "q1|all|30": {
+   "k": 9,
+   "n": 203,
+   "measures": 203
+  },
+  "q1|all|60": {
+   "k": 18,
+   "n": 203,
+   "measures": 203
+  },
+  "q1|all|90": {
+   "k": 10,
+   "n": 117,
+   "measures": 117
+  },
+  "q1|export_barrier|30": {
+   "k": 0,
+   "n": 9,
+   "measures": 9
+  },
+  "q1|export_barrier|60": {
+   "k": 0,
+   "n": 9,
+   "measures": 9
+  },
+  "q1|export_barrier|90": {
+   "k": 0,
+   "n": 2,
+   "measures": 2
+  },
+  "q1|import_barrier|30": {
+   "k": 5,
+   "n": 104,
+   "measures": 104
+  },
+  "q1|import_barrier|60": {
+   "k": 10,
+   "n": 104,
+   "measures": 104
+  },
+  "q1|import_barrier|90": {
+   "k": 6,
+   "n": 62,
+   "measures": 62
+  },
+  "q1|sanctions|30": {
+   "k": 4,
+   "n": 52,
+   "measures": 52
+  },
+  "q1|sanctions|60": {
+   "k": 8,
+   "n": 52,
+   "measures": 52
+  },
+  "q1|sanctions|90": {
+   "k": 4,
+   "n": 29,
+   "measures": 29
+  },
+  "q1|trade_agreement|30": {
+   "k": 0,
+   "n": 32,
+   "measures": 32
+  },
+  "q1|trade_agreement|60": {
+   "k": 0,
+   "n": 32,
+   "measures": 32
+  },
+  "q1|trade_agreement|90": {
+   "k": 0,
+   "n": 21,
+   "measures": 21
+  },
+  "q1|trade_defence|30": {
+   "k": 0,
+   "n": 6,
+   "measures": 6
+  },
+  "q1|trade_defence|60": {
+   "k": 0,
+   "n": 6,
+   "measures": 6
+  },
+  "q1|trade_defence|90": {
+   "k": 0,
+   "n": 3,
+   "measures": 3
+  },
+  "q2|adcvd|passed|due|56": {
+   "k": 9,
+   "n": 9,
+   "measures": 9
+  },
+  "q2|adcvd|passed|due|84": {
+   "k": 9,
+   "n": 9,
+   "measures": 9
+  },
+  "q2|adcvd|passed|none|56": {
+   "k": 902,
+   "n": 1455,
+   "measures": 144
+  },
+  "q2|adcvd|passed|none|84": {
+   "k": 987,
+   "n": 1368,
+   "measures": 135
+  },
+  "q2|adcvd|proposal|none|56": {
+   "k": 189,
+   "n": 8065,
+   "measures": 244
+  },
+  "q2|adcvd|proposal|none|84": {
+   "k": 621,
+   "n": 7744,
+   "measures": 238
+  },
+  "q2|all|all|all|56": {
+   "k": 1252,
+   "n": 10931,
+   "measures": 296
+  },
+  "q2|all|all|all|84": {
+   "k": 1798,
+   "n": 10434,
+   "measures": 287
+  },
+  "q2|all|passed|all|56": {
+   "k": 1021,
+   "n": 1923,
+   "measures": 182
+  },
+  "q2|all|passed|all|84": {
+   "k": 1111,
+   "n": 1791,
+   "measures": 170
+  },
+  "q2|all|passed|due|56": {
+   "k": 95,
+   "n": 95,
+   "measures": 35
+  },
+  "q2|all|passed|due|84": {
+   "k": 94,
+   "n": 94,
+   "measures": 32
+  },
+  "q2|all|passed|later|56": {
+   "k": 0,
+   "n": 36,
+   "measures": 4
+  },
+  "q2|all|passed|later|84": {
+   "k": 0,
+   "n": 20,
+   "measures": 4
+  },
+  "q2|all|passed|none|56": {
+   "k": 926,
+   "n": 1792,
+   "measures": 156
+  },
+  "q2|all|passed|none|84": {
+   "k": 1017,
+   "n": 1677,
+   "measures": 147
+  },
+  "q2|all|proposal|all|56": {
+   "k": 231,
+   "n": 9008,
+   "measures": 266
+  },
+  "q2|all|proposal|all|84": {
+   "k": 687,
+   "n": 8643,
+   "measures": 260
+  },
+  "q2|all|proposal|none|56": {
+   "k": 231,
+   "n": 9008,
+   "measures": 266
+  },
+  "q2|all|proposal|none|84": {
+   "k": 687,
+   "n": 8643,
+   "measures": 260
+  },
+  "q2|export_control|passed|due|56": {
+   "k": 21,
+   "n": 21,
+   "measures": 5
+  },
+  "q2|export_control|passed|due|84": {
+   "k": 25,
+   "n": 25,
+   "measures": 5
+  },
+  "q2|export_control|passed|later|56": {
+   "k": 0,
+   "n": 19,
+   "measures": 2
+  },
+  "q2|export_control|passed|later|84": {
+   "k": 0,
+   "n": 11,
+   "measures": 2
+  },
+  "q2|export_control|proposal|none|56": {
+   "k": 0,
+   "n": 91,
+   "measures": 1
+  },
+  "q2|export_control|proposal|none|84": {
+   "k": 0,
+   "n": 87,
+   "measures": 1
+  },
+  "q2|presidential|passed|due|56": {
+   "k": 38,
+   "n": 38,
+   "measures": 12
+  },
+  "q2|presidential|passed|due|84": {
+   "k": 29,
+   "n": 29,
+   "measures": 9
+  },
+  "q2|presidential|passed|none|56": {
+   "k": 14,
+   "n": 218,
+   "measures": 7
+  },
+  "q2|presidential|passed|none|84": {
+   "k": 16,
+   "n": 202,
+   "measures": 7
+  },
+  "q2|s201|passed|due|56": {
+   "k": 2,
+   "n": 2,
+   "measures": 1
+  },
+  "q2|s201|passed|due|84": {
+   "k": 2,
+   "n": 2,
+   "measures": 1
+  },
+  "q2|s232|passed|due|56": {
+   "k": 24,
+   "n": 24,
+   "measures": 7
+  },
+  "q2|s232|passed|due|84": {
+   "k": 28,
+   "n": 28,
+   "measures": 7
+  },
+  "q2|s232|passed|later|56": {
+   "k": 0,
+   "n": 17,
+   "measures": 2
+  },
+  "q2|s232|passed|later|84": {
+   "k": 0,
+   "n": 9,
+   "measures": 2
+  },
+  "q2|s232|passed|none|56": {
+   "k": 0,
+   "n": 49,
+   "measures": 2
+  },
+  "q2|s232|passed|none|84": {
+   "k": 0,
+   "n": 41,
+   "measures": 2
+  },
+  "q2|s232|proposal|none|56": {
+   "k": 27,
+   "n": 592,
+   "measures": 12
+  },
+  "q2|s232|proposal|none|84": {
+   "k": 43,
+   "n": 576,
+   "measures": 12
+  },
+  "q2|s301|passed|due|56": {
+   "k": 1,
+   "n": 1,
+   "measures": 1
+  },
+  "q2|s301|passed|due|84": {
+   "k": 1,
+   "n": 1,
+   "measures": 1
+  },
+  "q2|s301|passed|none|56": {
+   "k": 10,
+   "n": 70,
+   "measures": 3
+  },
+  "q2|s301|passed|none|84": {
+   "k": 14,
+   "n": 66,
+   "measures": 3
+  },
+  "q2|s301|proposal|none|56": {
+   "k": 15,
+   "n": 260,
+   "measures": 9
+  },
+  "q2|s301|proposal|none|84": {
+   "k": 23,
+   "n": 236,
+   "measures": 9
+  },
+  "q3_date|all": {
+   "k": 2,
+   "n": 2,
+   "measures": 2
+  },
+  "q3_date|linked": {
+   "k": 1,
+   "n": 1,
+   "measures": 1
+  },
+  "q3_date|unlinked": {
+   "k": 1,
+   "n": 1,
+   "measures": 1
+  },
+  "q3_rate|all": {
+   "k": 6,
+   "n": 13,
+   "measures": 11
+  },
+  "q3_rate|linked": {
+   "k": 4,
+   "n": 4,
+   "measures": 2
+  },
+  "q3_rate|unlinked": {
+   "k": 2,
+   "n": 9,
+   "measures": 9
+  }
+ }
+}

@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+
+/* Small pictures that stand beside the words and say the same thing faster. Each is hidden from assistive
+ * technology: the status word, the percentage or the count next to it is the accessible text. */
+
+/** True where the reader has not asked for less motion (and false where it cannot be asked, as in the tests). */
+export function motionOk(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+}
+
+/** A number that counts to its value when it appears or changes, as a meter settles. The text is the number itself. */
+export function Count({ n }: { n: number }) {
+  const [shown, setShown] = useState(n);
+  const from = useRef(0);
+  useEffect(() => {
+    const a = from.current;
+    from.current = n;
+    if (!motionOk() || a === n) { setShown(n); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / 700);
+      setShown(Math.round(a + (n - a) * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return <>{shown.toLocaleString("en-US")}</>;
+}
+
+/** The road from talk to law as four segments (rumoured, proposed, adopted, in force), filled up to where a measure
+ *  stands. The colour warms as it gets closer to being collected at the border. */
+export function StageRail({ at, large = false }: { at: number; large?: boolean }) {
+  return (
+    <span className={`rail${large ? " lg" : ""}`} aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => <i key={i} className={i <= at ? `on s${i}` : ""} />)}
+    </span>
+  );
+}
+
+/** A probability as a bar, with ticks where the word scale changes (10, 33, 66 and 90%). */
+export function Meter({ p, wide = false }: { p: number; wide?: boolean }) {
+  const w = Math.min(100, Math.max(3, Math.round(p * 100)));
+  return (
+    <span className={`meter${wide ? " wide" : ""}`} aria-hidden="true">
+      <i style={{ width: `${w}%` }} />
+      <b style={{ left: "10%" }} /><b style={{ left: "33%" }} /><b style={{ left: "66%" }} /><b style={{ left: "90%" }} />
+    </span>
+  );
+}
+
+/** Of the forecasts given in one probability range, how often they came true: the range as a shaded band on a
+ *  0 to 100% line, the observed share as a dot. A dot inside the band is a range that held. */
+export function RangeTrack({ lo, hi, observed }: { lo: number; hi: number; observed: number | null }) {
+  const inside = observed != null && observed >= lo - 0.005 && observed <= hi + 0.005;
+  return (
+    <span className="range-track" aria-hidden="true">
+      <i className="band" style={{ left: `${lo * 100}%`, width: `${(hi - lo) * 100}%` }} />
+      {observed != null && <i className={`dot ${inside ? "in" : "out"}`} style={{ left: `${observed * 100}%` }} />}
+    </span>
+  );
+}
+
+const DOTS_MAX = 1200;
+
+/** Parts of a whole as one bar: how many forecasts came true, did not, could not be settled, are not yet due. */
+export function StackBar({ parts }: { parts: { key: string; n: number; label: string }[] }) {
+  const total = parts.reduce((s, x) => s + x.n, 0);
+  if (!total) return null;
+  // up to about a thousand, every forecast is a dot; beyond that the dots would be dust, and a bar says it better
+  const dots = total <= DOTS_MAX ? parts.flatMap((x) => Array.from({ length: x.n }, () => x.key)) : null;
+  return (
+    <div className="stackbar-wrap">
+      {dots ? (
+        <div className="dotgrid" aria-hidden="true">
+          {dots.map((k, i) => <i key={i} className={k} style={{ "--i": i, "--dx": `${((i * 37) % 23) - 11}px`, "--dy": `${((i * 53) % 19) - 9}px` } as CSSProperties} />)}
+        </div>
+      ) : (
+        <div className="stackbar" aria-hidden="true">
+          {parts.filter((x) => x.n > 0).map((x) => <i key={x.key} className={x.key} style={{ flexGrow: x.n }} />)}
+        </div>
+      )}
+      <ul className="stackbar-key">
+        {parts.filter((x) => x.n > 0).map((x) => (
+          <li key={x.key}><i className={x.key} aria-hidden="true" /><b>{x.n.toLocaleString("en-US")}</b> {x.label}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** What kind of update a row is: a government measure (a document) or a physical disruption (a warning sign). */
+export function KindIcon({ kind }: { kind: "policy" | "disruption" }) {
+  return kind === "policy" ? (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="kind-icon">
+      <path d="M3 1.5h5.5L11 4v8.5H3z" /><path d="M8.5 1.5V4H11M5 7h4M5 9.5h4" />
+    </svg>
+  ) : (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="kind-icon">
+      <path d="M7 1.8l5.6 10.2H1.4z" /><path d="M7 5.6v3M7 10.3v.2" />
+    </svg>
+  );
+}
+
+/** An arrow from the update to the reader's lane: "this is what it does to you". */
+export function Hit() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="hit-icon">
+      <path d="M2 7h9M7.5 3.5L11 7l-3.5 3.5" />
+    </svg>
+  );
+}
+
+/** A document with a tick: the measure is in the official record. */
+export function Seal() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" className="seal-icon">
+      <circle cx="7" cy="7" r="5.6" /><path d="M4.4 7.2l1.8 1.8 3.4-3.7" />
+    </svg>
+  );
+}
+
+const STAGES: [string, string][] = [
+  ["Rumoured", "talk, nothing on paper"], ["Proposed", "on paper, not law"], ["Adopted", "decided, the date ahead"], ["In force", "applies now"],
+];
+
+/** The four stages with their colours and what each means: the key to every status on the page. */
+export function StageLegend() {
+  return (
+    <ol className="stage-legend" aria-label="The four stages of a measure, from talk to law">
+      {STAGES.map(([name, note], i) => <li key={name} className={`s${i}`}><b>{name}</b><span>{note}</span></li>)}
+    </ol>
+  );
+}
+
+/** The pictures in the navigation dock: a page of news, a document with a seal, and a question. */
+export function DockIcon({ kind }: { kind: "news" | "measures" | "how" | "trade" }) {
+  const d = {
+    news: <><rect x="2.5" y="3" width="11" height="10" rx="2" /><path d="M5 6.2h6M5 8.5h6M5 10.8h3.5" /></>,
+    measures: <><path d="M4 2.5h5.5L12.5 5.5v8H4z" /><path d="M9.5 2.5v3h3" /><path d="M6 9.6l1.4 1.4 2.6-2.8" /></>,
+    how: <><circle cx="8" cy="8" r="5.6" /><path d="M6.4 6.5a1.7 1.7 0 113 1.1c-.6.5-1.3.8-1.3 1.6M8.1 11.2v.2" /></>,
+    trade: <><path d="M2.5 5.5L8 2.8l5.5 2.7v5L8 13.2 2.5 10.5z" /><path d="M2.5 5.5L8 8.2l5.5-2.7M8 8.2v5" /></>,
+  }[kind];
+  return <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="dock-icon">{d}</svg>;
+}

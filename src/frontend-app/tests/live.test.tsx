@@ -15,7 +15,7 @@ function story(id: string, title: string, lastSeen: string) {
     touches: "your pressure washers", why: "It would raise your landed cost.",
     match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "exact", reason: "",
       lane: { good: "pressure washers", use: "resale", origin: "VN", dest: "US", side: "buy" } },
-    storyline: { id: "sl-1", topic: title, reports: 3, first_seen: "2026-11-28 09:00:00+00:00", last_seen: lastSeen, sources: ["example.com"], events: [], odds: null },
+    storyline: { id: "sl-1", topic: title, reports: 3, first_seen: "2026-11-28 09:00:00+00:00", last_seen: lastSeen, sources: ["example.com"], events: [], questions: [] },
     similar: [],
   };
 }
@@ -51,6 +51,35 @@ function live(batches: any[]) {
 afterEach(() => vi.useRealTimers());
 
 describe("the live feed on the brief", () => {
+  it("lists what the official record gained in a batch, with the stage it moved and the news about it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
+    const order = {
+      kind: "document", at: "2026-11-28T14:40:00+00:00", title: "Pressure Washers From Vietnam: Antidumping Duty Order",
+      url: "https://www.federalregister.gov/d/2026-20001", source_label: "Federal Register", doc_stage: "in_force",
+      measure_id: "adcvd-a-552-900", measure_title: "Pressure Washers From Vietnam (antidumping duty)",
+      instrument_label: "Antidumping / countervailing duty", stage_before: "passed", stage: "in_force", ended: false,
+      storylines: [{ storyline: "sl-1", title: "US weighs duty on Vietnamese pressure washers", url: "https://example.com/x",
+        source: "example.com", reports: 3, for_you: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "exact",
+          reason: "", lane: { good: "pressure washers", use: "resale", origin: "VN", dest: "US", side: "buy" } } }],
+      for_you: 1,
+    };
+    const feed = live([batch("14:45", [line("A port strike in Santos", false)], { official: [order] })]);
+    stubApi((_m, p) => (p === "/v2/brief" ? brief : p === "/v2/live" ? feed
+      : p === "/v2/stories" ? { days: [], stories: 420, checked: 5, method: "tuned", model: "m", items: [] } : undefined));
+    renderAt("/?as_of=2023-09-04");
+    const strip = await screen.findByRole("status", { name: "News feed" });
+    await userEvent.click(within(strip).getByText(/^What changed in the last 1 batches/));
+    expect(strip).toHaveTextContent("14:45 UTC · 1,912 articles read, 1 kept, 1 new in the official record");
+    const rows = within(strip).getAllByRole("listitem").filter((li) => li.className === "live-line");
+    expect(rows[0]).toHaveTextContent("On your lane: pressure washers, VN → US");     // before the news that is not
+    expect(rows[0]).toHaveTextContent("Official record");
+    expect(rows[0]).toHaveTextContent("decided → in force");
+    expect(within(rows[0]).getByRole("link", { name: "Pressure Washers From Vietnam: Antidumping Duty Order" }))
+      .toHaveAttribute("href", "https://www.federalregister.gov/d/2026-20001");
+    expect(rows[0]).toHaveTextContent("1 storyline in the news about it");
+    expect(rows[1]).toHaveTextContent("A port strike in Santos");
+  });
+
   it("says how fresh the news is and what the last batches changed, the user's lanes first", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
     const feed = live([

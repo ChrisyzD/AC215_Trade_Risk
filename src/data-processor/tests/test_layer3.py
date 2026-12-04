@@ -65,7 +65,7 @@ ANSWERS = {
             "borderline_type": None, "sectors": ["metals"], "summary": "The US raised tariffs on steel imports.",
             "policy": {"implementers": ["US"], "affected": ["cn", "UK"], "instrument": "import_barrier",
                        "direction": "restrictive", "stage": "passed", "evidence": "decision", "products": "steel",
-                       "hs_codes": ["7208.10", "72"], "effective_date": "2026-11-01",
+                       "hs_codes": ["7208.10", "72"], "effective_date": "2026-11-01", "announced_rate": 25,
                        "measure_name": "Section 232 steel tariffs", "more_measures": False},
             "disruption": None},
     PORT: {"note": "a port strike", "text_ok": True, "label": "relevant", "category": "disruption",
@@ -141,8 +141,9 @@ def test_pinned_prompt_model_and_settings():
     assert config.LAYER3_PROFILE == "quality"                       # the default: the profile the test week accepted
     assert layer3.fingerprint() == config.LAYER3_FINGERPRINT and layer3.PROMPT.NAME == config.LAYER3_PROMPT
     assert {n: layer3.profile_fingerprint(n) for n in config.LAYER3_PROFILES} == {
-        n: p["fingerprint"] for n, p in config.LAYER3_PROFILES.items()} == {"quality": "32016019b11d",
-                                                                             "economy": "a00e2202a943"}
+        n: p["fingerprint"] for n, p in config.LAYER3_PROFILES.items()} == {"quality": "bab11a8108d2",
+                                                                             "economy": "a00e2202a943",
+                                                                             "quality-3.7": "c253ad3476d7"}
     assert layer3.normalise_source() == config.LAYER3_NORMALISE_SOURCE
     assert layer3.settings() == {"model": "gemini-3.8-flash", "thinking": "LOW", "temperature": 0.0,
                                  "max_output_tokens": 1024, "safety": "off", "text_cap": 8000,
@@ -157,7 +158,7 @@ def test_the_economy_profile_is_one_switch_away():
                                                                     "LAYER3_PROFILE": "economy"})
     bad = subprocess.run([sys.executable, "-c", "import trade_risk_processor.config"], capture_output=True, text=True,
                          env={**__import__("os").environ, "LAYER3_PROFILE": "cheapest"})
-    assert bad.returncode != 0 and "one of quality, economy" in bad.stderr
+    assert bad.returncode != 0 and "one of quality, economy, quality-3.7" in bad.stderr
 
 
 def test_vocab_matches_layer2_and_the_labels():
@@ -189,6 +190,7 @@ def test_one_row_per_kept_article(clean):
     assert (list(t["implementers"]), list(t["affected"]), list(t["hs_codes"])) == (["US"], ["CN", "GB"], ["7208", "72"])
     assert t["stage"] == "passed" and t["effective_date"] == "2026-11-01" and list(t["repairs"]) == [
         "hs_codes: '7208.10' cut to 7208"]
+    assert t["announced_rate"] == 25.0 and J["announced_rate"].iloc[1:].isna().all()   # policy rows only
     assert pd.isna(t["disruption_type"]) and J.iloc[1]["place"] == "Port of Montreal"
     assert list(J.iloc[1]["disruption_countries"]) == ["CA"] and pd.isna(J.iloc[1]["instrument"])
     assert J.iloc[2]["borderline_type"] == "price_no_event" and pd.isna(J.iloc[3]["summary"])
@@ -200,7 +202,7 @@ def test_one_row_per_kept_article(clean):
                                 "by_category": {"policy": 1, "disruption": 1},
                                 "by_borderline_type": {"price_no_event": 1},
                                 "by_text_source": {"full_text": 3, "gkg_card": 1}, "text_not_ok": 0, "repaired": 1}
-    assert m["prompt"]["fingerprint"] == config.LAYER3_FINGERPRINT and m["prompt"]["name"] == "v1"
+    assert m["prompt"]["fingerprint"] == config.LAYER3_FINGERPRINT and m["prompt"]["name"] == "v5"
     assert m["layer2"]["run_id"] == steps_layer2.current(MON)[1]["run_id"] and m["layer2"]["kept"] == 4
     assert m["llm"]["new_calls"] == 4 and m["llm"]["tokens"] == {"in": 12000, "cached": 4000, "out": 480, "thought": 0}
     assert m["llm"]["new_usd"] == pytest.approx(layer3.usd("gemini-3.8-flash", 12000, 4000, 480, 0), abs=1e-4)
@@ -244,7 +246,7 @@ def test_answers_are_cached_per_prompt_and_model(clean, monkeypatch):
     assert cache == config.OUT3_DIR / "llm" / f"{ident['fingerprint']}-{ident['model']}" / MON / f"{MON}.jsonl"
     lines = [json.loads(x) for x in cache.read_text().splitlines()]
     assert all((x["prompt"], x["fingerprint"], x["model"], x["backend"], x["outcome"]) ==
-               ("v1", config.LAYER3_FINGERPRINT, "gemini-3.8-flash", "fake", "ok") for x in lines)
+               ("v5", config.LAYER3_FINGERPRINT, "gemini-3.8-flash", "fake", "ok") for x in lines)
     monkeypatch.setattr(config, "LAYER3_NORMALISE_SOURCE", "x")   # nothing of the call changes: a new run, no calls
     monkeypatch.setattr(layer3, "normalise_source", lambda: "x")
     assert steps_layer3.run_day(MON, call=gem, transport=web.transport)["llm"]["new_calls"] == 0
@@ -384,6 +386,24 @@ def test_normalise():
     assert layer3.normalise(ANSWERS[TRADE] | {"policy": None})[1] == ["policy fields missing"]
     assert layer3.problem({"label": "relevant", "category": "none"}) and not layer3.problem(ANSWERS[TRADE])
     assert layer3._date("2026-11", []) == "2026-11" and layer3._date("2026-13", []) is None
+    rep = []
+    assert [layer3._rate(v, rep) for v in (25, "12.5%", 0, None, "", -3, 1500, "high")] == [
+        25.0, 12.5, 0.0, None, None, None, None, None]                  # 0: duty-free access under a trade deal
+    assert rep == ["announced_rate: dropped -3", "announced_rate: dropped 1500", "announced_rate: dropped 'high'"]
+    pol = ANSWERS[TRADE] | {"policy": ANSWERS[TRADE]["policy"] | {"announced_rate": None}}
+    assert layer3.normalise(pol)[0]["announced_rate"] is None
+
+
+def test_v5_is_v1_plus_the_announced_rate():
+    """Step 5 of docs/official-verification/PLAN.md: one bullet and one schema field; v1's labels rules untouched."""
+    from trade_risk_processor import layer3_prompts
+    v1, v5 = layer3_prompts.load("v1"), layer3_prompts.load("v5")
+    assert v5.INSTRUCTIONS.replace(v5.RATE_RULE, "") == v1.INSTRUCTIONS
+    p1 = v1.Answer.model_json_schema()["$defs"]["Policy"]["properties"]
+    p5 = v5.Answer.model_json_schema()["$defs"]["Policy"]["properties"]
+    assert list(p5) == [*list(p1)[:9], "announced_rate", *list(p1)[9:]]
+    assert {k: v for k, v in p5.items() if k != "announced_rate"} == p1
+    assert v5.render is v1.render and v5.Disruption is v1.Disruption
 
 
 def test_usd():
@@ -453,3 +473,50 @@ def test_the_evaluations_input_is_productions(clean, tmp_path):
                            .reset_index(), texts)
     assert ours == theirs and len(ours) == 4
     assert {"text" in s for s in ours} == {True, False}
+
+
+def test_mentions_us():
+    assert layer3.mentions_us("US raises tariffs on steel", None, None)
+    assert layer3.mentions_us("Trump signs order", None, None) and layer3.mentions_us("U.S. Commerce Finds Dumping", None, None)
+    assert layer3.mentions_us("Malaysia, Indonesia Dumping Fatty Acids, Commerce Finds", None, None)
+    assert not layer3.mentions_us("Latin America's exports rise", None, None)
+    assert not layer3.mentions_us("Give us a break on rice duties", None, None)          # the pronoun
+    assert layer3.mentions_us("Rice duties", "4#Houston, Texas, United States#US#USTX#29.7#-95.3#1", None)
+    assert not layer3.mentions_us("Rice duties", "1#Australia#AS#AS#-25#135#AS", "world trade organization")
+    assert layer3.mentions_us("Rice duties", None, "reuters;us department of commerce")
+
+
+def test_the_us_policy_input_sends_only_us_policy_articles(clean, monkeypatch):
+    """LAYER3_INPUT=us_policy (the backfill): layer 3 reads only the kept articles that layer 2 calls policy and that
+    mention the US; the run records the mode and the rule, and --plan follows it."""
+    class Categories(FakeJev):     # strikes and droughts are disruptions here, the rest as FakeJev says
+        async def __call__(self, st, qs):
+            a, n, model = await super().__call__(st, qs)
+            if any(w in st.get("title", "").lower() for w in ("strike", "drought")):
+                p = {"policy": 0.1, "disruption": 0.8, "none": 0.1}
+                a["category"] = {"choice": "disruption", "confidence": 0.8, "probabilities": p}
+            return a, n, model
+
+    from test_layer2 import _batch
+    _batch(clean, f"{MON}000000", [(TRADE, "a.com"), (PORT, "c.com"), (GRAIN, "d.com"), (OIL, "e.com")])
+    f = clean / f"{MON}000000.parquet"
+    rows = pd.read_parquet(f)
+    rows.loc[rows["title"] == OIL, "Locations"] = "1#China#CH#CH#35#105#CH"      # no US anywhere
+    rows.to_parquet(f, index=False)
+    _batch(clean, f"{MON}120000", [])
+    steps.run_day(MON, allow_missing=True)
+    steps_layer2.run_day(MON, call=Categories())
+    web, gem = FakeWeb(), FakeGemini()
+    web.titles |= {"a.com": TRADE, "c.com": PORT, "d.com": GRAIN, "e.com": OIL}
+    monkeypatch.setattr(config, "LAYER3_INPUT", "us_policy")
+    plan = steps_layer3.plan(MON, MON)
+    assert plan["input"]["mode"] == "us_policy" and plan["days"][MON]["articles"] == 1
+    m = steps_layer3.run_day(MON, call=gem, transport=web.transport)
+    assert len(_judgments()) == 1 and m["counts"]["articles"] == 1 and m["layer2"]["kept"] == 4
+    assert m["input"]["mode"] == "us_policy" and m["input"]["articles"] == 1 and len(m["input"]["rule_sha256"]) == 12
+    assert gem.calls == {TRADE: 1}                                    # only the US policy article was sent
+    monkeypatch.setattr(config, "LAYER3_INPUT", "all")                # the live path: every kept article, a new run
+    m2 = steps_layer3.run_day(MON, call=gem, transport=web.transport)
+    assert m2["counts"]["articles"] == 4 and m2["input"] == {"mode": "all", "articles": 4,
+                                                              "articles_sha256": m2["input"]["articles_sha256"]}
+    assert m2["run_id"] != m["run_id"]

@@ -28,6 +28,8 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | unset, `global` | The Vertex AI project and location. |
 | `GEMINI_API_KEY` | unset | Fallback for teammates without GCP access. Used on its own, or after a failed Vertex AI call. With neither set, a keyword parser runs. |
 | `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
+| `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze` and `settle` write (the API only reads it, for the track record), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
+| `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for both calls. Vertex AI has no versioned ids, so each call logs the served `model_version` and a change logs `ALERT gemini model version changed`; `/health` shows the versions seen. |
 | `API_SEED_PATH` | `seed/events.jsonl` | Events to serve |
 | `API_AS_OF` | unset | Default as-of date. Unset means the Monday after the newest real data in the seed. |
@@ -247,12 +249,15 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `GET /v2/measures` | Explore: `q`, `country`, `hs`, `status` (`active`, `news_only`, `in_force`, `ended`) |
 | `POST /v2/measures/search` | Plain-language search, read by rules; `interpreted` says what was understood |
 | `GET`/`POST /v2/measures/{id}` | The measure page, optionally for a profile: steps, curve, why, evidence, history, calibration, settlement |
-| `GET /v2/track-record` | Calibration (main, second opinion, stage-duration baseline), log loss and Brier, by type, settled warnings |
+| `GET /v2/track-record` | The duty cases' backtest: calibration (main, second opinion, stage-duration baseline), log loss and Brier, by type, settled warnings |
+| `GET /v2/track-record/news` | The news forecasts' track record, live: per question issued, settled and not yet due, by probability range beside the baselines, and each forecast with its outcome and documents. `question`, `outcome`, `limit` (at most 100), `offset`. See [below](#the-track-record-of-the-news-forecasts-step-4). |
 | `GET /v2/countries` | Origins in the cases, for the profile editor |
 | `POST /v2/profile/read` | `{text, order_text}`: the matching profile from the user's side: `home`, `buys` (goods, HS-4 headings, `from` countries, `use`: input or resale), `sells` (goods, `to` markets, home included when sold at home), `horizon`, `role` (derived), each item with the words it came from |
 | `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `odds`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
 | `POST /v2/explain` | `{text}`: one query taken apart for the how-it-works page: the matching profile, its lanes, the stories that touch them and how, every model call with its input and answer, the result |
 | `POST /v2/stories/feedback` | `{story_id, verdict, profile, text, shown}`, verdict `useful`, `not_relevant` or `already_knew`: appended to `API_FEEDBACK_PATH` with the exact input the model saw (204) |
+| `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. `source: "none"` when no record is built |
+| `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number) |
 
 Profiles are not stored: the client sends its profile with each request. Rules: an importer into the US matches a case
 if an origin is one of the case's countries and a product shares an HS prefix or all its words with the case's
@@ -315,6 +320,144 @@ changed:
 
 The web app shows this above the news: how fresh it is, what the last batches changed, and it asks for the stories
 again when a new batch arrives. Tests: `tests/test_live.py`.
+
+## The official record (`/v2/official`)
+
+With `API_OFFICIAL_DIR` set to the folder `registry official-build` writes (`<pipeline data>/official`, see
+[measure-registry](../measure-registry/README.md#official-record-2025-on)), `/v2/official` serves its `measures.json`:
+every US trade measure from 2025 on that the Federal Register, the White House, CBP and the USITC show, built by rules
+from those documents alone (no news, no model). The API looks at `manifest.json`, which each build writes last, every
+`API_OFFICIAL_CHECK_S` (60) seconds and reads the measures again when it has changed, so the hourly rebuild is served
+without a restart. Unset, or before the first build, the endpoints answer `"source": "none"` with no items.
+
+The web app shows it on Explore, as the default list ("Official record, 2025 on"); the 2018-2024 duty cases are the
+other list (`/explore?list=duty`). Tests: `tests/test_official.py`.
+
+### Linking storylines to the record
+
+Step 2 of [docs/official-verification/PLAN.md](../../docs/official-verification/PLAN.md). `official.link(reports,
+record, as_of)` gives the official measures a storyline is about, best first, or none (the storyline is news-only).
+It is rules, no model, and a pure function of the reports, the record and the time: it reads only the reports seen
+by `as_of` and the documents public by then (`official.view`, from each timeline entry's own date, countries, HS
+headings and duty rates), so the card, forecasting (step 3) and a replay of past days (step 6) call the same function.
+The storyline grouping is taken as given.
+
+One rule stands over the others (the team's decision of 2026-12-02): **a link rests on evidence in the report itself,
+never on timing or context.** Each policy report with the US among its implementers is scored against every measure
+visible then, on: the law it names, when a measure carries that law out ("the Russia sanctions bill"; a report on a
+bill links to nothing else); the legal basis it names, or layer 3's instrument (dumping is the AD case, subsidies the
+CVD case); its affected countries; its goods (an HS heading, worth more the fewer the measure lists, and product
+words); the rarer words it shares with the measure's own title; a duty rate it states that the measure's documents
+set; and a date it states that is the measure's. Another basis named, other countries, or a measure ended long before
+rule a measure out; so does having nothing but countries to go on. A report links to the measures scoring at least
+`THRESHOLD` and within `MARGIN` of its best; of one legal basis only those whose own name it uses best (steel does not
+link aluminum); a rate or a date alone only when it singles out one measure. A storyline links to every measure one
+of its reports links to, with how many support it.
+
+- **The card** (`stories._line`): a thread about a US measure carries `official` (its linked measures, at most three,
+  each with its stage, dates and newest documents, and how many more), and its `stage` is the best link's official
+  stage (`stage_source: "official"`; the reports' own is `reported_stage`). With no link, `official.links` is empty
+  and the page says no official document is linked yet. The old one-week bands are dropped where the record has
+  already reached the stage they would forecast. Threads about other governments' measures, and disruptions, carry
+  `official: null`.
+- **`/v2/live`**: each batch also lists what the official record gained in its window (`official`): a document, or
+  the start of duties, on a US measure that a storyline in the feed is about or that moves the measure's stage, with
+  the stage before and after and those storylines.
+- **Evaluation**: `uv run python scripts/links_eval.py [--set tune,dev|test] [--sweep] [--errors]` scores it against
+  blind reference labels in `tests/eval/links/` (README there: the sets, the two labelling rounds, every change tried).
+  On the test set (60 storylines never used in development, scored once): precision 0.69, recall 0.69 over
+  (storyline, measure) pairs, 0.82 and 0.73 over single report links; the linked-or-not verdict is right for 83% of
+  storylines. `scripts/links_explore.py` measures one rule at a time on the development sets. Tests:
+  `tests/test_links.py`, `tests/test_links_eval.py` (the development score held as a floor).
+
+## Forecasts (step 3)
+
+Step 3 of [docs/official-verification/PLAN.md](../../docs/official-verification/PLAN.md): three questions about every
+storyline about a US measure, each a probability that the official record settles.
+
+| Question | For | Asks | Windows |
+|---|---|---|---|
+| `q1` | a storyline linked to no official measure | does a first linked official document appear? | 30, 60, 90 days |
+| `q2` | each linked measure not in force | are its duties (an export-control rule: the rule) in force by D? | 8, 12 weeks |
+| `q3_date`, `q3_rate` | reports announcing a date or a duty rate the record does not yet hold | does it take effect later? is the rate lower? | 30 days after the date |
+
+- **`v2/forecast.py`**: `questions(reports, record, as_of, rates)` gives the questions that apply to a storyline, each
+  with its full event definition, its probability, and the baselines it has to beat. `freeze` writes, once a UTC day,
+  one line per forecast to `<API_FORECAST_DIR>/issued/<YYYYMMDD>.jsonl`, and the reports a news-only forecast rests on
+  to `<YYYYMMDD>.storylines.jsonl`; `settle` appends every forecast that has come due to `settled.jsonl`. Append-only:
+  an issued day is never rewritten and a settled forecast never reopened. A storyline's id changes as reports join it,
+  so a forecast is keyed by its storyline's earliest report (`anchor`).
+- **`v2/settle.py`**: `settle(forecast, record, as_of, reports)`, a pure function: `not_due`, `happened`,
+  `did_not_happen`, or `void` when the record cannot answer (the measure gone, a quota CBP runs with no start the record
+  reads, no AD/CVD margins). Step 6 takes its training labels from it.
+- **Base rates**: `seed/base_rates.json` (seed/README.md). `BaseRates.estimate` shrinks a cell toward its parent and keeps
+  probabilities within 1% and 99%; a probability resting on fewer than 10 cases is marked `few`.
+- **The card**: `storyline.questions` (each with `p`, `word`, `k` of `n` similar past cases, what "similar" means). The
+  page shows "What may happen next" instead of the old one-week bands, and the row the question an importer times
+  orders by. `playbook.actions()` reads them.
+- **Running it**: `python -m trade_risk_api.v2.forecast freeze|settle|watch [--out DIR] [--as-of TIME] [--stories FILE]`.
+  On the VM the compose service `forecast-live` (profile `live`) runs `watch` hourly, with `API_LIVE_DIR`,
+  `API_OFFICIAL_DIR` and `API_FORECAST_DIR=/forecasts` (`<pipeline data>/forecasts`). It calls no model. Tests:
+  `tests/test_forecast.py`.
+
+## The track record of the news forecasts (step 4)
+
+Step 4 of [docs/official-verification/PLAN.md](../../docs/official-verification/PLAN.md): `GET /v2/track-record/news`
+publishes every forecast `forecast-live` has issued and how it was settled, read from `API_FORECAST_DIR` (mounted
+read-only in the API container) by `v2/track.py`. Live, not as of a date; `source` is `none` without a folder.
+
+- **Counted once per event.** Threads about one measure get the same forecast on the same day (same question, window,
+  event and probability, another storyline as anchor). It is counted once; `threads` says how often it was shown.
+- **By question** (all four, even one never asked yet): issued, settled (`happened`, `did_not_happen`, `void`), `due`
+  (waiting for the next settlement run) and `not_due`, with the next due date; how many measures and storylines they
+  are about. Then, per probability range of the cards' word scale (`forecast.SCALE`), how many forecasts were given,
+  are pending, were scored and came true, for the forecasts and for each baseline they carry, with each one's Brier
+  score. A void forecast is settled but never scored.
+- **The list**: settled forecasts first (most recently due first), then pending ones (soonest due first); filters
+  `question` and `outcome` (`settled`, `happened`, `did_not_happen`, `void`, `pending`). Each forecast has its outcome in
+  words (`result`, from the settlement's evidence) and up to three official documents: the first one that appeared
+  (Q1), else its measure's documents as the record stood at the due time, those setting a start or a rate first.
+- **Files.** An issued day is read once; `settled.jsonl` again when it grows. The folder is looked at no more often
+  than `API_FORECAST_CHECK_S`.
+- The web app's `/track-record` shows it above the duty cases' backtest. Tests: `tests/test_track.py`.
+
+## The news model (step 6)
+
+Step 6 of `docs/official-verification/PLAN.md`: a logistic regression per question, fitted on the 2026 backfill and
+the official record and compared with the base rates. Offline only: nothing is served from it yet.
+
+```
+scripts/forecast_step6.sh                # the backfill's whole weeks -> fit, validation, report (no model call)
+scripts/forecast_step6.sh --open-test    # once, when the record is rebuilt after 2026-12-06: also score the sealed test period
+```
+
+- **`v2/replay.py`**: `run(rows, record)` replays each past day as the live path would have seen it: the feed of the
+  last `API_LIVE_DAYS` days, `storylines.build`, `forecast.questions`, `settle.settle`. Rows are cut by `crawl_time`.
+  A day's result is cached under a key of its feed, the record's build and the code. `follow` follows storylines from
+  day to day (a storyline continues the thread most of its reports were in). `unit` names what counts once: the
+  thread for a forecast on news alone, the measure for a linked one.
+- **`v2/news_model.py`**: `features` (every signal), `reads` (the signals each question's model uses), `case_steps`
+  (the legal steps an antidumping or countervailing case has taken) and `Model` (the fitted weights, read from JSON;
+  `ONLY` names the forecasts a question's model prices, and it gives `None` for the others).
+  - Q1 reads the stage the news gives, whether it states a duty rate, whether the measure loosens trade, and the
+    window.
+  - Q2's model prices only antidumping and countervailing cases, by the case's steps. Other measures keep the base
+    rate.
+  - Q3 has no model: too few past decisions went against the announcement.
+- **`scripts/forecast_train.py`**: forecasts issued from 2026-08-03 to 2026-09-06 are the sealed test period; the base
+  rates (`scripts/base_rates.py --until`) and the model are fitted on what came before it. Q1 is fitted on the
+  replayed news; Q2 on the record's own history (`base_rates.q2_history`: every measure-week since 2025 whose outcome
+  was known before the cut). A run validates in three views inside the fitting weeks (in time, rolling 2-week blocks,
+  and decision events held out) and writes `report.md`, `report.json`, `news_model.json` and `base_rates_fit.json` to
+  `$COLLECTOR_DATA_DIR/forecast-history/step6/`. The test period is not replayed without `--open-test`, which is
+  refused until the record is built after the period's last forecast comes due and is logged in `TEST_OPENED.jsonl`.
+  The module's docstring gives the units, the decision events, why these signals, and the rule by which a model
+  replaces a base rate.
+- Validation on the 11 fitting weeks (2026-05-18 to 2026-08-02), Brier score of model against base rate: Q1 0.027
+  against 0.030 in time and 0.042 against 0.043 with decisions held out; Q2 0.073 against 0.077 and 0.084 against
+  0.097. The plan's step 6 status has the full table and what was tried and not kept.
+- Tests: `tests/test_replay.py`, `tests/test_forecast_train.py` (the fit itself needs scikit-learn and is skipped
+  without it: `uv run --with scikit-learn pytest`).
 
 ## Rebuild the seed
 

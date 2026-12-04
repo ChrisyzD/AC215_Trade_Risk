@@ -39,7 +39,7 @@ function story(id: string, over: Record<string, unknown> = {}, line: Record<stri
       id: `sl-${id}`, reports: 16, sources: ["reuters.com"], sources_n: 12, events: [], first_seen: "2026-09-26 00:15:00+00:00",
       last_seen: "2026-09-27 17:15:00+00:00", as_of: "2026-09-27T23:45:00+00:00", stage: "in_force",
       topic: "tariffs and import limits by {US} on {CA}: alcohol, dairy and motorcycles",
-      upcoming: { date: "2026-09-29", reports: 4 }, since: null, lead, odds: null,
+      upcoming: { date: "2026-09-29", reports: 4 }, since: null, lead, questions: [],
       activity: { last24h: 6, prev24h: 10, series: [0, 1, 0, 2, 3, 1, 0, 2, 1, 3, 2, 1], step_hours: 4 }, ...line,
     },
     similar: [{ id: `${id}-b`, title: "New U.S. bans to take effect Tuesday", source: "globalnews.ca", url: "https://example.com/b", crawl_time: "2026-09-27 16:00:00+00:00" }],
@@ -116,7 +116,11 @@ describe("The news page", () => {
     stubApi(api([story("s1")]));
     renderAt("/", TRADER);
     expect(await screen.findByRole("heading", { name: "One update affects your trade." })).toBeInTheDocument();
-    expect(screen.getByText(/^1 in effect or under way\./).closest("p")).toHaveTextContent("1 in effect or under way. We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026 against your goods and routes.");
+    const tiers = screen.getByRole("navigation", { name: "Updates by standing" });        // the page as counts, strongest first
+    expect(within(tiers).getByRole("link", { name: "1 In effect or under way" })).toHaveAttribute("href", "#tier-now");
+    expect(within(tiers).queryByRole("link", { name: /Proposed or in talks/ })).not.toBeInTheDocument();   // none: shown as 0, not a link
+    expect(tiers).toHaveTextContent("0 Proposed or in talks");
+    expect(screen.getByText(/^We checked 974 trade reports/)).toHaveTextContent("We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026 against your goods and routes.");
     expect(screen.getByText(/you buy/).closest("p")).toHaveTextContent("Your trade: you buy auto parts from Mexico and Canada; you sell used machinery to Mexico · next order or shipment 29 Dec 2026");
     const group = screen.getByRole("region", { name: "In effect or under way" });
     const row = group.querySelector<HTMLElement>("details.upd")!;
@@ -166,6 +170,46 @@ describe("The news page", () => {
     expect(group).toHaveTextContent("If it does cover auto parts from Canada: could cost more to import, or be restricted. Check the goods in the reports.");
   });
 
+  it("takes where it stands from the official record when a measure is linked, and says so when none is", async () => {
+    const doc = (date: string, title: string, url: string) => ({ date, source_label: "Federal Register", title, url, stage: "passed" });
+    const measure = {
+      measure_id: "s338-wh-2026-09-excluding", title: "Excluding Certain Canadian Products From Importation Into the United States",
+      instrument: "s338", instrument_label: "Section 338 (discrimination)", countries: ["CA"], all_partners: false,
+      stage: "passed", status: "active", in_force_evidence: null, passed_at: "2026-09-08T21:00:00+00:00",
+      effective_at: "2026-09-29T04:01:00+00:00", ended_at: null, next_date: "2026-09-29T04:01:00+00:00",
+      next_date_kind: "scheduled_effective", n_documents: 2, as_of: "2026-09-27T23:45:00+00:00", score: 9.5, support: 4,
+      reasons: ["legal basis named"],
+      documents: [doc("2026-09-11", "Excluding Certain Canadian Products From Importation", "https://www.federalregister.gov/d/2026-18100"),
+        doc("2026-09-08", "Excluding Certain Canadian Products (signed)", "https://www.whitehouse.gov/x")],
+    };
+    const linked = story("o1", {}, { stage: "passed", stage_source: "official", reported_stage: "in_force",
+      official: { links: [measure], more: 2, record_built_at: "2026-12-02T02:49:34+00:00" } });
+    const bare = story("o2", { title: "Report o2" }, { stage: "proposal", stage_source: "reports", reported_stage: "proposal",
+      topic: "export limits by {US}: diesel", official: { links: [], more: 0, record_built_at: "2026-12-02T02:49:34+00:00" } });
+    stubApi(api([linked, bare]));
+    renderAt("/", TRADER);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const [a, b] = rows();
+    // the reports say in force; the record says decided, starting on the 29th: the record decides
+    expect(a).toHaveTextContent("Decided (official); in force from 29 Sep 2026");
+    expect(within(a).getByText("In the official record")).toBeInTheDocument();
+    await userEvent.click(within(a).getByText("Details and reports"));
+    expect(within(a).getByRole("group", { name: "Where it stands" })).toHaveTextContent("From the official record");
+    const off = within(a).getByRole("heading", { name: "Official record" }).parentElement!;
+    expect(off).toHaveTextContent("Section 338 (discrimination)");
+    expect(off).toHaveTextContent("Decided 8 Sep 2026; starts 29 Sep 2026");
+    expect(off).toHaveTextContent("Next: duties start 29 Sep 2026");
+    expect(within(off).getByRole("link", { name: "Excluding Certain Canadian Products From Importation" }))
+      .toHaveAttribute("href", "https://www.federalregister.gov/d/2026-18100");
+    expect(off).toHaveTextContent("These reports also point to 2 more official measures.");
+    // no official document: the reports' stage, said to be theirs
+    expect(b).toHaveTextContent("Proposed");
+    expect(within(b).getByText("No official document yet")).toBeInTheDocument();
+    await userEvent.click(within(b).getByText("Details and reports"));
+    expect(within(b).getByRole("heading", { name: "Official record" }).parentElement!)
+      .toHaveTextContent("No official document yet: the reports say it is proposed.");
+  });
+
   it("keeps a single report apart, marked unconfirmed, with one thing to do: find a second source", async () => {
     const one = story("s3", { consider: ["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."] },
       { reports: 1, sources_n: 1, upcoming: null });
@@ -180,8 +224,7 @@ describe("The news page", () => {
 
   it("calls talks talks, gives them no date and no estimate", async () => {
     const talks = story("s4", {}, { stage: "proposal", upcoming: null, topic: "USMCA review ({MX} and {US})",
-      lead: { ...story("x").storyline.lead, instrument: "trade_agreement", stage: "proposal", summary: "The US and Mexico hold the fourth round of USMCA review talks." },
-      odds: { next: "passed", stage: "proposal", days: 7, p: 0.01, base: 0.02, ratio: 0.5, band: "less", band_day_ago: null, track: { n: 6078, moved: 23 }, usual: { n: 8652, moved: 127 }, factors: [], facts: null } });
+      lead: { ...story("x").storyline.lead, instrument: "trade_agreement", stage: "proposal", summary: "The US and Mexico hold the fourth round of USMCA review talks." } });
     stubApi(api([talks]));
     renderAt("/", TRADER);
     const group = await screen.findByRole("region", { name: "Proposed or in talks" });
@@ -191,20 +234,32 @@ describe("The news page", () => {
     expect(group).not.toHaveTextContent("Next step");
   });
 
-  it("gives the next step as a word with its count and a date, and how it is estimated on request", async () => {
-    const early = story("s5", {}, { stage: "proposal", upcoming: null,
-      odds: { next: "passed", stage: "proposal", days: 7, p: 0.09, base: 0.022, ratio: 4, band: "much_more", band_day_ago: null, track: { n: 543, moved: 66 }, usual: { n: 8652, moved: 127 },
-        factors: [{ factor: "coverage", multiple: 1.6, up: true }], facts: { reports: 16, sources: 12, last24h: 6, prev24h: 10, days_at_stage: 2, effective_date: null, claims_next: 0, claim: null } } });
+  it("gives each question that applies as a percentage with its word and the past cases behind it", async () => {
+    const q = (question: string, window_days: number | null, p: number, text: string, by: string, k: number, n: number, m: number) => ({
+      question, window_days, p, text, by, k, n, m, word: p >= 0.9 ? "Very likely" : p >= 0.1 ? "Unlikely" : "Very unlikely",
+      few: n < 10, issued_at: "2026-09-27T23:45:00+00:00", due: by, cell: "c", measure_id: question === "q2" ? "s338-x" : null,
+      measure_title: question === "q2" ? "Excluding Certain Canadian Products" : null, baselines: {},
+      similar: question === "q2" ? "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)"
+        : question === "q1" ? "news-only storylines about import measures" : "announced rates with no official measure yet",
+    });
+    const early = story("s5", {}, { stage: "passed", upcoming: null, questions: [
+      q("q2", 84, 0.99, "Duties collected by 20 Dec 2026", "2026-12-20T23:45:00+00:00", 29, 29, 9),
+      q("q2", 56, 0.99, "Duties collected by 22 Nov 2026", "2026-11-22T23:45:00+00:00", 38, 38, 12),
+      q("q3_rate", null, 0.33, "A rate lower than the announced 50%", "2026-12-25T00:00:00+00:00", 3, 9, 9),
+    ] });
     stubApi(api([early]));
     renderAt("/", TRADER);
-    const group = await screen.findByRole("region", { name: "Proposed or in talks" });
-    expect(group).toHaveTextContent("Chance it is adopted by 4 Oct 2026Unlikely (about 1 in 8; usually 1 in 50)");
+    const group = await screen.findByRole("region", { name: "Adopted, not yet in force" });
+    // the row: the forecast an importer times orders by, with its count
+    expect(group).toHaveTextContent("Duties collected by 22 Nov 2026Very likely, 99% (38 of 38 similar came true)");
     await userEvent.click(within(group).getByText("Details and reports"));
-    const odds = within(group).getByRole("group", { name: "How likely the next step is" });
-    expect(odds).toHaveTextContent("Unlikely to be adopted by 4 Oct 2026 (about 1 in 8 such cases were; usually 1 in 50).");
-    expect(odds).toHaveTextContent("Cases it rated like this one moved on 66 times out of 543");
-    expect(odds).toHaveTextContent("6 reports in the latest 24 hours, more than a typical case gets (10 the day before)");
-    expect(odds).not.toHaveTextContent("%");
+    const next = within(group).getByRole("group", { name: "What may happen next" });
+    expect(next).toHaveTextContent("Duties collected by 22 Nov 2026: 99%; by 20 Dec 2026: 99%");
+    expect(next).toHaveTextContent("38 of 38 similar past cases came true (other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on), from 12 measures)");
+    expect(next).toHaveTextContent("A rate lower than the announced 50%: 33%");
+    expect(next).toHaveTextContent("3 of 9 similar past cases came true");
+    expect(next).toHaveTextContent("Few past cases: a rough guide");
+    expect(next).not.toHaveTextContent("within a week");
   });
 
   it("treats a disruption on the route as touching whatever moves through it, and gives it no likelihood", async () => {

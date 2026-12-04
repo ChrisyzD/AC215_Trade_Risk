@@ -9,6 +9,10 @@ The registry uses rules, and the rules are not the judge. Cases they cannot sett
 for people to resolve. A scheduled effective date is what a notice *says*. Whether duties actually applied is
 checked later against HTS releases (PLAN section 4).
 
+A second, separate part builds the **official record of US trade measures from 2025 on**, refreshed hourly, for the
+product (step 1 of [docs/official-verification/PLAN.md](../../docs/official-verification/PLAN.md)). It sits outside
+the quarantine by design and writes only to its own folder: see [Official record, 2025 on](#official-record-2025-on).
+
 ## Run
 
 ```bash
@@ -35,6 +39,12 @@ runs at four points:
 
 A document with no publication date also raises, because an unknown date cannot be shown to fall before the
 seal. `tests/test_quarantine.py` covers each entry point, including a real 2024 record re-dated into 2025.
+
+The official record (`official-pull`, `official-build`) does not go through this guard: the product cannot show the
+official state of any current measure without 2025 documents. It is kept apart instead. It writes only to its own
+folder (`OFFICIAL_DIR`, default `<repo>/data/official`), and `official/sources.out_dir` refuses any folder inside
+`REGISTRY_DATA_DIR`, which the forecaster's containers mount. Training and evaluation still see only the sealed
+2018-2024 registry.
 
 The seal applies to *publication* dates. A 2024 notice that schedules duties for 2025 (for example, the four-year
 review's increases) was knowable in 2024, so it stays in the registry.
@@ -221,6 +231,157 @@ Added because Section 301 alone has too few settled events to tell forecasting m
 - **`public_inspection_at` comes from a URL heuristic.** It was checked on four documents, not on all of them.
 - Exclusion notices are kept and labelled, but are not modelled as outcomes.
 
+## Official record, 2025 on
+
+Every US trade measure from 2025-01-01 on that the official documents show, each with its stage, its dates and a
+timeline of linked documents. Rules only, no model and no news: a step appears only once it is on paper.
+
+```bash
+export OFFICIAL_DIR=../../data/official           # the default when run from a checkout; never inside REGISTRY_DATA_DIR
+uv run registry official-pull                     # network: ~4,400 FR documents, ~1,500 bodies (~30 min the first time)
+uv run registry official-build                    # offline: a few seconds
+uv run registry official-pull --build --watch 3600   # what the official-live container runs: every hour, for good
+uv run registry official-build --as-of 2026-08-01    # point in time: only what was public then -> <out>/as-of-<time>/
+```
+
+On the VM, `official-live` (docker-compose.yml, profile `live`, started by `make live` and `vm.sh live`) runs the
+watch loop into `data/official`, and the API serves it at `/v2/official`
+([api-service](../api-service/README.md#the-official-record-v2official)).
+
+### Sources
+
+| Source | What is taken | Stored under `raw/` | Note |
+|---|---|---|---|
+| Federal Register API | Every document of USTR, BIS, ITA (Commerce), ITC and CBP, and every presidential document, from 2025-01-01; bodies of the ones the rules want | `fr/<source>/<YYYY-MM>.json`, `fr/text/` | A month is fetched again on each pull until it was fetched 7 days after it ended. `effective_on` is empty for most trade notices: times, rates and codes come from the text |
+| FR public inspection | Today's filings by those agencies and the President | `public_inspection/` | About a working day before publication. A filing keeps its id (`fr:<number>`) when it is published |
+| White House presidential actions (RSS) | Proclamations, orders and memoranda on the day they are signed; nominations skipped | `white_house/` | The FR prints them 3 to 11 days later. The feed pages back to 2025-01-20 |
+| CBP CSMS (GovDelivery widget feed) | The last 100 messages to importers, full text | `csms/` | The feed forgets after ~11 weeks, so the archive starts on the first pull (here 2026-09-15). Older messages exist only in CBP's monthly PDFs, which are not read |
+| USITC HTS | The release list; chapter 99 of each current release | `hts/` | Confirmation only. Older releases are PDFs, so a heading's first release is known only from the first snapshot on |
+| USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day |
+
+Every stored item carries when it was fetched; `raw/pulls.jsonl` has one line per pull. A source that fails is
+reported and the others still run.
+
+### Outputs
+
+Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the API reloads when it changes):
+
+- `documents.parquet`: one row per document, in scope or not. `doc_id` (`fr:`, `wh:`, `csms:`, `usitc:`), source,
+  agency, number, title, url, `published_on`, `signed_on`, `public_inspection_at`, `available_at` (when it became
+  public), `instrument`, `stage`, `role`, the rules that decided them (`rule`, `stage_rule`), `product`,
+  `countries`, `effective_times` (each with the sentence it came from), `in_transit_until`, `rates`, `hs`, `ch99`,
+  `keys` (identifiers it is known by) and `cites` (identifiers it names), `same_as` (its other appearance).
+- `measures.parquet` and `measures.json`: one row per measure. `measure_id` (stable: instrument plus its first
+  document's key, e.g. `s232-fr-2025-13100`, `adcvd-a-570-198`), `aliases`, `instrument`, `title`, `product`,
+  `countries` or `all_partners`, `stage` (proposal, passed, in_force), `status` (active, ended), `in_force_evidence`,
+  `proposed_at`, `passed_at`, `effective_at` and the document that states it, `in_transit_until`, `in_force_at`,
+  `ended_at`, `next_date` and its kind, `rates`, `hs`, `ch99`, `hts_release`, `needs_review` and the reasons, and
+  the `timeline` (every document and dated USITC step, plus the start time, each with its link). Each document's
+  entry also says what that document names: `countries`, `all_partners`, `hs4` (its HS headings), `rates` (the duty
+  rates a decision or an implementation notice sets), `starts` (the start times a decided document sets) and
+  `shared` (it sits on other measures too), and the measure's `schedule` lists its start as known over time
+  (`known_at`, `effective_at`), so a reader can see the measure as it stood at any time (the API's linker and
+  forecasts, steps 2 and 3 of the plan). A CBP message that cites an in-scope presidential action, by number or by
+  title, joins it as CBP's implementation record even when its title is not about duties (a quota bulletin).
+  For the tariff instruments, `rates`, `hs` and `ch99` come only from documents this measure alone holds; what a
+  document shared with other measures lists (a suspension of three Section 338 proclamations, a CBP message about all
+  three) is in `rates_shared`, `hs_shared` and `ch99_shared`, because it does not say whose goods it names. A measure
+  whose codes are all shared is flagged `goods_only_in_shared_documents`. AD/CVD pools them: its shared documents
+  cover the same goods.
+
+### The rules
+
+**Scope and stage of a document** (`official/classify.py`):
+
+| Source | In scope | proposal | passed | in_force | ended |
+|---|---|---|---|---|---|
+| President (FR or White House) | A proclamation, order or memorandum whose authority clause names section 232, 301, 122, 338, 201 or IEEPA (or that sets an ad valorem rate under another law: `other`) and that speaks of duties | An order directing a 232 investigation | Signed action; a memorandum only when it directs Section 301 action | | Titles that end duties ("Ending ...") |
+| USTR | The 2018-2024 scope rules (Section 301) | Initiation, proposal, determination | Notice of action(s), modification, continuation | | Termination |
+| BIS | Section 232 notices and rules; other rules are `export_control` | 232 investigation; proposed rule | Rule | | |
+| ITA (Commerce) | AD/CVD investigation notices ('<product> From <country>: <step>') | Initiation, preliminary determination | Final affirmative determination | Order | Termination, negative final |
+| ITC | AD/CVD notices with an investigation header; safeguard notices | Institution, preliminary determination | Final affirmative determination | | Negative determination |
+| CBP (FR and CSMS) | Notices and messages about duties | | | Implementation record (joins only) | |
+
+A presidential title that starts with what it does to imports ("Imposing", "Adjusting Imports", "Excluding", ...)
+may start a measure; any other signed document joins what it cites ("Temporary Suspension ...", "Progress on the
+Situation at Our Northern Border").
+
+**From documents to measures** (`official/measures.py`): a White House post and the FR publication of the same
+document are one act (same title, signed within two days); then acts are grouped as the table in that module's
+docstring says: AD/CVD by Commerce case number (USITC numbers mapped through USITC's orders, else by country,
+product words and time), Section 301 by USTR docket, export controls by RIN, Section 232 and 201 by product (product
+words decide; citations only for a document that names no product, since a copper proclamation cites the steel one
+in passing), presidential actions by citation. Citations are FR citations ("91 FR 51975", "91 Fed. Reg. 12884"),
+proclamation and order numbers, CSMS numbers, dockets, case and investigation numbers, and, until the FR numbers a
+new action, its full title. A document that modifies several measures joins each of them. For presidential
+actions grouped by citation, a document that names one measure's own document and also a document shared by several
+measures joins only the one it names (a modification of the motor-vehicle Section 338 proclamation that also cites
+the suspension of all three joins motor vehicles only). Known miss: a CBP notice that implements two orders through
+amendments they share joins only the order it names directly (`fr:2025-07325`, the April 2025 increases on goods of
+China, sits on the fentanyl measure, not on the reciprocal tariff).
+
+**Start time** (`schedule`): the signed texts set it ("on or after 12:01 a.m. eastern daylight time on August 22,
+2026", "will not take effect until March 4, 2025, at 12:01 a.m."), and a later document published before that time
+re-sets it (a suspension, a pause). A start CBP states within a week of that wins (it is the implemented time).
+`in_force` once the start has passed; `in_force_evidence` is `cbp` when CBP's own records (CSMS, or a CBP notice in
+the FR) exist for it, else `text`. AD/CVD: in force from Commerce's order. Export controls: from the rule's effective
+date. Eastern time is converted to UTC with the US daylight-saving rules (no tz database needed).
+
+**Point in time**: `--as-of` keeps only documents with `available_at` by then (and USITC steps dated by then).
+
+### Results of the run on 2026-12-01
+
+First pull: 31 minutes, no errors (144 monthly FR windows, 1,503 bodies, 23 White House feed pages, 100 CSMS
+messages back to 2026-09-15, one HTS and one USITC snapshot). A later hourly pull with its build: under a minute
+(12 open windows fetched again, 132 settled). A build alone: about 11 s.
+
+| | |
+|---|---|
+| Documents | 5,213: 4,397 Federal Register, 607 White House, 100 CSMS, 102 USITC records, 7 public-inspection filings. In scope: 1,242 |
+| Measures | 359: 278 AD/CVD cases, 31 export-control rules, 16 Section 232, 12 IEEPA, 10 Section 301, 6 Section 338, 4 other presidential, 1 Section 122, 1 Section 201 |
+| Stage | 104 proposal, 24 passed, 231 in force; 23 ended |
+| In-force evidence | 170 Commerce order, 30 rule effective date, 15 CBP record, 16 signed text only |
+| Flagged for review | 35: 12 several start times, 11 decided without a start time (e.g. the robotics 232 proclamation, which orders negotiations), 9 ended by one broad order, 3 AD/CVD country unknown, 1 joined by title words, 1 expired |
+| Unattached | 28 documents in scope that start nothing and cite no measure: 17 from CBP (USMCA rules, tariff-rate quotas, de minimis rules, a few CSMS messages), 7 USTR procedural notices on the 2018 China action, 4 others |
+
+**Check against the documents** (step 1 of the plan: known measures, stage and start time, read against the
+sentence each date came from):
+
+| Measure | The record says | The date's source | |
+|---|---|---|---|
+| Section 301, forced labor (60 economies) | in force from 2026-07-24 | USTR notice 2026-15181: "on or after 12:01 a.m. eastern time on July 24, 2026" | as the plan says |
+| Section 338, Canada: motor vehicles, dairy, alcohol | in force from 2026-08-22 | CSMS 70314289: "As a result of the suspension in Proclamation 11056, the additional duties went into effect on 12:01 a.m. eastern time on August 22, 2026" (the signed proclamations alone say August 19) | as the plan says |
+| Section 338, Canada import bans (three) | from 2026-09-29 | CSMS 70050970 | correct |
+| Section 232, polysilicon | decided 2026-08-06, starts 2026-12-04 | Proclamation 11052: "on or after 12:01 a.m. eastern time on December 4, 2026"; the stockpiling rule of September is on the timeline but does not move the start | as the plan says |
+| Section 232, steel (2025) | in force from 2025-03-12 | Proclamation 10896 | correct |
+| Section 232, automobiles | from 2025-04-03 (vehicles; parts later) | Proclamation 10908 | correct, flagged for its two dates |
+| Section 232, copper | from 2025-08-01 | Proclamation 10962 | correct |
+| Section 232, timber and lumber | from 2025-10-14 | Proclamation 10976 | correct |
+| Section 232, medium and heavy trucks | from 2025-11-01 | Proclamation 10984 | correct |
+| Section 122 surcharge | 2026-02-24, ended 2026-07-24 | Proclamation 11012: "continue in effect through 12:01 a.m. ... July 24, 2026" (150 days) | correct |
+| IEEPA, China (fentanyl) | from 2025-02-04, ended 2026-02-21 | CBP notice 2025-02293; "Ending Certain Tariff Actions" | correct |
+| IEEPA, Canada (fentanyl) | from 2025-03-04, ended 2026-02-21 | the pause order ("will not take effect until March 4, 2025, at 12:01 a.m."), CBP notice 2025-03664 | correct |
+| IEEPA, reciprocal tariff | from 2025-04-05, ended 2026-02-21 | Executive Order 14257 | correct |
+| AD, temporary steel fencing from China | in force from 2026-05-13 | Commerce's order (FR) and USITC's order date | correct |
+
+The checks found and fixed, before this run: CBP notices that back-date a technical change (steel had read
+2025-03-07), a rule carrying out another part of an action (polysilicon had read in force from September), White
+House and FR titles worded differently (one import ban counted twice), and USTR's plural "Notice of Actions".
+
+### Known limitations
+
+- **The CSMS archive starts on 2026-09-15.** Measures that started earlier have `in_force_evidence: cbp` only when CBP
+  also put a notice in the Federal Register (it did for the 2025 IEEPA duties); otherwise `text`.
+- **Rates, HS codes and countries are what the texts name**, not what a measure covers: an annex of exempted goods
+  adds its codes, and a rate mentioned as background is listed. Countries come from the title, else from the
+  countries the text keeps returning to after "articles of".
+- **Several start times** (phased duties, parts after vehicles) give the earliest; such measures are flagged
+  `several_effective_times`.
+- **One order ending many measures** ("Ending Certain Tariff Actions") ends every measure it cites; flagged
+  `ended_by_broad_act`.
+- **Not covered yet**: AD/CVD reviews, scope rulings and circumvention inquiries; trade-agreement tariff cuts that
+  name no ad valorem rate; CBP's forced-labor findings; older CSMS messages.
+
 ## Code
 
 | File | Role |
@@ -234,4 +395,13 @@ Added because Section 301 alone has too few settled events to tell forecasting m
 | `candidates.py` | Docket grouping (`UnionFind`), candidate assignment, stage history and status |
 | `adjudication.py` | The queue's reasons, one function per group (pure) |
 | `build.py` | The steps in order: load, documents, candidates, schedules, stage events, queue, candidate table, write outputs and manifest (no network) |
-| `cli.py` | `registry fetch-fr`, `registry build` |
+| `cli.py` | `registry fetch-fr`, `registry build`; `registry official-pull`, `registry official-build` |
+| `official/sources.py` | The official record's sources, politeness and folder (refuses the sealed data folder) |
+| `official/net.py` | The official record's only network access: one GET at a time, retries |
+| `official/pull.py` | One function per source into `raw/`; one line per pull in `pulls.jsonl` |
+| `official/text.py` | Effective times (Eastern to UTC), in-transit cutoffs, rates, HTS codes, citations, authorities, target countries (pure) |
+| `official/countries.py` | Country names and Commerce country codes to ISO codes |
+| `official/classify.py` | Scope, instrument, stage and role of each document (pure) |
+| `official/documents.py` | Raw archive to one row per document; White House and FR twins; title citations |
+| `official/measures.py` | Acts, grouping into measures, start times, stages, timelines |
+| `official/build.py` | Writes the tables and the manifest, or a point-in-time build |

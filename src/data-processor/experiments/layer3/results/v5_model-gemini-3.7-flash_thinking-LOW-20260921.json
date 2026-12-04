@@ -1,0 +1,255 @@
+{
+ "variant": "v5,model=gemini-3.7-flash,thinking=LOW",
+ "identity": {
+  "prompt": "v5",
+  "fingerprint": "c253ad3476d7",
+  "model": "gemini-3.7-flash",
+  "thinking": "LOW"
+ },
+ "week": "20260921",
+ "rows": {
+  "srs": 300,
+  "srs_not_asked": 0,
+  "all_labelled": 330,
+  "judged": 330,
+  "not_judged": {}
+ },
+ "reference": {
+  "labeller": [
+   "claude-opus-5-5 (medium)"
+  ],
+  "classes": {
+   "policy": 95,
+   "borderline": 78,
+   "disruption": 67,
+   "none": 60
+  }
+ },
+ "layer3_classes": {
+  "policy": 84,
+  "borderline": 82,
+  "none": 70,
+  "disruption": 64
+ },
+ "rates": {
+  "relevant_precision": [
+   0.9189,
+   0.8733,
+   0.9595
+  ],
+  "relevant_recall": [
+   0.8395,
+   0.7811,
+   0.8938
+  ],
+  "kept_share": [
+   0.4933,
+   0.4367,
+   0.5533
+  ],
+  "accuracy": [
+   0.7967,
+   0.75,
+   0.8433
+  ],
+  "relevant_f1": [
+   0.8774,
+   0.8378,
+   0.9133
+  ],
+  "policy_precision": [
+   0.9167,
+   0.8571,
+   0.9674
+  ],
+  "policy_recall": [
+   0.8105,
+   0.7253,
+   0.883
+  ],
+  "disruption_precision": [
+   0.8594,
+   0.7627,
+   0.9365
+  ],
+  "disruption_recall": [
+   0.8209,
+   0.7273,
+   0.9077
+  ],
+  "borderline_precision": [
+   0.6829,
+   0.5844,
+   0.7791
+  ],
+  "borderline_recall": [
+   0.7179,
+   0.6154,
+   0.8256
+  ],
+  "none_precision": [
+   0.7286,
+   0.625,
+   0.8391
+  ],
+  "none_recall": [
+   0.85,
+   0.7567,
+   0.9298
+  ],
+  "relevant_lost_to_borderline": [
+   0.1296,
+   0.0769,
+   0.1829
+  ],
+  "relevant_lost_to_none": [
+   0.0309,
+   0.006,
+   0.0604
+  ],
+  "borderline_kept_as_relevant": [
+   0.1026,
+   0.0411,
+   0.1781
+  ],
+  "none_kept_as_relevant": [
+   0.0667,
+   0.0154,
+   0.1379
+  ]
+ },
+ "confusion": {
+  "policy": {
+   "policy": 77,
+   "disruption": 2,
+   "borderline": 15,
+   "none": 1,
+   "unjudged": 0
+  },
+  "disruption": {
+   "policy": 2,
+   "disruption": 55,
+   "borderline": 6,
+   "none": 4,
+   "unjudged": 0
+  },
+  "borderline": {
+   "policy": 4,
+   "disruption": 4,
+   "borderline": 56,
+   "none": 14,
+   "unjudged": 0
+  },
+  "none": {
+   "policy": 1,
+   "disruption": 3,
+   "borderline": 5,
+   "none": 51,
+   "unjudged": 0
+  }
+ },
+ "fields": {
+  "policy": {
+   "rows": 77,
+   "implementers_same": 0.9221,
+   "implementers_overlap": 1.0,
+   "affected_same": 0.8701,
+   "instrument": 0.9091,
+   "direction": 0.9351,
+   "stage": 0.8961,
+   "evidence": 0.8442,
+   "more_measures": 0.8312,
+   "effective_date": 0.987,
+   "hs_both_given": 33,
+   "hs_neither_given": 32,
+   "hs2_overlap": 1.0,
+   "hs4_same": 0.9697,
+   "stage_confusion": {
+    "in_force": {
+     "in_force": 11,
+     "passed": 0,
+     "proposal": 0,
+     "rumor": 0,
+     "suspended_or_lifted": 1
+    },
+    "passed": {
+     "in_force": 1,
+     "passed": 27,
+     "proposal": 1,
+     "rumor": 0,
+     "suspended_or_lifted": 1
+    },
+    "proposal": {
+     "in_force": 0,
+     "passed": 1,
+     "proposal": 14,
+     "rumor": 2,
+     "suspended_or_lifted": 0
+    },
+    "rumor": {
+     "in_force": 0,
+     "passed": 0,
+     "proposal": 0,
+     "rumor": 16,
+     "suspended_or_lifted": 0
+    },
+    "suspended_or_lifted": {
+     "in_force": 0,
+     "passed": 0,
+     "proposal": 1,
+     "rumor": 0,
+     "suspended_or_lifted": 1
+    }
+   }
+  },
+  "disruption": {
+   "rows": 55,
+   "disruption_type": 0.8,
+   "chokepoint": 0.9636,
+   "disruption_status": 0.8727,
+   "countries_same": 0.4364
+  },
+  "borderline": {
+   "rows": 56,
+   "type": 0.8929,
+   "category": 0.9107
+  },
+  "sectors_jaccard": 0.7926
+ },
+ "by_text_source": {
+  "full_text": {
+   "rows": 271,
+   "relevant_precision": 0.9225,
+   "relevant_recall": 0.8618,
+   "accuracy": 0.8118
+  },
+  "gkg_card": {
+   "rows": 29,
+   "relevant_precision": 0.8333,
+   "relevant_recall": 0.5,
+   "accuracy": 0.6552
+  }
+ },
+ "repairs_share": 0.0182,
+ "cost": {
+  "tokens_per_call": {
+   "tokens_in": 3653,
+   "tokens_cached": 0,
+   "tokens_out": 162,
+   "tokens_thought": 35
+  },
+  "usd_per_call": 0.007,
+  "usd_per_week": 48.7101,
+  "model_versions": [
+   "gemini-3.7-flash"
+  ]
+ },
+ "human_audit": {
+  "rows": 30,
+  "human_relevant": 23,
+  "reference_agrees": 0.7667,
+  "layer3_agrees": 0.7,
+  "layer3_relevant_of_human_relevant": 0.7826,
+  "layer3_relevant_of_human_none": 0.5714
+ }
+}

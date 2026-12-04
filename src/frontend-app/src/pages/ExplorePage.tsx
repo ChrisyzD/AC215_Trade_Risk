@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
+import { OfficialRecord } from "../components/Official";
 import { WatchRow } from "../components/rows";
 import { Loading, Problem } from "../components/Shell";
 import { useApp, useAsync } from "../state";
@@ -9,8 +10,14 @@ import type { ListResult, SearchResult, Status } from "../types";
 
 const STATUS: [Status | "", string][] = [["", "All"], ["active", "Open"], ["news_only", "News only"], ["in_force", "In force"], ["ended", "Ended"]];
 
-/** Every measure, not only matched ones: natural-language search with the reading shown back, and filters. */
+/** Two lists: the official record from 2025 on (the default), and the duty cases of 2018-2024 (?list=duty). */
 export function ExplorePage() {
+  const [params] = useSearchParams();
+  return params.get("list") === "duty" ? <DutyCases /> : <OfficialRecord />;
+}
+
+/** Every duty case, not only matched ones: natural-language search with the reading shown back, and filters. */
+function DutyCases() {
   const { asOf, profile } = useApp();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";

@@ -89,3 +89,20 @@ def test_labels_flatten_like_gemini_answers_and_consistency():
     c = label.consistency(M, recs)
     assert c["n"] == 1 and c["label_agree"] == 0.0 and c["relevant_agree"] == 0.0
     assert label.consistency(M[~M["repeat"]], recs) == {"n": 0}
+
+
+def test_a_results_file_of_another_identity_is_not_overwritten(tmp_path):
+    """Results are named by the variant string, and "v1" names the profile's model of the day: a file recording
+    another identity, or none, must not be replaced (it happened once: flash-lite's v1 results)."""
+    from trade_risk_processor.layer3_eval import report
+    lite = {"prompt": "v1", "fingerprint": "9e3bf52da764", "model": "gemini-3.5-flash-lite", "thinking": "MINIMAL"}
+    flash = {"prompt": "v1", "fingerprint": "32016019b11d", "model": "gemini-3.8-flash", "thinking": "LOW"}
+    p = tmp_path / "v1-20260921.json"
+    report._guard(p, "identity", flash)                       # no file yet: fine
+    p.write_text(json.dumps({"identity": lite}))
+    report._guard(p, "identity", lite)                        # the same identity: fine
+    with pytest.raises(SystemExit, match="Name the variant with its model"):
+        report._guard(p, "identity", flash)
+    p.write_text(json.dumps({"a": "v1", "b": "v2"}))          # a file from before identities were recorded
+    with pytest.raises(SystemExit, match="an unrecorded identity"):
+        report._guard(p, "identities", {"a": flash, "b": lite})

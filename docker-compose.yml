@@ -219,6 +219,57 @@ services:
     networks:
       - mlops-network
 
+  # The official record (profile "live"): every hour, US trade documents from 2025 on (Federal Register, White House,
+  # CBP's CSMS feed, USITC) into data/official/raw/, then documents and measures rebuilt from them
+  # (src/measure-registry/README.md, "Official record"). Public sources, no key, no cost. The CSMS feed keeps only its
+  # last 100 messages, so this archive is the only copy of older ones: keep data/official. The first pull fetches about
+  # 1,500 document bodies, one a second (~30 min); after that a pull takes seconds. Outside the 2025 quarantine by
+  # design: it writes only to data/official, which the forecaster's containers never mount
+  official-live:
+    profiles: ["live"]
+    build:
+      context: ./src/measure-registry
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/measure-registry:local
+    container_name: trade-risk-official-live
+    command: ["official-pull", "--build", "--watch", "3600"]
+    restart: unless-stopped
+    environment:
+      OFFICIAL_DIR: /official
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}/official:/official
+    mem_limit: 1g  # the USITC dump (~40 MB of JSON) is read once a day
+    networks:
+      - mlops-network
+
+  # Forecasts (step 3 of docs/official-verification/PLAN.md): once a UTC day, freeze the three questions for every
+  # active storyline about a US measure into data/forecasts/issued/, and settle every forecast that has come due
+  # against the official record into data/forecasts/settled.jsonl. Append-only. Reads the live feed and the record;
+  # calls no model and spends nothing. Checked every hour, so a missed day is caught up within the hour.
+  forecast-live:
+    profiles: ["live"]
+    build:
+      context: ./src/api-service
+      dockerfile: Dockerfile
+    image: trade-risk/api-service:local
+    container_name: trade-risk-forecast-live
+    entrypoint: ["python", "-m", "trade_risk_api.v2.forecast"]   # the image's own entrypoint is the API server
+    command: ["watch", "--every", "3600"]
+    restart: unless-stopped
+    environment:
+      - API_LIVE_DIR=/live
+      - API_OFFICIAL_DIR=/official
+      - API_FORECAST_DIR=/forecasts
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
+      - ${PIPELINE_DATA_DIR:-./data}/official:/official:ro
+      - ${PIPELINE_DATA_DIR:-./data}/forecasts:/forecasts
+    mem_limit: 512m
+    networks:
+      - mlops-network
+
   # Processor development container (profile "dev", like dev-collector): layer 1, layer 2 --plan and the tests, with
   # the source bind-mounted at its repo path (/repo/src/data-processor) so code edits need no rebuild. The collector's
   # dev/ folder is mounted read-only beside it: the tests and jev-lab read its scripts and gold weeks. No API key.
@@ -252,8 +303,9 @@ services:
       - dev-processor-jev
     command: ["bash"]  # an entrypoint set here drops the image's CMD
 
-  # Measure registry (profile "model"): the official stream. Federal Register API (open, no key) -> candidates and
-  # stage events in src/measure-registry/data/registry/. Publication dates on or after 2025-01-01 are refused.
+  # Measure registry (profile "model"): the sealed 2018-2024 official stream for the forecaster. Federal Register API
+  # (open, no key) -> candidates and stage events in src/measure-registry/data/registry/. Publication dates on or after
+  # 2025-01-01 are refused. (The 2025-on record is official-live, profile "live", into data/official.)
   #   docker compose run --rm measure-registry fetch-fr   # network; skips years already fetched
   #   docker compose run --rm measure-registry build      # offline
   measure-registry:
@@ -556,6 +608,10 @@ services:
       - RELEVANCE_ENDPOINT=${RELEVANCE_ENDPOINT-projects/462709302248/locations/us/endpoints/6233861493582987264}
       # The live feed: what processor-live writes after each batch. Empty folder: the committed export is served.
       - API_LIVE_DIR=/live
+      # The official record: what official-live rebuilds every hour. Empty folder: /v2/official says none is built.
+      - API_OFFICIAL_DIR=/official
+      # The forecast log: what forecast-live freezes and settles. Read only, for the track record (/v2/track-record/news)
+      - API_FORECAST_DIR=/forecasts
       # What the API's own model calls may cost in one UTC day; past it the rule-based paths answer (spend.py)
       - API_DAY_BUDGET_USD=${API_DAY_BUDGET_USD:-3}
       # 1 on a Compute Engine VM, where credentials come from the metadata server (config.adc_available)
@@ -565,6 +621,8 @@ services:
     volumes:
       - ./src/api-service:/app  # live code; the venv lives in /opt/venv so the mount does not hide it
       - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
+      - ${PIPELINE_DATA_DIR:-./data}/official:/official:ro
+      - ${PIPELINE_DATA_DIR:-./data}/forecasts:/forecasts:ro
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m
     networks:

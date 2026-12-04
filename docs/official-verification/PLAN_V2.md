@@ -1,0 +1,228 @@
+# Verify and track: the plan after the news-forecast results
+
+2026-12-03. Status: draft, not yet confirmed by the team. It follows [PLAN.md](PLAN.md), whose steps 1 to 5 are
+built and whose step 6 was fitted and validated. It replaces PLAN.md's steps 6 and 7 and changes what the cards of
+steps 3 and 4 show. PLAN.md stays as the record of what was built and why.
+
+The starting point is `ba5bc4b` on `feat/official-verification`. The VM runs `1338438` (steps 1, 2, 3 and 5).
+
+**In one sentence.** The product stops presenting a probability for every piece of news. It tells the user what
+official documents confirm, what is still only reported, and what the next official date is; it forecasts only where
+a forecast has shown skill.
+
+## Why the plan changes: what was measured
+
+All on the backfill's fitting weeks, 2026-05-18 to 08-02, settled against the official record. The sealed test period
+(forecasts issued 08-03 to 09-06) has not been opened.
+
+| Finding | Numbers | Where |
+|---|---|---|
+| News-only storylines rarely become official | About 3% get a first official document within 90 days. Every case that came true goes back to 8 decisions | `forecast-history/step6/report.md` |
+| The news model barely beats the base rate (Q1) | Brier score 0.027 against 0.030; always saying 3% would score 0.029 | same |
+| The news does not lead the official record | 26 measures (11 decisions) got their first document in these weeks. Real news came before the document for 3 decisions, and all three were earlier official steps the record does not hold: two USTR announcements 3.5 and 4.5 days before the Federal Register notice, and a USTR safeguard hearing 47 days before the proclamation. For the rest, news followed the document by 30 minutes to a few days | `forecast-history/lead-time/` |
+| Most storylines match no official measure | Of about 1,670 storylines about US measures, 81% are linked to no measure. The linked 19% hold half of all reports | step 6's replay cache |
+| A case's legal steps do predict (Q2) | Antidumping and countervailing cases, in force within 8 / 12 weeks: under investigation 1% / 1%; preliminary determination 5% / 17%; Commerce's final determination 60% / 70%; with the ITC's final vote 83% / 98%. Brier score 0.073 against 0.077 for the base rate | `forecast-history/step6/report.md` |
+| "Landing as announced" cannot be modelled yet (Q3) | 2 or 3 decisions went the other way. The count "79% of announced rates were decided lower" is not trusted: the linker tied stories about the USMCA review to the Section 338 duties on Canada by goods, country and a percentage alone | same; `forecast-history/lead-time/` |
+
+The folders are under `$COLLECTOR_DATA_DIR`. The older bands ("next stage within 7 days") were no better: a rare
+event, about 1% a week, and their record was news checked against news.
+
+**How far this goes.** Eleven weeks, 11 decisions, and no new Section 232 or IEEPA measure among them. The finding is
+"news did not lead in these weeks", not "news never leads". It is enough to stop promising early warning.
+
+## The product after this plan
+
+Official measures are the backbone. News hangs under the measure it is about. News that matches no measure goes to a
+separate list.
+
+| State of a measure | What the user sees | From |
+|---|---|---|
+| **In official process** (proposed or decided, not in force) | The step it has reached, its documents, the next official date, and for antidumping and countervailing cases how often cases at that step were in force within 8 and 12 weeks | the official record |
+| **In force** | The HTS headings, the rate and the start, with the CBP message when there is one | the official record |
+| **Reported only** (no official document) | What the reports claim, quoted as claims, under the label "No official document yet", and one sentence of history: how many such reports in a hundred got an official document within 90 days | the news |
+
+What the news is for:
+
+- **Verify.** The user has seen a headline; the product says whether anything official stands behind it.
+- **Explain.** Official documents are hard to read, and reports follow them within hours. The reports linked to a
+  measure sit beside its documents.
+- **Reduce noise.** Most threats and statements lead to nothing official, and the product says so with a count.
+
+What is no longer shown:
+
+- A percentage for "an official document within 30, 60 or 90 days" (Q1). The news model is used only to order the
+  reported-only list.
+- "Later than announced" and "lower than announced" (Q3), and any "announced X, decided Y" line, until step 6 below.
+- A track record. Dropped for now: see "Not in this plan".
+
+## Steps at a glance
+
+| Step | Version when done | Depends on | Effort (rough) |
+|---|---|---|---|
+| 1. Re-present what exists | V1: a card leads with its official status; only Q2 is a forecast | none | 1–2 days |
+| 2. Measures first | V2: the first page lists the official measures on the user's goods, news under each; unconfirmed news in its own list | 1 | 3–4 days |
+| 3. Next official date, and Q2 by step | V3: every measure in process shows its next date; Q2's model is served if it passes the test | none | 3–4 days |
+| 4. Earlier official steps in the record | V4: the record starts a measure at its first official step, days to weeks earlier | none | 2–3 days |
+| 5. Alerts from the record | V5: a new document on the user's goods raises an alert, with the reports that follow it | 2 | 2–3 days |
+| 6. The linker's weak rule, then announced against decided | V6: "announced X, decided Y" on links that rest on strong evidence | none | 3–4 days |
+| 7. Close the news-model line | the test opened once, the result written down, unused code removed | 3; on or after 2026-12-07 | 1–2 days |
+
+Steps 1 and 2 are mostly in `src/frontend-app`; steps 3 and 4 are in `src/measure-registry` and `src/api-service`. So
+two people or agents can work at once: one on 1 → 2 → 5, the other on 3, 4 and 6. None of the steps calls a model or
+costs money.
+
+New code comes with unit tests in its service's `tests/`, as before.
+
+## Step 1: re-present what exists
+
+**What.** The same data, shown by what it verifies. No new logic.
+
+- **The card leads with its official status.** "Official: <step>" with the measure's documents, or "No official
+  document yet". Both are on the card today (`stage_source`, the document list); they move to the top.
+- **"What may happen next" keeps Q2 only.** Q1 and Q3 lines come off the card (`QuestionsBlock` in
+  `components/News.tsx`).
+- **A reported-only card gets one sentence of history** in their place: "k of n reports like this got an official
+  document within 90 days", from the counts already in `seed/base_rates.json`.
+- **`playbook.actions()`** reads Q2 and, failing that, Q1 to say how soon to act. It keeps Q2; without Q2 it gives
+  the advice for a reported-only measure and no timing.
+- **The news section comes off the Track Record page.** `v2/track.py` and `/v2/track-record/news` stay in the code,
+  unused. The duty cases' backtest below it is not touched.
+
+`forecast-live` keeps freezing and settling every question each day. It costs nothing, the log is append-only, and
+it keeps Q2's record growing.
+
+**Version V1.** Deploying needs the API container recreated with the forecasts mount (PLAN.md, step 4).
+
+## Step 2: measures first
+
+**What.** The first page starts from the official measures that concern the user's goods, not from storylines.
+
+**Where.**
+
+- API: match the official measures to a profile. A measure carries its HTS headings (`hs`, `ch99`, and the shared
+  ones), its countries and `all_partners`; `v2/matching.py` already matches a profile's goods and origins against
+  storylines. A new `POST /v2/official` (today's `GET` takes no profile) returns the user's measures in two groups,
+  each measure with the storylines `official.link` ties to it and their latest reports:
+  - in process, the nearest next date first;
+  - in force, the most recently changed first.
+- The same call returns the user's reported-only storylines, ordered by the news model's score
+  (`v2/news_model.py`; the score is not shown). A report that states a rate or a formal proposal comes first.
+- Frontend: the Brief page shows "Your measures" and, below it and collapsed by default, "Unconfirmed news".
+
+**Notes.**
+
+- A measure with no news is still listed. That is the point of the change: most official steps arrive without news
+  before them.
+- A measure whose goods cannot be read from its documents (`needs_review`, no `hs`) is matched on country and legal
+  basis and says its goods are not stated.
+
+**Version V2.**
+
+## Step 3: the next official date, and Q2 by step
+
+**What.** Every measure in process says what happens next and when; where the record's history supports it, how
+likely the measure is to be in force by then.
+
+**Today.** The record builds `next_date` for 27 of its 128 measures that are not in force: 25 ITC votes, one comment
+deadline and one scheduled start.
+
+**Where.** `official/measures.py` (`next_date`, `next_date_kind`), then the card and the measure's page.
+
+- Antidumping and countervailing cases follow a calendar set by law. Take the dates of the next step from the notices
+  themselves (Commerce's preliminary and final determinations, postponements) and from the schedule fields of the
+  USITC investigations file.
+- Comment deadlines and hearing dates: `comments_close_on` and the `dates` text of Federal Register notices, already
+  pulled.
+- Scheduled starts: already in `schedule`.
+- A date that has passed with no document is shown as passed, not dropped.
+
+**Q2.** Step 6 of PLAN.md fitted a model for antidumping and countervailing cases on the record's own history. It is
+served only if it passes the sealed test (step 7 below); until then the base rates stay. Either way the card says it
+as a fact about past cases: "Commerce's final determination is made: 70 of 100 such cases were in force within 12
+weeks." Measures under other laws show their dates, and a base rate only where it rests on enough past cases.
+
+**Version V3.**
+
+## Step 4: earlier official steps in the record
+
+**What.** The three cases where news came first were all official steps the record does not hold. Put them in.
+
+**Where.** `src/measure-registry/src/trade_risk_registry/official/` (`sources.py`, `pull.py`, `classify.py`,
+`measures.py`). Rules only, point in time, as in PLAN.md's step 1.
+
+- **USTR announcements.** USTR announced two Section 301 investigations 3.5 and 4.5 days before their Federal
+  Register notices. Add USTR's press releases as a source and tie a release to the notice that follows it.
+- **Safeguard cases (Section 201).** The news covered a USTR hearing 47 days before the proclamation, and the
+  record's measure starts at the proclamation. Find why the USITC investigation and the hearing notice are not on its
+  timeline, and put the earlier steps there.
+- Look for the same gap under the other laws: a measure whose first document is a decision, when the law requires an
+  investigation before it.
+
+**Check.** The three measures of the lead-time analysis now start at the earlier step. Run the analysis again
+(`forecast-history/lead-time/lead.py`) and report how many measures the news still precedes.
+
+**Version V4.**
+
+## Step 5: alerts from the record
+
+**What.** An alert is raised by the official record, not by a storyline changing state: most measures have no
+storyline before their first document.
+
+**Where.** `/v2/live` batches already list what the record gained (`official`). The Alerts page serves the
+2018–2024 duty cases today.
+
+- An alert when the record gains, for a measure on the user's goods: a first document, a new step, a start date set
+  or changed, or CBP's message that duties are collected.
+- Each alert links the document. Reports linked to the measure after it are added as they arrive, as the
+  explanation.
+- The Alerts page shows these first; the duty cases' alerts stay below or behind a link.
+
+**Version V5.**
+
+## Step 6: the linker's weak rule, then announced against decided
+
+**What.** Fix the one rule known to link wrongly, then show how a measure landed against what was announced.
+
+- **The rule.** A link that rests only on goods, a country and a percentage tied USMCA-review stories to the
+  Section 338 duties on Canada. Require more for such a link, or drop it. The decision of 2026-12-02 stands: a link
+  rests on evidence in the report itself.
+- **New labels first.** Both labelled sets (`tests/eval/links/`) have been read, so the change needs new labelled
+  storylines, made the same way (blind subagent labels), about 60.
+- **Hand check.** Read 20 cases where the decided rate is lower than the announced one. If most are real, the count
+  can be shown; if not, find what else is wrong before going on.
+- **Then the line on the card**, for a measure that is decided or in force: "Announced 50% from 1 August; decided
+  25% from 15 August." Only on links that name the measure or its legal basis.
+
+**Version V6.**
+
+## Step 7: close the news-model line
+
+- Confirm the rule by which a model replaces a base rate (`scripts/forecast_train.py`'s docstring).
+- Rebuild the official record on or after 2026-12-07, when the test period's last forecast has come due, and open the
+  test once (`--open-test`). Write the result into PLAN.md's step 6 and here.
+- Q1's model is never a percentage on a card, whatever the test says; it orders the reported-only list. Q2's model is
+  served if it passes.
+- No more news is backfilled for forecasting.
+- Then PLAN.md's step 7: remove what is no longer used of `odds.py`, `seed/odds.json` and their tests, and bring
+  `docs/matching/SPEC.md`, the READMEs and `CLAUDE.md` up to date with this plan.
+
+## Not in this plan
+
+- **A track record.** Dropped for now. The news forecasts shown so far start coming due in January 2027, and Q1 and
+  Q3 are no longer shown. The forecast log goes on (step 1), so a record of Q2 can be published later.
+- **Lead time as a promise or a score.** The measurement does not support it.
+- **More backfill**, a change to the storyline grouping (`storylines.py`), other countries' measures, and the
+  disruption line.
+
+## Alongside the code: user interviews
+
+Still open from PLAN.md, and it matters more now: show a dozen importers, brokers and compliance staff the same real
+measure as "official status and next date" and as "a percentage", and ask which they would act on.
+
+## To decide
+
+1. **The rule for step 7**, before the test is opened.
+2. **Unconfirmed news**: collapsed by default (this plan), or shown in full below the measures.
+3. **The news track record**: off the page and kept in the code (this plan), or removed from the code as well.
+4. **Where the VM deploys from.** The live deployment is in one teammate's home folder, and `vm.sh` deploys into the
+   home folder of whoever runs it. A shared folder (`/opt/trade-risk`) would let anyone deploy.

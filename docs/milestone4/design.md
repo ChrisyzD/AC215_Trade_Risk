@@ -18,7 +18,7 @@ Wireframes and the first design are in [docs/app-mockup](../app-mockup/README.md
 | Onboarding | `/` without a profile | Describes the business in one box; sees the profile the app read, with the words each item came from, and corrects it |
 | Brief | `/` | Reads what touches them now: the news matched to them, refreshed with every GDELT batch, then the measures on their goods |
 | Alerts | `/alerts` | Sees what changed in the last weeks |
-| Explore | `/explore` | Browses and searches every measure |
+| Explore | `/explore` | Browses and searches the official record: every US measure from 2025 on, each a timeline of dated official documents. A second list (`/explore?list=duty`) holds the duty cases to 2024 |
 | Measure | `/measures/:id` | Reads one measure: timeline, probability over time, sources |
 | Track record | `/track-record` | Checks past forecasts against what happened |
 | How it works | `/how` | Sees one request taken apart: profile, lanes, matched stories, every model call |
@@ -41,8 +41,9 @@ The system tests walk these flows in a browser and take the screenshots below (`
 | The sentence read into a profile | [flow-1-onboarding.png](screenshots/flow-1-onboarding.png) |
 | The brief: the news first, then the measures | [flow-2-brief.png](screenshots/flow-2-brief.png) |
 
-**Flow 2: browse the measures.** Explore → open a measure.
-[flow-3-explore.png](screenshots/flow-3-explore.png), [flow-4-measure.png](screenshots/flow-4-measure.png).
+**Flow 2: browse the measures.** Explore opens on the official record → search it → open a measure's timeline and
+its documents ([flow-3-explore.png](screenshots/flow-3-explore.png)). For the past: Duty cases → open a case
+([flow-4-measure.png](screenshots/flow-4-measure.png)).
 
 **Flow 3: follow the news as it arrives.** The news section says how fresh it is and lists what each 15-minute batch
 changed; the list refreshes when a new batch arrives. With a live feed: [news-live.png](screenshots/news-live.png);
@@ -68,6 +69,13 @@ flowchart LR
     proc["Processor<br/>layer 1 rules<br/>layer 2 our distilled model<br/>layer 3 full text + Gemini"]
   end
 
+  subgraph rec["The official record (US, from 2025)"]
+    build["Record builder<br/>official-pull and official-build<br/>every hour, rules only"]
+    official[("Official record<br/>measures, each a timeline<br/>of dated documents")]
+    fc["Forecasts<br/>issued once a day,<br/>settled against the record"]
+    log[("Forecast log<br/>issued, settled")]
+  end
+
   subgraph ml["ML workflow"]
     train["Training<br/>the Jev student"]
     tune["Relevance tuner<br/>fine-tuned judge"]
@@ -76,6 +84,10 @@ flowchart LR
 
   gdelt[(GDELT)] --> col --> store[("Data<br/>local disk or GCS")] --> proc --> stories[("Stories<br/>live folder or export")]
   stories --> api
+  gov[("Official sources<br/>Federal Register and public inspection,<br/>White House, CBP CSMS,<br/>USITC HTS and investigations")] --> build --> official
+  official -- "measures, stages" --> api
+  stories --> fc
+  official --> fc --> log -- "track record" --> api
   user --> web -- "/api" --> api
   api -- "read the profile" --> gemini["Gemini<br/>Vertex AI"]
   api -- "judge relevance" --> judge["Tuned model<br/>Vertex AI endpoint"]
@@ -84,11 +96,17 @@ flowchart LR
   proc --> tune --> judge
 ```
 
-Four parts, each replaceable on its own:
+Five parts, each replaceable on its own:
 
 - **The app**: a web app and an API. The browser talks only to the web server, which forwards `/api` to the API.
 - **The news pipeline**: collects GDELT every 15 minutes and filters it in three layers. Its output is a set of
   stories, each with who acts, on whom, on which goods and at what stage.
+- **The official record**: every hour, pulls six public US sources and builds, by rules alone, each US trade
+  measure since 2025 as a timeline of its dated documents (`src/measure-registry`, `official-live`). The API links a
+  storyline to a measure only on evidence in its reports (the measure's name, its law or legal basis, or goods, a
+  rate or a date that match), and a linked storyline takes its stage from the record, not from the news. Once a day the
+  forecast job (`forecast-live`) freezes the questions on each such storyline and settles them against the record as
+  they come due; that log is the news track record.
 - **The ML workflow**: trains and registers the models the pipeline and the API use.
 - **Model services**: the Jev student (our distilled layer-2 model, on Cloud Run), Gemini and the tuned relevance
   model, called over the network. Jev itself, the model the student imitates, is one setting away.
@@ -97,14 +115,20 @@ What runs where today:
 
 | Part | Local (`make app`, `make live`, `make run`) | Cloud |
 |---|---|---|
-| Web app | Docker, port 3000 | Not deployed (milestone 5) |
-| API | Docker, port 8000 | Cloud Run, an earlier build |
-| Collector | Docker, on demand | Cloud Run Job, every 15 minutes |
-| Processor | Docker: whole days (`make run`) or after each batch (`make live`) | A manual smoke job only |
+| Web app | Docker, port 3000 | The team VM (Compute Engine), over HTTPS (`web-tls`) |
+| API | Docker, port 8000 | The team VM; an earlier build also on Cloud Run |
+| Collector | Docker, on demand | Cloud Run Job, every 15 minutes, into Cloud Storage |
+| Processor | Docker: whole days (`make run`) or after each batch (`make live`) | The VM, after each batch (`processor-live`), reading the collector's bucket |
+| Official record | Docker, every hour (`official-live`) | The VM, every hour |
+| Forecasts | Docker, once a day (`forecast-live`) | The VM, once a day |
 | Training and registry | Docker for local runs | Vertex AI custom jobs, pipelines and Model Registry |
 
+The VM runs the `app`, `live` and `tls` profiles of the same `docker-compose.yml` (`src/deployment/vm/vm.sh live`).
+Kubernetes is milestone 5.
+
 Without credentials the app still runs: the profile is read by a rule-based parser, the news is the matched
-shortlist without the model's judgment, and the stories are a committed export. CI runs it this way.
+shortlist without the model's judgment, and the stories are a committed export. CI runs it this way, with a
+ten-measure fixture as the official record.
 
 ## 3. Technical architecture
 
@@ -141,13 +165,22 @@ flowchart TB
   D --> E["Layer 3: fetch the page, Gemini reads it<br/>label, who acts on whom, goods, stage, dates"]
   E --> F["Stories<br/>relevant and borderline, one per story<br/>with the card the judge reads"]
   F --> G["API: storylines<br/>reports of one event merged,<br/>stages of one measure linked"]
+  S["Official sources, pulled every hour<br/>Federal Register and public inspection,<br/>White House, CBP CSMS, USITC"] --> R["Record builder: rules only<br/>documents grouped into measures"]
+  R --> X["Official record<br/>US measures from 2025 on,<br/>each a timeline of dated documents"]
+  G --> K["API: link to the record<br/>only on evidence in the reports,<br/>a linked storyline takes the record's stage"]
+  X --> K
   U["The user's sentence"] --> P["API: profile<br/>Gemini or rules<br/>home, goods bought and sold, horizon"]
   P --> L["Lanes<br/>one good, one route, the user's side"]
-  G --> M["Recall<br/>rules: does a story hit a lane, in which direction"]
+  K --> M["Recall<br/>rules: does a story hit a lane, in which direction"]
   L --> M
   M --> J["Judge<br/>the tuned model: direct, indirect or none,<br/>urgency, why"]
-  J --> O["Odds and checks<br/>next stage within the user's horizon,<br/>what a trader would check"]
-  O --> W["Web app<br/>cards"]
+  J --> O["What may happen next, and checks<br/>three questions with probabilities from base rates,<br/>what a trader would check"]
+  O --> W["Web app<br/>cards, Explore, Track record"]
+  X -- "/v2/official" --> W
+  K --> Q["Forecasts, once a day<br/>the questions on every active storyline<br/>about a US measure, frozen"]
+  Q --> Z["Settled against the record when due"]
+  X --> Z
+  Z -- "/v2/track-record/news" --> W
 ```
 
 Volumes measured on eight real batches (two hours): 920 to 1,300 articles collected per batch; 69 to 131 pass
@@ -156,11 +189,14 @@ layer 1; 2 to 24 pass layer 2; 2 to 21 become stories. One batch takes 7.5 to 10
 Two ways the stories reach the API:
 
 - **Live**: after each batch, `processor live` writes `data/live/stories/<day>.jsonl`; the API looks for a new batch
-  every 20 seconds and reloads. Built and tested locally and in Docker; not yet running in the cloud.
+  every 20 seconds and reloads. Runs locally, in Docker and on the team VM.
 - **Export**: a committed file of two days of stories (`src/api-service/seed/stories.jsonl.gz`), served when there is
   no live folder. This is what a fresh checkout shows.
 
-The measure pages and the track record read a separate committed export, `seed/measures.json.gz`.
+The official record reaches the API the same way: `official-live` rebuilds `data/official/` every hour and the API
+reloads it when its manifest changes. The forecast log is `data/forecasts/` (issued, then settled), which the API
+reads for the news track record. The duty cases (their measure pages and their backtest) read a separate committed
+export, `seed/measures.json.gz`.
 
 ## 5. One request, step by step
 
@@ -180,15 +216,15 @@ sequenceDiagram
   Nginx->>API: POST /v2/live
   API->>Feed: newer batch than the one loaded?
   Feed-->>API: stories, batch records
-  API-->>Web: newest batch, what the last batches changed
+  API-->>Web: newest batch, what the last batches changed, documents the record gained
   Web->>Nginx: POST /api/v2/stories (profile)
   Nginx->>API: POST /v2/stories
-  API->>API: lanes from the profile; recall by rules; one story per storyline (at most 24)
+  API->>API: lanes from the profile, recall by rules, one story per storyline (at most 24)
   par one call per shortlisted story
     API->>Judge: user card + story card
     Judge-->>API: direct / indirect / none, urgency, why
   end
-  API->>API: odds of the next stage; trader checks
+  API->>API: link each storyline to the official record (its stage),<br/>the questions on what may happen next (base-rate probabilities),<br/>trader checks
   API-->>Web: cards
   Web-->>User: freshness line, cards
   loop every 60 seconds
@@ -228,17 +264,20 @@ The web app uses the `/v2` routes:
 | `GET /v2/measures` | `as_of, q, country, hs, status, limit, offset` | `{total, items}` |
 | `POST /v2/measures/search` | `{query, profile, as_of, limit}` | `{interpreted, total, items}` |
 | `GET` or `POST /v2/measures/{id}` | `as_of` (and `profile`) | one measure: timeline, forecasts, sources |
-| `GET /v2/track-record` | `as_of` | matured forecasts against outcomes |
-| `POST /v2/stories` | `{profile, text, limit, show_none}` | `{source, as_of, method, items}`: each item has the story, relevance, urgency, why, the lane it lands on, its storyline, odds, checks |
+| `GET /v2/track-record` | `as_of` | the duty cases' backtest (2020-2024): matured forecasts against outcomes |
+| `GET /v2/track-record/news` | `question` (`q1`, `q2`, `q3_date`, `q3_rate`), `outcome`, `limit`, `offset` | `{source, issued, questions, total, items}`: every forecast issued on the news, frozen when issued and settled by the official record when due; per question, how many came true in each probability range beside its baselines; each item with its outcome and the official documents that settled it |
+| `GET /v2/official` | `q, instrument, country, stage, status, limit, offset` | `{source, built_at, coverage, labels, total, facets, items}`: US measures from 2025 on, each with its legal basis, stage, dates, countries, rates and a timeline of official documents; `source: "none"` before a record is built |
+| `GET /v2/official/{id}` | – | one official measure with its timeline |
+| `POST /v2/stories` | `{profile, text, limit, show_none}` | `{source, as_of, method, items}`: each item has the story, relevance, urgency, why, the lane it lands on, its storyline (its stage, and whether the official record or the reports set it; the official measures and documents it links to; the questions on what may happen next, with probabilities) and what to check |
 | `POST /v2/stories/feedback` | `{story_id, verdict, profile, shown}` | 204 |
-| `GET` or `POST /v2/live` | `batches` (and `profile`) | `{source, latest, batches}`: per batch, the storylines its reports started or joined |
+| `GET` or `POST /v2/live` | `batches` (and `profile`) | `{source, latest, batches}`: per batch, the storylines its reports started or joined and the official documents the record gained |
 | `POST /v2/explain` | `{text}` | every step of one request, with each model call's input and answer |
 
 The earlier `/events`, `/profiles` and `/report-card` routes (milestone 3) are still served and documented at
 `/docs`.
 
-Errors: `422` for a body that fails validation or a date beyond the data; `404` for an unknown measure or story;
-the body is `{detail}`.
+Errors: `422` for a body that fails validation or a date beyond the data; `404` for an unknown measure (duty case
+or official) or story; the body is `{detail}`.
 
 ## 7. Code organization
 

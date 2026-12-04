@@ -241,6 +241,79 @@ export interface TrackRecord {
   models: Record<string, { name: string; label: string }>;
 }
 
+/** The news line's track record (GET /v2/track-record/news, step 4 of the plan): every forecast issued on the news,
+ *  frozen when issued and settled by the official record when due. Live, not as of a date. */
+export type NewsQuestionKey = "q1" | "q2" | "q3_date" | "q3_rate";
+export type NewsOutcome = "happened" | "did_not_happen" | "void" | "due" | "not_due";
+export type NewsOutcomeFilter = "settled" | "happened" | "did_not_happen" | "void" | "pending";
+/** One probability range (the cards' words): how many were given in it, how many of those are not settled yet, were
+ *  scored (settled as happened or not) and came true. */
+export interface NewsTrackBin {
+  label: string; lo: number; hi: number; given: number; pending: number; scored: number; came_true: number; said: number | null;
+}
+export interface NewsTrackScores { bins: NewsTrackBin[]; given: number; scored: number; came_true: number; brier: number | null }
+export interface NewsTrackCounts {
+  issued: number;
+  /** the same forecast on several threads counts once; this is how many threads showed them */
+  threads: number;
+  measures: number;
+  storylines: number;
+  settled: number;
+  happened: number;
+  did_not_happen: number;
+  void: number;
+  /** due, waiting for the next settlement run */
+  due: number;
+  not_due: number;
+  next_due: string | null;
+}
+export interface NewsTrackQuestion extends NewsTrackCounts {
+  question: NewsQuestionKey;
+  name: string;
+  asks: string;
+  forecast: NewsTrackScores;
+  baselines: (NewsTrackScores & { name: string; label: string; about: string })[];
+}
+export interface NewsTrackItem {
+  forecast_id: string;
+  question: NewsQuestionKey;
+  name: string;
+  text: string;
+  window_days: number | null;
+  issued_at: string;
+  due: string;
+  p: number | null;
+  word: string | null;
+  baselines: Record<string, number | null>;
+  model: string;
+  measure_id: string | null;
+  /** the measure's title, or what a news-only storyline's reports were about */
+  title: string | null;
+  threads: number;
+  outcome: NewsOutcome;
+  y: number | null;
+  settled_at: string | null;
+  /** the outcome in words, from the settlement's evidence */
+  result: string;
+  documents: { date: string; title: string | null; url: string | null; source: string | null; stage: string | null }[];
+}
+export interface NewsTrack extends NewsTrackCounts {
+  source: "log" | "none";
+  as_of: string;
+  days: number;
+  first_issued: string | null;
+  last_issued: string | null;
+  last_settled: string | null;
+  /** what priced the forecasts, and how many each */
+  models: Record<string, number>;
+  questions: NewsTrackQuestion[];
+  record_built_at: string | null;
+  total: number;
+  limit: number;
+  offset: number;
+  items: NewsTrackItem[];
+}
+
 export interface Meta {
   default_as_of: string;
   data_starts: string;
@@ -255,6 +328,65 @@ export interface Meta {
 }
 
 export interface ListResult { as_of: string; total: number; items: Summary[]; limit?: number; offset?: number }
+
+/** The official record (GET /v2/official): US measures from 2025 on, from official documents only. */
+export type OfficialStage = "proposal" | "passed" | "in_force";
+export interface OfficialEvent {
+  at: string | null;
+  date: string;
+  /** proposal, passed, in_force, ended, procedural; "scheduled" for a start or vote still ahead */
+  stage: string | null;
+  source: string;
+  source_label: string;
+  doc_id: string | null;
+  title: string;
+  url: string | null;
+  note: string | null;
+}
+export interface OfficialMeasure {
+  measure_id: string;
+  aliases: string[];
+  instrument: string;
+  instrument_label: string;
+  title: string;
+  product: string;
+  kind: string | null;
+  countries: string[];
+  all_partners: boolean;
+  stage: OfficialStage;
+  status: "active" | "ended";
+  /** cbp: CBP's own record confirms collection; text: only the signed text gives the start; order; rule */
+  in_force_evidence: string | null;
+  first_seen_at: string | null;
+  last_event_at: string | null;
+  proposed_at: string | null;
+  passed_at: string | null;
+  effective_at: string | null;
+  in_force_at: string | null;
+  in_transit_until: string | null;
+  /** the end the decision states (a Section 122 surcharge's 150 days), if any */
+  expires_at?: string | null;
+  ended_at: string | null;
+  next_date: string | null;
+  next_date_kind: string | null;
+  rates: number[];
+  hs: string[];
+  ch99: string[];
+  n_documents: number;
+  needs_review: boolean;
+  review_reasons: string[];
+  timeline: OfficialEvent[];
+}
+export interface OfficialList {
+  source: "official" | "none";
+  built_at: string | null;
+  as_of: string | null;
+  coverage: Record<string, { documents?: number; from?: string; to?: string } | null | Record<string, unknown>>;
+  labels: Record<string, string>;
+  total: number;
+  facets: { instrument: Record<string, number>; stage: Record<string, number>; countries: string[] };
+  items: OfficialMeasure[];
+}
 
 export interface SearchResult extends ListResult {
   query: string;
@@ -318,7 +450,8 @@ export interface Storyline {
    *  ladder to climb. */
   /** How many sources in all; `sources` lists at most twelve. */
   sources_n?: number;
-  odds?: Odds | null;
+  /** The three questions that apply to a thread about a US measure (step 3 of the plan), each with its probability. */
+  questions?: ForecastQuestion[];
   /** Reports in the last 24 hours and in the 24 before, and per `step_hours` over the last two days, oldest first. */
   activity?: { last24h: number; prev24h: number; series?: number[]; step_hours?: number } | null;
   /** The storyline in a few words, countries as `{CODE}`; empty when its reports do not say. */
@@ -337,6 +470,62 @@ export interface Storyline {
   /** The report that stands for the thread, the same for every reader: its title, summary and facts. */
   lead?: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "stage" | "chokepoint" | "instrument"
     | "implementers" | "affected" | "products" | "hs_codes" | "effective_date" | "place" | "disruption_type" | "direction"> | null;
+  /** Whether `stage` comes from the official record (the thread is linked to a measure in it) or from the reports. */
+  stage_source?: "official" | "reports";
+  /** The stage the reports give, whatever the official record says. */
+  reported_stage?: string | null;
+  /** The official US measures the thread is about, as of `as_of`; `links` is empty when no official document is
+   *  linked yet. Null when the thread is not about a US measure or no official record is served. */
+  official?: { links: OfficialLink[]; more: number; record_built_at: string | null } | null;
+}
+
+/** One forecast on a thread: a question, its window, its probability from the base rates, and the past cases behind
+ *  it (`k` of `n` came true, from `m` measures or storylines, in the cell `similar` describes). */
+export interface ForecastQuestion {
+  question: "q1" | "q2" | "q3_date" | "q3_rate";
+  text: string;
+  window_days: number | null;
+  issued_at: string;
+  due: string;
+  /** the date it is about: the window's end, or the announced date */
+  by: string | null;
+  p: number | null;
+  word: string | null;
+  k: number | null;
+  n: number | null;
+  m: number | null;
+  few: boolean;
+  cell: string | null;
+  similar: string | null;
+  measure_id: string | null;
+  measure_title: string | null;
+  baselines: Record<string, number | null>;
+}
+
+/** A measure of the official record that a thread is about, as it stood at the data's now. */
+export interface OfficialLink {
+  measure_id: string;
+  title: string;
+  instrument: string;
+  instrument_label: string;
+  countries: string[];
+  all_partners: boolean;
+  stage: OfficialStage;
+  status: "active" | "ended";
+  in_force_evidence: string | null;
+  passed_at: string | null;
+  effective_at: string | null;
+  ended_at: string | null;
+  next_date: string | null;
+  next_date_kind: string | null;
+  /** its documents public by then, newest first (at most six) */
+  documents: { date: string; source_label: string; title: string; url: string | null; stage: string | null }[];
+  n_documents: number;
+  as_of: string;
+  /** how strongly the best report points to it, how many of the thread's reports do, and on what */
+  score: number;
+  support: number;
+  reasons: string[];
 }
 
 export type OddsBand = "much_more" | "more" | "usual" | "less";
@@ -382,6 +571,26 @@ export interface LiveBatch {
   for_you: number;
   stage_changes: number;
   storylines: LiveLine[];
+  /** What the official record gained in the batch's window: a document, or the start of duties, on a US measure. */
+  official?: LiveOfficial[];
+}
+
+export interface LiveOfficial {
+  kind: "document" | "in_force";
+  at: string;
+  title: string;
+  url: string | null;
+  source_label: string;
+  doc_stage: string | null;
+  measure_id: string;
+  measure_title: string;
+  instrument_label: string;
+  stage_before: OfficialStage | null;
+  stage: OfficialStage | null;
+  ended: boolean;
+  /** the storylines in the feed that are about the measure, the ones on the reader's lanes first */
+  storylines: { storyline: string; title: string; url: string; source: string; reports: number; for_you: StoryMatch | null }[];
+  for_you: number;
 }
 
 /** GET or POST /v2/live: where the 15-minute feed stands and what its last batches changed. */
