@@ -1,0 +1,371 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import { country, named, stamp, topicText } from "../src/format";
+import type { MatchingProfile, Profile } from "../src/types";
+import brief from "./fixtures/brief-2023-09-04.json";
+import { PROFILE, renderAt, stubApi } from "./helpers";
+
+/** The news page and the box that leads to it, as docs/design/USER_RESEARCH.md sets them out: rows by legal standing,
+ *  a status that is a property of the thread, facts with their dates, nothing claimed that the reports do not say. */
+
+const READ: MatchingProfile = {
+  method: "gemini", role: "both", home: "US",
+  buys: [{ label: "auto parts", hs: ["8708"], from: ["MX", "CA"], use: "resale", from_text: "auto parts" }],
+  sells: [{ label: "used machinery", hs: ["8479"], to: ["MX"], from_text: "used machinery" }],
+  horizon: { date: "2026-12-29" }, horizon_from: "in a month", country_spans: { MX: "Mexico", CA: "Canada" }, notes: [],
+  raw_text: "We import auto parts from Mexico and Canada and export used machinery to Mexico. Next order in a month.",
+};
+const TRADER: Profile = {
+  ...PROFILE, raw_text: READ.raw_text, matching: READ, order: { date: "2026-12-29" },
+  products: [{ label: "auto parts", hs: ["8708"] }], origins: [{ code: "MX", name: "Mexico" }, { code: "CA", name: "Canada" }],
+};
+
+function story(id: string, over: Record<string, unknown> = {}, line: Record<string, unknown> = {}) {
+  const lead = {
+    id, title: `Report ${id}`, source: "reuters.com", url: `https://example.com/${id}`, crawl_time: "2026-09-27 17:15:00+00:00",
+    category: "policy", summary: "US import bans on select Canadian products take effect Tuesday.", stage: "passed",
+    instrument: "import_barrier", implementers: ["US"], affected: ["CA"], products: "alcohol, dairy and motorcycles",
+    hs_codes: ["2208"], effective_date: "2026-09-29", place: null, disruption_type: null,
+  };
+  return {
+    ...lead, countries: ["CA", "US"], chokepoint: null, relevance: "direct", urgency: "high", touches: "",
+    why: "The bans name auto parts; your parts from Canada would pay 50%.",
+    match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "hs4", reason: "",
+      lane: { good: "auto parts", use: "resale", origin: "CA", dest: "US", side: "buy" } },
+    also: [],
+    storyline: {
+      id: `sl-${id}`, reports: 16, sources: ["reuters.com"], sources_n: 12, events: [], first_seen: "2026-09-26 00:15:00+00:00",
+      last_seen: "2026-09-27 17:15:00+00:00", as_of: "2026-09-27T23:45:00+00:00", stage: "in_force",
+      topic: "tariffs and import limits by {US} on {CA}: alcohol, dairy and motorcycles",
+      upcoming: { date: "2026-09-29", reports: 4 }, since: null, lead, odds: null,
+      activity: { last24h: 6, prev24h: 10, series: [0, 1, 0, 2, 3, 1, 0, 2, 1, 3, 2, 1], step_hours: 4 }, ...line,
+    },
+    similar: [{ id: `${id}-b`, title: "New U.S. bans to take effect Tuesday", source: "globalnews.ca", url: "https://example.com/b", crawl_time: "2026-09-27 16:00:00+00:00" }],
+    consider: ["Ask for quotes on auto parts from origins other than {CA}: new suppliers take weeks to qualify."],
+    ...over,
+  };
+}
+
+const page = (items: unknown[]) => ({ days: ["20260926", "20260927"], stories: 974, checked: 24, method: "tuned", model: "m", failed: 0, source: "seed", as_of: "2026-09-27T23:45:00+00:00", items });
+const none = { ...brief, changed: [], watching: [], settled: [] };
+const api = (items: unknown[]) => (_m: string, p: string) => (p === "/v2/brief" ? none : p === "/v2/stories" ? page(items) : undefined);
+const rows = () => [...screen.getByRole("region", { name: "From the news" }).querySelectorAll<HTMLElement>("details.upd")];
+
+describe("format", () => {
+  it("writes countries, API titles and time stamps the way the page shows them", () => {
+    expect([country("US"), country("CA"), country("SA"), country("EU")]).toEqual(["the US", "Canada", "Saudi Arabia", "the EU"]);
+    expect(named("other than {CA}")).toBe("other than Canada");
+    expect(topicText("sanctions by {US} on {IR}")).toBe("Sanctions by the US on Iran");
+    expect(stamp("2026-09-27 23:45:00+00:00")).toBe("27 Sep 2026, 23:45 UTC");       // always with the year
+  });
+});
+
+describe("Stating your trade", () => {
+  it("reads the sentence as a trade, shows what it understood with the words it came from, and keeps it", async () => {
+    const calls = stubApi((_m, p) => (p === "/v2/profile/read" ? READ : p === "/v2/brief" ? none : p === "/v2/stories" ? page([]) : undefined));
+    renderAt("/", null);
+    expect(screen.getByRole("heading", { name: "Tell us what you trade." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Type your trade on the left first" })).toBeDisabled();
+    expect(screen.getByText(/sent to our server and to a language model/)).toBeInTheDocument();      // what happens to the words
+    await userEvent.type(screen.getByLabelText(/What do you buy or sell/), "auto parts ex MX/CA, used machinery to MX");
+    const side = screen.getByRole("complementary", { name: "Your trade and what it shows" });
+    expect(await within(side).findByText("You import and export", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(side).toHaveTextContent("auto parts · HS 8708from Mexico and Canada");
+    expect(side).toHaveTextContent("used machinery · HS 8479to Mexico");
+    expect(side).toHaveTextContent("29 Dec 2026 · you wrote “in a month”");
+    expect(side).toHaveTextContent("HS codes are our reading of your words, not a classification.");
+    await userEvent.click(within(side).getByRole("button", { name: "Remove used machinery" }));   // drop one, and take it back
+    expect(side).not.toHaveTextContent("You sell");
+    await userEvent.click(within(side).getByRole("button", { name: "Undo" }));
+    expect(side).toHaveTextContent("You sell");
+    await userEvent.click(within(side).getByRole("button", { name: "Show what affects my trade" }));
+    await waitFor(() => expect(calls.find((c) => c.path === "/v2/stories")?.body.matching).toMatchObject({ role: "both", home: "US" }));
+    const saved = JSON.parse(localStorage.getItem("trw.profile.v2")!);
+    expect(saved.matching.sells[0].label).toBe("used machinery");
+    expect(saved.origins.map((o: { code: string }) => o.code)).toEqual(["MX", "CA"]);
+  });
+
+  it("says so when it cannot read a trade, and does not let the reader continue", async () => {
+    stubApi((_m, p) => (p === "/v2/profile/read" ? { ...READ, role: "importer", buys: [], sells: [] } : undefined));
+    renderAt("/", null);
+    await userEvent.type(screen.getByLabelText(/What do you buy or sell/), "asdf");
+    const side = screen.getByRole("complementary", { name: "Your trade and what it shows" });
+    expect(await within(side).findByText(/We could not read a trade in that/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(side).not.toHaveTextContent("You import");
+    expect(within(side).getByRole("button", { name: "Type your trade on the left first" })).toBeDisabled();
+  });
+
+  it("says how to use it and offers businesses to start from; one click fills the box", async () => {
+    stubApi((_m, p) => (p === "/v2/profile/read" ? READ : undefined));
+    renderAt("/", null);
+    const how = screen.getByRole("region", { name: "How to use" });
+    expect(within(how).getAllByRole("listitem").slice(0, 3).map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^Describe your business/), expect.stringMatching(/^Check what we understood/), expect.stringMatching(/^Read the updates that affect you/)]);
+    const list = within(how).getByRole("list", { name: "Preset businesses" });
+    expect(within(list).getAllByRole("button")).toHaveLength(4);
+    await userEvent.click(within(list).getByRole("button", { name: /Energy importer, Japan/ }));
+    expect(screen.getByLabelText(/What do you buy or sell/)).toHaveValue("We import LNG and crude oil from Qatar and Saudi Arabia into Japan.");
+    expect(screen.queryByRole("region", { name: "How to use" })).not.toBeInTheDocument();   // out of the way once there is text
+  });
+});
+
+describe("The news page", () => {
+  it("leads with the count by legal standing, and a row says what it is, what it does to the reader and when", async () => {
+    stubApi(api([story("s1")]));
+    renderAt("/", TRADER);
+    expect(await screen.findByRole("heading", { name: "One update affects your trade." })).toBeInTheDocument();
+    expect(screen.getByText(/^1 in effect or under way\./).closest("p")).toHaveTextContent("1 in effect or under way. We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026 against your goods and routes.");
+    expect(screen.getByText(/you buy/).closest("p")).toHaveTextContent("Your trade: you buy auto parts from Mexico and Canada; you sell used machinery to Mexico · next order or shipment 29 Dec 2026");
+    const group = screen.getByRole("region", { name: "In effect or under way" });
+    const row = group.querySelector<HTMLElement>("details.upd")!;
+    // in force already, with a further change dated ahead: both are said, and the date is set against the next order
+    expect(row).toHaveTextContent("In force; more from 29 Sep 2026");
+    expect(within(row).getByRole("heading", { level: 3 })).toHaveTextContent("Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles");
+    expect(row).toHaveTextContent("AffectsAuto parts from Canada: could cost more to import, or be restricted");
+    expect(row).toHaveTextContent("EffectiveFrom 29 Sep 2026, before your next order (29 Dec 2026)");
+    expect(row).toHaveTextContent("Reported by16 reports from 12 sources");
+  });
+
+  it("opens in place: labelled facts, why with its basis, what to check in words, the reports newest first", async () => {
+    stubApi(api([story("s1")]));
+    renderAt("/", TRADER);
+    await screen.findByRole("heading", { name: "One update affects your trade." });
+    const row = rows()[0];
+    await userEvent.click(within(row).getByText("Details and reports"));
+    const facts = within(row).getByText("Key facts").parentElement!;
+    expect(facts).toHaveTextContent("Applied bythe US");
+    expect(facts).toHaveTextContent("Applies toCanada");
+    expect(facts).toHaveTextContent("Goods mentionedalcohol, dairy and motorcycles (HS 2208) · as the reports word them, not the legal scope");
+    expect(facts).toHaveTextContent("29 Sep 2026 is stated in 4 of 16 reports");
+    expect(facts).toHaveTextContent("The duty rate and whether goods already in transit are covered are not extracted");
+    const why = within(row).getByText("Why you are shown this").parentElement!;
+    expect(why).toHaveTextContent("The bans name auto parts; your parts from Canada would pay 50%.");
+    expect(why).toHaveTextContent("Matched to your auto parts from Canada on the same HS heading, in the report “Report s1” (reuters.com).");
+    expect(within(row).getByText("Ask for quotes on auto parts from origins other than Canada: new suppliers take weeks to qualify.")).toBeInTheDocument();
+    const reports = within(row).getByText(/^Reports, newest first/).parentElement!;
+    expect(within(reports).getAllByRole("link").map((a) => a.textContent)).toEqual(["Report s1", "New U.S. bans to take effect Tuesday"]);
+    expect(reports).toHaveTextContent("reuters.com · wire, business or trade press");
+  });
+
+  it("does not print the model's sentence where the report does not name the reader's goods, and files it apart", async () => {
+    const loose = story("s2", { match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "hs2", reason: "",
+      lane: { good: "auto parts", use: "resale", origin: "CA", dest: "US", side: "buy" } }, why: "This directly raises the duty on your auto parts." });
+    stubApi(api([loose]));
+    renderAt("/", TRADER);
+    // nothing names the reader's goods, so the headline does not say "affects"
+    expect(await screen.findByRole("heading", { name: "Nothing confirmed on your goods or routes. One to watch." })).toBeInTheDocument();
+    const group = screen.getByRole("region", { name: "Possibly related: your goods are not named" });
+    expect(group).toHaveTextContent("Your goods are not named; the reports name other goods in the same HS chapter");
+    await userEvent.click(within(group).getByText("Details and reports"));
+    expect(group).not.toHaveTextContent("This directly raises the duty");
+    // and the advice is in proportion: confirm scope, not the importer's full checklist
+    expect(group).toHaveTextContent("Ask your broker whether the measure covers auto parts from Canada before you change any order");
+    expect(group).not.toHaveTextContent("Ask for quotes on auto parts");
+    expect(group).toHaveTextContent("If it does cover auto parts from Canada: could cost more to import, or be restricted. Check the goods in the reports.");
+  });
+
+  it("keeps a single report apart, marked unconfirmed, with one thing to do: find a second source", async () => {
+    const one = story("s3", { consider: ["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."] },
+      { reports: 1, sources_n: 1, upcoming: null });
+    stubApi(api([one]));
+    renderAt("/", TRADER);
+    const group = await screen.findByRole("region", { name: "Reported once, not confirmed" });
+    expect(within(group).getByText("Single report, unconfirmed")).toBeInTheDocument();
+    expect(group).toHaveTextContent("One report says: in force");                      // what one report claims, said quietly
+    expect(within(group).queryByRole("group", { name: "Where it stands" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "In effect or under way" })).not.toBeInTheDocument();
+  });
+
+  it("calls talks talks, gives them no date and no estimate", async () => {
+    const talks = story("s4", {}, { stage: "proposal", upcoming: null, topic: "USMCA review ({MX} and {US})",
+      lead: { ...story("x").storyline.lead, instrument: "trade_agreement", stage: "proposal", summary: "The US and Mexico hold the fourth round of USMCA review talks." },
+      odds: { next: "passed", stage: "proposal", days: 7, p: 0.01, base: 0.02, ratio: 0.5, band: "less", band_day_ago: null, track: { n: 6078, moved: 23 }, usual: { n: 8652, moved: 127 }, factors: [], facts: null } });
+    stubApi(api([talks]));
+    renderAt("/", TRADER);
+    const group = await screen.findByRole("region", { name: "Proposed or in talks" });
+    expect(group).toHaveTextContent("In talks");
+    expect(within(group).getByRole("heading", { level: 3 })).toHaveTextContent("USMCA review (Mexico and the US)");
+    expect(group).not.toHaveTextContent("Effective");
+    expect(group).not.toHaveTextContent("Next step");
+  });
+
+  it("gives the next step as a word with its count and a date, and how it is estimated on request", async () => {
+    const early = story("s5", {}, { stage: "proposal", upcoming: null,
+      odds: { next: "passed", stage: "proposal", days: 7, p: 0.09, base: 0.022, ratio: 4, band: "much_more", band_day_ago: null, track: { n: 543, moved: 66 }, usual: { n: 8652, moved: 127 },
+        factors: [{ factor: "coverage", multiple: 1.6, up: true }], facts: { reports: 16, sources: 12, last24h: 6, prev24h: 10, days_at_stage: 2, effective_date: null, claims_next: 0, claim: null } } });
+    stubApi(api([early]));
+    renderAt("/", TRADER);
+    const group = await screen.findByRole("region", { name: "Proposed or in talks" });
+    expect(group).toHaveTextContent("Chance it is adopted by 4 Oct 2026Unlikely (about 1 in 8; usually 1 in 50)");
+    await userEvent.click(within(group).getByText("Details and reports"));
+    const odds = within(group).getByRole("group", { name: "How likely the next step is" });
+    expect(odds).toHaveTextContent("Unlikely to be adopted by 4 Oct 2026 (about 1 in 8 such cases were; usually 1 in 50).");
+    expect(odds).toHaveTextContent("Cases it rated like this one moved on 66 times out of 543");
+    expect(odds).toHaveTextContent("6 reports in the latest 24 hours, more than a typical case gets (10 the day before)");
+    expect(odds).not.toHaveTextContent("%");
+  });
+
+  it("treats a disruption on the route as touching whatever moves through it, and gives it no likelihood", async () => {
+    const strait = story("s6", { match: { relevance: "direct", channel: "route", sign: "delay_and_freight", goods: "sector", reason: "",
+      lane: { good: "motor oil", use: "", origin: "SA", dest: "US", side: "buy" } } }, { stage: "ongoing", upcoming: null, reports: 338, sources_n: 181,
+      topic: "Strait of Hormuz: attacks on shipping", lead: { ...story("x").storyline.lead, category: "disruption", stage: "ongoing", instrument: null, place: "Strait of Hormuz", disruption_type: "shipping_attack", summary: "Attacks continue in the strait." } });
+    stubApi(api([strait]));
+    renderAt("/", TRADER);
+    const group = await screen.findByRole("region", { name: "In effect or under way" });
+    expect(group).toHaveTextContent("Ongoing");
+    expect(group).toHaveTextContent("AffectsMotor oil from Saudi Arabia: transit could be slower and freight could cost more");
+    expect(group).not.toHaveTextContent("Your goods are not named");
+    expect(group).toHaveTextContent("338 reports from 181 sources");
+    expect(group).not.toHaveTextContent("Next step");
+  });
+
+  it("on a route: says no duty or control was found, ties it to the next shipment, cites the trade press, and does not call one report resolved", async () => {
+    const route = { relevance: "direct", channel: "route", sign: "delay_and_freight", goods: "sector", reason: "", lane: { good: "motor oil", use: "", origin: "SA", dest: "US", side: "buy" } };
+    const ship = { ...story("x").storyline.lead, category: "disruption", instrument: null, disruption_type: "shipping_attack" };
+    const strait = story("s8", { title: "Food insecurity grows", source: "blog.example", match: route,
+      similar: [{ id: "a", title: "A reprint", source: "blog.example", url: "https://example.com/a", crawl_time: "2026-09-27 17:00:00+00:00" },
+        { id: "b", title: "Attacks on the port", source: "marinelink.com", url: "https://example.com/b", crawl_time: "2026-09-27 09:00:00+00:00" }] },
+    { stage: "ongoing", upcoming: null, topic: "Red Sea and Bab el-Mandeb: attacks on shipping", lead: { ...ship, id: "lead8", stage: "ongoing", source: "blog.example" } });
+    const sunk = story("s9", { match: route }, { stage: "resolved", upcoming: null, reports: 1, distinct: 1, sources_n: 1, topic: "Off Egypt's coast (near the Suez Canal route): attacks on shipping", lead: { ...ship, stage: "resolved" } });
+    stubApi(api([strait, sunk]));
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t: string) => { copied = t; return Promise.resolve(); } } });
+    renderAt("/", TRADER);
+    const news = await screen.findByRole("region", { name: "From the news" });
+    await waitFor(() => expect(news).toHaveTextContent("No report of a duty, quota, ban or control that reaches your goods."));
+    expect(news).not.toHaveTextContent("Matched on");
+    const once = screen.getByRole("region", { name: "Reported once, not confirmed" });
+    expect(once).toHaveTextContent("One report");
+    expect(once).not.toHaveTextContent("One report says");
+    expect(once).toHaveTextContent("ConcernsMotor oil from Saudi Arabia");
+    expect(once).not.toHaveTextContent("Resolved");
+    expect(once).not.toHaveTextContent("transit could be slower");
+    await userEvent.click(screen.getByRole("button", { name: "Copy all as text" }));
+    expect(copied).toContain("Your next shipment (29 Dec 2026) is 13 weeks away, and this can change by then: ask again before you book.");
+    expect(copied.indexOf("marinelink.com · Attacks on the port")).toBeLessThan(copied.indexOf("blog.example · A reprint"));
+    expect(copied).toContain("One report places it on the sea route of your motor oil from Saudi Arabia. It is not confirmed");
+  });
+
+  it("folds an update marked not relevant to one line with an undo, and remembers it", async () => {
+    const calls = stubApi((m, p) => (p === "/v2/stories/feedback" ? {} : api([story("s1"), story("s7", {}, { topic: "sanctions by {US} on {IR}" })])(m, p)));
+    const first = renderAt("/", TRADER);
+    await screen.findByRole("heading", { name: "Two updates affect your trade." });
+    await userEvent.click(within(rows()[0]).getByText("Details and reports"));
+    await userEvent.click(within(rows()[0]).getByRole("button", { name: "Not relevant" }));
+    expect(calls.find((c) => c.path === "/v2/stories/feedback")?.body).toMatchObject({ story_id: "s1", verdict: "not_relevant", matching: { home: "US" } });
+    expect(screen.getByRole("heading", { name: "One update affects your trade." })).toBeInTheDocument();
+    expect(screen.getByText(/^Hidden as not relevant: Tariffs and import limits by the US on Canada/)).toBeInTheDocument();
+    first.unmount();
+    renderAt("/", TRADER);                                                           // still folded after a reload
+    expect(await screen.findByText(/^Hidden as not relevant/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("heading", { name: "Two updates affect your trade." })).toBeInTheDocument();
+  });
+
+  it("names the lanes it checked and found nothing for, and copies the page as text a broker could be sent", async () => {
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => { copied = t; } } });
+    stubApi(api([story("s1")]));
+    renderAt("/", TRADER);
+    const lanes = await screen.findByRole("region", { name: "Your lanes" });           // every lane: what touches it, or nothing
+    expect(within(lanes).getAllByRole("row").map((r) => r.textContent)).toEqual([
+      "Auto parts from MexicoChecked, nothing found in these reports",
+      "Auto parts from CanadaIn force; more from 29 Sep 2026 Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles",
+      "Used machinery to MexicoChecked, nothing found in these reports"]);
+    expect(lanes).toHaveTextContent("Sea lanes, ports and delivery terms you name are not used yet");
+    await userEvent.click(screen.getByRole("button", { name: "Copy all as text" }));
+    await waitFor(() => expect(copied).toContain("== In effect or under way (In force, or a disruption that is happening) =="));
+    expect(copied).toContain("Trade Risk: trade news that affects a business that buys auto parts from Mexico and Canada; sells used machinery to Mexico");
+    expect(copied).toContain("974 trade reports from 26 Sep 2026 to 27 Sep 2026; data as of 27 Sep 2026, 23:45 UTC (a saved sample, not live)");
+    expect(copied).toContain("[In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");
+    expect(copied).toContain("Effective: From 29 Sep 2026, before your next order (29 Dec 2026)");
+    expect(copied).toContain("Reports, trade and business press first (14 more not listed here):");
+    expect(copied).toContain("Your lanes:\n- Auto parts from Mexico: checked, nothing found in these reports\n- Auto parts from Canada: [In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada");
+    expect(copied).not.toContain(READ.raw_text);                                     // the tidy trade line, not the reader's raw words
+    await userEvent.click(screen.getByRole("button", { name: "Copy short list" }));  // one line per update, for a client email
+    await waitFor(() => expect(copied).toContain("- [In force; more from 29 Sep 2026] Tariffs and import limits by the US on Canada: alcohol, dairy and motorcycles. Affects: Auto parts from Canada: could cost more to import, or be restricted. From 29 Sep 2026, before your next order (29 Dec 2026). (16 reports from 12 sources, latest 27 Sep 2026)"));
+  });
+
+  it("says what was checked when nothing matches, and does not read as a clearance for duty cases", async () => {
+    stubApi(api([]));
+    renderAt("/", TRADER);
+    expect(await screen.findByRole("heading", { name: "No update affects your trade in these reports." })).toBeInTheDocument();
+    const empty = screen.getByRole("group", { name: "Nothing matched" });
+    expect(empty).toHaveTextContent("None of the 974 trade reports from 26 Sep 2026 to 27 Sep 2026 names your goods");
+    expect(within(empty).getByRole("link", { name: "change your trade" })).toBeInTheDocument();
+    const fold = (await screen.findByText(/^US duty cases: none of the \d+ we hold \(to 30 Dec 2024\) matches your goods\. Not a clearance\./)).closest("details")!;
+    expect(fold).not.toHaveAttribute("open");
+  });
+});
+
+describe("when the model was too busy to read some reports", () => {
+  it("says the page is incomplete, never that nothing was found, and offers to read them again", async () => {
+    let asked = 0;
+    stubApi((_m: string, p: string) => {
+      if (p === "/v2/brief") return none;
+      if (p !== "/v2/stories") return undefined;
+      asked += 1;
+      return { ...page([]), checked: 37, failed: asked === 1 ? 27 : 0 };
+    });
+    renderAt("/", TRADER);
+    const note = await screen.findByRole("alert");
+    expect(note).toHaveTextContent("27 of the 37 groups of reports on your lanes could not be read just now");
+    expect(note).toHaveTextContent("nothing has been ruled out");
+    const news = screen.getByRole("region", { name: "From the news" });
+    expect(news).toHaveTextContent("We could not read all the reports on your lanes.");
+    expect(news).not.toHaveTextContent("No update affects your trade");
+    expect(screen.queryByRole("group", { name: "Nothing matched" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Read them again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getByRole("group", { name: "Nothing matched" })).toBeInTheDocument();
+  });
+});
+
+describe("on a wide screen", () => {
+  it("keeps the list in place and opens the picked update beside it; j and k move through the list", async () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      stubApi(api([story("w1"), story("w2", {}, { topic: "sanctions by {US} on {IR}" })]));
+      renderAt("/", TRADER);
+      const side = await screen.findByRole("complementary", { name: "The selected update" });
+      await waitFor(() => expect(side).toHaveTextContent("Tariffs and import limits by the US on Canada"));
+      expect(within(side).getByRole("heading", { name: "Key facts" })).toBeInTheDocument();
+      // the rows do not open in place: the detail is in the panel only
+      expect(rows().every((r) => !r.querySelector(".upd-detail"))).toBe(true);
+      await userEvent.click(rows()[1].querySelector("summary")!);
+      expect(side).toHaveTextContent("Sanctions by the US on Iran");
+      expect(rows()[1]).toHaveClass("sel");
+      await userEvent.keyboard("k");
+      expect(rows()[0]).toHaveClass("sel");
+      await userEvent.keyboard("j");
+      expect(rows()[1]).toHaveClass("sel");
+    } finally {
+      window.matchMedia = mm;
+    }
+  });
+});
+
+describe("the route map", () => {
+  const matching = { method: "gemini", role: "importer" as const, home: "JP", buys: [{ label: "crude oil", hs: ["2709"], from: ["QA"], use: "resale" as const, from_text: null }],
+    sells: [], horizon: {}, horizon_from: null, country_spans: {}, notes: [], raw_text: "" };
+
+  it("draws a lane, names the strait with an update on it, and says it in words", async () => {
+    const { RouteMap } = await import("../src/components/RouteMap");
+    render(<RouteMap matching={matching} name={(g) => g} updates={[{ id: "sl-1", title: "Strait of Hormuz: route closed", word: "Ongoing", weight: "act",
+      chokepoint: "hormuz", lanes: [{ good: "crude oil", origin: "QA", dest: "JP", route: true }] }]} />);
+    const map = screen.getByRole("img");
+    expect(map).toHaveAccessibleName(/Crude oil from Qatar to Japan, by way of the Strait of Hormuz and the Strait of Malacca\. Ongoing: Strait of Hormuz: route closed\./);
+    expect(screen.getByRole("button", { name: /^Strait of Hormuz\. Ongoing/ })).toHaveTextContent("Strait of Hormuz");
+    expect(screen.getByRole("button", { name: /Strait of Malacca: on your route; no disruption found/ })).toBeInTheDocument();
+    expect(screen.getByText("disruption reported there")).toBeInTheDocument();
+  });
+
+  it("is not drawn for a trade with no lane across a border", async () => {
+    const { RouteMap } = await import("../src/components/RouteMap");
+    const { container } = render(<RouteMap matching={{ ...matching, buys: [] }} name={(g) => g} updates={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

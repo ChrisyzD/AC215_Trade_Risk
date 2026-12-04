@@ -14,15 +14,16 @@ from trade_risk_api.v2.matching import Hit
 def _when(odds: dict | None) -> str:
     if not odds:
         return ""
-    pct = round(odds["p"] * 100)
-    weeks = odds["days"] // 7
-    span = f"{weeks} weeks" if odds["days"] % 7 == 0 else f"{odds['days']} days"
-    return f"{pct}% chance it is {odds['next'].replace('_', ' ')} within your {span}"
+    band = {"much_more": "much more likely than usual", "more": "more likely than usual",
+            "usual": "about as likely as usual", "less": "less likely than usual"}[odds["band"]]
+    return f"{band} to be {odds['next'].replace('_', ' ')} within a week"
 
 
 def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
     g, o, d = h.lane.good.label, h.lane.origin, h.lane.dest
-    likely = bool(odds and odds["p"] >= 0.5)
+    # countries as `{CODE}` marks: the page writes the names (it has every country's)
+    o, d = (f"{{{o}}}" if o else "the origin"), (f"{{{d}}}" if d else "the destination")
+    likely = bool(odds and odds["band"] == "much_more")   # the one band whose record says: act as if it will
     early = stage in ("rumor", "threatened", "proposal")   # known to be early; an unknown stage claims nothing
     out: list[str] = []
     c, s = h.channel, h.sign
@@ -43,9 +44,17 @@ def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
             out.append("It is an input: work out the effect on your unit cost, and whether to tell customers now.")
         else:
             out.append("Look at whether an exclusion process or a classification review applies to your exact product.")
-    elif c == "landed_cost":
-        out.append(f"Lower duty on {g} from {o}: non-urgent orders may be worth timing for the effective date.")
-        out.append("Your competitors get the same cut: expect price pressure; renegotiate with your supplier now.")
+    elif c == "landed_cost" and s == "cost_down":
+        if stage in ("passed", "in_force"):
+            out.append(f"A lower duty on {g} from {o}: non-urgent orders may be worth timing for its effective date; ask "
+                       "your broker whether duty already paid can be refunded.")
+            out.append("Your competitors get the same cut: expect price pressure; raise it with your supplier.")
+        else:
+            out.append(f"Nothing to change yet: a lower duty on {g} from {o} is not decided. Note which orders could wait "
+                       "if it is.")
+    elif c == "landed_cost":   # talks, a review: the duty may go either way
+        out.append(f"The duty on {g} from {o} may change either way: know which open orders would land after a deal.")
+        out.append("Keep new contracts flexible on duty: who pays if the rate moves, and from which date.")
     elif c == "supply":
         out.append(f"Ask your {o} supplier how the curb affects your allocation and lead time, in writing.")
         out.append(f"Raise safety stock of {g} while supply lasts, and start qualifying a second source.")
@@ -57,16 +66,17 @@ def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
     elif c == "market_access":
         out.append(f"An opening in {d}: talk to buyers there, and check the conditions (rules of origin, quotas, dates).")
     elif c == "competitor":
-        out.append(f"Rival suppliers to {d} get dearer: a window to win share. Check your capacity and price before buyers call.")
+        out.append(f"Rival suppliers to {d} get more expensive: a window to win share. Check your capacity and price before buyers call.")
     elif c == "protection":
-        out.append(f"Imports competing with your {g} get dearer in {d}: there may be room on price.")
+        out.append(f"Imports competing with your {g} get more expensive in {d}: there may be room on price.")
         out.append("Watch for the same goods routed through third countries to avoid it.")
     elif c == "own_government":
         out.append(f"Check what your own government's measure on {g} requires of you: licences, eligibility, dates.")
     elif c == "compliance":
-        out.append("Screen your counterparties, their owners and banks against the new list; check payment routes.")
+        out.append("Ask your bank and your broker whether the measure reaches your counterparties, their owners or "
+                   "your payment routes.")
     elif c == "substitution":
-        out.append(f"Other origins of {g} get dearer: your {o} supplier may raise prices as buyers switch. Lock prices.")
+        out.append(f"Other origins of {g} get more expensive: your {o} supplier may raise prices as buyers switch. Lock prices.")
     elif c == "diversion":
         out.append(f"{o}'s {g} is redirected: prices may soften (negotiate), and {d} may follow with its own measure.")
     elif c == "market_supply":
@@ -75,7 +85,7 @@ def actions(h: Hit, odds: dict | None, stage: str | None) -> list[str]:
         out.append(f"Add buffer to lead times on {o} to {d}: transit and freight move first. Check your freight "
                    "contract for surcharges and ask your forwarder about routings.")
     elif c == "local_disruption":
-        out.append(f"Ask your forwarder and supplier for status at {o or d}; plan buffer stock.")
+        out.append("Ask your forwarder how it affects your bookings and what the alternatives are; plan buffer stock.")
     elif c == "commodity":
         out.append(f"Price risk on {g}: consider locking prices on the next contracts.")
     else:

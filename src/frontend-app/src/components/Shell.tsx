@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 import { fmt, fmtDay, fmtLong, mondayOf } from "../format";
 import { useApp, type Theme } from "../state";
@@ -32,23 +32,42 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+/** The duty-case pages: a second line of the product, with its own navigation and its date. */
+const DUTY = /^\/(explore|brief|alerts|track-record|measures)(\/|$)/;
+
 function Header() {
-  const { profile, link } = useApp();
-  const items: [string, string][] = [["/", "Monday brief"], ...(profile ? ([["/alerts", "Alerts"]] as [string, string][]) : []),
-    ["/explore", "Explore"], ["/track-record", "Track record"], ["/how", "How it works"]];
+  const { profile, link, meta } = useApp();
+  const { pathname } = useLocation();
+  const duty = DUTY.test(pathname);
+  const sub: [string, string][] = [["/explore", "All cases"], ...(profile ? ([["/brief", "For your goods"], ["/alerts", "Alerts"]] as [string, string][]) : []),
+    ["/track-record", "Track record"]];
   return (
-    <header className="header">
-      <NavLink to={link("/")} className="brand">
-        <Logo />
-        <span>Trade Risk Weekly</span>
-      </NavLink>
-      <nav aria-label="Main" className="nav">
-        {items.map(([to, label]) => (
-          <NavLink key={to} to={link(to)} end={to === "/"}>{label}</NavLink>
-        ))}
-      </nav>
-      <AsOfPicker />
-    </header>
+    <>
+      <header className="header">
+        <NavLink to={link("/")} className="brand">
+          <Logo />
+          <span>Trade Risk</span>
+        </NavLink>
+        <nav aria-label="Main" className="nav">
+          <NavLink to={link("/")} end>News</NavLink>
+          <NavLink to={link("/how")}>How it works</NavLink>
+          {profile && <NavLink to={link("/profile")}>Your trade</NavLink>}
+        </nav>
+        <NavLink to={link("/explore")} className="nav-side" aria-current={duty ? "page" : undefined}>US duty cases, to {fmt(meta.data_ends).slice(-4)}</NavLink>
+      </header>
+      {duty && (
+        <div className="subbar">
+          <nav aria-label="Duty cases" className="subnav">
+            {sub.map(([to, label]) => <NavLink key={to} to={link(to)}>{label}</NavLink>)}
+          </nav>
+          <span className="small muted">
+            US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
+            dates and chances on these pages are as of the date on the right, not today.
+          </span>
+          <AsOfPicker />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -97,9 +116,11 @@ export function AsOfPicker() {
             <button type="submit" className="btn-ink">Show</button>
           </form>
           <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn-outline sm" onClick={() => go(meta.example.as_of)}>
-              Worked example, {fmt(meta.example.as_of)}
-            </button>
+            {meta.example.as_of && (
+              <button type="button" className="btn-outline sm" onClick={() => go(meta.example.as_of)}>
+                Worked example, {fmt(meta.example.as_of)}
+              </button>
+            )}
             <button type="button" className="btn-outline sm" onClick={() => go(null)}>Latest, {fmt(meta.data_ends)}</button>
           </div>
           <p className="small muted" style={{ margin: 0 }}>
@@ -113,12 +134,14 @@ export function AsOfPicker() {
 }
 
 function Footer() {
-  const { theme, setTheme, meta } = useApp();
+  const { theme, setTheme, meta, profile } = useApp();
+  // the duty cases are US ones: of no use to a reader whose trade does not touch the US
+  const m = profile?.matching;
+  const us = !profile || (m ? [m.home, ...m.buys.flatMap((x) => x.from), ...m.sells.flatMap((x) => x.to)] : [profile.home]).includes("US");
   return (
     <footer className="footer">
       <span>
-        US anti-dumping and countervailing duty cases from the Federal Register, {meta.cases} cases. Estimates are out of
-        sample, 2020 to 2024.
+        News from the GDELT index of online news, read every 15 minutes when the feed is live.{us ? ` Duty cases from the US Federal Register (${meta.cases} cases, to ${fmt(meta.data_ends)}).` : ""}
       </span>
       <label className="row" style={{ alignItems: "center", gap: 8 }}>
         Theme

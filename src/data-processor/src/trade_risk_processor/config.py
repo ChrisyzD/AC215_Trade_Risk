@@ -27,6 +27,16 @@ DISRUPTION_FINGERPRINT = "24bed135eb3b"
 # layer 1 passes, and an article is kept when its score reaches THRESHOLD. The fingerprint covers the questions, the
 # inputs and the Jev model; the score source covers score(). tests/test_layer2.py fails when either changes.
 LAYER2_SET = "v2_mean"
+# Who scores layer 2: "student", the model distilled from Jev's answers and served by src/model-deploy (student.py), or
+# "jev", the TypeSafe service it imitates (TYPESAFE_API_KEY). The student is the default since 2026-11-28. The two
+# write runs and caches under different fingerprints, so switching never reuses the other's scores.
+LAYER2_SCORER = os.environ.get("LAYER2_SCORER", "student")
+if LAYER2_SCORER not in ("student", "jev"):
+    raise SystemExit(f"LAYER2_SCORER={LAYER2_SCORER!r}: student or jev")
+STUDENT_URL = os.environ.get("LAYER2_STUDENT_URL", "https://trade-risk-student-api-ytkqp4ug3a-uc.a.run.app")
+STUDENT_TIMEOUT_S = 60.0           # a cold start of the Cloud Run service takes a few seconds
+STUDENT_ATTEMPTS = 4
+STUDENT_RETRY_WAIT_S = 2.0         # doubled before each later attempt
 LAYER2_FINGERPRINT = "5dcdcfe96ff5"
 LAYER2_SCORE_SOURCE = "9dc0a629cbcc"
 BUDGET = 0.12                      # share of layer 1's pass set the threshold was set to keep
@@ -92,11 +102,14 @@ LLM_RETRY_WAIT_S = 10.0            # before pass 2; doubled before each later pa
 LLM_CALL_ATTEMPTS = 4              # per call on 429, 5xx and timeouts, with exponential backoff and jitter
 LLM_TIMEOUT_S = 60.0
 LLM_MAX_NEW_CALLS_PER_DAY = 4000   # about three times a normal day: more means something upstream changed
-# USD per million tokens, from feat/ambition-plan's docs/ambition/PLAN.md (checked 2026-11-02). Thinking tokens are
-# billed as output. gemini-3.8-flash's prices double from 2027-01-01
+# USD per million tokens of standard online calls on Vertex AI's global endpoint, which is what layer 3 makes: Cloud
+# Billing Catalog, service C7E2-9256-1C43, SKUs "<model> Global Text Input - Predictions", "... Text Output -
+# Predictions" and "... Text Input Caching", read 2026-11-28. Thinking tokens are billed as output. Until that day this
+# table held 0.75 / 0.075 / 3.75 for gemini-3.8-flash, which is its batch, flex and off-peak price: manifests with
+# price_version 2026-11-02 record half of what that model's calls cost.
 PRICES = {"gemini-3.5-flash-lite": {"in": 0.30, "cached_in": 0.03, "out": 2.50},
-          "gemini-3.8-flash": {"in": 0.75, "cached_in": 0.075, "out": 3.75}}
-PRICE_VERSION = "2026-11-02"
+          "gemini-3.8-flash": {"in": 1.50, "cached_in": 0.15, "out": 7.50}}
+PRICE_VERSION = "2026-11-28"
 TOKENS_IN_PER_CALL = _PROFILE["tokens_in"]     # for --plan
 TOKENS_OUT_PER_CALL = _PROFILE["tokens_out"]
 # Explicit context caching (gemini.py): the system instruction (v1: 1,667 tokens; v2: 1,982) is cached once per chunk
@@ -123,4 +136,16 @@ FETCH_RETRY_WINDOW_H = 72          # from the URL's first attempt: later runs of
 FETCH_OK_MIN_SHARE = 0.75          # 35 of 40 sampled kept articles gave a body (95% interval ~74-95%)
 MAX_UNJUDGED_SHARE = 0.005
 MAX_TERMINAL_SHARE = 0.01          # blocked and invalid answers
-WEEK_BUDGET_USD = 30.0            # quality at the 2026 price is ~$22 a week; raise it when 2027 prices apply
+WEEK_BUDGET_USD = 30.0            # set when a week was thought to cost ~$22; at the online price (PRICES) it is ~$45,
+                                  # so the weekly record now raises this alert until the budget or the profile changes
+# The live path (live.py): what one UTC day may spend on new Jev and Gemini calls, earlier days it has to catch up
+# included. A run whose calls would pass it is not started. About $8.70 a day at the rate measured on the first two
+# hours of a week ($0.72 for eight batches), the busiest hours; the default leaves room above that.
+LIVE_DAY_BUDGET_USD = float(os.environ.get("LIVE_DAY_BUDGET_USD", "12"))
+# And what the live path may spend in all, over every day in its batches.jsonl: when it is reached the live path
+# stops until this is raised. 150 covers about 17 days at the measured rate (to the 2026-12-15 showcase).
+LIVE_TOTAL_BUDGET_USD = float(os.environ.get("LIVE_TOTAL_BUDGET_USD", "150"))
+# Where the live path gets its batches when the collector does not write to this disk: the collector's clean folder in
+# Cloud Storage, e.g. gs://trade-risk-data/clean/gkg. Before each look the batches of the week so far that are not on
+# disk are copied to CLEAN_DIR, oldest first. Unset: only what is on disk is read.
+LIVE_SOURCE = os.environ.get("LIVE_SOURCE", "")

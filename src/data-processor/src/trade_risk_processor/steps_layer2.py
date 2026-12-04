@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from trade_risk_processor import config, layer1, layer2, runs, steps
+from trade_risk_processor import config, layer1, layer2, runs, steps, student
 from trade_risk_processor.jev_lab import client
 from trade_risk_processor.steps import _now, _sha256, _write_json
 
@@ -69,6 +69,42 @@ def _warn_legacy(monday: str) -> list[Path]:
 
 def weekly_path(monday: str) -> Path:
     return config.OUT2_DIR / "weekly" / f"{monday}.json"
+
+
+def scorer(transport=None) -> dict:
+    """Who scores, what a cached score must have been written under, and the keep threshold: Jev with the pinned
+    questions and config.THRESHOLD, or the student with its model's run and its own threshold (config.LAYER2_SCORER)."""
+    if config.LAYER2_SCORER == "student":
+        m = student.model(transport)
+        ident = student.identity(m)
+        return {"name": "student", "identity": ident,
+                "question_set": {"name": student.QUESTION_SET, "fingerprint": ident["fingerprint"],
+                                 "score_source": layer2.score_source(), "model": ident["model"],
+                                 "registry_version": m["version"], "kind": m["kind"], "url": config.STUDENT_URL},
+                "threshold": {"value": m["threshold"], "version": m["run_id"], "budget": config.BUDGET}}
+    ident = layer2.cache_identity()
+    return {"name": "jev", "identity": ident,
+            "question_set": {"name": config.LAYER2_SET, "fingerprint": ident["fingerprint"],
+                             "score_source": layer2.score_source(), "model": ident["model"]},
+            "threshold": {"value": config.THRESHOLD, "version": config.THRESHOLD_VERSION, "budget": config.BUDGET}}
+
+
+def ask_student(f: pd.DataFrame, monday: str, cache: Path, identity: dict, transport=None) -> dict:
+    """Scores for every article: the week's cache first, then one call per student.BATCH articles for the rest. The
+    same record shape as ask(), so the table and the manifest are built the same way."""
+    keys = [client.key(s) for s in layer2.states(f)]
+    have = cached(monday, set(keys), identity)
+    todo = {k: r for k, r in zip(keys, f.itertuples()) if k not in have}
+    r = {"cached": len(set(keys) & have.keys()), "new_calls": 0, "failed_calls": 0, "new_tokens": 0, "passes": 0}
+    if todo:
+        scores, r["new_calls"] = student.score([student.article(x) for x in todo.values()], transport)
+        r["passes"] = 1
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with cache.open("a", encoding="utf-8") as fh:
+            for k, sc in zip(todo, scores):
+                fh.write(json.dumps({"key": k, "answers": student.answers(sc), "tokens": 0, **identity}) + "\n")
+        have = cached(monday, set(keys), identity)
+    return r | {"records": have}
 
 
 def run(first_day: str, last_day: str, allow_unscored: bool = False, call=None) -> list[dict]:
@@ -154,9 +190,11 @@ def ask(sts: list[dict], monday: str, cache: Path, call=None, identity: dict | N
     return r | {"records": have}
 
 
-def plan(first_day: str, last_day: str) -> dict:
-    """Calls and cost a run of these days would need, from the cache as it is; nothing is called."""
-    identity = layer2.cache_identity()
+def plan(first_day: str, last_day: str, transport=None) -> dict:
+    """Calls and cost a run of these days would need, from the cache as it is; nothing is scored. With the student
+    the count is of articles (one call scores up to student.BATCH of them) and the cost is 0."""
+    sc = scorer(transport)
+    identity = sc["identity"]
     days, legacy = {}, set()
     for day in pd.date_range(first_day, last_day, freq="D").strftime("%Y%m%d"):
         f, _ = articles(day)
@@ -166,20 +204,20 @@ def plan(first_day: str, last_day: str) -> dict:
         legacy.update(_warn_legacy(monday))
         days[day] = {"articles": len(f), "cached": len(have), "to_call": len(keys) - len(have)}
     n = sum(d["to_call"] for d in days.values())
-    return {"days": days, "to_call": n, "tokens_per_call": config.TOKENS_PER_CALL,
-            "tokens": n * config.TOKENS_PER_CALL, "usd": round(n * config.TOKENS_PER_CALL * config.COST_PER_TOKEN, 2),
+    per_call = 0 if sc["name"] == "student" else config.TOKENS_PER_CALL
+    return {"days": days, "to_call": n, "scorer": sc["name"], "tokens_per_call": per_call,
+            "tokens": n * per_call, "usd": round(n * per_call * config.COST_PER_TOKEN, 2),
             "cache": str(cache_root(identity).relative_to(config.DATA_DIR)), "legacy_cache_files": len(legacy)}
 
 
-def run_day(day: str, allow_unscored: bool = False, call=None) -> dict:
+def run_day(day: str, allow_unscored: bool = False, call=None, transport=None) -> dict:
     """Process one day into a new run and select it; or, when the selected run was made on the same layer-1 articles
-    and settings and scored every article, keep it. A failed run leaves the selected one as it was."""
+    and settings and scored every article, keep it. A failed run leaves the selected one as it was. `call` is a fake
+    Jev and `transport` a fake student API, for tests."""
     monday = layer1.week_start(day)
-    identity = layer2.cache_identity()   # once per day: the cache, the answers and the manifest all name the same one
+    sc = scorer(transport)               # once per day: the cache, the answers and the manifest all name the same one
+    identity, question_set, threshold = sc["identity"], sc["question_set"], sc["threshold"]
     f, src = articles(day)
-    question_set = {"name": config.LAYER2_SET, "fingerprint": identity["fingerprint"],
-                    "score_source": layer2.score_source(), "model": identity["model"]}
-    threshold = {"value": config.THRESHOLD, "version": config.THRESHOLD_VERSION, "budget": config.BUDGET}
     # What the output depends on. The layer-1 run is named by its content, so a new layer-1 run with the same articles
     # does not make this one stale
     input_fp = runs.fingerprint({"layer1_articles_sha256": src["articles_sha256"], "question_set": question_set,
@@ -196,8 +234,11 @@ def run_day(day: str, allow_unscored: bool = False, call=None) -> dict:
         log.warning("%s: output of the layout before runs (%s/manifest.json) is not used and is left on disk", day,
                     day_dir(day).relative_to(config.DATA_DIR))
     cache = week_dir(monday, identity) / f"{day}.jsonl"
-    r = ask(layer2.states(f), monday, cache, call, identity)
-    S = layer2.table(f, r["records"], config.THRESHOLD, allow_unscored)
+    r = (ask_student(f, monday, cache, identity, transport) if sc["name"] == "student"
+         else ask(layer2.states(f), monday, cache, call, identity))
+    S = layer2.table(f, r["records"], threshold["value"], allow_unscored)
+    if sc["name"] == "student":
+        S["model"] = S["model"].fillna(identity["model"]).astype("string")
     unscored = int((~S["scored"]).sum())
     if unscored and not allow_unscored:
         kept = f"; run {cur[1]['run_id']} stays selected" if cur else ""
@@ -216,6 +257,7 @@ def run_day(day: str, allow_unscored: bool = False, call=None) -> dict:
             "created_at": _now(),
             "code_version": config.CODE_VERSION,
             "layer1": src,
+            "scorer": sc["name"],
             "question_set": question_set,
             "threshold": threshold,
             "allow_unscored": allow_unscored,
@@ -308,8 +350,11 @@ def week_record(monday: str) -> dict:
                       f"alone needed for {config.BUDGET:.0%} was {rec['threshold_for_budget']:.3f}")
     if n and unscored / n > config.MAX_UNSCORED_SHARE:
         alerts.append(f"{unscored:,} articles ({unscored / n:.1%}) kept without a Jev score")
-    if any(m != client.MODEL for m in models):
-        alerts.append(f"answers from {', '.join(m for m in models if m != client.MODEL)}, not the pinned {client.MODEL}")
+    odd = [m for m in models if m != client.MODEL and not m.startswith("jev-student/")]
+    if odd:
+        alerts.append(f"answers from {', '.join(odd)}, not the pinned {client.MODEL} or the student")
+    if len({m.startswith("jev-student/") for m in models}) > 1:
+        alerts.append("days of the week were scored by Jev and by the student")
     stale_days = [d for d, x in per_day.items() if x["stale"]]
     if stale_days:
         alerts.append(f"layer 1 changed since layer 2 processed {', '.join(stale_days)}: process them again")

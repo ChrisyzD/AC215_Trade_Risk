@@ -1,0 +1,44 @@
+# Rendered at container start by the nginx image's entrypoint (envsubst; only variables set in the environment are
+# replaced, so nginx's own $host, $uri ... are left alone): NGINX_LOCAL_RESOLVERS is the container's DNS server, read
+# from /etc/resolv.conf (Docker's 127.0.0.11, or the cluster DNS under Kubernetes); API_UPSTREAM defaults to
+# api-service:8000 in the Dockerfile.
+
+# The API path without the /api prefix, exactly as the browser sent it (encoding and query string kept).
+map $request_uri $api_path {
+  ~^/api(?<rest>/.*)$ $rest;
+  default /;
+}
+
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  index index.html;
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  # The API's address is looked up when a request comes in, not once at start. With a fixed upstream, nginx kept the
+  # address it found at start, so recreating the API container (new IP) made /api answer 502 until the web container
+  # was restarted too. valid=10s: a moved API is found within ten seconds.
+  resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+  resolver_timeout 5s;
+  set $api_upstream ${API_UPSTREAM};
+
+  location = /healthz { access_log off; return 200 "ok\n"; }
+
+  # Same origin for the browser: /api/v2/brief -> http://api-service:8000/v2/brief
+  location /api/ {
+    proxy_pass http://$api_upstream$api_path;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 60s;
+  }
+
+  # Hashed build files never change; the shell must always be fresh.
+  location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }
+
+  # Client-side routes (/measures/:id, /explore ...) all serve the app shell.
+  location / {
+    add_header Cache-Control "no-cache";
+    try_files $uri $uri/ /index.html;
+  }
+}

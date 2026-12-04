@@ -153,3 +153,7 @@ src/relevance-tuner/work/
 # draw.io autosave backups and tool caches
 *.bkp
 .ruff_cache/
+
+# Playwright
+src/frontend-app/test-results/
+src/frontend-app/playwright-report/

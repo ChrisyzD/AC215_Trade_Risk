@@ -1,0 +1,72 @@
+{
+  "apiVersion": "run.googleapis.com/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "trade-risk-processor-smoke",
+    "labels": {
+      "app": "trade-risk",
+      "component": "processor-smoke"
+    },
+    "annotations": {
+      "run.googleapis.com/launch-stage": "GA",
+      "trade-risk/image-tag": "5c1e882"
+    }
+  },
+  "spec": {
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "trade-risk",
+          "component": "processor-smoke"
+        }
+      },
+      "spec": {
+        "taskCount": 1,
+        "parallelism": 1,
+        "template": {
+          "spec": {
+            "serviceAccountName": "trade-risk-processor-smoke@dulcet-record-511903-t2.iam.gserviceaccount.com",
+            "timeoutSeconds": 900,
+            "maxRetries": 0,
+            "containers": [
+              {
+                "image": "us-central1-docker.pkg.dev/dulcet-record-511903-t2/trade-risk-ml/data-processor@sha256:bc0900877b0107724b57d5e4a87ffa8fac6bfdf23f96db763359ffa3d41034a8",
+                "command": [
+                  "python"
+                ],
+                "args": [
+                  "-c",
+                  "\"\"\"Cloud smoke run of the processor: one whole UTC day, staged on the container's local disk, outputs create-only.\n\n    reads   gs://<bucket>/<input prefix><ts>.parquet          the collector's clean batches (never written)\n    writes  gs://<bucket>/<out>/processed/layer1/<day>/...      the processor's unchanged run layout (runs/<run_id>/,\n                                                                CURRENT.json), copied after the processor finishes\n            gs://<bucket>/<out>/provenance.json                 inputs (generation, md5, size), outputs, image, exit code\n\n<out> = <output prefix><execution id>/, so every execution has its own prefix and every write is create-only\n(if_generation_match=0): nothing that exists is ever replaced. The output prefix may not start with a production\nprefix (clean/, raw/, processed/, ops/). The processor runs on local disk because runs.py relies on os.replace being\natomic, which a GCS FUSE mount does not give.\n\nA bucket written as file:///some/dir is a local folder, so the script can be tested offline.\n\"\"\"\n\nimport argparse\nimport base64\nimport hashlib\nimport json\nimport os\nimport shutil\nimport subprocess\nimport sys\nimport time\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nPROTECTED = (\"clean/\", \"raw/\", \"processed/\", \"ops/\")\n\n\ndef now() -> str:\n    return datetime.now(timezone.utc).isoformat(timespec=\"seconds\")\n\n\nclass Local:\n    def __init__(self, root: str):\n        self.root, self.uri = Path(root), f\"file://{root}\"\n\n    def get(self, key: str, dest: Path) -> dict:\n        src = self.root / key\n        if not src.exists():\n            raise FileNotFoundError(key)\n        shutil.copyfile(src, dest)\n        return {\"generation\": None, \"md5\": _md5(dest), \"size\": dest.stat().st_size}\n\n    def put(self, key: str, src: Path) -> dict:\n        dest = self.root / key\n        if dest.exists():\n            raise FileExistsError(key)\n        dest.parent.mkdir(parents=True, exist_ok=True)\n        shutil.copyfile(src, dest)\n        return {\"generation\": None, \"md5\": _md5(src), \"size\": src.stat().st_size}\n\n\nclass GCS:\n    def __init__(self, bucket: str):\n        from google.cloud import storage\n        self.bucket, self.uri = storage.Client().bucket(bucket), f\"gs://{bucket}\"\n\n    def get(self, key: str, dest: Path) -> dict:\n        blob = self.bucket.get_blob(key)\n        if blob is None:\n            raise FileNotFoundError(key)\n        # Pin the generation listed, so the file read is the one recorded\n        blob.download_to_filename(str(dest), if_generation_match=blob.generation, checksum=\"md5\")\n        return {\"generation\": blob.generation, \"md5\": blob.md5_hash, \"size\": blob.size}\n\n    def put(self, key: str, src: Path) -> dict:\n        blob = self.bucket.blob(key)\n        blob.upload_from_filename(str(src), if_generation_match=0, checksum=\"md5\")   # create-only\n        return {\"generation\": blob.generation, \"md5\": blob.md5_hash, \"size\": blob.size}\n\n\ndef _md5(p: Path) -> str:\n    return base64.b64encode(hashlib.md5(p.read_bytes()).digest()).decode()\n\n\ndef main() -> int:\n    p = argparse.ArgumentParser()\n    p.add_argument(\"day\", nargs=\"?\", default=os.environ.get(\"SMOKE_DAY\"),\n                   help=\"YYYYMMDD (default $SMOKE_DAY), a Monday: layer 1 needs the week's batches from Monday to the day\")\n    p.add_argument(\"--bucket\", default=os.environ.get(\"SMOKE_BUCKET\", \"trade-risk-data\"))\n    p.add_argument(\"--input-prefix\", default=\"clean/gkg/\")\n    p.add_argument(\"--output-prefix\", default=\"pilot/ms3-smoke/\")\n    p.add_argument(\"--layer2-plan\", action=\"store_true\", help=\"also print layer 2's Jev plan (calls nothing)\")\n    a = p.parse_args()\n    a.layer2_plan = a.layer2_plan or os.environ.get(\"SMOKE_LAYER2_PLAN\") == \"1\"\n    if not (a.day and len(a.day) == 8 and a.day.isdigit()):\n        raise SystemExit(\"give the day as YYYYMMDD (argument or SMOKE_DAY)\")\n\n    out_prefix = a.output_prefix.rstrip(\"/\") + \"/\"\n    if out_prefix == \"/\" or out_prefix.startswith(PROTECTED):\n        raise SystemExit(f\"output prefix {a.output_prefix!r} overlaps production data\")\n    execution = os.environ.get(\"CLOUD_RUN_EXECUTION\") or f\"local-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}\"\n    out = f\"{out_prefix}{execution}/\"\n    store = Local(a.bucket[len(\"file://\"):]) if a.bucket.startswith(\"file://\") else GCS(a.bucket)\n\n    data = Path(os.environ.get(\"PROCESSOR_DATA_DIR\", \"/data\"))\n    if data.exists() and any(data.iterdir()):\n        raise SystemExit(f\"{data} is not empty; the smoke run starts from nothing\")\n    clean = data / \"clean\" / \"gkg\"\n    clean.mkdir(parents=True)\n\n    from trade_risk_processor import steps   # after PROCESSOR_DATA_DIR is final\n    record = {\"execution\": execution, \"day\": a.day, \"started_at\": now(), \"bucket\": store.uri,\n              \"image_code_version\": os.environ.get(\"CODE_VERSION\"), \"job\": os.environ.get(\"CLOUD_RUN_JOB\"),\n              \"task_index\": os.environ.get(\"CLOUD_RUN_TASK_INDEX\"), \"inputs\": [], \"missing\": [], \"steps\": [],\n              \"outputs\": []}\n\n    t0 = time.time()\n    for ts in steps.day_batches(a.day):\n        key = f\"{a.input_prefix}{ts}.parquet\"\n        try:\n            record[\"inputs\"].append({\"key\": key, **store.get(key, clean / f\"{ts}.parquet\")})\n        except FileNotFoundError:\n            record[\"missing\"].append(key)\n    record[\"download_s\"] = round(time.time() - t0, 1)\n    print(f\"inputs: {len(record['inputs'])} batches, missing {len(record['missing'])}, \"\n          f\"{record['download_s']} s\", flush=True)\n\n    commands = [[\"processor\", \"layer1\", f\"{a.day}000000\", f\"{a.day}234500\"]]\n    if a.layer2_plan:\n        commands.append([\"processor\", \"layer2\", f\"{a.day}000000\", f\"{a.day}234500\", \"--plan\"])\n    code = 0\n    for cmd in commands:\n        t0 = time.time()\n        r = subprocess.run(cmd, capture_output=True, text=True)\n        sys.stderr.write(r.stderr[-4000:])\n        print(r.stdout, flush=True)\n        step = {\"cmd\": \" \".join(cmd), \"exit_code\": r.returncode, \"seconds\": round(time.time() - t0, 1)}\n        try:\n            step[\"result\"] = json.loads(r.stdout)\n        except json.JSONDecodeError:\n            step[\"stdout_tail\"] = r.stdout[-2000:]\n        record[\"steps\"].append(step)\n        if r.returncode:\n            code = r.returncode\n            break\n\n    # Copy what the processor wrote (never the inputs), run files before CURRENT.json, all create-only\n    processed = data / \"processed\"\n    files = sorted(processed.rglob(\"*\")) if processed.exists() else []\n    files = [f for f in files if f.is_file()]\n    files.sort(key=lambda f: f.name == \"CURRENT.json\")\n    for f in files:\n        key = f\"{out}{f.relative_to(data).as_posix()}\"\n        record[\"outputs\"].append({\"key\": key, **store.put(key, f)})\n\n    record[\"finished_at\"], record[\"exit_code\"] = now(), code\n    prov = data / \"provenance.json\"\n    prov.write_text(json.dumps(record, indent=2, default=str))\n    store.put(f\"{out}provenance.json\", prov)\n    print(f\"provenance: {store.uri}/{out}provenance.json ({len(record['outputs'])} outputs, exit {code})\")\n    return code\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+                ],
+                "env": [
+                  {
+                    "name": "PROCESSOR_DATA_DIR",
+                    "value": "/data"
+                  },
+                  {
+                    "name": "SMOKE_DAY",
+                    "value": "20261116"
+                  },
+                  {
+                    "name": "SMOKE_LAYER2_PLAN",
+                    "value": "1"
+                  },
+                  {
+                    "name": "SMOKE_BUCKET",
+                    "value": "trade-risk-data"
+                  }
+                ],
+                "resources": {
+                  "limits": {
+                    "cpu": "2",
+                    "memory": "4Gi"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

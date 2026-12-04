@@ -1,0 +1,118 @@
+# Testing (milestone 4)
+
+What is tested, with which tools, how to run it, and what CI does on every push.
+
+## Strategy
+
+Three levels, each catching what the one below cannot:
+
+| Level | What it checks | Where | Needs |
+|---|---|---|---|
+| **Unit** | One function or module: a rule, a parser, a metric, a formatter | `src/<service>/tests/`, `src/frontend-app/tests/` | Nothing: no network, no credentials |
+| **Integration** | Several modules of a service together, through its real entry point: an HTTP route with the real app, a pipeline step reading the step before it from disk | The same folders (see the table below) | Nothing: model services and the web are replaced by fakes |
+| **System** | The app as it ships: the API and web containers started by Docker Compose, driven through a browser | `src/frontend-app/e2e/` | Docker and Chrome |
+
+Rules the tests follow:
+
+- **No test calls a paid or external service.** Jev, Gemini and web pages are replaced by fakes that answer by
+  title (`FakeJev`, `FakeGemini`, `httpx.MockTransport`), so the suite is free, fast and the same on every machine.
+- **The fakes sit at the boundary.** Everything inside the service is the real code, including caches, retries
+  and file layouts.
+- **A claim in the documentation has a test.** For example "a day processed batch by batch ends as the day
+  processed whole" is `test_batch_by_batch_ends_as_the_whole_day`.
+
+## Tools
+
+| Tool | Used for |
+|---|---|
+| pytest, pytest-cov | Python unit and integration tests, coverage |
+| FastAPI `TestClient` | The API's routes with the real app, in process |
+| Vitest, Testing Library, jsdom | Web components with a stubbed `fetch` |
+| Playwright (the machine's Chrome) | System tests in a browser |
+| Ruff | Python lint |
+| ESLint, TypeScript | Web lint and types |
+| GitHub Actions | Runs all of the above on every push and pull request |
+
+## What each service's tests cover
+
+Measured by CI on 2026-11-30, on `08d77b2` (the head of `milestone4` then); the same commands run locally are below.
+
+| Service | Tests | Line coverage | Unit | Integration |
+|---|---|---|---|---|
+| api-service | 326 | 93% | matching rules, lanes, odds, playbook, profile parser, storylines | every route through `TestClient`; the live feed reloading from disk (`test_live.py`); the model replaced by a stub (`test_stories.py`) |
+| data-processor | 339 (1 skipped) | 74% | layer 1 rule, Jev input, layer 3 normalisation, run bookkeeping | layers 1, 2 and 3 chained on synthetic batches with a fake web, Jev and Gemini (`test_layer2.py`, `test_layer3.py`); the live path batch by batch (`test_live.py`); the cloud smoke wrapper |
+| data-collector | 100 | 96% | timestamps, record parsing, error classification | downloads against a fake GDELT (retries on 5xx and 429, no retry on 403 and 404); run records on disk and in a fake bucket; the CLI |
+| rag-baseline | 148 | 69% | corpus, embedding, schema, point-in-time rules, citation checks | the pipeline end to end on a small corpus (`test_pipeline_smoke.py`) |
+| measure-registry | 71 | 73% | notice parsers, stage rules, date extraction | the registry built from saved notices, with its outputs and manifest; sealed 2025 documents refused at every entry |
+| forecaster | 45 | 80% | hazard model, baselines, log loss and Brier | the point-in-time panel; the experiment loop; the export the API reads |
+| model-training | 21 (3 skipped) | 65% | metrics, text rendering, the Vertex AI job spec | a run end to end (TF-IDF; MiniLM trains, resumes and exports ONNX); the registry gate with a fake Vertex AI |
+| model-deploy | 15 | 88% | bundle loading and its checks | the student API through `TestClient`: one article, a batch, Vertex AI's request format, bad requests, log lines |
+| ml-workflow | 8 | 73% | image tags, cost estimates | every pipeline compiles and runs its steps in order; each command's plan |
+| relevance-tuner | 14 | 72% | pairs, dataset split, evaluation | its file-to-file steps on a fake processor output (`test_cli.py`) |
+| frontend-app | 31 | not measured | formatting, components with a stubbed API | – |
+
+System tests (`src/frontend-app/e2e/`, 5 tests): a new user describes their business and gets a brief; a user
+browses the measures and opens one; the news section shows the feed's state at desktop and phone width; the API
+answers through the web server and an unknown page says so. They save screenshots to `docs/milestone4/screenshots/`.
+
+The 50% coverage threshold applies to the API and backend code. Every Python service is held to it in CI.
+
+## Run the tests
+
+Prerequisites: [uv](https://docs.astral.sh/uv/) for Python, Node 22 for the web app, Docker for the system tests.
+
+```bash
+make test                                   # every Python service, each in its own locked environment
+
+cd src/api-service                          # one service, with coverage
+uv run --with pytest-cov pytest -q --cov=src --cov-report=term-missing
+uv run pytest tests/test_live.py -q         # one file
+uv run pytest -k "storyline" -q             # by name
+
+cd src/frontend-app
+npm ci
+npm run lint                                # ESLint
+npm run typecheck                           # TypeScript
+npm test -- --run                           # component tests (omit --run to watch)
+```
+
+System tests need the app running:
+
+```bash
+make app                                    # terminal 1: the API on :8000, the web app on :3000
+cd src/frontend-app && npm run e2e          # terminal 2: Chrome, about 5 seconds
+E2E_URL=http://localhost:5173 npm run e2e   # against another address, e.g. `npm run dev`
+```
+
+To run them as CI does, with no credentials:
+
+```bash
+GOOGLE_GENAI_USE_VERTEXAI=false RELEVANCE_ENDPOINT= \
+  docker compose --profile app up --build --detach --wait api-service frontend-app
+cd src/frontend-app && npm run e2e
+```
+
+Without Python or Node on the host, `make test-docker` runs the Python suites inside their development containers.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request. Three jobs:
+
+| Job | Steps | Fails when |
+|---|---|---|
+| `python` (one per service, 10 services) | install from the lockfile; Ruff (syntax errors and undefined names block, the rest is reported); pytest with coverage | a test fails, a blocking lint error, or line coverage is under 50% |
+| `frontend-app` | `npm ci`; ESLint; typecheck; component tests; production build | any step fails |
+| `system (browser)` | build and start the API and web containers with Docker Compose; Playwright user flows in Chrome | a container does not become healthy, or a flow fails |
+
+Results: each job's summary shows the service's coverage. `coverage.xml` and `junit.xml` are uploaded as artifacts
+per service, and the system job uploads its screenshots.
+
+## Not covered by tests
+
+- Calls to the real model services (Jev, Gemini, the tuned endpoint) and to live web pages: replaced by fakes. They
+  were checked by hand on eight real batches (see [README.md](README.md)).
+- Cloud resources: the Cloud Run jobs and services, Vertex AI pipelines.
+- `data-processor` is at 74% because its evaluation scripts (`layer*_eval/`, run once per experiment) are counted;
+  the production path (`steps*.py`, `layer*.py`, `live.py`, `stories.py`, `gemini.py`, `fulltext.py`) is at 92% to 100%
+  per file (measured 2026-11-30).
+- The web app's line coverage is not measured.

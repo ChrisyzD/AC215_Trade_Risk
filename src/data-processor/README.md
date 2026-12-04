@@ -13,9 +13,9 @@ The news filter's three layers, one UTC day at a time, on the collector's clean 
   precision 88.4% and recall 88.4% against the reference labels on a sealed test week
   ([experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md)).
 
-The event steps after layer 3 are in development (MS3, work in progress; see
-[Event extraction and clustering](#event-extraction-and-clustering-ms3-work-in-progress)); probabilities and ranking are
-not built yet. The milestone-2 processor is archived in
+The event steps after layer 3 are separate components: [src/event-extractor](../event-extractor/README.md),
+[src/event-clustering](../event-clustering/README.md) and [src/event-clustering-model](../event-clustering-model/README.md)
+(see [Event clustering: migrated](#event-clustering-migrated)); probabilities and ranking are not built yet. The milestone-2 processor is archived in
 [src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
 
 ## Local development
@@ -80,9 +80,16 @@ article on two weeks).
 ## Layer 2
 
 ```bash
-processor layer2 START END --plan              # the Jev calls and cost a run would need; calls nothing
-processor layer2 START END [--allow-unscored]  # asks Jev; needs TYPESAFE_API_KEY (see below)
+processor layer2 START END --plan              # the calls and cost a run would need; scores nothing
+processor layer2 START END [--allow-unscored]  # scores with the student; LAYER2_SCORER=jev asks Jev (TYPESAFE_API_KEY)
 ```
+
+**Who scores.** `LAYER2_SCORER=student` (the default since 2026-11-28) calls the Jev student, the model this project
+distilled from Jev's answers and serves on Cloud Run (`student.py`, `LAYER2_STUDENT_URL`): one call per 256 articles,
+no key, no cost per call, and its own keep threshold. `LAYER2_SCORER=jev` asks Jev as described below. The two write
+separate runs and caches. Results and a comparison on new data:
+[experiments/student](experiments/student/README.md#in-production-since-2026-11-28). The steps below describe Jev;
+with the student, step 2 is one request per batch of articles and the tags are empty.
 
 Each day layer 1 has processed, in order:
 
@@ -196,6 +203,60 @@ reference annotation); experiment scripts in [experiments/event_identity/](exper
 Entry points: `python -m trade_risk_processor.event_data.cli`, `python -m trade_risk_processor.event_protocol.cli`,
 `python -m trade_risk_processor.event_reference.cli`, `python -m trade_risk_processor.event_identity.cli`,
 `python -m trade_risk_processor.event_identity.exports`, `python -m trade_risk_processor.event_versions`.
+
+## Live: after each 15-minute batch
+
+```bash
+uv run processor live                    # the newest batch on disk
+uv run processor live --through TS       # up to one batch (replays a past moment)
+uv run processor live --watch 30         # stay up: look for a newer batch every 30 seconds
+make live                                # from the repo root: the app plus this, in Docker
+```
+
+One run takes the day in progress, up to a batch, through layers 1, 2 and 3 with the same code as a whole day, and
+writes the stories the app reads. Layer 1 makes a partial run of the day (its manifest says `partial` and the batch it
+goes `through`); layers 2 and 3 read it as they read any day. Every layer caches its answers per article, so a run
+pays only for the articles of the new batch. The day's last batch gives the whole day's run.
+
+Written under `data/live/`, which the API reads (`API_LIVE_DIR`):
+
+| File | What |
+|---|---|
+| `stories/<day>.jsonl` | The day's stories so far: layer 3's relevant and borderline rows, one per dedupe key, each with the card the relevance model reads (`stories.py`). Replaced atomically after each run |
+| `batches.jsonl` | One line per run: the batch, when the run started and ended, what the batch held at each layer, the stories that are new and the ones whose card changed, calls and cost |
+| `LATEST.json` | The last line, so the API can tell cheaply that there is something new |
+
+Rules:
+
+- **The week's batches since Monday must be on disk**, as for any day: layer 1 keeps a story once a week. A day of the
+  week that was left partial is processed whole first. Starting in the middle of a week therefore means collecting
+  and processing that week's earlier days (about $7 a day in Jev and Gemini calls).
+- **Layer 2 is strict, layer 3 is not.** Without Jev's scores nothing new is published and the run fails with the
+  selected runs as they were. An article Gemini could not answer is left out of the stories and asked again on the
+  next run.
+- A page that fails to load is read from its GKG card first and read again from the full text when a later run
+  fetches it: the story's card changes, and `batches.jsonl` lists it under `updated`.
+
+Measured on eight real batches (two hours of 1 September 2026, real Jev and Gemini calls, on a laptop):
+
+| | Per batch |
+|---|---|
+| Articles collected | 920 to 1,300 |
+| Past layer 1, past layer 2, stories | 69 to 131, 2 to 24, 2 to 21 |
+| Run time | 7.5 to 10.3 s |
+| Cost at list price | $0.02 to $0.17; $0.72 for the eight |
+
+These are the first two hours of a week, when every story is new to the week; later in a week fewer articles pass
+layer 1. At this rate a day costs about $8.70 and a week about $60. Costs use the standard online price of
+gemini-3.8-flash ($1.50 / $7.50 per million tokens, Cloud Billing Catalog, read 2026-11-28); the run itself recorded
+half of that, because `config.PRICES` then held the batch price. The `economy` profile (gemini-3.5-flash-lite) costs
+about a quarter per call.
+
+**Daily budget.** `LIVE_DAY_BUDGET_USD` (default 12) caps what one UTC day spends on new calls, catch-up of earlier
+days included. Before each paid step the day's spending so far plus the step's planned cost must fit; otherwise the
+run stops before the step, nothing is sent, and the page shows the feed as behind. Each line of `batches.jsonl`
+records `usd`, `day_usd` and `day_budget_usd`. Tests: `tests/test_live.py` (a day processed batch by batch ends with the same articles, scores, judgments
+and stories as the day processed whole, and costs the same calls).
 
 ## Configuration and credentials
 

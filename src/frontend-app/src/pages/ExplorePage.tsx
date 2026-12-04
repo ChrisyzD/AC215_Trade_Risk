@@ -39,7 +39,7 @@ export function ExplorePage() {
     <>
       <section className="stack" style={{ gap: 16, paddingTop: 16 }}>
         <div className="eyebrow">Explore</div>
-        <h1 className="h1">Every measure we follow.</h1>
+        <h1 className="h1">US duty cases, to the end of 2024.</h1>
         <p className="lede">Search in plain words, or filter by country, product and where the case stands.</p>
       </section>
       <form

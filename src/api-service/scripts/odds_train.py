@@ -7,6 +7,9 @@ the baseline that knows only the stage (Brier skill > 0 means better than the ba
 
     uv run --with scikit-learn python scripts/odds_train.py --train stories_2024.jsonl [--test stories_2026.jsonl]
         [--test-share 0.3] [--out seed/odds.json]
+
+What is served is not the probability but its band against the stage's usual rate (odds.BANDS). `track` records, for
+each band, what storylines rated in it went on to do, each rated by a model fitted without that storyline.
 """
 
 from __future__ import annotations
@@ -81,6 +84,37 @@ def score(model: odds.Model, rows: list[dict], name: str) -> dict:
     return out
 
 
+def fit(train: list[dict], C: float) -> odds.Model:
+    from sklearn.linear_model import LogisticRegression
+
+    keys = sorted({k for s in train for k in s["x"]})
+    X = [[s["x"].get(k, 0.0) for k in keys] for s in train]
+    lr = LogisticRegression(C=C, max_iter=3000).fit(X, [s["y1"] for s in train])
+    base, typical = {}, {}
+    for st in range(3):
+        at = [s for s in train if s["stage"] == st]
+        base[str(st)] = (sum(s["y1"] for s in at) + 1) / (len(at) + 2)   # Laplace: a stage seldom seen is not 0 or 1
+        typical[str(st)] = {k: sum(s["x"].get(k, 0.0) for s in at) / len(at) for k in keys} if at else {}
+    return odds.Model(coef=dict(zip(keys, map(float, lr.coef_[0]))), intercept=float(lr.intercept_[0]), base=base,
+                      meta={}, typical=typical)
+
+
+def track(snaps: list[dict], C: float, folds: int = 5) -> dict:
+    """What the bands went on to do. Every storyline is rated by a model fitted without it (folds by storyline), on
+    each day its week is inside the window; a band's record is how many of those ratings saw the storyline move
+    within the week. "all" is every rating: the usual."""
+    out = {b: {"n": 0, "moved": 0} for _, b in odds.BANDS} | {"all": {"n": 0, "moved": 0}}
+    for f in range(folds):
+        m = fit([s for s in snaps if s["line"] % folds != f], C)
+        for s in snaps:
+            if s["line"] % folds == f and s["yh"] is not None:
+                _, _, b = m.rating(odds.State(s["stage"], s["x"]))
+                for k in (b, "all"):
+                    out[k]["n"] += 1
+                    out[k]["moved"] += bool(s["yh"])
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--train", nargs="+", required=True)
@@ -89,7 +123,6 @@ def main() -> None:
     ap.add_argument("--C", type=float, default=0.5)
     ap.add_argument("--out")
     a = ap.parse_args()
-    from sklearn.linear_model import LogisticRegression
 
     snaps = snapshots([r for p in a.train for r in load(p)])
     days = sorted({s["day"] for s in snaps})
@@ -98,28 +131,26 @@ def main() -> None:
     cut = days[int(len(days) * (1 - a.test_share))]
     train = [s for s in snaps if s["day"] < cut]
     hold = [s for s in snaps if s["day"] >= cut]
-    keys = sorted({k for s in train for k in s["x"]})
-    X = [[s["x"].get(k, 0.0) for k in keys] for s in train]
-    y = [s["y1"] for s in train]
-    lr = LogisticRegression(C=a.C, max_iter=2000).fit(X, y)
-    base = {}
-    for st in range(3):
-        ys = [s["y1"] for s in train if s["stage"] == st]
-        base[str(st)] = (sum(ys) + 1) / (len(ys) + 2)   # Laplace: a stage seldom seen is not 0 or 1
-    model = odds.Model(coef=dict(zip(keys, map(float, lr.coef_[0]))), intercept=float(lr.intercept_[0]), base=base,
-                       meta={})
-    report = [score(model, train, "train"), score(model, hold, f"held-out days from {cut}")]
+    early = fit(train, a.C)                       # scored out of time: fitted on the first days, scored on the last
+    report = [score(early, train, "train"), score(early, hold, f"held-out days from {cut}")]
     for p in a.test:
-        report.append(score(model, snapshots(load(p)), Path(p).name))
+        report.append(score(early, snapshots(load(p)), Path(p).name))
     for r in report:
         print(json.dumps(r))
+    tr = track(snaps, a.C)
+    for b, v in tr.items():
+        print(f"band {b:10s} rated {v['n']:5d}  moved within {H} days {v['moved']:4d}  ({v['moved'] / max(v['n'], 1):.3f})")
+    model = fit(snaps, a.C)                       # served: fitted on every day; its bands' record is `track`
+    model.track = tr
     print("coefficients:", json.dumps({k: round(v, 2) for k, v in sorted(model.coef.items(), key=lambda kv: -abs(kv[1]))}))
     if a.out:
         model.meta = {"trained_at": datetime.now(UTC).isoformat(), "train": [Path(p).name for p in a.train],
-                      "train_days": [days[0], cut], "C": a.C, "rows": len(train), "report": report,
-                      "note": "first light attempt: daily hazard of confirming a higher stage, logistic regression"}
+                      "train_days": [days[0], days[-1]], "scored_from": cut, "C": a.C, "rows": len(snaps),
+                      "storylines": storylines.METHOD, "report": report,
+                      "note": "daily hazard of confirming a higher stage, logistic regression; shown as a band "
+                              "against the stage's usual rate, with the band's record from storyline-wise folds"}
         Path(a.out).write_text(json.dumps({"coef": model.coef, "intercept": model.intercept, "base": model.base,
-                                           "meta": model.meta}, indent=1))
+                                           "typical": model.typical, "track": model.track, "meta": model.meta}, indent=1))
         print("wrote", a.out)
 
 

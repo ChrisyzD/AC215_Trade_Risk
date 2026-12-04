@@ -71,8 +71,14 @@ def test_the_model_decides_and_none_is_hidden(api, tuned):
 
 def test_a_failed_call_is_skipped_and_all_failed_falls_back(api, tuned, monkeypatch):
     rows = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "show_none": True}).json()["items"]
-    tuned[rows[0]["id"]] = None
-    assert api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()["failed"] == 1
+    # a storyline of three or more reports is judged through two of them, so one failed call need not lose it:
+    # find a story whose own failure does
+    failed = []
+    for r in rows:
+        tuned[r["id"]] = None
+        failed.append(api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()["failed"])
+        del tuned[r["id"]]
+    assert 1 in failed and set(failed) <= {0, 1}
     monkeypatch.setattr(stories, "judge", lambda system, msgs: [None] * len(msgs))
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()
     assert d["method"] == "rules" and d["note"]
@@ -83,27 +89,91 @@ def test_one_item_per_storyline_with_the_other_reports_under_it(api, monkeypatch
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT, "limit": 50}).json()
     lines = [i["storyline"]["id"] for i in d["items"]]
     assert len(lines) == len(set(lines))
-    assert all(i["storyline"]["reports"] == 1 + len(i["similar"]) or len(i["similar"]) == 8 for i in d["items"])
+    assert all(i["storyline"]["reports"] == 1 + len(i["similar"]) or len(i["similar"]) == 30 for i in d["items"])
 
 
 def test_storylines_link_stages_and_keep_the_event_ids_contract():
     from trade_risk_api.v2 import storylines
 
-    def s(i, title, stage, t):
+    def s(i, title, stage, t, **kw):
         return {"id": i, "title": title, "summary": "", "category": "policy", "implementers": ["US"],
                 "affected": ["CN"], "instrument": "import_barrier", "stage": stage, "source": "x", "url": "u",
-                "crawl_time": f"2026-09-2{t}T00:00:00+00:00"}
+                "crawl_time": f"2026-09-2{t}T00:00:00+00:00", **kw}
 
     L = storylines.build([s("a", "US weighs duties on Chinese plywood imports", "proposal", 1),
                           s("b", "US weighs new duties on Chinese plywood", "proposal", 2),
                           s("c", "US imposes duties on Chinese plywood imports", "passed", 3),
-                          s("d", "Brazil cuts coffee export tax", "passed", 3)])
+                          s("d", "Brazil cuts coffee export tax", "passed", 3, implementers=["BR"], affected=["ALL"],
+                            instrument="export_barrier")])
     assert len(L.events) == 3 and len(L.lines) == 2 and len(L.relations()) == 1
     rows = L.assignments("run-1")
     assert {r["model_mention_id"] for r in rows} == {"a:m00", "b:m00", "c:m00", "d:m00"}
     ab = {r["canonical_event_id"] for r in rows if r["article_id"] in "ab"}
     assert len(ab) == 1 and next(iter(ab)).startswith("ev-") and len(next(iter(ab))) == 15
     assert [e["stage"] for e in L.summary(L.of_story["a"])["events"]] == ["proposal", "passed"]
+
+
+def _story(i, title, hour, **kw):
+    day, h = divmod(hour, 24)
+    return {"id": i, "title": title, "summary": "", "source": "x", "url": "u", "stage": "ongoing",
+            "crawl_time": f"2026-09-{20 + day:02d}T{h:02d}:00:00+00:00", **kw}
+
+
+def test_a_storyline_follows_a_chokepoint_through_reports_that_share_no_words():
+    """Three reports of one crisis in different words are three events and one storyline; a report on the same strait
+    after the thread has gone quiet starts another; another strait is never joined."""
+    from trade_risk_api.v2 import storylines
+
+    def d(i, title, hour, cp="hormuz"):
+        return _story(i, title, hour, category="disruption", chokepoint=cp, disruption_countries=["IR"])
+
+    L = storylines.build([d("a", "Tanker struck by three projectiles off Khasab", 0),
+                          d("b", "Trump vows retaliation against Tehran", 1),
+                          d("c", "Brent crude jumps as Gulf escalation rattles markets", 2),
+                          d("r", "Houthi missile lands near container ship", 2, cp="red_sea_bab_el_mandeb"),
+                          d("z", "Insurers reprice Gulf cover months into standoff", 2 + 24 * 4)])
+    assert len(L.events) == 5
+    assert L.of_story["a"] == L.of_story["b"] == L.of_story["c"]
+    assert len({L.of_story[k] for k in "arz"}) == 3
+    assert all(r["relation"] == "RELATED_EVENT" for r in L.relations()) and len(L.relations()) >= 2
+
+
+def test_a_report_without_layer_3_fields_joins_on_the_one_chokepoint_it_names():
+    """Layer 3 extracts no fields from a borderline story. One that names the strait joins its storyline; one that
+    names two straits joins neither, or it would make the two crises one."""
+    from trade_risk_api.v2 import storylines
+
+    def d(i, title, hour, cp=None, summary=""):
+        return _story(i, title, hour, category="disruption", chokepoint=cp, disruption_countries=[], summary=summary)
+
+    L = storylines.build([d("a", "Tanker struck by three projectiles off Khasab", 0, cp="hormuz"),
+                          d("r", "Houthi missile lands near container ship", 0, cp="red_sea_bab_el_mandeb"),
+                          d("b", "Envoy: proposal on the Strait of Hormuz rejected", 1),
+                          d("c", "Minister calls situation very challenging", 2, summary="He spoke about Hormuz transits."),
+                          d("two", "PM tells UN Hormuz and Bab al-Mandeb must stay open", 3),
+                          d("no", "Port congestion eases in Rotterdam", 3)])
+    assert L.of_story["a"] == L.of_story["b"] == L.of_story["c"]
+    assert len({L.of_story[k] for k in ("a", "r", "two", "no")}) == 4
+
+
+def test_a_storyline_follows_one_pair_of_countries_under_one_instrument_when_the_goods_agree():
+    from trade_risk_api.v2 import storylines
+
+    def p(i, title, hour, imp, aff, instrument="import_barrier", sectors=()):
+        return _story(i, title, hour, category="policy", implementers=imp, affected=aff, instrument=instrument,
+                      sectors=list(sectors))
+
+    L = storylines.build([
+        p("a", "Washington readies import bans on Canadian whey", 0, ["US"], ["CA"]),
+        p("b", "Ottawa answers with levies on American bourbon", 1, ["CA"], ["US"]),           # the retaliation: same pair
+        p("c", "Border towns brace as neighbours trade blows", 2, ["US"], ["CA"]),
+        p("g", "Softwood lumber duty review opens", 3, ["US"], ["CA"], sectors=["wood_paper"]),   # names goods; they do not
+        p("s", "Sanctions waiver for Canadian uranium buyers", 3, ["US"], ["CA"], instrument="sanctions"),
+        p("m", "Summit communique lists farm, steel and chip pledges", 4, ["US"], ["CA", "MX"]),    # several pairs
+        p("x", "Mexico talks widen to ninety chapters", 5, ["US"], ["MX"]),
+    ])
+    assert L.of_story["a"] == L.of_story["b"] == L.of_story["c"]
+    assert len({L.of_story[k] for k in "agsmx"}) == 5      # goods, instrument and the round-up each keep their own
 
 
 def test_feedback_keeps_the_input_the_model_saw(api, tmp_path, monkeypatch):

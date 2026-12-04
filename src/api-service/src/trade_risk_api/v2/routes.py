@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import matching, onboard, stories, views
+from trade_risk_api.v2 import live, matching, onboard, stories, views
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -26,9 +26,12 @@ def store() -> Store:
     return Store.load()
 
 
-@lru_cache(maxsize=1)
+feed = live.Feed()
+
+
 def story_store() -> stories.Stories:
-    return stories.Stories.load()
+    """The stories being served: the live feed when the processor writes one, the committed export otherwise."""
+    return feed.get()
 
 
 def as_of_or_default(as_of: date | None) -> date:
@@ -98,6 +101,13 @@ class StoriesIn(BaseModel):
     show_none: bool = False
 
 
+class LiveIn(BaseModel):
+    profile: ProfileIn | None = None
+    matching: dict | None = None
+    text: str = Field(default="", max_length=2000)
+    batches: int = Field(default=8, ge=1, le=96)
+
+
 class ExplainIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
@@ -106,6 +116,7 @@ class FeedbackIn(BaseModel):
     story_id: str = Field(max_length=80)
     verdict: Literal["useful", "not_relevant", "already_knew"]
     profile: ProfileIn
+    matching: dict | None = None
     text: str = Field(default="", max_length=2000)
     shown: dict = Field(default_factory=dict, description="What the model answered: relevance, urgency, why")
 
@@ -132,9 +143,11 @@ def meta() -> dict:
             "data_ends": s.data_ends.isoformat(), "sealed_from": s.meta["sealed_from"], "cases": len(s.cases),
             "track": s.meta["track"], "models": s.meta["models"], "export_created_at": s.meta["created_at"],
             "code_version": s.meta["code_version"],
-            "example": {"as_of": "2023-09-04", "measure": "adcvd-701-TA-684",
-                        "text": "We import gas-powered pressure washers from Vietnam into the US.",
-                        "order_text": "15 Nov 2023"}}
+            # one business on two kinds of news: trade policy (its Mexican and Canadian parts) and a physical
+            # disruption (the Gulf route its oil comes by). No date: the example runs on the latest news.
+            "example": {"as_of": None,
+                        "text": "We supply auto repair shops across the US. We import auto parts from Mexico and Canada, and motor oil refined from Saudi crude oil.",
+                        "order_text": "in a month"}}
 
 
 @router.post("/profile/parse")
@@ -252,13 +265,28 @@ def stories_for_user(body: StoriesIn) -> dict:
     return stories.for_user(story_store(), p, body.limit, config.RELEVANCE_SHORTLIST, body.show_none)
 
 
+@router.get("/live")
+def live_status(batches: int = Query(8, ge=1, le=96)) -> dict:
+    """Where the live feed stands: the newest 15-minute batch, how long it took to reach the app, and what the last
+    batches changed (the storylines their reports started or joined)."""
+    return live.status(story_store(), None, batches)
+
+
+@router.post("/live")
+def live_for_user(body: LiveIn) -> dict:
+    """The same, with each storyline marked when it lands on one of this user's lanes (rules; no model call)."""
+    p = (matching.Profile.from_read(body.matching) if body.matching
+         else _user(body.profile, body.text) if body.profile else None)
+    return live.status(story_store(), p, body.batches)
+
+
 @router.post("/stories/feedback", status_code=204)
 def story_feedback(body: FeedbackIn) -> None:
     """A user's reaction to a story. Kept with the exact input the model saw, as a label for the next round."""
     s = next((r for r in story_store().rows if r["id"] == body.story_id), None)
     if s is None:
         raise HTTPException(404, f"No story {body.story_id}.")
-    u = stories.card_user(_user(body.profile, body.text))
+    u = stories.card_user(matching.Profile.from_read(body.matching) if body.matching else _user(body.profile, body.text))
     stories.record_feedback(config.FEEDBACK_PATH, {
         "story_id": body.story_id, "verdict": body.verdict, "shown": body.shown, "model": stories.endpoint(),
         "input": stories.user_message(u, s["card"])})

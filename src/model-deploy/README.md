@@ -1,8 +1,8 @@
 # Model Deploy: the Jev student API
 
 An HTTP API that scores a news article the way layer 2 of the filter would. It serves the registered **Jev student**,
-a small model trained to imitate Jev (`v2_mean`); see [src/model-training](../model-training/README.md). It is a
-learning exercise for AC215 milestone 3: for now production layer 2 is Jev.
+a small model trained to imitate Jev (`v2_mean`); see [src/model-training](../model-training/README.md). Since
+2026-11-28 the data processor calls this API to score layer 2 (`LAYER2_SCORER=student`, its default).
 
 The image holds the code only. At start, the API downloads the Model Registry version it is given (Cloud Run:
 `STUDENT_MODEL_URI`, the artifact URI of `jev-student@champion` that `deploy/gcp.sh deploy` sets; Vertex AI:

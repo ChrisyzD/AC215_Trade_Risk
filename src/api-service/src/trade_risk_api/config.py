@@ -74,21 +74,51 @@ GEMINI_TIMEOUT_S = float(os.environ.get("API_GEMINI_TIMEOUT_S", "20"))
 RELEVANCE_ENDPOINT = os.environ.get("RELEVANCE_ENDPOINT") or None
 RELEVANCE_LOCATION = os.environ.get("RELEVANCE_LOCATION", "us")
 RELEVANCE_BASE_URL = os.environ.get("RELEVANCE_BASE_URL", "https://aiplatform.us.rep.googleapis.com")
-RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "24"))   # stories judged per request, at most
+RELEVANCE_SHORTLIST = int(os.environ.get("RELEVANCE_SHORTLIST", "60"))   # stories judged per request, at most
 RELEVANCE_CONCURRENCY = int(os.environ.get("RELEVANCE_CONCURRENCY", "8"))
+# What the API's own model calls (reading a description, judging the news) may cost in one UTC day, at list price;
+# past it the rule-based reader and the matched shortlist answer until the next day (spend.py)
+API_DAY_BUDGET_USD = float(os.environ.get("API_DAY_BUDGET_USD", "3"))
+# The live feed (v2/live.py): the folder the processor's live path writes after each 15-minute batch
+# (<processor data>/live). Unset: the committed export, seed/stories.jsonl.gz, is served.
+LIVE_DIR = os.environ.get("API_LIVE_DIR") or None
+LIVE_DAYS = int(os.environ.get("API_LIVE_DAYS", "7"))            # days of stories served
+LIVE_CHECK_S = float(os.environ.get("API_LIVE_CHECK_S", "20"))   # how often LATEST.json is looked at
 # Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
 FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
+
+
+def adc_available() -> bool:
+    """Whether Google credentials can be found without waiting for them.
+
+    Vertex AI is on by default, so on a machine with no credentials every call would first wait for
+    google-auth to look for a metadata server (about 30 s each, measured: 95 s for one news request)
+    before failing. This answers at once from what is on disk and in the environment: a key file,
+    gcloud's Application Default Credentials file, or a Google runtime (Cloud Run, GKE). When it says
+    no, Vertex AI is not tried at all and the rule-based paths answer. Set API_ASSUME_ADC=1 where
+    credentials come from a metadata server this cannot see (a plain Compute Engine VM).
+    """
+    if os.environ.get("API_ASSUME_ADC", "").strip().lower() in {"1", "true", "yes"}:
+        return True
+    key = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    if key and os.path.isfile(key):
+        return True
+    sdk = Path(os.environ.get("CLOUDSDK_CONFIG") or Path.home() / ".config" / "gcloud")
+    if (sdk / "application_default_credentials.json").is_file():
+        return True
+    return any(os.environ.get(k) for k in ("K_SERVICE", "CLOUD_RUN_JOB", "KUBERNETES_SERVICE_HOST"))
 
 
 def gemini_backends() -> list[str]:
     """Configured Gemini backends in the order to try them: "vertex" first, then "api_key".
 
-    A call that fails on Vertex AI (no ADC, no IAM role) is retried with the API key when one is
-    set, so a teammate without GCP access still gets Gemini. Read at call time, so tests can switch
-    it by setting the module attributes.
+    A call that fails on Vertex AI (no IAM role) is retried with the API key when one is set, so a
+    teammate without GCP access still gets Gemini. Vertex AI is skipped when no credentials are on
+    the machine (adc_available). Read at call time, so tests can switch it by setting the module
+    attributes.
     """
     out = []
-    if GEMINI_USE_VERTEX and GOOGLE_CLOUD_PROJECT:
+    if GEMINI_USE_VERTEX and GOOGLE_CLOUD_PROJECT and adc_available():
         out.append("vertex")
     if GEMINI_API_KEY:
         out.append("api_key")

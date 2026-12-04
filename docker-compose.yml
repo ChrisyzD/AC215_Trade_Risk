@@ -181,6 +181,44 @@ services:
     networks:
       - mlops-network
 
+  # The live path (profile "live"): stays up and, whenever a newer batch is in data/clean/gkg, runs the day so far
+  # through layers 1, 2 and 3 and rewrites data/live/ (the stories the API serves; src/data-processor/README.md,
+  # "Live"). It pays only for the new batch's articles: $0.02 to $0.17 a batch at list price, and stops for the day at
+  # LIVE_DAY_BUDGET_USD (default 12) and for good at LIVE_TOTAL_BUDGET_USD (default 150). The week's batches
+  # since Monday must be on disk. `make live` starts it with the app
+  processor-live:
+    profiles: ["live"]
+    build:
+      context: ./src/data-processor
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/data-processor:local
+    container_name: trade-risk-processor-live
+    # --allow-missing: GDELT skips a batch now and then (2026-11-30 00:30 UTC never came), and without it the day
+    # would wait for that batch for good. A batch that only comes late is read by the next run: each run takes
+    # every batch of the day so far that is on disk
+    command: ["live", "--watch", "30", "--allow-missing"]
+    restart: unless-stopped
+    environment:
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LAYER3_PROFILE: ${LAYER3_PROFILE:-quality}
+      LIVE_DAY_BUDGET_USD: ${LIVE_DAY_BUDGET_USD:-12}
+      LIVE_TOTAL_BUDGET_USD: ${LIVE_TOTAL_BUDGET_USD:-150}
+      # the collector's clean folder in Cloud Storage (gs://trade-risk-data/clean/gkg): the week's batches not on
+      # disk are copied before each look. Empty: only batches already in data/clean/gkg are read
+      LIVE_SOURCE: ${LIVE_SOURCE:-}
+      LAYER2_SCORER: ${LAYER2_SCORER:-student}   # the distilled model; "jev" needs TYPESAFE_API_KEY
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    mem_limit: 2g
+    networks:
+      - mlops-network
+
   # Processor development container (profile "dev", like dev-collector): layer 1, layer 2 --plan and the tests, with
   # the source bind-mounted at its repo path (/repo/src/data-processor) so code edits need no rebuild. The collector's
   # dev/ folder is mounted read-only beside it: the tests and jev-lab read its scripts and gold weeks. No API key.
@@ -516,10 +554,17 @@ services:
       - GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-global}
       # The fine-tuned relevance model behind /v2/stories (src/relevance-tuner). Empty: the overlap shortlist only.
       - RELEVANCE_ENDPOINT=${RELEVANCE_ENDPOINT-projects/462709302248/locations/us/endpoints/6233861493582987264}
+      # The live feed: what processor-live writes after each batch. Empty folder: the committed export is served.
+      - API_LIVE_DIR=/live
+      # What the API's own model calls may cost in one UTC day; past it the rule-based paths answer (spend.py)
+      - API_DAY_BUDGET_USD=${API_DAY_BUDGET_USD:-3}
+      # 1 on a Compute Engine VM, where credentials come from the metadata server (config.adc_available)
+      - API_ASSUME_ADC=${API_ASSUME_ADC:-}
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./src/api-service:/app  # live code; the venv lives in /opt/venv so the mount does not hide it
+      - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m
     networks:
@@ -553,6 +598,26 @@ services:
     networks:
       - mlops-network
 
+  # HTTPS in front of the web app (profile "tls", for a public host: src/deployment/README.md). Caddy gets and renews
+  # a Let's Encrypt certificate for SITE_HOST, which must resolve to this machine with ports 80 and 443 reachable, and
+  # redirects http to https. Start the web app with WEB_PORT set to something other than 80
+  web-tls:
+    profiles: ["tls"]
+    image: caddy:2.10-alpine
+    container_name: trade-risk-web-tls
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_HOST:-localhost}", "--to", "frontend-app:80"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data  # the certificate, kept across restarts (Let's Encrypt limits how often one is issued)
+    depends_on:
+      - frontend-app
+    mem_limit: 128m
+    networks:
+      - mlops-network
+
   # Frontend development container (profile "dev"): the tests and the type check with the source bind-mounted.
   #   docker compose run --rm dev-web            # vitest
   #   docker compose run --rm dev-web npm run typecheck
@@ -569,9 +634,10 @@ services:
     networks:
       - mlops-network
 
-  # MCP Server (profile "app", like api-service)
+  # MCP Server (profile "mcp"): not built yet, src/mcp-service has no Dockerfile. It stays out of the "app" profile so
+  # that `docker compose --profile app up` starts the app; it needs `--profile mcp` once the service exists
   mcp-server:
-    profiles: ["app"]
+    profiles: ["mcp"]
     build:
       context: ./src/mcp-service
       dockerfile: Dockerfile
@@ -599,6 +665,7 @@ services:
       start_period: 40s
 
 volumes:
+  caddy-data:
   postgres_data:
     driver: local
   chroma_data:

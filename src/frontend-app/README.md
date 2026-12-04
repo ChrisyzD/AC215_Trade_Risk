@@ -33,7 +33,10 @@ docker compose run --rm dev-web npm run typecheck
 ```
 
 nginx serves the build and proxies `/api/*` to `api-service:8000`, so the browser uses one origin and no API address
-is baked in. `VITE_API_URL` (build argument) points the app at another API instead.
+is baked in. `VITE_API_URL` (build argument) points the app at another API instead. The config is
+`nginx.conf.template`, rendered when the container starts: nginx looks up the API's address on each request through
+the container's DNS, so a recreated API container is found without restarting this one, and `API_UPSTREAM`
+(environment, default `api-service:8000`) points it at another host and port.
 
 Without Docker (Node 22): `make api` in one terminal, `make web` in another (it sets `VITE_API_URL=http://localhost:8000`).
 

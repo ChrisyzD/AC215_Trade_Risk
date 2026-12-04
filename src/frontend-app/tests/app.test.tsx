@@ -8,29 +8,26 @@ import brief from "./fixtures/brief-2023-09-04.json";
 import news from "./fixtures/measure-2023-01-02.json";
 import active from "./fixtures/measure-2023-09-04.json";
 import settled from "./fixtures/measure-2023-10-23.json";
-import parse from "./fixtures/parse.json";
-import question from "./fixtures/preview-question.json";
-import preview from "./fixtures/preview.json";
 import { PROFILE, renderAt, stubApi } from "./helpers";
 
 const ID = "adcvd-701-TA-684";
 const measures: Record<string, unknown> = { "2023-09-04": active, "2023-01-02": news, "2023-10-23": settled };
 
-describe("Monday brief", () => {
+describe("Duty cases for the reader's goods", () => {
   it("leads with the one change, the number for the user's date and what to do", async () => {
     const calls = stubApi((_m, p) => (p === "/v2/brief" ? brief : undefined));
-    renderAt("/?as_of=2023-09-04");
+    renderAt("/brief?as_of=2023-09-04");
     expect(await screen.findByRole("heading", { level: 1, name: "One change this week touches your orders." })).toBeInTheDocument();
     expect(screen.getByText("Before your 15 Nov order")).toBeInTheDocument();
     expect(screen.getByText("26%")).toBeInTheDocument();
     expect(screen.getByText(/Ask your broker if cash deposits already apply/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "5 of 7 steps done, the sixth is next" })).toBeInTheDocument();
-    expect(calls[0].body).toEqual({ profile: { role: "importer", home: "US", origins: ["VN"], products: [{ label: "pressure washers", hs: ["8424"], match: "any" }], order: { date: "2023-11-15" }, follow: [], mute: [] }, as_of: "2023-09-04" });
+    expect(calls.find((c) => c.path === "/v2/brief")?.body).toEqual({ profile: { role: "importer", home: "US", origins: ["VN"], products: [{ label: "pressure washers", hs: ["8424"], match: "any" }], order: { date: "2023-11-15" }, follow: [], mute: [] }, as_of: "2023-09-04" });
   });
 
   it("says so with confidence in a quiet week", async () => {
     stubApi((_m, p) => (p === "/v2/brief" ? quiet : undefined));
-    renderAt("/?as_of=2023-04-17");
+    renderAt("/brief?as_of=2023-04-17");
     expect(await screen.findByRole("heading", { level: 1, name: "Nothing changed this week." })).toBeInTheDocument();
     expect(screen.getByText("You do not need to do anything this week.")).toBeInTheDocument();
     expect(screen.getByText("Nothing has settled in the last four weeks.")).toBeInTheDocument();
@@ -38,42 +35,12 @@ describe("Monday brief", () => {
 
   it("shows the first-week version on the week the profile was made", async () => {
     stubApi((_m, p) => (p === "/v2/brief" ? brief : undefined));
-    renderAt("/?as_of=2023-09-04", { ...PROFILE, created_week: "2023-09-04" });
+    renderAt("/brief?as_of=2023-09-04", { ...PROFILE, created_week: "2023-09-04" });
     expect(await screen.findByText("Your first brief · 4 Sep 2023")).toBeInTheDocument();
     expect(screen.getByText("What we understood")).toBeInTheDocument();
     expect(screen.getByText("First reading. No change to show yet.")).toBeInTheDocument();
   });
 
-  it("reads one box as you type, shows the profile with where each item came from, and the brief it would show", async () => {
-    const calls = stubApi((_m, p) => (p === "/v2/profile/parse" ? parse : p === "/v2/profile/preview" ? preview : p === "/v2/brief" ? brief : p === "/v2/countries" ? { items: [] } : undefined));
-    renderAt("/?as_of=2023-09-04", null);
-    expect(screen.getByRole("heading", { name: "Tell us what you import." })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Describe your goods to start" })).toBeDisabled();
-    await userEvent.type(screen.getByLabelText(/What do you buy/), "pressure washers from Vietnam, next order 15 Nov 2023");
-    const side = screen.getByRole("complementary", { name: "Your profile and what it shows" });
-    expect(await within(side).findByText("Duties on gas powered pressure washers from China and Vietnam", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(within(side).getByText("you wrote “Next order 15 Nov 2023”")).toBeInTheDocument();
-    expect(within(side).getByText(/open measure touches your goods/)).toBeInTheDocument();
-    expect(calls.find((c) => c.path === "/v2/profile/parse")?.body).toMatchObject({ as_of: "2023-09-04" });
-    await userEvent.click(within(side).getByRole("button", { name: "Remove Vietnam" }));
-    expect(within(side).getByText("Any country")).toBeInTheDocument();
-    await userEvent.click(within(side).getByRole("button", { name: "Start my brief" }));
-    expect(await screen.findByText("Your first brief · 4 Sep 2023")).toBeInTheDocument();
-    const saved = JSON.parse(localStorage.getItem("trw.profile.v2")!);
-    expect(saved.origins).toEqual([]);
-    expect(saved.products[0]).toMatchObject({ label: "pressure washers", match: "name" });
-  });
-
-  it("asks only a question whose answer changes the brief, and applies the answer", async () => {
-    const calls = stubApi((_m, p, b) => (p === "/v2/profile/parse" ? parse
-      : p === "/v2/profile/preview" ? (b.skip.length ? preview : question) : p === "/v2/countries" ? { items: [] } : undefined));
-    renderAt("/?as_of=2023-09-04", null);
-    await userEvent.type(screen.getByLabelText(/What do you buy/), "disposable food trays");
-    expect(await screen.findByRole("heading", { name: "Which of these are your disposable food trays?" }, { timeout: 3000 })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^paper plates/ }));
-    await waitFor(() => expect(calls.filter((c) => c.path === "/v2/profile/preview").at(-1)?.body.skip).toEqual(["goods:disposable food trays"]), { timeout: 3000 });
-    expect(screen.queryByRole("heading", { name: /Which of these/ })).not.toBeInTheDocument();
-  });
 });
 
 describe("Measure page", () => {
@@ -163,46 +130,5 @@ describe("learning from use", () => {
     expect(suggestion(PROFILE, seen, ["7317"])).toBeNull();
     expect(suggestion({ ...PROFILE, products: [{ label: "nails", hs: ["7317"] }] }, seen, [])).toBeNull();
     expect(suggestion({ ...PROFILE, mute: ["a"] }, seen, [])).toBeNull();
-  });
-});
-
-describe("From the news", () => {
-  const story = {
-    id: "s1", title: "US raises duties on Chinese steel pipes", source: "reuters.com", url: "https://example.com/s1",
-    crawl_time: "2026-09-26T08:15:00", category: "policy", summary: "s", countries: ["CN", "US"], stage: "passed",
-    chokepoint: null, relevance: "direct", urgency: "high", touches: "your steel pipes from China",
-    why: "The US has raised duties on steel pipes from China, in force now.",
-    match: { relevance: "direct", channel: "landed_cost", sign: "cost_up", goods: "hs4", reason: "US on steel pipes from CN",
-      lane: { good: "steel pipes", use: "", origin: "CN", dest: "US", side: "buy" } },
-    storyline: { id: "sl-1", reports: 2, first_seen: "2026-09-26", last_seen: "2026-09-26", sources: ["reuters.com", "bloomberg.com"],
-      events: [{ event_id: "ev-1", stage: "passed", first_seen: "2026-09-26", reports: 2, title: "t" }],
-      odds: { next: "in_force", stage: "passed", days: 56, p: 0.62, p_day_ago: 0.35, base: 0.4, drivers: ["date_within_14d"] } },
-    consider: ["Check who carries the duty: on FOB or EXW terms it is yours."],
-    similar: [{ id: "s2", title: "t", source: "bloomberg.com", url: "u" }],
-  };
-
-  it("shows what the tuned model judged relevant, with why, and records a reaction", async () => {
-    const calls = stubApi((_m, p) => (p === "/v2/brief" ? brief : p === "/v2/stories"
-      ? { days: ["20260926"], stories: 900, checked: 24, method: "tuned", model: "m", failed: 0, items: [story] }
-      : p === "/v2/stories/feedback" ? {} : undefined));
-    renderAt("/?as_of=2023-09-04");
-    expect(await screen.findByRole("heading", { name: "From the news, for you" })).toBeInTheDocument();
-    expect(await screen.findByText(story.why)).toBeInTheDocument();
-    expect(screen.getByText("Hits your trade")).toBeInTheDocument();
-    expect(screen.getByText(/2 reports from 2 sources · passed/)).toBeInTheDocument();
-    expect(screen.getByText(/chance it is in force within 8 weeks/)).toBeInTheDocument();
-    expect(screen.getByText(/up 27 points since yesterday: a date within two weeks was given/)).toBeInTheDocument();
-    expect(screen.getByText("What a trader would look at")).toBeInTheDocument();
-    expect(calls.find((c) => c.path === "/v2/stories")?.body).toMatchObject({ text: PROFILE.raw_text, limit: 8 });
-    await userEvent.click(screen.getByRole("button", { name: "Not relevant" }));
-    expect(calls.find((c) => c.path === "/v2/stories/feedback")?.body).toMatchObject({ story_id: "s1", verdict: "not_relevant" });
-    expect(screen.getByText(/We use this to get better/)).toBeInTheDocument();
-  });
-
-  it("leaves the brief alone when the news cannot load", async () => {
-    stubApi((_m, p) => (p === "/v2/brief" ? brief : undefined));
-    renderAt("/?as_of=2023-09-04");
-    expect(await screen.findByRole("heading", { level: 1, name: "One change this week touches your orders." })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "From the news, for you" })).not.toBeInTheDocument());
   });
 });

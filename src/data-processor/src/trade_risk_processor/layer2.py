@@ -55,8 +55,10 @@ def fields(a: dict | None) -> dict:
     if a is None:
         return {"scored": False}
     p = a["category"]["probabilities"]
+    # the student (student.answers) gives the score's parts and no tags: its category is its most likely one
+    tags = {"category": a["category"]["choice"]} if "student_score" in a else SET.tags(a)
     return {"scored": True, "score": float(SET.score(a)), **{f"p_{c}": float(p.get(c, 0.0)) for c in CATEGORIES},
-            "trade_effect": float(a["trade_effect"]["noul"]), **SET.tags(a)}
+            "trade_effect": float(a["trade_effect"]["noul"]), **tags}
 
 
 def table(f: pd.DataFrame, records: dict, threshold: float, allow_unscored: bool) -> pd.DataFrame:

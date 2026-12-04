@@ -23,6 +23,29 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((parse(b).getTime() - parse(a).getTime()) / 86400000);
 }
 
+/** How long ago, in the largest unit that fits: "just now", "3 min ago", "2 h ago", "5 days ago". */
+export function ago(seconds: number): string {
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  const d = Math.floor(seconds / 86400);
+  return `${d} day${d === 1 ? "" : "s"} ago`;
+}
+
+/** A length of time in the largest unit that fits: "under a minute", "4 min", "2 h", "3 days". */
+export function span(seconds: number): string {
+  if (seconds < 60) return "under a minute";
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  if (seconds < 86400) return `${Math.round(seconds / 3600)} h`;
+  const d = Math.round(seconds / 86400);
+  return `${d} day${d === 1 ? "" : "s"}`;
+}
+
+/** "2026-11-28T14:45:00+00:00" -> "14:45 UTC" */
+export function utcTime(isoTime: string): string {
+  return `${isoTime.slice(11, 16)} UTC`;
+}
+
 /** "4 Sep 2023"; "4 Sep" when ``ref`` is in the same year. */
 export function fmt(isoDate: string, ref?: string): string {
   const d = parse(isoDate);
@@ -78,4 +101,34 @@ export function ordinal(i: number): string {
 export function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+const REGION = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+const COUNTRY: Record<string, string> = { US: "the US", EU: "the EU", GB: "the UK", AE: "the UAE", KR: "South Korea", RU: "Russia", IR: "Iran" };
+
+/** "CA" -> "Canada", "US" -> "the US". An unknown code is returned as it is. */
+export function country(code: string): string {
+  if (COUNTRY[code]) return COUNTRY[code];
+  try {
+    return REGION?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** Text from the API with its `{CODE}` marks written out as country names. */
+export function named(t: string): string {
+  return t.replace(/\{([A-Z]{2})\}/g, (_, c: string) => country(c));
+}
+
+/** A topic from the API as a title: "sanctions by {US} on {IR}" -> "Sanctions by the US on Iran". */
+export function topicText(t: string): string {
+  const s = named(t);
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** "2026-09-27 23:45:00+00:00" -> "27 Sep 2026, 23:45 UTC". Always with the year: these lines get forwarded. */
+export function stamp(isoTime: string): string {
+  const t = isoTime.replace(" ", "T");
+  return `${fmt(t)}, ${t.slice(11, 16)} UTC`;
 }

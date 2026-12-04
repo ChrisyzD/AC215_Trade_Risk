@@ -26,6 +26,10 @@ export interface Profile {
   raw_text: string;
   created_week?: string;
   order_from?: string | null;
+  /** The trade as read from the words (POST /v2/profile/read): what the news is matched on. */
+  matching?: MatchingProfile;
+  /** Items of the reading the user dropped ("b:<label>", "s:<label>"). */
+  dropped?: string[];
   /** Measures followed whatever the goods, and measures the user said do not touch them. */
   follow?: string[];
   mute?: string[];
@@ -247,7 +251,7 @@ export interface Meta {
   models: Record<string, { name: string; label: string }>;
   export_created_at: string;
   code_version: string;
-  example: { as_of: string; measure: string; text: string; order_text: string };
+  example: { as_of: string | null; measure?: string; text: string; order_text: string };
 }
 
 export interface ListResult { as_of: string; total: number; items: Summary[]; limit?: number; offset?: number }
@@ -279,15 +283,27 @@ export interface Story {
   countries: string[];
   stage: string | null;
   chokepoint: string | null;
+  /** Layer 3's reading of the shown report: the facts a row's key-facts block prints. */
+  instrument?: string | null;
+  implementers?: string[] | null;
+  affected?: string[] | null;
+  products?: string | null;
+  hs_codes?: string[] | null;
+  effective_date?: string | null;
+  place?: string | null;
+  disruption_type?: string | null;
+  direction?: string | null;
   relevance: "direct" | "indirect" | "none" | null;
   urgency: "high" | "medium" | "low" | null;
   touches: string;
   why: string;
   match: StoryMatch;
+  /** The user's other goods and routes the report touches. */
+  also?: StoryMatch[];
   storyline: Storyline;
   /** What an experienced trader would check, for this user and this storyline. */
   consider?: string[];
-  similar: { id: string; title: string; source: string; url: string }[];
+  similar: { id: string; title: string; source: string; url: string; crawl_time?: string }[];
 }
 
 /** Reports of one development grouped into events, the events at different stages linked. */
@@ -298,14 +314,102 @@ export interface Storyline {
   last_seen: string;
   sources: string[];
   events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string }[];
-  /** P(the next stage within the user's horizon), now and a day ago; null when there is no ladder to climb. */
-  odds?: { next: string; stage: string; days: number; p: number; p_day_ago: number | null; base: number; drivers: string[] } | null;
+  /** How likely the next stage is within `days`, as a comparison with the usual for the stage; null when there is no
+   *  ladder to climb. */
+  /** How many sources in all; `sources` lists at most twelve. */
+  sources_n?: number;
+  odds?: Odds | null;
+  /** Reports in the last 24 hours and in the 24 before, and per `step_hours` over the last two days, oldest first. */
+  activity?: { last24h: number; prev24h: number; series?: number[]; step_hours?: number } | null;
+  /** The storyline in a few words, countries as `{CODE}`; empty when its reports do not say. */
+  topic?: string;
+  /** Where it stands: the shown report's own stage. */
+  stage?: string | null;
+  /** The effective dates the reports give, each with how many state it: the next still to come, and the one passed. */
+  /** How many different reports there are, by title: a wire story reprinted is one witness. */
+  distinct?: number;
+  /** Which way the measure goes, as most reports read it. */
+  direction?: string | null;
+  /** The data's "now": the time of its newest report. */
+  as_of?: string | null;
+  upcoming?: { date: string; reports: number } | null;
+  since?: { date: string; reports: number } | null;
+  /** The report that stands for the thread, the same for every reader: its title, summary and facts. */
+  lead?: Pick<Story, "id" | "title" | "source" | "url" | "crawl_time" | "category" | "summary" | "stage" | "chokepoint" | "instrument"
+    | "implementers" | "affected" | "products" | "hs_codes" | "effective_date" | "place" | "disruption_type" | "direction"> | null;
+}
+
+export type OddsBand = "much_more" | "more" | "usual" | "less";
+export interface Odds {
+  next: string;
+  stage: string;
+  days: number;
+  p: number;
+  base: number;
+  ratio: number | null;
+  band: OddsBand;
+  band_day_ago: OddsBand | null;
+  /** What storylines given this band went on to do, each rated by a model that had not seen it. */
+  track: { n: number; moved: number } | null;
+  /** The same over every rating: the usual. */
+  usual?: { n: number; moved: number } | null;
+  /** The signals that set it apart from a typical storyline at its stage, strongest first. */
+  factors: { factor: "coverage" | "breadth" | "date" | "claimed" | "age"; multiple: number; up: boolean }[];
+  facts: {
+    reports: number; sources: number; last24h: number; prev24h: number; days_at_stage: number | null;
+    effective_date: string | null; claims_next: number; claim: string | null;
+  } | null;
+}
+
+/** One storyline a batch's new reports started or joined. */
+export interface LiveLine {
+  storyline: string;
+  started: boolean;
+  reports: number;
+  reports_before: number;
+  stage_before: string | null;
+  stage: string | null;
+  for_you: StoryMatch | null;
+  new: { id: string; title: string; source: string; url: string; category: string; stage: string | null }[];
+}
+
+export interface LiveBatch {
+  batch: string;
+  finished_at: string;
+  in_batch: { collected: number; layer1: number; layer2: number; stories: number };
+  new_stories: number;
+  updated_stories: number;
+  for_you: number;
+  stage_changes: number;
+  storylines: LiveLine[];
+}
+
+/** GET or POST /v2/live: where the 15-minute feed stands and what its last batches changed. */
+export interface Live {
+  source: "live" | "seed";
+  stories: number;
+  days: string[];
+  storylines: number;
+  check_every_s: number;
+  latest: {
+    batch: string; finished_at: string; age_seconds: number; delay_seconds: number; run_seconds: number;
+    in_batch: LiveBatch["in_batch"]; day_so_far: { layer1: number; layer2: number; stories: number; unjudged: number };
+  } | null;
+  batches: LiveBatch[];
 }
 
 export interface Stories {
   days: string[];
   stories: number;
+  source?: "live" | "seed";
+  as_of?: string | null;
   checked: number;
+  /** How many threads touch the reader's lanes at all; `checked` of them, the strongest, were read. */
+  candidates?: number;
+  /** Threads read and judged not to matter to this reader. */
+  set_aside?: number;
+  /** The lane each set-aside thread was matched to. */
+  aside?: StoryMatch["lane"][];
   method: "tuned" | "rules";
   model: string | null;
   note?: string | null;

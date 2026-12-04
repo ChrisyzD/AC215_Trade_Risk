@@ -1,0 +1,107 @@
+{
+  "day": "20261116",
+  "job": "trade-risk-processor-smoke",
+  "region": "us-east4",
+  "executions": {
+    "trade-risk-processor-smoke-wlwrh": {
+      "status": "succeeded=1 failed=0 retried=0",
+      "task_seconds": 115.1,
+      "wall_seconds": 132.3,
+      "image": "sha256:1eb79143c120b095ccb2a9f752a9443f3a910eadfccd38cd231ace7f80aa8be2 (linux/amd64 manifest of index sha256:bc0900877b0107724b57d5e4a87ffa8fac6bfdf23f96db763359ffa3d41034a8)",
+      "script": "4063b6328f5b2ca5",
+      "env": {
+        "PROCESSOR_DATA_DIR": "/data",
+        "SMOKE_DAY": "20261116",
+        "SMOKE_LAYER2_PLAN": "1",
+        "SMOKE_BUCKET": "trade-risk-data"
+      },
+      "resources": {
+        "cpu": "2",
+        "memory": "4Gi"
+      },
+      "input_fp": "1da6ff1c5c6a73c6",
+      "code": "5c1e882",
+      "stories": 60907,
+      "kept": 9309,
+      "art_sha": "2b7052c9c94365ac3dd0402bffa55143306f4313677bada42117f4f2e63bf1ea",
+      "run_id": "20261119T025721977717Z-f1db2c",
+      "created": "2026-11-19T02:58:42+00:00",
+      "man_sha": "f4b5680f01a942e060b132bbc0dfcc6f8a470067211f7743f95136e4a334c3a1",
+      "cur_ok": true,
+      "prov_vs_gcs": true,
+      "l2": 9309,
+      "l2usd": 0.85,
+      "steps": [
+        [
+          "layer1",
+          0,
+          84.3
+        ],
+        [
+          "layer2 --plan",
+          0,
+          1.8
+        ]
+      ],
+      "dl": 18.4,
+      "exit": 0,
+      "inputs": 96,
+      "input_bytes": 545713583
+    },
+    "trade-risk-processor-smoke-fjzwb": {
+      "status": "succeeded=1 failed=0 retried=0",
+      "task_seconds": 122.5,
+      "wall_seconds": 124.7,
+      "image": "sha256:1eb79143c120b095ccb2a9f752a9443f3a910eadfccd38cd231ace7f80aa8be2 (linux/amd64 manifest of index sha256:bc0900877b0107724b57d5e4a87ffa8fac6bfdf23f96db763359ffa3d41034a8)",
+      "script": "4063b6328f5b2ca5",
+      "env": {
+        "PROCESSOR_DATA_DIR": "/data",
+        "SMOKE_DAY": "20261116",
+        "SMOKE_LAYER2_PLAN": "1",
+        "SMOKE_BUCKET": "trade-risk-data"
+      },
+      "resources": {
+        "cpu": "2",
+        "memory": "4Gi"
+      },
+      "input_fp": "1da6ff1c5c6a73c6",
+      "code": "5c1e882",
+      "stories": 60907,
+      "kept": 9309,
+      "art_sha": "2b7052c9c94365ac3dd0402bffa55143306f4313677bada42117f4f2e63bf1ea",
+      "run_id": "20261119T030107353641Z-2cf1f8",
+      "created": "2026-11-19T03:02:28+00:00",
+      "man_sha": "87a4d2dc2ccda544843be1e9275cf918ae02cdaa364f26e046ea8d51553323fa",
+      "cur_ok": true,
+      "prov_vs_gcs": true,
+      "l2": 9309,
+      "l2usd": 0.85,
+      "steps": [
+        [
+          "layer1",
+          0,
+          85.3
+        ],
+        [
+          "layer2 --plan",
+          0,
+          1.9
+        ]
+      ],
+      "dl": 20.2,
+      "exit": 0,
+      "inputs": 96,
+      "input_bytes": 545713583
+    }
+  },
+  "comparison": {
+    "input_generation_md5_size_identical": true,
+    "manifest_input_sha256_rows_identical": true,
+    "articles_parquet_sha256_identical": true,
+    "articles_parquet_sha256": "2b7052c9c94365ac3dd0402bffa55143306f4313677bada42117f4f2e63bf1ea",
+    "manifest_fields_differing": [
+      "created_at",
+      "run_id"
+    ]
+  }
+}

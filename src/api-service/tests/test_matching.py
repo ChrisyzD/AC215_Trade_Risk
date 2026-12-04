@@ -69,12 +69,12 @@ def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
     from trade_risk_api.v2 import playbook
 
     h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
-    lines = playbook.actions(h, {"p": 0.7, "days": 70, "next": "in_force"}, "passed")
+    lines = playbook.actions(h, {"p": 0.2, "days": 7, "next": "in_force", "band": "much_more"}, "passed")
     text = " ".join(lines)
-    assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than CN" in text
+    assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than {CN}" in text
     assert "unit cost" in text   # plywood is an input to their furniture
-    calm = " ".join(playbook.actions(h, {"p": 0.1, "days": 70, "next": "passed"}, "proposal"))
-    assert "No need to move orders yet" in calm
+    calm = " ".join(playbook.actions(h, {"p": 0.01, "days": 7, "next": "passed", "band": "usual"}, "proposal"))
+    assert "No need to move orders yet (about as likely as usual to be passed within a week)" in calm and "%" not in calm
 
 
 def test_an_unknown_stage_claims_no_stage():
@@ -85,3 +85,11 @@ def test_an_unknown_stage_claims_no_stage():
     assert "Early stage" not in text and "early stage" not in text and "No need to move orders yet" not in text
     cut = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"], direction="liberalising"))
     assert "Early stage" not in " ".join(playbook.actions(cut, None, None))
+
+
+def test_talks_that_may_go_either_way_do_not_promise_a_cut():
+    from trade_risk_api.v2 import playbook
+
+    h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"], direction=None))
+    text = " ".join(playbook.actions(h, None, "proposal"))
+    assert "Lower duty" not in text and "either way" in text

@@ -1,0 +1,650 @@
+{
+  "execution": "trade-risk-processor-smoke-fjzwb",
+  "day": "20261116",
+  "started_at": "2026-11-19T03:00:43+00:00",
+  "bucket": "gs://trade-risk-data",
+  "image_code_version": "5c1e882",
+  "job": "trade-risk-processor-smoke",
+  "task_index": "0",
+  "inputs": [
+    {
+      "key": "clean/gkg/20261116000000.parquet",
+      "generation": 1794787225742689,
+      "md5": "5Z7j2Xb5NmO3GTNx7B8D/A==",
+      "size": 3102633
+    },
+    {
+      "key": "clean/gkg/20261116001500.parquet",
+      "generation": 1794788121853741,
+      "md5": "amACnTqxtjaz0XnuBhpW8Q==",
+      "size": 3022798
+    },
+    {
+      "key": "clean/gkg/20261116003000.parquet",
+      "generation": 1794791725235250,
+      "md5": "JeHeE/82MMHhW63y/60jGQ==",
+      "size": 3385514
+    },
+    {
+      "key": "clean/gkg/20261116004500.parquet",
+      "generation": 1794791725857319,
+      "md5": "VppT/T3rTvlBEeFmrlgkzA==",
+      "size": 3448215
+    },
+    {
+      "key": "clean/gkg/20261116010000.parquet",
+      "generation": 1794791726446135,
+      "md5": "LP6KKZsFR3S5IqT2cP1PoQ==",
+      "size": 3156892
+    },
+    {
+      "key": "clean/gkg/20261116011500.parquet",
+      "generation": 1794791727067530,
+      "md5": "vDWwY74iRnhrX69uwsa4NQ==",
+      "size": 3611686
+    },
+    {
+      "key": "clean/gkg/20261116013000.parquet",
+      "generation": 1794796223200286,
+      "md5": "2YVrkvufPqAGb3Dqj3f+lQ==",
+      "size": 3365732
+    },
+    {
+      "key": "clean/gkg/20261116014500.parquet",
+      "generation": 1794793530989426,
+      "md5": "fu4YFH2HEQOYX710Q2U7Dg==",
+      "size": 2859722
+    },
+    {
+      "key": "clean/gkg/20261116020000.parquet",
+      "generation": 1794794429117672,
+      "md5": "e3WsuS3nSdod/NuP9xuPzw==",
+      "size": 2694059
+    },
+    {
+      "key": "clean/gkg/20261116021500.parquet",
+      "generation": 1794795323141717,
+      "md5": "6/nNzgNGtDFBDz5w1ods2w==",
+      "size": 3521460
+    },
+    {
+      "key": "clean/gkg/20261116023000.parquet",
+      "generation": 1794796223760291,
+      "md5": "rIxqZZ3EOLbZJQov4iC6ow==",
+      "size": 2425493
+    },
+    {
+      "key": "clean/gkg/20261116024500.parquet",
+      "generation": 1794797125008701,
+      "md5": "GEOaBmSAGmoM5w4hE3rJKQ==",
+      "size": 3853270
+    },
+    {
+      "key": "clean/gkg/20261116030000.parquet",
+      "generation": 1794798030908607,
+      "md5": "Zfr7066HtfyKnvYMYAWsKQ==",
+      "size": 2951894
+    },
+    {
+      "key": "clean/gkg/20261116031500.parquet",
+      "generation": 1794798917686378,
+      "md5": "GKxEpWnv/i9xsdUbHnT2zw==",
+      "size": 2668370
+    },
+    {
+      "key": "clean/gkg/20261116033000.parquet",
+      "generation": 1794799827808759,
+      "md5": "jWmYsYjKc/KKX6zmgjF7dA==",
+      "size": 2993150
+    },
+    {
+      "key": "clean/gkg/20261116034500.parquet",
+      "generation": 1794800716987768,
+      "md5": "DqVXPzh7fFCVXFhjM/dnjA==",
+      "size": 2775186
+    },
+    {
+      "key": "clean/gkg/20261116040000.parquet",
+      "generation": 1794801631149486,
+      "md5": "ZwNno/xQUNJhKYLedBZd2Q==",
+      "size": 2863665
+    },
+    {
+      "key": "clean/gkg/20261116041500.parquet",
+      "generation": 1794802517251236,
+      "md5": "SiiDpJA9zEdI17YZ7KzeUw==",
+      "size": 3629442
+    },
+    {
+      "key": "clean/gkg/20261116043000.parquet",
+      "generation": 1794803419868441,
+      "md5": "k2eVDGJ3nQoo8NX1QpOwxw==",
+      "size": 2861826
+    },
+    {
+      "key": "clean/gkg/20261116044500.parquet",
+      "generation": 1794804318316072,
+      "md5": "bG/x5L5Xbseg28DdTYKN3Q==",
+      "size": 2939495
+    },
+    {
+      "key": "clean/gkg/20261116050000.parquet",
+      "generation": 1794805221435765,
+      "md5": "x0ss2ngdGDOQbVGDiv0VEQ==",
+      "size": 2791464
+    },
+    {
+      "key": "clean/gkg/20261116051500.parquet",
+      "generation": 1794806130753202,
+      "md5": "r5164MYyzTzHuQyVHw5aoQ==",
+      "size": 3350732
+    },
+    {
+      "key": "clean/gkg/20261116053000.parquet",
+      "generation": 1794809736172205,
+      "md5": "kQEcAE3bzTfXt5XG/qcWuA==",
+      "size": 4059377
+    },
+    {
+      "key": "clean/gkg/20261116054500.parquet",
+      "generation": 1794809736835747,
+      "md5": "d38qd9SicNAgS1hAKqrscA==",
+      "size": 3883013
+    },
+    {
+      "key": "clean/gkg/20261116060000.parquet",
+      "generation": 1794809737442170,
+      "md5": "vyU+v74I4sHrcRHs7Xk40g==",
+      "size": 2998655
+    },
+    {
+      "key": "clean/gkg/20261116061500.parquet",
+      "generation": 1794809738091186,
+      "md5": "Jobu42STZoxHgMW01n7NmA==",
+      "size": 3055944
+    },
+    {
+      "key": "clean/gkg/20261116063000.parquet",
+      "generation": 1794810626789750,
+      "md5": "GkVCAAUJKSGUPrbjstsHuA==",
+      "size": 3353526
+    },
+    {
+      "key": "clean/gkg/20261116064500.parquet",
+      "generation": 1794811522030089,
+      "md5": "Q8T8uHDqkPRSceZ/KPLVuQ==",
+      "size": 3001431
+    },
+    {
+      "key": "clean/gkg/20261116070000.parquet",
+      "generation": 1794812424943984,
+      "md5": "LEQJfXh5UunsKwszoyu0mA==",
+      "size": 3892377
+    },
+    {
+      "key": "clean/gkg/20261116071500.parquet",
+      "generation": 1794813324750938,
+      "md5": "XzPzfuOZnOIbecbUqvI3Zg==",
+      "size": 4555270
+    },
+    {
+      "key": "clean/gkg/20261116073000.parquet",
+      "generation": 1794817826725581,
+      "md5": "YInP+rg62+hixeC7e+reZw==",
+      "size": 3830442
+    },
+    {
+      "key": "clean/gkg/20261116074500.parquet",
+      "generation": 1794817827348123,
+      "md5": "72yMuzSbaCup0x8S6bt5mg==",
+      "size": 4579183
+    },
+    {
+      "key": "clean/gkg/20261116080000.parquet",
+      "generation": 1794817827966265,
+      "md5": "uUWTkhq3dlrndgMgzooGww==",
+      "size": 4460199
+    },
+    {
+      "key": "clean/gkg/20261116081500.parquet",
+      "generation": 1794817828597258,
+      "md5": "CK3o/qHh0qJQHrNQDPV7nQ==",
+      "size": 3472364
+    },
+    {
+      "key": "clean/gkg/20261116083000.parquet",
+      "generation": 1794821426249057,
+      "md5": "Z0dcvcfZxsWN+cwwFIp2BQ==",
+      "size": 4218940
+    },
+    {
+      "key": "clean/gkg/20261116084500.parquet",
+      "generation": 1794818735859817,
+      "md5": "YNq48PtvXJNfBeDT2V03iw==",
+      "size": 4987172
+    },
+    {
+      "key": "clean/gkg/20261116090000.parquet",
+      "generation": 1794822320652942,
+      "md5": "VcGTwS+LKWxwAu6qpvY6tA==",
+      "size": 4130257
+    },
+    {
+      "key": "clean/gkg/20261116091500.parquet",
+      "generation": 1794822321296046,
+      "md5": "qsL1DNWppfAh86Zx6UAD4g==",
+      "size": 4492453
+    },
+    {
+      "key": "clean/gkg/20261116093000.parquet",
+      "generation": 1794822321919727,
+      "md5": "6F7i3RqwRMzQJvP85iKeww==",
+      "size": 4715047
+    },
+    {
+      "key": "clean/gkg/20261116094500.parquet",
+      "generation": 1794822322498471,
+      "md5": "ZatpCaodMG5aV/97Qd4reg==",
+      "size": 4013745
+    },
+    {
+      "key": "clean/gkg/20261116100000.parquet",
+      "generation": 1794823234382555,
+      "md5": "ejhvZEOrLhy8vM6vJ870FQ==",
+      "size": 5138504
+    },
+    {
+      "key": "clean/gkg/20261116101500.parquet",
+      "generation": 1794824122202434,
+      "md5": "uc380El81nzZuROgLKDmEg==",
+      "size": 5171964
+    },
+    {
+      "key": "clean/gkg/20261116103000.parquet",
+      "generation": 1794827721496051,
+      "md5": "OKG8ecXnCll3cyBKpgPLuA==",
+      "size": 5517906
+    },
+    {
+      "key": "clean/gkg/20261116104500.parquet",
+      "generation": 1794827722281573,
+      "md5": "Zxjh/LaktHeCNtuexfJU6Q==",
+      "size": 4676849
+    },
+    {
+      "key": "clean/gkg/20261116110000.parquet",
+      "generation": 1794827722961203,
+      "md5": "5uKsGSf7wVpnXUEW2Ky4+A==",
+      "size": 4580174
+    },
+    {
+      "key": "clean/gkg/20261116111500.parquet",
+      "generation": 1794827723809596,
+      "md5": "dqNjcIAXngYckyNLU/C2xw==",
+      "size": 6268103
+    },
+    {
+      "key": "clean/gkg/20261116113000.parquet",
+      "generation": 1794828624731565,
+      "md5": "vyYXXhyvS+7a4UJK64gRrg==",
+      "size": 5279362
+    },
+    {
+      "key": "clean/gkg/20261116114500.parquet",
+      "generation": 1794829524803061,
+      "md5": "z0BfN+OmuxpS9j2VLiLvMQ==",
+      "size": 6476372
+    },
+    {
+      "key": "clean/gkg/20261116120000.parquet",
+      "generation": 1794830448144548,
+      "md5": "YjFVkRGr9It6rlU2e5zA9g==",
+      "size": 5294142
+    },
+    {
+      "key": "clean/gkg/20261116121500.parquet",
+      "generation": 1794831330496758,
+      "md5": "Hd5m0hg5JgV/7uUIvPlkTA==",
+      "size": 5425606
+    },
+    {
+      "key": "clean/gkg/20261116123000.parquet",
+      "generation": 1794835824610055,
+      "md5": "4lOWBaMCfXZzqvT7g9KKdg==",
+      "size": 6240884
+    },
+    {
+      "key": "clean/gkg/20261116124500.parquet",
+      "generation": 1794833124486459,
+      "md5": "kDF6kwLAFTg6ARB04eim7A==",
+      "size": 6187355
+    },
+    {
+      "key": "clean/gkg/20261116130000.parquet",
+      "generation": 1794834034226883,
+      "md5": "ysbovPgkbgDF5l/AnW3Mfg==",
+      "size": 6327066
+    },
+    {
+      "key": "clean/gkg/20261116131500.parquet",
+      "generation": 1794834923152872,
+      "md5": "o7/Y9luj6xQhOW1tV95rtQ==",
+      "size": 4762171
+    },
+    {
+      "key": "clean/gkg/20261116133000.parquet",
+      "generation": 1794835825508613,
+      "md5": "qttb+FB6TFg9dt5AEjQBTg==",
+      "size": 6849156
+    },
+    {
+      "key": "clean/gkg/20261116134500.parquet",
+      "generation": 1794836721851956,
+      "md5": "C0j8KWhPgINbRUCGQ5cg9g==",
+      "size": 6891302
+    },
+    {
+      "key": "clean/gkg/20261116140000.parquet",
+      "generation": 1794841232640739,
+      "md5": "ldVIgcS+ZbHZGAU5fFrHGw==",
+      "size": 5920521
+    },
+    {
+      "key": "clean/gkg/20261116141500.parquet",
+      "generation": 1794841233509762,
+      "md5": "P2n/ZkzDjEJbsT2Usqg8VQ==",
+      "size": 5937934
+    },
+    {
+      "key": "clean/gkg/20261116143000.parquet",
+      "generation": 1794841234465824,
+      "md5": "6VMN/Oyxf1AaurWqpjzMnA==",
+      "size": 8540070
+    },
+    {
+      "key": "clean/gkg/20261116144500.parquet",
+      "generation": 1794841235655330,
+      "md5": "4TZKTbMP0yQF9srUltU3+Q==",
+      "size": 7987576
+    },
+    {
+      "key": "clean/gkg/20261116150000.parquet",
+      "generation": 1794841236575065,
+      "md5": "CoxgUOpsq+DOb2YNQgm/5A==",
+      "size": 7606055
+    },
+    {
+      "key": "clean/gkg/20261116151500.parquet",
+      "generation": 1794842121274148,
+      "md5": "LIzNLTVxw9iRi2XqciL7Yw==",
+      "size": 8631443
+    },
+    {
+      "key": "clean/gkg/20261116153000.parquet",
+      "generation": 1794843030961756,
+      "md5": "G14j50D5vOAMN1EADlQ0zw==",
+      "size": 7547390
+    },
+    {
+      "key": "clean/gkg/20261116154500.parquet",
+      "generation": 1794845720798829,
+      "md5": "cJTXZAO8ORVgNehg3/hifg==",
+      "size": 6880944
+    },
+    {
+      "key": "clean/gkg/20261116160000.parquet",
+      "generation": 1794845721836200,
+      "md5": "VQQH+glFOeB0xfmQ7Z2t4A==",
+      "size": 6279031
+    },
+    {
+      "key": "clean/gkg/20261116161500.parquet",
+      "generation": 1794845722946776,
+      "md5": "1YKYB4eRvBV+BIq8QsrJUQ==",
+      "size": 7203744
+    },
+    {
+      "key": "clean/gkg/20261116163000.parquet",
+      "generation": 1794846622466374,
+      "md5": "3glnucnD763lizi8e/zqKQ==",
+      "size": 9123336
+    },
+    {
+      "key": "clean/gkg/20261116164500.parquet",
+      "generation": 1794847527781755,
+      "md5": "t056IAlmpPOqn8EFqbI9Vw==",
+      "size": 7685791
+    },
+    {
+      "key": "clean/gkg/20261116170000.parquet",
+      "generation": 1794848429815347,
+      "md5": "o4jc/15ovo/cngjBWg6bjg==",
+      "size": 7909249
+    },
+    {
+      "key": "clean/gkg/20261116171500.parquet",
+      "generation": 1794849325204110,
+      "md5": "x07p9C1huQkc/or8otK2Rw==",
+      "size": 8799610
+    },
+    {
+      "key": "clean/gkg/20261116173000.parquet",
+      "generation": 1794853831467664,
+      "md5": "zDb9yhaT/Qjlx/GxzlRkEQ==",
+      "size": 7931090
+    },
+    {
+      "key": "clean/gkg/20261116174500.parquet",
+      "generation": 1794851128369055,
+      "md5": "D0GfnXxMt58BNBhdYah3HQ==",
+      "size": 8456764
+    },
+    {
+      "key": "clean/gkg/20261116180000.parquet",
+      "generation": 1794852021580251,
+      "md5": "hQiTNo/vHzzeKo2J3anz3w==",
+      "size": 9331064
+    },
+    {
+      "key": "clean/gkg/20261116181500.parquet",
+      "generation": 1794852929113765,
+      "md5": "nuqN1hasOHlNJgvsUYanEw==",
+      "size": 8533763
+    },
+    {
+      "key": "clean/gkg/20261116183000.parquet",
+      "generation": 1794853832795625,
+      "md5": "+Pn4DlucymU+mTf9Za+zqw==",
+      "size": 9519269
+    },
+    {
+      "key": "clean/gkg/20261116184500.parquet",
+      "generation": 1794854720338146,
+      "md5": "rOl2ldFe7FuVB16IFxmEhw==",
+      "size": 7706370
+    },
+    {
+      "key": "clean/gkg/20261116190000.parquet",
+      "generation": 1794855622646536,
+      "md5": "q2mruZqE5LuXubbcZIrA8g==",
+      "size": 8107736
+    },
+    {
+      "key": "clean/gkg/20261116191500.parquet",
+      "generation": 1794856522271538,
+      "md5": "GeI92OxKlQFw6sybda//VA==",
+      "size": 7649878
+    },
+    {
+      "key": "clean/gkg/20261116193000.parquet",
+      "generation": 1794857420304410,
+      "md5": "CEKMajR03q5Uhs/QUkfG+A==",
+      "size": 10173951
+    },
+    {
+      "key": "clean/gkg/20261116194500.parquet",
+      "generation": 1794858321861569,
+      "md5": "LE1/bvcRuZvfh095+D3smw==",
+      "size": 9057937
+    },
+    {
+      "key": "clean/gkg/20261116200000.parquet",
+      "generation": 1794859235030729,
+      "md5": "gWGaidOs44ebDez72wtOjg==",
+      "size": 9264870
+    },
+    {
+      "key": "clean/gkg/20261116201500.parquet",
+      "generation": 1794860124623229,
+      "md5": "4WUzju4t+/KtlJesP+GAxA==",
+      "size": 7683857
+    },
+    {
+      "key": "clean/gkg/20261116203000.parquet",
+      "generation": 1794861315337380,
+      "md5": "5uRxo6phrj00Gy5RyVwA4w==",
+      "size": 9380357
+    },
+    {
+      "key": "clean/gkg/20261116204500.parquet",
+      "generation": 1794861975329527,
+      "md5": "iEOPK/8xxRx44oSn2KUs9w==",
+      "size": 7603486
+    },
+    {
+      "key": "clean/gkg/20261116210000.parquet",
+      "generation": 1794862827117700,
+      "md5": "grGM+lhFRoH9qMDSXwibAQ==",
+      "size": 6537253
+    },
+    {
+      "key": "clean/gkg/20261116211500.parquet",
+      "generation": 1794863729867504,
+      "md5": "paTXkC6ud5PCiaXrgriiZQ==",
+      "size": 7257747
+    },
+    {
+      "key": "clean/gkg/20261116213000.parquet",
+      "generation": 1794864623839927,
+      "md5": "U9B7K/YrCGnjcDpqvDB3PQ==",
+      "size": 8871930
+    },
+    {
+      "key": "clean/gkg/20261116214500.parquet",
+      "generation": 1794865524770689,
+      "md5": "xQVz0FlMRVuKWvzjtqC4tQ==",
+      "size": 7961529
+    },
+    {
+      "key": "clean/gkg/20261116220000.parquet",
+      "generation": 1794866443422484,
+      "md5": "WC52u2tzYm5MWs1qJlmwrg==",
+      "size": 8266920
+    },
+    {
+      "key": "clean/gkg/20261116221500.parquet",
+      "generation": 1794867327659752,
+      "md5": "CA8FKNyxDpAAfmXOimlptw==",
+      "size": 6675638
+    },
+    {
+      "key": "clean/gkg/20261116223000.parquet",
+      "generation": 1794871825340913,
+      "md5": "fnUUT3/qIDWKRNAd2dCKgQ==",
+      "size": 8415384
+    },
+    {
+      "key": "clean/gkg/20261116224500.parquet",
+      "generation": 1794871826227679,
+      "md5": "gqHO3q8rIl7JNTFBMNPntQ==",
+      "size": 6451450
+    },
+    {
+      "key": "clean/gkg/20261116230000.parquet",
+      "generation": 1794871827082904,
+      "md5": "19aDo+RCfYVzHVHVaOd8mw==",
+      "size": 6205313
+    },
+    {
+      "key": "clean/gkg/20261116231500.parquet",
+      "generation": 1794870934113548,
+      "md5": "rSc8bUewBMMWxmtPTI6gPw==",
+      "size": 7510963
+    },
+    {
+      "key": "clean/gkg/20261116233000.parquet",
+      "generation": 1794871828001057,
+      "md5": "Y+P/BF0aPuEO/sM9yxPQhg==",
+      "size": 7131670
+    },
+    {
+      "key": "clean/gkg/20261116234500.parquet",
+      "generation": 1794872726277223,
+      "md5": "R6neQoMgjC8sSR5xmJhgxg==",
+      "size": 6915691
+    }
+  ],
+  "missing": [],
+  "steps": [
+    {
+      "cmd": "processor layer1 20261116000000 20261116234500",
+      "exit_code": 0,
+      "seconds": 85.3,
+      "result": [
+        {
+          "day": "20261116",
+          "week_start": "20261116",
+          "batches": 96,
+          "missing": 0,
+          "stories": 60907,
+          "kept": 9309,
+          "run_id": "20261119T030107353641Z-2cf1f8",
+          "out": "/data/processed/layer1/20261116/runs/20261119T030107353641Z-2cf1f8"
+        }
+      ]
+    },
+    {
+      "cmd": "processor layer2 20261116000000 20261116234500 --plan",
+      "exit_code": 0,
+      "seconds": 1.9,
+      "result": {
+        "days": {
+          "20261116": {
+            "articles": 9309,
+            "cached": 0,
+            "to_call": 9309
+          }
+        },
+        "to_call": 9309,
+        "tokens_per_call": 2622,
+        "tokens": 24408198,
+        "usd": 0.85,
+        "cache": "processed/layer2/jev/5dcdcfe96ff5-jev-1.14.0",
+        "legacy_cache_files": 0
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "key": "pilot/ms3-smoke/trade-risk-processor-smoke-fjzwb/processed/layer1/20261116/runs/20261119T030107353641Z-2cf1f8/articles.parquet",
+      "generation": 1795057351657737,
+      "md5": "itE9WDEaRROkhNGTw8aDNA==",
+      "size": 43732976
+    },
+    {
+      "key": "pilot/ms3-smoke/trade-risk-processor-smoke-fjzwb/processed/layer1/20261116/runs/20261119T030107353641Z-2cf1f8/manifest.json",
+      "generation": 1795057351857889,
+      "md5": "v6FrBxary/4XoXtE2A94Mg==",
+      "size": 19833
+    },
+    {
+      "key": "pilot/ms3-smoke/trade-risk-processor-smoke-fjzwb/processed/layer1/20261116/CURRENT.json",
+      "generation": 1795057352057891,
+      "md5": "UczKMbcdDjLPWHCvbaTkOQ==",
+      "size": 182
+    }
+  ],
+  "download_s": 20.2,
+  "finished_at": "2026-11-19T03:02:32+00:00",
+  "exit_code": 0
+}

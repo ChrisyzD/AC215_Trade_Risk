@@ -5,7 +5,7 @@ LOG_DIR := logs
 # bash for pipefail, so `make run` fails when a step fails
 SHELL := /bin/bash
 
-.PHONY: help run status test test-docker registry train down clean api web seed app app-data
+.PHONY: help run status test test-docker registry train down clean api web seed app app-data live
 
 help:  ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -21,16 +21,21 @@ status:  ## containers, exit codes, and the processed days on disk
 	@echo "layer 2:"; ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer2 2>/dev/null | grep -E '^[0-9]{8}$$' || echo "no processed days yet"
 	@echo "layer 3:"; ls -1 $${PIPELINE_DATA_DIR:-data}/processed/layer3 2>/dev/null | grep -E '^[0-9]{8}$$' || echo "no processed days yet"
 
-test:  ## unit tests for every service, in each service's own environment
+test:  ## unit and integration tests for every service, in each service's own environment (the services CI runs)
 	cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py
-	cd src/data-processor && uv run pytest -q
+	cd src/data-processor && uv run --group events pytest -q
+	cd src/event-extractor && uv run pytest -q
+	cd src/event-clustering && uv run pytest -q
 	cd src/api-service && uv run pytest -q
+	cd src/rag-baseline && uv run pytest -q
 	cd src/measure-registry && uv run pytest -q
 	cd src/forecaster && uv run pytest -q
 	cd src/model-training && uv run pytest -q
-	cd src/ml-workflow && uv run pytest -q
 	cd src/model-deploy && uv run pytest -q
+	cd src/ml-workflow && uv run pytest -q
+	cd src/relevance-tuner && uv run pytest -q
 	cd src/frontend-app && npm test -- --run
+	@echo "event-clustering-model (Linux/Docker only): src/event-clustering-model/docker-shell.sh --build python -m pytest -q"
 
 test-docker:  ## the Python suites inside their dev containers (no host Python needed)
 	docker compose --profile dev build dev-collector dev-processor dev-registry dev-forecaster dev-web
@@ -40,6 +45,7 @@ test-docker:  ## the Python suites inside their dev containers (no host Python n
 	docker compose run --rm dev-forecaster pytest -q
 	docker compose run --rm dev-web
 	docker compose run --rm dev-web npm run typecheck
+	src/event-clustering-model/docker-shell.sh --build python -m pytest -q -p no:cacheprovider
 
 registry:  ## fetch the Federal Register (skips years on disk) and rebuild the measure registry, in Docker
 	docker compose --profile model run --build --rm measure-registry fetch-fr
@@ -59,6 +65,9 @@ seed:  ## rebuild the API's demo seed from the local baseline run
 
 app:  ## build and run the API and web app in Docker (profile "app"): http://localhost:3000
 	docker compose --profile app up --build api-service frontend-app
+
+live:  ## the app plus the live path: each new batch in data/clean/gkg reaches the page (needs TYPESAFE_API_KEY and gcloud ADC)
+	docker compose --profile app --profile live up --build api-service frontend-app processor-live
 
 app-data:  ## rebuild the app's data (seed/measures.json.gz) from the AD/CVD registry and the hazard models, in Docker
 	docker compose --profile model run --build --rm forecaster-export
