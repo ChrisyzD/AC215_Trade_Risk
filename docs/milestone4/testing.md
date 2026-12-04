@@ -35,7 +35,8 @@ Rules the tests follow:
 
 ## What each service's tests cover
 
-Measured by CI on 2026-11-30, on `08d77b2` (the head of `milestone4` then); the same commands run locally are below.
+Measured by CI on 2026-11-30, on `08d77b2` (the head of `milestone4` then); the three event services were measured
+locally with the CI commands on 2026-12-03. The same commands run locally are below.
 
 | Service | Tests | Line coverage | Unit | Integration |
 |---|---|---|---|---|
@@ -49,6 +50,9 @@ Measured by CI on 2026-11-30, on `08d77b2` (the head of `milestone4` then); the 
 | model-deploy | 15 | 88% | bundle loading and its checks | the student API through `TestClient`: one article, a batch, Vertex AI's request format, bad requests, log lines |
 | ml-workflow | 8 | 73% | image tags, cost estimates | every pipeline compiles and runs its steps in order; each command's plan |
 | relevance-tuner | 14 | 72% | pairs, dataset split, evaluation | its file-to-file steps on a fake processor output (`test_cli.py`) |
+| event-extractor | 112 (8 skipped) | 91% | input routing, text cleaning and chunking, extraction schema, campaign pins, parity with the processor | daily input → dataset → extraction → unified mentions on fixtures; frozen datasets (skipped without local data) |
+| event-clustering | 71 | 63% | loader contracts, window and duplicate policies, method configuration | jobs publishing snapshots with an atomic `CURRENT`; failed jobs leave it unchanged |
+| event-clustering-model | 104 | – | B-cubed evaluation, training-set selection, boundaries | method and fine-tuning paths on small frozen fixtures (run in its Docker image) |
 | frontend-app | 31 | not measured | formatting, components with a stubbed API | – |
 
 System tests (`src/frontend-app/e2e/`, 5 tests): a new user describes their business and gets a brief; a user
@@ -100,7 +104,7 @@ Without Python or Node on the host, `make test-docker` runs the Python suites in
 
 | Job | Steps | Fails when |
 |---|---|---|
-| `python` (one per service, 10 services) | install from the lockfile; Ruff (syntax errors and undefined names block, the rest is reported); pytest with coverage | a test fails, a blocking lint error, or line coverage is under 50% |
+| `python` (one per service, 13 services) | install from the lockfile; Ruff (syntax errors and undefined names block, the rest is reported); pytest with coverage | a test fails, a blocking lint error, or line coverage is under 50% |
 | `frontend-app` | `npm ci`; ESLint; typecheck; component tests; production build | any step fails |
 | `system (browser)` | build and start the API and web containers with Docker Compose; Playwright user flows in Chrome | a container does not become healthy, or a flow fails |
 
