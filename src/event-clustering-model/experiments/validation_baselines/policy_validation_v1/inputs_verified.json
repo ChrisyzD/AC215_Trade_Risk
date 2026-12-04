@@ -1,0 +1,69 @@
+{
+ "partition": "validation",
+ "mentions": 663,
+ "articles": 402,
+ "mention_ids_sha256": "5043655b337bb7be27478138377bc33b4633793060bcb7d9239f4699c9f27916",
+ "mentions_run": "20261130T205933629918Z-0a6a99",
+ "passages_run": "20261130T231854295882Z-457630",
+ "event_types": "policy only (policy-input-v1); no Disruption mention in this population",
+ "checks": {
+  "mention_count_is_663": true,
+  "article_count_is_402": true,
+  "mention_hash_matches_frozen": true,
+  "opus_ids_equal_population": true,
+  "opus_every_eligible_mention_has_one_event": true,
+  "opus_mentions_run_matches": true,
+  "grok_ids_equal_population": true,
+  "grok_every_eligible_mention_has_one_event": true,
+  "grok_mentions_run_matches": true,
+  "policy_references_match": true,
+  "policy_population_hash_matches": true,
+  "policy_frozen_before_any_score_of_this_series": true
+ },
+ "opus": {
+  "rows": 663,
+  "reference_version": "reference-policy-v1-v2-validation-validation-reference-v2-opus",
+  "reference_sha256": "fabc7a422a1f627b59fc70d2757392975719defc829c8b2078cc1d5f197fa433",
+  "reference_mentions_run_matches": true,
+  "status_counts": {
+   "assigned": 422,
+   "unresolved_contradiction": 147,
+   "excluded_invalid": 69,
+   "assigned_boundary_uncertain": 25
+  },
+  "primary_eligible": 422,
+  "primary_eligible_events": 315,
+  "multi_mention_events": 61,
+  "largest_event": 9
+ },
+ "grok": {
+  "rows": 663,
+  "reference_version": "reference-policy-v1-v2-validation-validation-reference-v2-grok",
+  "reference_sha256": "971f2503f9bd557c516592002824b65e50cf3d6a1f79488bb3831a030709453a",
+  "reference_mentions_run_matches": true,
+  "status_counts": {
+   "assigned": 427,
+   "unresolved_contradiction": 201,
+   "excluded_invalid": 20,
+   "assigned_boundary_uncertain": 15
+  },
+  "primary_eligible": 427,
+  "primary_eligible_events": 315,
+  "multi_mention_events": 63,
+  "largest_event": 9
+ },
+ "common_primary_eligible": {
+  "mentions": 367,
+  "coverage": 0.5535444947209653,
+  "opus_only": 55,
+  "grok_only": 60,
+  "neither": 181,
+  "mention_ids_sha256": "b6136673b930a516329bed699a8db1d83608e6752e9ca85565c80a65b9867eda"
+ },
+ "frozen_policy": {
+  "policy_sha256": "9871859db127de69ef5f74e0e9c9ce85fbe0911010f9c5f53d29db2e23a644e5",
+  "frozen_at": "2026-12-02T10:00:07-0500",
+  "sufficient": true
+ },
+ "all_checks_pass": true
+}

@@ -1,0 +1,152 @@
+{
+ "population": 663,
+ "bge_config": {
+  "algorithm": "online_best",
+  "threshold": 0.75,
+  "same_article": false,
+  "k": 10,
+  "variant": "desc"
+ },
+ "k": 10,
+ "accept_hi": 0.85,
+ "unit_costs_from_full_llm": {
+  "stage1_usd_per_mention": 0.0006510633484162895,
+  "stage2_usd_per_local_cluster": 0.0002934912587412587,
+  "local_clusters_per_mention": 0.8627450980392157,
+  "stage2_input_tokens_per_local_cluster": 98.20454545454545,
+  "full_llm_standalone_usd": 0.599532,
+  "source_run": "20261202T170817799077Z-afc382",
+  "batch": 17
+ },
+ "configs": {
+  "A": {
+   "reject_lo": 0.65,
+   "cluster": {
+    "uncertain_pairs": 2468,
+    "uncertain_pairs_inside_one_cluster": 793,
+    "uncertain_pairs_across_clusters": 1675,
+    "cluster_pairs_joined_by_uncertain_pairs": 682,
+    "routed_mentions": 625,
+    "routed_share": 0.942684766214178,
+    "not_routed_mentions": 38,
+    "initial_clusters": 331,
+    "clusters_with_routed_mentions": 294,
+    "stage1_batches": 16,
+    "stage2_requests": 1,
+    "est_usd": 0.5652,
+    "est_input_tokens_stage2": 52953,
+    "confirmation_upper_bound": {
+     "representatives": 0,
+     "stage1_batches": 0,
+     "est_usd": 0.0
+    }
+   },
+   "mention": {
+    "uncertain_pairs": 2468,
+    "uncertain_pairs_inside_one_cluster": 793,
+    "uncertain_pairs_across_clusters": 1675,
+    "cluster_pairs_joined_by_uncertain_pairs": 682,
+    "routed_mentions": 621,
+    "routed_share": 0.9366515837104072,
+    "not_routed_mentions": 42,
+    "initial_clusters": 331,
+    "clusters_with_routed_mentions": 294,
+    "stage1_batches": 16,
+    "stage2_requests": 1,
+    "est_usd": 0.5616,
+    "est_input_tokens_stage2": 52615,
+    "confirmation_upper_bound": {
+     "representatives": 443,
+     "stage1_batches": 12,
+     "est_usd": 0.4006
+    }
+   }
+  },
+  "B": {
+   "reject_lo": 0.7,
+   "cluster": {
+    "uncertain_pairs": 1386,
+    "uncertain_pairs_inside_one_cluster": 759,
+    "uncertain_pairs_across_clusters": 627,
+    "cluster_pairs_joined_by_uncertain_pairs": 206,
+    "routed_mentions": 518,
+    "routed_share": 0.7812971342383107,
+    "not_routed_mentions": 145,
+    "initial_clusters": 331,
+    "clusters_with_routed_mentions": 196,
+    "stage1_batches": 13,
+    "stage2_requests": 1,
+    "est_usd": 0.4684,
+    "est_input_tokens_stage2": 43888,
+    "confirmation_upper_bound": {
+     "representatives": 0,
+     "stage1_batches": 0,
+     "est_usd": 0.0
+    }
+   },
+   "mention": {
+    "uncertain_pairs": 1386,
+    "uncertain_pairs_inside_one_cluster": 759,
+    "uncertain_pairs_across_clusters": 627,
+    "cluster_pairs_joined_by_uncertain_pairs": 206,
+    "routed_mentions": 511,
+    "routed_share": 0.770739064856712,
+    "not_routed_mentions": 152,
+    "initial_clusters": 331,
+    "clusters_with_routed_mentions": 196,
+    "stage1_batches": 13,
+    "stage2_requests": 1,
+    "est_usd": 0.4621,
+    "est_input_tokens_stage2": 43295,
+    "confirmation_upper_bound": {
+     "representatives": 337,
+     "stage1_batches": 9,
+     "est_usd": 0.3047
+    }
+   }
+  },
+  "C": {
+   "reject_lo": 0.75,
+   "cluster": {
+    "uncertain_pairs": 798,
+    "uncertain_pairs_inside_one_cluster": 631,
+    "uncertain_pairs_across_clusters": 167,
+    "cluster_pairs_joined_by_uncertain_pairs": 38,
+    "routed_mentions": 399,
+    "routed_share": 0.6018099547511312,
+    "not_routed_mentions": 264,
+    "initial_clusters": 331,
+    "clusters_with_routed_mentions": 92,
+    "stage1_batches": 10,
+    "stage2_requests": 1,
+    "est_usd": 0.3608,
+    "est_input_tokens_stage2": 33805,
+    "confirmation_upper_bound": {
+     "representatives": 0,
+     "stage1_batches": 0,
+     "est_usd": 0.0
+    }
+   },
+   "mention": {
+    "uncertain_pairs": 798,
+    "uncertain_pairs_inside_one_cluster": 631,
+    "uncertain_pairs_across_clusters": 167,
+    "cluster_pairs_joined_by_uncertain_pairs": 38,
+    "routed_mentions": 391,
+    "routed_share": 0.5897435897435898,
+    "not_routed_mentions": 272,
+    "initial_clusters": 331,
+    "clusters_with_routed_mentions": 92,
+    "stage1_batches": 10,
+    "stage2_requests": 1,
+    "est_usd": 0.3536,
+    "est_input_tokens_stage2": 33128,
+    "confirmation_upper_bound": {
+     "representatives": 219,
+     "stage1_batches": 6,
+     "est_usd": 0.198
+    }
+   }
+  }
+ }
+}
