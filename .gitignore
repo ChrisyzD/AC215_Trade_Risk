@@ -148,6 +148,7 @@ Thumbs.db
 
 # Local task plans and working notes, not shared
 docs/tasks/
+docs/reference-for-agent/
 
 # relevance-tuner: profiles, pairs, labels, datasets, evaluations and the answer cache (datasets go to GCS)
 src/relevance-tuner/work/

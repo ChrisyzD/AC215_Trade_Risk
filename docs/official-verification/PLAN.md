@@ -1,5 +1,9 @@
 # News forecasts settled by official records: implementation plan
 
+**Followed by [PLAN_V2.md](PLAN_V2.md) (2026-12-03),** which replaces steps 6 and 7 below and changes what the cards
+of steps 3 and 4 show, after step 6's validation and the lead-time measurement. This file stays as the record of what
+was built.
+
 2026-12-01. Status: draft, not yet confirmed by the team. Steps 1, 2, 3 and 5 are committed on
 `feat/official-verification` and run on the VM since 2026-12-02; step 4 is implemented in the working tree, not
 committed or deployed; step 6 is fitted and validated there on the finished backfill's 11 fitting weeks, with its
