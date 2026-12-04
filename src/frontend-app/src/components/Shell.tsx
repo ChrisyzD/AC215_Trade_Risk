@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { fmt, fmtDay, fmtLong, mondayOf } from "../format";
 import { useApp, type Theme } from "../state";
 import { Clock, Logo } from "./icons";
+import { DockIcon } from "./visual";
 
 export function Shell({ children }: { children: ReactNode }) {
   const { inPast, asOf, setAsOf } = useApp();
@@ -21,8 +22,9 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
+      <Header />
       <div className="page">
-        <Header />
+        <SubBar />
         <main id="main" className="stack" style={{ gap: 24 }}>
           {children}
         </main>
@@ -35,7 +37,32 @@ export function Shell({ children }: { children: ReactNode }) {
 /** The duty-case pages: a second line of the product, with its own navigation and its date. */
 const DUTY = /^\/(explore|brief|alerts|track-record|measures)(\/|$)/;
 
+/** The top line carries only the name and the reader's trade; the pages are in a dock that floats at the foot of the
+ *  window, so the page itself starts with its content. */
 function Header() {
+  const { profile, link } = useApp();
+  const { pathname } = useLocation();
+  const section = DUTY.test(pathname);
+  return (
+    <header className="topbar">
+      <div className="topbar-in">
+        <NavLink to={link("/")} className="brand">
+          <Logo />
+          <span>Trade Risk</span>
+        </NavLink>
+        <nav aria-label="Main" className="dock">
+          <NavLink to={link("/")} end><DockIcon kind="news" />News</NavLink>
+          <NavLink to={link("/explore")} aria-current={section ? "page" : undefined}><DockIcon kind="measures" />US measures</NavLink>
+          <NavLink to={link("/how")}><DockIcon kind="how" />How it works</NavLink>
+        </nav>
+        {profile && <NavLink to={link("/profile")} className="trade-pill"><DockIcon kind="trade" />Your trade</NavLink>}
+      </div>
+    </header>
+  );
+}
+
+/** Under the bar on the US-measure pages: which list, what it is read from, and the date it is shown as of. */
+function SubBar() {
   const { profile, link, meta } = useApp();
   const { pathname, search } = useLocation();
   const section = DUTY.test(pathname);
@@ -49,50 +76,35 @@ function Header() {
     ...(profile ? ([["/brief", "For your goods", pathname === "/brief"], ["/alerts", "Alerts", pathname === "/alerts"]] as [string, string, boolean][]) : []),
     ["/track-record", "Track record", pathname === "/track-record"],
   ];
+  if (!section) return null;
   return (
-    <>
-      <header className="header">
-        <NavLink to={link("/")} className="brand">
-          <Logo />
-          <span>Trade Risk</span>
-        </NavLink>
-        <nav aria-label="Main" className="nav">
-          <NavLink to={link("/")} end>News</NavLink>
-          <NavLink to={link("/how")}>How it works</NavLink>
-          {profile && <NavLink to={link("/profile")}>Your trade</NavLink>}
-        </nav>
-        <NavLink to={link("/explore")} className="nav-side" aria-current={section ? "page" : undefined}>US measures</NavLink>
-      </header>
-      {section && (
-        <div className="subbar">
-          <nav aria-label="US measures" className="subnav">
-            {sub.map(([to, label, on]) => <Link key={to} to={link(to)} aria-current={on ? "page" : undefined}>{label}</Link>)}
-          </nav>
-          {record ? (
-            <>
-              <span className="small muted">
-                Forecasts on the news, settled by the official documents as they come due. The duty cases' backtest at
-                the bottom of the page is shown as of the date on the right.
-              </span>
-              <AsOfPicker />
-            </>
-          ) : duty ? (
-            <>
-              <span className="small muted">
-                US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
-                dates and chances on these pages are as of the date on the right, not today.
-              </span>
-              <AsOfPicker />
-            </>
-          ) : (
-            <span className="small muted">
-              Every US measure from 2025 on that the official documents show: no news and no model, so a step appears
-              here only once it is on paper.
-            </span>
-          )}
-        </div>
+    <div className="subbar">
+      <nav aria-label="US measures" className="subnav">
+        {sub.map(([to, label, on]) => <Link key={to} to={link(to)} aria-current={on ? "page" : undefined}>{label}</Link>)}
+      </nav>
+      {record ? (
+        <>
+          <span className="small muted">
+            Forecasts on the news, settled by the official documents as they come due. The duty cases' backtest at
+            the bottom of the page is shown as of the date on the right.
+          </span>
+          <AsOfPicker />
+        </>
+      ) : duty ? (
+        <>
+          <span className="small muted">
+            US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
+            dates and chances on these pages are as of the date on the right, not today.
+          </span>
+          <AsOfPicker />
+        </>
+      ) : (
+        <span className="small muted">
+          Every US measure from 2025 on that the official documents show: no news and no model, so a step appears
+          here only once it is on paper.
+        </span>
       )}
-    </>
+    </div>
   );
 }
 

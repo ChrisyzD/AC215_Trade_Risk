@@ -9,6 +9,7 @@ import { savedTrades } from "../trades";
 import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict } from "../types";
 import { LiveStrip, useLive } from "./Live";
 import { RouteMap, type MapUpdate } from "./RouteMap";
+import { Count, Hit, KindIcon, Meter, Seal, StageRail } from "./visual";
 
 /* The news page, built the way its readers' daily reading is built (docs/design/USER_RESEARCH.md): rows, not cards;
  * what is in effect apart from what is only proposed; each row a status, a one-line title, the line of the reader's
@@ -269,6 +270,17 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
   return base;
 }
 
+/** How far along the four steps (rumoured, proposed, adopted, in force) a measure is, when that can be said: not for
+ *  talks, a disruption, one unconfirmed report, an easing, or a measure the record says has ended. */
+function stageAt(s: Story): number | undefined {
+  const L = lead(s);
+  const sl = s.storyline;
+  const off = officialOf(s);
+  const stage = sl.stage ?? null;
+  return stage != null && L.category === "policy" && L.instrument !== "trade_agreement" && (!one(s) || off) && off?.status !== "ended"
+    && (sl.direction ?? L.direction) !== "liberalising" ? STEP[stage] : undefined;
+}
+
 /** The thread's title: built from its facts; without them, what happened in one sentence (not a raw headline). */
 function title(s: Story): string {
   if (s.storyline.topic) return topicText(s.storyline.topic);
@@ -337,6 +349,7 @@ function QuestionsBlock({ s }: { s: Story }) {
           const first = [...g].sort((a, b) => (a.window_days ?? 0) - (b.window_days ?? 0))[0];
           return (
             <li key={`${first.question}${first.measure_id}`}>
+              <Meter p={first.p!} wide />
               <span>{many && first.measure_title ? <span className="muted">{first.measure_title.slice(0, 70)}{first.measure_title.length > 70 ? "…" : ""}: </span> : null}{questionLine(g)}</span>
               <span className="small muted" style={{ display: "block" }}>
                 {first.word}. {track(first)}{first.few ? ". Few past cases: a rough guide" : ""}.
@@ -365,7 +378,7 @@ function Pulse({ series }: { series: number[] }) {
       <title>Reports per 4 hours over the last two days, newest on the right</title>
       {series.map((n, i) => {
         const bh = n ? Math.max(2, Math.round((n / max) * h)) : 1;
-        return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} className={i >= series.length / 2 ? "new" : ""} />;
+        return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} rx={Math.min(w, bh) / 2} className={i >= series.length / 2 ? "new" : ""} />;
       })}
     </svg>
   );
@@ -592,14 +605,31 @@ function briefText(data: Stories, items: Story[], profile: Profile, lanes: Retur
   ].join("\n");
 }
 
-const TIERS: { tier: Tier; title: string; note: string }[] = [
-  { tier: "now", title: "In effect or under way", note: "In force, or a disruption that is happening" },
-  { tier: "soon", title: "Adopted, not yet in force", note: "Decided; watch the effective date" },
-  { tier: "early", title: "Proposed or in talks", note: "Not law: rumoured, proposed, threatened or being negotiated" },
-  { tier: "loose", title: "Possibly related: your goods are not named", note: "The reports name other goods, or only a broad sector" },
-  { tier: "single", title: "Reported once, not confirmed", note: "A single report each: wait for a second source before acting" },
-  { tier: "over", title: "Resolved, lifted or unclear", note: "For information" },
+const TIERS: { tier: Tier; title: string; short: string; note: string }[] = [
+  { tier: "now", title: "In effect or under way", short: "In effect or under way", note: "In force, or a disruption that is happening" },
+  { tier: "soon", title: "Adopted, not yet in force", short: "Adopted, not yet in force", note: "Decided; watch the effective date" },
+  { tier: "early", title: "Proposed or in talks", short: "Proposed or in talks", note: "Not law: rumoured, proposed, threatened or being negotiated" },
+  { tier: "loose", title: "Possibly related: your goods are not named", short: "Possibly related", note: "The reports name other goods, or only a broad sector" },
+  { tier: "single", title: "Reported once, not confirmed", short: "Reported once", note: "A single report each: wait for a second source before acting" },
+  { tier: "over", title: "Resolved, lifted or unclear", short: "Resolved or unclear", note: "For information" },
 ];
+
+/** The page in one line of counts: how many updates stand where, strongest first. Each count jumps to its group, and
+ *  the colours are the ones the rows and the map use. */
+function TierStrip({ counts }: { counts: Record<Tier, number> }) {
+  return (
+    <nav className="tiers" aria-label="Updates by standing">
+      {TIERS.map(({ tier, short }) => counts[tier] ? (
+        <a key={tier} className={`tier ${tier}`} href={`#tier-${tier}`}
+          onClick={(e) => { e.preventDefault(); document.getElementById(`tier-${tier}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>
+          <span className="n"><Count n={counts[tier]} /></span>{" "}<span className="t">{short}</span>
+        </a>
+      ) : (
+        <span key={tier} className={`tier ${tier} zero`}><span className="n">0</span>{" "}<span className="t">{short}</span></span>
+      ))}
+    </nav>
+  );
+}
 
 const VERDICTS: { v: StoryVerdict; label: string }[] = [
   { v: "useful", label: "Useful" },
@@ -638,20 +668,20 @@ function OfficialBlock({ s }: { s: Story }) {
   const rep = s.storyline.reported_stage;
   if (!o.links.length) {
     return (
-      <section>
+      <section className="official none">
         <h4>Official record</h4>
         <p>No official document yet{rep && REPORTED[rep] ? `: the reports say ${REPORTED[rep]}` : ""}. Nothing in the Federal Register, from the White House, CBP or the USITC is linked to these reports.</p>
       </section>
     );
   }
   return (
-    <section>
+    <section className="official">
       <h4>Official record</h4>
       {o.links.map((m) => (
-        <div key={m.measure_id} className="stack" style={{ gap: 4, marginBottom: 12 }}>
+        <div key={m.measure_id} className="official-measure">
           <div className="chips">
             <span className="chip inset">{m.instrument_label}</span>
-            <span className={`chip ${m.stage === "in_force" && m.status === "active" ? "ink" : "outline"}`}>{officialStanding(m)}</span>
+            <span className={`status ${m.status !== "active" ? "info" : m.stage === "in_force" ? "act" : m.stage === "passed" ? "soon" : "watch"}`}><i aria-hidden />{officialStanding(m)}</span>
             {m.next_date && m.next_date_kind && m.status === "active" && <span className="chip dashed">Next: {NEXT_KIND[m.next_date_kind] ?? m.next_date_kind} {fmt(m.next_date)}</span>}
           </div>
           <Link to={exploreLink(m.title)} title={m.title}>{short(m.title, 140)}</Link>
@@ -694,10 +724,8 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
   };
   const policy = L.category === "policy";
   const talks = L.instrument === "trade_agreement";
-  const stage = sl.stage ?? null;
   const off = officialOf(s);
-  const at = stage != null && policy && !talks && (!one(s) || off) && off?.status !== "ended"
-    && (sl.direction ?? L.direction) !== "liberalising" ? STEP[stage] : undefined;
+  const at = stageAt(s);
   const reports = reportsOf(s);
   const by = (L.implementers ?? []).filter((c) => c !== "ALL").map(country);
   const on = (L.affected ?? []).filter((c) => c !== "ALL" && !(L.implementers ?? []).includes(c)).map(country);
@@ -713,6 +741,19 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
   const listed = all ? reports : brief ? citable(s, few) : reports.slice(0, few);
   return (
     <div className="upd-detail">
+      <section className="why">
+        <h4>Why you are shown this</h4>
+        <p>{whyText(s)}{orderText(s, profile) ? ` ${orderText(s, profile)}` : ""}</p>
+        <p className="small muted">
+          Matched to your {laneText(s.match.lane, false)}
+          {!route && s.match.goods && MATCHED[s.match.goods] ? ` on ${MATCHED[s.match.goods]}, in the report “${s.title}” (${s.source})` : ""}
+          {s.relevance === "indirect" ? ". An indirect effect: it does not act on your goods themselves." : "."}
+          {also ? ` ${also}` : ""}
+          {modelSentenceOk(s) && s.why ? " The sentence above is written by a model from that report." : ""}
+          {s.id !== L.id ? " The title and summary describe the whole group of reports; the one matched to you may say something narrower." : ""}
+        </p>
+      </section>
+
       <Fold brief={brief} open title="Key facts">
         <dl className="kv">
           {policy ? (
@@ -760,28 +801,15 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
             </>
           )}
         </dl>
-        <p className="small muted" style={{ marginTop: 8 }}>{policy ? CAVEAT : CAVEAT_ROUTE}</p>
+        <p className="note">{policy ? CAVEAT : CAVEAT_ROUTE}</p>
       </Fold>
-
-      <section>
-        <h4>Why you are shown this</h4>
-        <p>{whyText(s)}{orderText(s, profile) ? ` ${orderText(s, profile)}` : ""}</p>
-        <p className="small muted">
-          Matched to your {laneText(s.match.lane, false)}
-          {!route && s.match.goods && MATCHED[s.match.goods] ? ` on ${MATCHED[s.match.goods]}, in the report “${s.title}” (${s.source})` : ""}
-          {s.relevance === "indirect" ? ". An indirect effect: it does not act on your goods themselves." : "."}
-          {also ? ` ${also}` : ""}
-          {modelSentenceOk(s) && s.why ? " The sentence above is written by a model from that report." : ""}
-          {s.id !== L.id ? " The title and summary describe the whole group of reports; the one matched to you may say something narrower." : ""}
-        </p>
-      </section>
 
       {at != null && (
         <section role="group" aria-label="Where it stands">
           <h4>Where it stands</h4>
           <ol className="steps" aria-label={`${LADDER[at][1]}: step ${at + 1} of 4`}>
             {LADDER.map(([k, label], i) => (
-              <li key={k} className={i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>
+              <li key={k} className={`s${i} ${i === at ? "now" : i < at ? "done" : ""}`} aria-current={i === at ? "step" : undefined}>{label}</li>
             ))}
           </ol>
           <p className="small muted" style={{ marginTop: 6 }}>
@@ -795,7 +823,7 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
       <QuestionsBlock s={s} />
 
       {todo.length > 0 && (
-        <section>
+        <section className="todo">
           <h4>What to check</h4>
           <ol className="checks">{todo.map((c) => <li key={c}>{named(c)}</li>)}</ol>
         </section>
@@ -846,6 +874,7 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
   // it got a report in the newest batch
   const fresh = newest != null && Date.parse(sl.last_seen.replace(" ", "T")) >= Date.parse(newest);
   const st = status(s);
+  const rail = stageAt(s);
   const hq = topQuestion(s);
   const a = sl.activity;
   const loose = looseText(s);
@@ -855,28 +884,28 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
   const v = readVerdicts()[sl.id];
   const marked = v === "useful" || v === "already_knew" ? v : null;
   return (
-    <details className={`upd${onPick ? " pick" : ""}${onPick && picked ? " sel" : ""}`} open={onPick ? false : undefined}>
+    <details className={`upd tone-${st.tone} tier-${st.tier}${onPick ? " pick" : ""}${onPick && picked ? " sel" : ""}`} open={onPick ? false : undefined}>
       <summary onClick={onPick ? (e) => { e.preventDefault(); onPick(); } : undefined} aria-current={onPick && picked ? "true" : undefined}>
         <div className="upd-main">
           <div className="upd-meta">
             <span className={`status ${st.tone}`}><i aria-hidden />{st.word}</span>
-            <span>{L.category === "policy" ? "Trade policy" : "Disruption"}</span>
+            {rail != null && <StageRail at={rail} />}
+            <span className="kind"><KindIcon kind={L.category === "policy" ? "policy" : "disruption"} />{L.category === "policy" ? "Trade policy" : "Disruption"}</span>
             {one(s) && <span className="chip outline">{sl.reports === 1 ? "Single report, unconfirmed" : `One report in ${sl.reports} copies, unconfirmed`}</span>}
             {sl.official && (sl.official.links.length
-              ? <span className="chip inset">In the official record</span>
+              ? <span className="chip official"><Seal />In the official record</span>
               : <span className="chip dashed">No official document yet</span>)}
             {fresh && <span className="chip flag">New report {utcTime(newest)}</span>}
             {marked && <span className="muted">You marked this {marked === "useful" ? "useful" : "already known"}</span>}
           </div>
           <h3 className="upd-title">{title(s)}</h3>
-          {L.summary && <p className="upd-deck">{L.summary}</p>}
-          {newer && isPress(newer.source) && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
-          {s.id !== L.id && st.tier !== "over" && s.match.channel !== "route" && <p className="upd-latest"><span className="lbl">Matched on</span>{s.title} <span className="muted">· {s.source}</span></p>}
-          <p className="upd-you">
-            <span className="lbl">{claims(s) ? "Affects" : "Concerns"}</span>{affects(s)}
+          <p className={`upd-you${claims(s) ? "" : " quiet"}`}>
+            <Hit /><span className="lbl">{claims(s) ? "Affects" : "Concerns"}</span>{affects(s)}
             {also.length > 0 && !allGoods(s) && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
             {loose && <span className="upd-loose"> · {loose[0].toUpperCase() + loose.slice(1)}</span>}
           </p>
+          {L.summary && <p className="upd-deck">{L.summary}</p>}
+          {newer && isPress(newer.source) && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
           <span className="upd-open"><span className="closed">Details and reports</span><span className="opened">Close</span></span>
         </div>
         <dl className="facts">
@@ -887,7 +916,7 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
           {hq ? (
             <div>
               <dt>{hq.text}</dt>
-              <dd>{hq.word}, {pct(hq.p!)} <span className="muted">({hq.k} of {hq.n} similar came true)</span></dd>
+              <dd><Meter p={hq.p!} />{hq.word}, {pct(hq.p!)} <span className="muted">({hq.k} of {hq.n} similar came true)</span></dd>
             </div>
           ) : null}
           <div>
@@ -957,21 +986,20 @@ function checked(data: Stories): string {
   return `${data.stories.toLocaleString()} trade reports${span}`;
 }
 
-function headline(data: Stories, shown: Story[]): { title: string; lede: string; read: string } {
+function headline(data: Stories, shown: Story[]): { title: string; none: string; read: string; counts: Record<Tier, number> | null } {
   const read = `We checked ${checked(data)} against your goods and routes.`;
   const count = (t: Tier) => shown.filter((s) => status(s).tier === t).length;
-  const strong = count("now") + count("soon") + count("early");
-  const watch = count("loose") + count("single");
-  const info = count("over");
-  if (!strong && !watch && !info) return { title: "No update affects your trade in these reports.", lede: "", read };
-  const parts = [[count("now"), "in effect or under way"], [count("soon"), "adopted, not yet in force"], [count("early"), "proposed or in talks"], [count("loose"), "possibly related"], [count("single"), "reported once, not confirmed"], [info, "for information only"]]
-    .filter(([c]) => c).map(([c, t]) => `${c} ${t}`);
+  const counts: Record<Tier, number> = { now: count("now"), soon: count("soon"), early: count("early"), loose: count("loose"), single: count("single"), over: count("over") };
+  const strong = counts.now + counts.soon + counts.early;
+  const watch = counts.loose + counts.single;
+  const info = counts.over;
+  if (!strong && !watch && !info) return { title: "No update affects your trade in these reports.", none: "", read, counts: null };
   const title = strong
     ? `${countWord(strong)} ${plural(strong, "update")} ${strong === 1 ? "affects" : "affect"} your trade${watch ? `; ${countWord(watch, false)} more to watch` : ""}.`
     : watch ? `Nothing confirmed on your goods or routes. ${countWord(watch)} to watch.` : "Nothing confirmed on your goods or routes.";
   // a reader who trades goods looks for duties and controls first: when none is on the page, say so
-  const none = shown.some((s) => lead(s).category === "policy") || data.failed ? "" : " No report of a duty, quota, ban or control that reaches your goods.";
-  return { title, lede: `${parts.join(", ")}.${none}`, read };
+  const none = shown.some((s) => lead(s).category === "policy") || data.failed ? "" : "No report of a duty, quota, ban or control that reaches your goods.";
+  return { title, none, read, counts };
 }
 
 /** A business to start onboarding with, handed over when the reader picks one here. */
@@ -1024,7 +1052,7 @@ function readHidden(): string[] {
 
 /** Every lane of the reader's trade with the updates that touch it, or none: "checked, nothing" must not look like
  *  "not checked", and a lane must not be both hit and clean. */
-type LaneHit = { title: string; word: string; firm: boolean; loose: boolean; hidden: boolean; rank: number };
+type LaneHit = { title: string; word: string; tone: Tone; firm: boolean; loose: boolean; hidden: boolean; rank: number };
 
 /** A lane with nothing on it: say whether nothing touched it, or reports did and were set aside. */
 function laneNone(aside: number, more: boolean): string {
@@ -1042,7 +1070,7 @@ function lanesOf(profile: Profile, items: Story[], hidden: string[], aside: Stor
   for (const s of items) {
     const st = status(s);
     if (st.tier === "over") continue;
-    const e: LaneHit = { title: title(s), word: st.word, firm: st.tier !== "single" && st.tier !== "loose", loose: st.tier === "loose",
+    const e: LaneHit = { title: title(s), word: st.word, tone: st.tone, firm: st.tier !== "single" && st.tier !== "loose", loose: st.tier === "loose",
       hidden: hidden.includes(s.storyline.id), rank: order.indexOf(st.tier) };
     for (const x of [s.match, ...(s.also ?? [])]) {
       const k = laneKey(x.lane);
@@ -1070,6 +1098,30 @@ function lanesOf(profile: Profile, items: Story[], hidden: string[], aside: Stor
   return { everywhere: all, rows: merged };
 }
 
+const LANE_FOLD = 2;      // a lane with firm updates shows them, and folds more than this many unconfirmed ones
+
+/** What touches one lane, a line each: the status in its colour, then the update. On a lane that has confirmed
+ *  updates, a long tail of single reports and loose matches is folded under them. */
+function LaneHits({ hits }: { hits: LaneHit[] }) {
+  const line = (x: LaneHit) => (
+    <li key={x.title} className={x.firm && !x.hidden ? "" : "weak"}>
+      <span className={`lane-tag ${x.firm ? x.tone : "info"}`}>{x.word}</span> {x.title}{x.hidden ? " (hidden by you)" : ""}
+    </li>
+  );
+  const firm = hits.filter((x) => x.firm);
+  const weak = hits.filter((x) => !x.firm);
+  if (!firm.length || weak.length <= LANE_FOLD) return <ul className="lane-hits">{hits.map(line)}</ul>;
+  return (
+    <>
+      <ul className="lane-hits">{firm.map(line)}</ul>
+      <details className="lane-more">
+        <summary>{weak.length} more, not confirmed or not naming your goods</summary>
+        <ul className="lane-hits">{weak.map(line)}</ul>
+      </details>
+    </>
+  );
+}
+
 /** The updates as the route map draws them: a single report or a loose match does not colour a lane. */
 function mapUpdates(items: Story[], hidden: string[]): MapUpdate[] {
   return items.filter((s) => !hidden.includes(s.storyline.id)).flatMap((s) => {
@@ -1077,7 +1129,7 @@ function mapUpdates(items: Story[], hidden: string[]): MapUpdate[] {
     if (st.tier === "over") return [];
     const L = lead(s);
     return [{
-      id: s.storyline.id, title: title(s), word: st.word,
+      id: s.storyline.id, title: title(s), word: st.word, reports: s.storyline.reports,
       weight: st.tier === "now" ? "act" as const : st.tier === "soon" || st.tier === "early" ? "watch" as const : "none" as const,
       chokepoint: L.category === "disruption" ? L.chokepoint ?? s.chokepoint ?? null : null,
       lanes: [s.match, ...(s.also ?? [])].map((x) => ({ good: x.lane.good, origin: x.lane.origin, dest: x.lane.dest, route: x.channel === "route" })),
@@ -1186,16 +1238,22 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   // on a wide screen the list stays put and the update that is picked opens beside it, with the map above it
   const split = wide && shown.length > 0;
   const picked = split ? shown.find((s) => s.storyline.id === pick) ?? ordered[0] ?? null : null;
-  const map = data && profile.matching ? <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)} /> : null;
+  // the map is the page's backdrop; it travels to the lane or the strait of the update the reader picks
+  const map = data && profile.matching ? (
+    <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)}
+      focus={split ? pick : null} onReset={() => setPick(null)} />
+  ) : null;
   const lists = (
     <>
       {TIERS.map(({ tier, title: t, note }) => {
         const items = (data?.items ?? []).filter((s) => status(s).tier === tier);
         if (!items.length) return null;
         return (
-          <section key={tier} className="stack" style={{ gap: 10 }} aria-label={t}>
-            <div className="section-head" style={{ padding: 0 }}>
+          <section key={tier} id={`tier-${tier}`} className={`stack tier-group ${tier}`} style={{ gap: 10 }} aria-label={t}>
+            <div className="section-head tier-head" style={{ padding: 0 }}>
+              <i className="tier-mark" aria-hidden="true" />
               <h2 className="h2">{t}</h2>
+              <span className="tier-count" aria-label={`${items.length} ${plural(items.length, "update")}`}>{items.length}</span>
               <span className="muted s15">{note}</span>
             </div>
             <ul className="updates">
@@ -1226,7 +1284,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               {everywhere.length > 0 && (
                 <tr>
                   <th scope="row">Every lane</th>
-                  <td>{everywhere.map((x, i) => <span key={x.title} className={x.firm ? "" : "muted"}>{i > 0 && "; "}<span className="lane-tag">{x.word}</span> {x.title}{x.hidden ? " (hidden by you)" : ""}</span>)}</td>
+                  <td><LaneHits hits={everywhere} /></td>
                 </tr>
               )}
               {lanes.map((l) => (
@@ -1234,10 +1292,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
                   <th scope="row">{l.text}</th>
                   <td>
                     {!l.hits.length && <span className="muted">{laneNone(l.aside, everywhere.length > 0)}</span>}
-                    {l.hits.length > 0 && !l.hits.some((x) => x.firm) && <span className="muted">{l.hits.some((x) => x.loose) ? "Your goods are not named: " : "Not confirmed: "}</span>}
-                    {l.hits.map((x, i) => (
-                      <span key={x.title} className={x.firm && !x.hidden ? "" : "muted"}>{i > 0 && "; "}<span className="lane-tag">{x.word}</span> {x.title}{x.hidden ? " (hidden by you)" : ""}</span>
-                    ))}
+                    {l.hits.length > 0 && !l.hits.some((x) => x.firm) && <span className="lane-caveat muted">{l.hits.some((x) => x.loose) ? "Your goods are not named: " : "Not confirmed: "}</span>}
+                    {l.hits.length > 0 && <LaneHits hits={l.hits} />}
                   </td>
                 </tr>
               ))}
@@ -1253,18 +1309,24 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       )}
     </>
   );
-  return (
-    <section className="stack" style={{ gap: 24 }} aria-label="From the news">
-      <LiveStrip live={live} now={now} />
-      <div className="stack news-head" style={{ gap: 8 }}>
+  const hero = (
+    <div className="news-hero">
+      <div className="stack news-head" style={{ gap: 10 }}>
+        <LiveStrip live={live} now={now} />
         <Tracking profile={profile} />
         {h ? (
           <>
             <h2 className="h1">{h.title}</h2>
-            <p className="lede">{h.lede} <span className="lede-read">{h.read}</span></p>
+            <p className="news-read">{h.none && <strong>{h.none} </strong>}<span className="lede-read">{h.read}</span></p>
           </>
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
       </div>
+      {map}
+      {h?.counts && <TierStrip counts={h.counts} />}
+    </div>
+  );
+  const notices = (
+    <>
       {data && unread > 0 && (
         <div className="card" role="alert">
           <p style={{ margin: 0 }}>
@@ -1275,12 +1337,16 @@ export function NewsForYou({ profile }: { profile: Profile }) {
         </div>
       )}
       {data && !data.items.length && !unread && <Empty data={data} profile={profile} />}
+    </>
+  );
+  return (
+    <section className="stack" style={{ gap: 24 }} aria-label="From the news">
       {split ? (
         <div className="news-split">
-          <div className="stack news-list" style={{ gap: 24 }}>{map}{lists}</div>
+          <div className="stack news-list" style={{ gap: 24 }}>{hero}{notices}{lists}</div>
           <aside className="news-side" aria-label="The selected update" ref={side}>
             {picked && (
-              <div className="side-detail" key={picked.storyline.id}>
+              <div className={`side-detail tone-${status(picked).tone}`} key={picked.storyline.id}>
                 <div className="upd-meta"><span className={`status ${status(picked).tone}`}><i aria-hidden />{status(picked).word}</span><span className="muted small">j / k: next, previous</span></div>
                 <h3 className="upd-title">{title(picked)}</h3>
                 <Detail brief s={picked} profile={profile} onHide={() => hide(picked.storyline.id)} onAnswer={() => bump((x) => x + 1)} />
@@ -1288,7 +1354,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
             )}
           </aside>
         </div>
-      ) : <>{map}{lists}</>}
+      ) : <>{hero}{notices}{lists}</>}
       {shown.length > 0 && (
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
           <button type="button" className="btn-outline sm" onClick={copyShort}>{copied === "short" ? "Copied" : "Copy short list"}</button>

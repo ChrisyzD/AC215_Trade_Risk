@@ -5,6 +5,7 @@ import { api } from "../api";
 import { CalibrationPlot, CalibrationTable, useTableToggle } from "../components/charts";
 import { pct as chance } from "../components/News";
 import { Loading, Problem } from "../components/Shell";
+import { Meter, RangeTrack, StackBar } from "../components/visual";
 import { fmt, pct, plural } from "../format";
 import { useApp, useAsync } from "../state";
 import type {
@@ -40,10 +41,22 @@ const OUTCOMES: [NewsOutcomeFilter | "", string][] = [
   ["", "All"], ["settled", "Settled"], ["happened", "Came true"], ["did_not_happen", "Did not happen"],
   ["void", "Could not be settled"], ["pending", "Not settled yet"],
 ];
+/** An outcome is not good or bad news: a 2% forecast that did not happen was right. So the colours say settled or
+ *  not, never right or wrong. */
 const OUTCOME: Record<NewsOutcome, [string, string]> = {
-  happened: ["Came true", "ink"], did_not_happen: ["Did not happen", "outline"], void: ["Could not be settled", "dashed"],
-  due: ["Due, being settled", "dashed"], not_due: ["Not yet due", "dashed"],
+  happened: ["Came true", "status done"], did_not_happen: ["Did not happen", "status info"], void: ["Could not be settled", "status watch"],
+  due: ["Due, being settled", "chip dashed"], not_due: ["Not yet due", "chip dashed"],
 };
+
+/** Settled and open forecasts as the parts of one bar. */
+function parts(c: { happened: number; did_not_happen: number; void: number; due: number; not_due: number }) {
+  return [
+    { key: "happened", n: c.happened, label: "came true" },
+    { key: "did_not", n: c.did_not_happen, label: "did not happen" },
+    { key: "void", n: c.void, label: "could not be settled" },
+    { key: "pending", n: c.due + c.not_due, label: "not yet due" },
+  ];
+}
 
 const num = (n: number) => n.toLocaleString("en-US");
 const count = (n: number, one: string, many?: string) => `${num(n)} ${plural(n, one, many)}`;
@@ -70,7 +83,10 @@ function Cell({ b, ours }: { b: NewsTrackBin; ours: boolean }) {
   return (
     <>
       {b.scored ? (
-        <><span className="bold">{num(b.came_true)} of {num(b.scored)}</span> <span className="muted">({pct(b.came_true / b.scored)})</span></>
+        <>
+          <span className="bold">{num(b.came_true)} of {num(b.scored)}</span> <span className="muted">({pct(b.came_true / b.scored)})</span>
+          <RangeTrack lo={b.lo} hi={b.hi} observed={b.came_true / b.scored} />
+        </>
       ) : <span className="muted">–</span>}
       {ours && b.pending > 0 && <span className="small muted" style={{ display: "block" }}>{num(b.pending)} not settled yet</span>}
     </>
@@ -97,6 +113,7 @@ function QuestionCard({ q, baseRates }: { q: NewsTrackQuestion; baseRates: boole
       </div>
       {q.issued ? (
         <>
+          <StackBar parts={parts(q)} />
           <p className="s15" style={{ margin: 0 }}>
             <span className="semibold">{count(q.issued, "forecast")}</span> on {on}. {settledText(q)}
           </p>
@@ -123,9 +140,11 @@ function QuestionCard({ q, baseRates }: { q: NewsTrackQuestion; baseRates: boole
               </tbody>
             </table>
           </div>
+          <p className="track-key">
+            <span><RangeTrack lo={0.33} hi={0.66} observed={0.5} />Band: the range of probability given. Dot: how often those forecasts came true. A dot inside its band means the range held.</span>
+          </p>
           <ul className="small muted stack" style={{ margin: 0, paddingLeft: 18, gap: 4 }}>
-            <li>Each column puts every settled forecast in the range of its own probability; a cell says how many of
-              those came true. Ranges no column used are left out.</li>
+            <li>Each column sorts its own settled forecasts by the probability it gave. Ranges no column used are left out.</li>
             {q.baselines.map((b) => <li key={b.name}><span className="semibold">{b.label}</span>: {b.about}</li>)}
             {baseRates && q.baselines.some((b) => b.name.startsWith("instrument")) && (
               <li>For now our forecasts are these historical rates, so the two columns nearly agree. A model reading
@@ -141,22 +160,22 @@ function QuestionCard({ q, baseRates }: { q: NewsTrackQuestion; baseRates: boole
 function ForecastRow({ f }: { f: NewsTrackItem }) {
   const [label, chip] = OUTCOME[f.outcome];
   return (
-    <li className="stack" style={{ gap: 6, padding: "16px 0" }}>
+    <li className="forecast">
       <div className="chips">
-        <span className={`chip ${chip}`}>{label}</span>
+        <span className={chip}>{chip.startsWith("status") && <i aria-hidden />}{label}</span>
         <span className="chip inset">{f.name}</span>
         {f.threads > 1 && <span className="muted">on {f.threads} threads</span>}
       </div>
       <span className="row-title">{f.title ?? "A storyline in the news"}</span>
       <span className="s15">
-        On {fmt(f.issued_at)} we said <span className="bold">{f.p == null ? "–" : chance(f.p)}</span>
+        {f.p != null && <Meter p={f.p} />}On {fmt(f.issued_at)} we said <span className="bold">{f.p == null ? "–" : chance(f.p)}</span>
         {f.word ? ` (${f.word.toLowerCase()})` : ""}: {f.text.charAt(0).toLowerCase()}{f.text.slice(1)}
       </span>
       <span className="s15">{f.result}</span>
       {f.documents.length > 0 && (
-        <ul className="small stack" style={{ margin: 0, paddingLeft: 18, gap: 2 }} aria-label="Official documents">
+        <ul className="forecast-docs" aria-label="Official documents">
           {f.documents.map((d, i) => (
-            <li key={`${d.url}-${i}`}>
+            <li key={`${d.url}-${i}`} title={d.title ?? undefined}>
               <span className="muted">{fmt(d.date)} · </span>
               {d.url ? <a href={d.url} target="_blank" rel="noreferrer">{d.title}</a> : d.title}
               {d.source ? <span className="muted"> · {d.source}</span> : null}
@@ -205,6 +224,7 @@ function NewsTrackRecord() {
     <>
       <Header d={d} />
       <section className="card" aria-label="All forecasts">
+        <StackBar parts={parts(d)} />
         <p className="s15" style={{ margin: 0 }}>
           <span className="semibold">{count(d.issued, "forecast")}</span> issued on {count(d.days, "day")}, on{" "}
           {count(d.measures, "measure")} and {count(d.storylines, "news storyline")}. {settledText(d)}

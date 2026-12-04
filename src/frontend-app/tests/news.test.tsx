@@ -116,7 +116,11 @@ describe("The news page", () => {
     stubApi(api([story("s1")]));
     renderAt("/", TRADER);
     expect(await screen.findByRole("heading", { name: "One update affects your trade." })).toBeInTheDocument();
-    expect(screen.getByText(/^1 in effect or under way\./).closest("p")).toHaveTextContent("1 in effect or under way. We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026 against your goods and routes.");
+    const tiers = screen.getByRole("navigation", { name: "Updates by standing" });        // the page as counts, strongest first
+    expect(within(tiers).getByRole("link", { name: "1 In effect or under way" })).toHaveAttribute("href", "#tier-now");
+    expect(within(tiers).queryByRole("link", { name: /Proposed or in talks/ })).not.toBeInTheDocument();   // none: shown as 0, not a link
+    expect(tiers).toHaveTextContent("0 Proposed or in talks");
+    expect(screen.getByText(/^We checked 974 trade reports/)).toHaveTextContent("We checked 974 trade reports from 26 Sep 2026 to 27 Sep 2026 against your goods and routes.");
     expect(screen.getByText(/you buy/).closest("p")).toHaveTextContent("Your trade: you buy auto parts from Mexico and Canada; you sell used machinery to Mexico · next order or shipment 29 Dec 2026");
     const group = screen.getByRole("region", { name: "In effect or under way" });
     const row = group.querySelector<HTMLElement>("details.upd")!;

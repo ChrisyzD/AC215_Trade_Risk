@@ -6,6 +6,7 @@ import { country, fmt, plural } from "../format";
 import { useAsync } from "../state";
 import type { OfficialEvent, OfficialList, OfficialMeasure, OfficialStage } from "../types";
 import { Loading, Problem } from "./Shell";
+import { StageRail } from "./visual";
 
 const STAGES: [OfficialStage | "", string][] = [["", "All"], ["proposal", "Proposed"], ["passed", "Decided"], ["in_force", "In force"]];
 const EVENT: Record<string, string> = {
@@ -36,14 +37,13 @@ export function standing(m: OfficialMeasure): string {
   return since ? `Proposed ${fmt(since)}` : "Proposed";
 }
 
+/** One dated document on a measure's line: the dot takes the colour of the stage the document brought. */
 function Event({ e }: { e: OfficialEvent }) {
   return (
-    <li className="timeline-row">
+    <li className={`timeline-row st-${e.stage ?? "procedural"}`}>
       <span className="timeline-date">{fmt(e.date)}</span>
-      <span className={`chip ${e.stage === "in_force" ? "ink" : e.stage === "scheduled" ? "dashed" : "inset"}`}>
-        {EVENT[e.stage ?? ""] ?? "Step"}
-      </span>
-      <span className="stack" style={{ minWidth: 0, flex: "1 1 260px" }}>
+      <span className="timeline-what">
+        <span className="timeline-step">{EVENT[e.stage ?? ""] ?? "Step"}</span>
         {e.url ? <a href={e.url} target="_blank" rel="noreferrer">{e.title}</a> : <span>{e.title}</span>}
         <span className="small muted">{e.source_label}{e.note ? ` · ${e.note}` : ""}</span>
       </span>
@@ -51,14 +51,18 @@ function Event({ e }: { e: OfficialEvent }) {
   );
 }
 
+/** How far along the four steps an official measure is: the record starts at "proposed", never at a rumour. */
+const AT: Record<string, number> = { proposal: 1, passed: 2, in_force: 3 };
+
 function Item({ m }: { m: OfficialMeasure }) {
   const next = m.next_date && m.next_date_kind ? `Next: ${NEXT[m.next_date_kind] ?? m.next_date_kind} ${fmt(m.next_date)}` : null;
   return (
-    <article className="stack" style={{ gap: 8, padding: "18px 0" }} aria-label={m.title}>
+    <article className="measure-item" aria-label={m.title}>
       <div className="chips">
+        <span className={`status ${m.status !== "active" ? "info" : m.stage === "in_force" ? "act" : m.stage === "passed" ? "soon" : "watch"}`}><i aria-hidden />{standing(m)}</span>
+        {m.status === "active" && AT[m.stage] != null && <StageRail at={AT[m.stage]} />}
         <span className="chip inset">{m.instrument_label}</span>
-        <span className={`chip ${m.stage === "in_force" && m.status === "active" ? "ink" : "outline"}`}>{standing(m)}</span>
-        {m.rates.length > 0 && <span className="chip">{m.rates.slice(0, 3).map((r) => `${r}%`).join(", ")}</span>}
+        {m.rates.length > 0 && <span className="chip rate">{m.rates.slice(0, 3).map((r) => `${r}%`).join(", ")}</span>}
       </div>
       <h3 className="h3">{m.title}</h3>
       <div className="small muted">
