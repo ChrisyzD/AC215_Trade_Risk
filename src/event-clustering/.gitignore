@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Only source, reproducibility configs and reports belong in Git, never model downloads or generated runs.
+experiments/production_smoke/work/
+experiments/**/ledger.jsonl
+cache/
+vector-cache/
+outputs/
+coverage.xml
+junit.xml
+
+# The root ignores JSON broadly; these narrowly scoped non-secret configs are required to reproduce inference.
+!configs/production/*.json

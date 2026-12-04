@@ -1,0 +1,71 @@
+{
+ "frozen_at": "2026-12-02T11:33:44-0500",
+ "sha256": {
+  "experiment.json": "473ce5c57eeafc630fa7b511dd1ba54d82108e5c257f532c60dbaa576d3e123f",
+  "configs/m2_bge.json": "97f95ae710473a7667a27252a1086e019409985bad6be4752d3115c42b4bcc4c",
+  "configs/m1_llm_batch.json": "9f1314ded5ce1b27c613fac46a49714037bab73751a7f47a3296bd8284709877",
+  "configs/m3c_hybrid_reject_lo_0.75.json": "886dcec876f915f245ed2ceda7b79b960b7bf7b197539c50512455e045b086de",
+  "configs/m3b_hybrid_reject_lo_0.70.json": "2ec66059fa3dcacc009e883a10f32cdbe126f5f9f56a1865ad37fe63f92e481b",
+  "configs/m3a_hybrid_reject_lo_0.65.json": "5c63d025a6463977a49ebe824d9b0486896950e7c32e4626a6256f579a36ccb5"
+ },
+ "note": "written before any run of this series and before any score of it exists",
+ "amendments": [
+  {
+   "at": "2026-12-02T11:38:55-0500",
+   "file": "configs/m1_llm_batch.json",
+   "change": "reconcile_window 400 -> 1000",
+   "old_sha256": "9f1314ded5ce1b27c613fac46a49714037bab73751a7f47a3296bd8284709877",
+   "new_sha256": "5439849d2f15e10f0aee8c24981fe676f862feb2b43f1f85a4a13f358737beaf",
+   "reason": "The first M1 run (window 400) found 572 local clusters and had to split reconciliation into 2 windows (reconciliation_complete=false), although one request fits: 400 was a conservative default, not an API limit. Global reconciliation is the intended M1 design.",
+   "made_before_any_score_of_this_series": true,
+   "first_run_kept": "policy_validation_v1/runs/m1_llm_batch/runs/20261202T163816798083Z-75707b (immutable, no longer CURRENT)"
+  },
+  {
+   "at": "2026-12-02T15:25:57-0500",
+   "file": "experiment.json + configs/v2b_cluster_hybrid_reject_lo_0.70.json",
+   "change": "added run v2b_cluster_hybrid_reject_lo_0.70 (additional budget 1.5 USD on the shared ledger)",
+   "old_sha256": "473ce5c57eeafc630fa7b511dd1ba54d82108e5c257f532c60dbaa576d3e123f",
+   "new_sha256": "544f062974314c2b30fa151dcac77792b831640884633564b6357697e7dc9e2d",
+   "reason": "Hybrid V2 experiment requested after the first series; the other runs, configs and the evaluation policy are unchanged. The V2-B routing analysis (label-free) was written before the run.",
+   "made_before_any_score_of_this_run": true
+  },
+  {
+   "at": "2026-12-02T16:01:43-0500",
+   "file": "experiment.json",
+   "change": "operational.workers 4 -> 1",
+   "reason": "Disruption extraction runs concurrently; concurrency 1 requested. Operational only: no model, prompt, algorithm, dataset or evaluation change. Endpoint moved to the US multi-region (https://aiplatform.us.rep.googleapis.com, location us) through env VERTEX_BASE_URL/VERTEX_LOCATION because the global endpoint returned 429; cache keys unchanged.",
+   "made_before_any_score_of_this_run": true
+  },
+  {
+   "at": "2026-12-02T16:15:58-0500",
+   "file": "(design revision, no run added)",
+   "change": "Hybrid V2 gains config routing='mention' (selective mention routing) + rep_n; default routing='cluster' keeps the original V2-B behaviour, config and recorded results unchanged",
+   "reason": "Requested after the whole-cluster V2-B routed 78.1% of mentions. Offline only: no LLM call, no score. configs/v2b_selective_mention_routing_reject_lo_0.70.json is NOT part of experiment.json and was not run.",
+   "made_before_any_score_of_this_run": true
+  },
+  {
+   "at": "2026-12-02T22:16:10-0500",
+   "file": "experiment.json + configs/v2b_deepseek_cluster_hybrid_reject_lo_0.70.json",
+   "change": "added run v2b_deepseek_cluster_hybrid_reject_lo_0.70 (same V2-B config, LLM = deepseek-v4.1-flash via Vertex Model Garden, 4 workers, additional budget 1.5 USD)",
+   "reason": "Gemini 3.8 Flash returned persistent 429 (capacity). Requested by the user: lightweight DeepSeek run of V2-B only. The Gemini V2-B run stays pending, not replaced.",
+   "made_before_any_score_of_this_run": true
+  },
+  {
+   "at": "2026-12-03T07:49:39-0500",
+   "file": "experiment.json",
+   "change": "DeepSeek V2-B marked incomplete_abandoned; Gemini V2-B additional budget 1.5 -> 1.048 (0.452 already spent), workers 1",
+   "reason": "User decision after the DeepSeek reconciliation timeouts; Gemini 3.8 Flash answers again on global, us and eu (minimal probes 12:49Z). No config, prompt, model or algorithm change.",
+   "made_before_any_score_of_this_run": true
+  }
+ ],
+ "current_sha256": {
+  "experiment.json": "63c926e868f54df04154e295a118d3b18233e0f4430589ecfa0db73f53e751f5",
+  "configs/m2_bge.json": "97f95ae710473a7667a27252a1086e019409985bad6be4752d3115c42b4bcc4c",
+  "configs/m1_llm_batch.json": "5439849d2f15e10f0aee8c24981fe676f862feb2b43f1f85a4a13f358737beaf",
+  "configs/m3c_hybrid_reject_lo_0.75.json": "886dcec876f915f245ed2ceda7b79b960b7bf7b197539c50512455e045b086de",
+  "configs/m3b_hybrid_reject_lo_0.70.json": "2ec66059fa3dcacc009e883a10f32cdbe126f5f9f56a1865ad37fe63f92e481b",
+  "configs/m3a_hybrid_reject_lo_0.65.json": "5c63d025a6463977a49ebe824d9b0486896950e7c32e4626a6256f579a36ccb5",
+  "configs/v2b_cluster_hybrid_reject_lo_0.70.json": "7987f84e7fee876f890c41f4abb21aee22b8e6b87c6fa077d5210fe09f981d3b",
+  "configs/v2b_deepseek_cluster_hybrid_reject_lo_0.70.json": "6d96ae933bb2059708a40445b0be7780498190aa9b4373b9f1c9fab18563fc1c"
+ }
+}

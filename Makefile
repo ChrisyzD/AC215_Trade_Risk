@@ -23,7 +23,9 @@ status:  ## containers, exit codes, and the processed days on disk
 
 test:  ## unit and integration tests for every service, in each service's own environment (the services CI runs)
 	cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py
-	cd src/data-processor && uv run pytest -q
+	cd src/data-processor && uv run --group events pytest -q
+	cd src/event-extractor && uv run pytest -q
+	cd src/event-clustering && uv run pytest -q
 	cd src/api-service && uv run pytest -q
 	cd src/rag-baseline && uv run pytest -q
 	cd src/measure-registry && uv run pytest -q
@@ -33,6 +35,7 @@ test:  ## unit and integration tests for every service, in each service's own en
 	cd src/ml-workflow && uv run pytest -q
 	cd src/relevance-tuner && uv run pytest -q
 	cd src/frontend-app && npm test -- --run
+	@echo "event-clustering-model (Linux/Docker only): src/event-clustering-model/docker-shell.sh --build python -m pytest -q"
 
 test-docker:  ## the Python suites inside their dev containers (no host Python needed)
 	docker compose --profile dev build dev-collector dev-processor dev-registry dev-forecaster dev-web
@@ -42,6 +45,7 @@ test-docker:  ## the Python suites inside their dev containers (no host Python n
 	docker compose run --rm dev-forecaster pytest -q
 	docker compose run --rm dev-web
 	docker compose run --rm dev-web npm run typecheck
+	src/event-clustering-model/docker-shell.sh --build python -m pytest -q -p no:cacheprovider
 
 registry:  ## fetch the Federal Register (skips years on disk) and rebuild the measure registry, in Docker
 	docker compose --profile model run --build --rm measure-registry fetch-fr

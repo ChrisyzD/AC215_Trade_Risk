@@ -1,0 +1,39 @@
+[project]
+name = "trade-risk-event-clustering-model-cpu"
+version = "0.1.0"
+description = "Local Linux CPU environment for the model container. GPU training keeps using ../uv.lock (CUDA PyTorch)."
+requires-python = ">=3.12,<3.13"
+# Same versions as ../uv.lock; only the PyTorch build differs (CPU wheels instead of CUDA).
+dependencies = [
+    "trade-risk-event-clustering-model",
+    "trade-risk-event-clustering",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "pyarrow==26.0.1",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+encoder = ["sentence-transformers==6.3.0", "transformers==5.24.1", "torch==2.15.0"]
+llm = ["google-genai==3.6.1"]
+track = ["wandb==0.31.2"]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux'"]
+# Transitive versions held to ../uv.lock
+constraint-dependencies = [
+    "cryptography==50.0.2", "google-auth==2.63.1", "httpcore2==2.17.0", "httpx2==2.17.0", "regex==2026.11.30",
+    "opentelemetry-api==1.45.2", "opentelemetry-sdk==1.45.2", "opentelemetry-proto==1.45.2",
+    "opentelemetry-exporter-otlp-proto-common==1.45.2", "opentelemetry-semantic-conventions==0.66b2",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+trade-risk-event-clustering-model = { path = "..", editable = true }
+trade-risk-event-clustering = { path = "../../event-clustering", editable = true }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

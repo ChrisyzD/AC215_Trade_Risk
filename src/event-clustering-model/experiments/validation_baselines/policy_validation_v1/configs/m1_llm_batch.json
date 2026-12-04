@@ -1,0 +1,1 @@
+{"batch": 40, "reconcile_window": 1000, "evidence_chars": 500, "member_chars": 300, "max_output_tokens": 16384}

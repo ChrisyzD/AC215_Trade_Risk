@@ -1,0 +1,14 @@
+{
+ "algorithm": "online_best",
+ "threshold": 0.75,
+ "same_article": false,
+ "k": 10,
+ "variant": "desc",
+ "accept_hi": 0.85,
+ "reject_lo": 0.7,
+ "batch": 40,
+ "reconcile_window": 1000,
+ "evidence_chars": 500,
+ "member_chars": 300,
+ "max_output_tokens": 16384
+}
