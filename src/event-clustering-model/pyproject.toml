@@ -1,0 +1,42 @@
+[project]
+name = "trade-risk-event-clustering-model"
+version = "0.1.0"
+description = "Offline event clustering research, dataset preparation, fine-tuning and evaluation."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "trade-risk-event-clustering",
+    "numpy>=2.0.0",
+    "pandas>=3.0.6",
+    "pyarrow>=26.0.0",
+]
+
+[project.scripts]
+event-clustering-model = "trade_risk_event_clustering_model.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+# BGE and its fine-tuning (torch); the LLM and Hybrid judge; experiment tracking
+encoder = [
+    "sentence-transformers>=3.0.0",
+]
+llm = [
+    "google-genai>=2.31",
+]
+track = [
+    "wandb>=0.22",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.uv.sources]
+trade-risk-event-clustering = { path = "../event-clustering", editable = true }

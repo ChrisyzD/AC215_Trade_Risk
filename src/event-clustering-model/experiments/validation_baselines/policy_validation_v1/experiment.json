@@ -1,0 +1,92 @@
+{
+ "experiment_id": "policy-validation-v1",
+ "scope": "Policy-only end-to-end validation. Disruption mentions are not part of this population; nothing here describes the complete Trade Risk event population.",
+ "partition": "validation",
+ "frozen_inputs": {
+  "mentions": 663,
+  "articles": 402,
+  "mention_ids_sha256": "5043655b337bb7be27478138377bc33b4633793060bcb7d9239f4699c9f27916",
+  "encoder": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "text_variant": "desc"
+ },
+ "evaluation_policy": "../reports/evaluation_policy_frozen.json (validation-evaluation-policy-v1, written before any score of this series)",
+ "llm": {
+  "model": "gemini-3.8-flash",
+  "location": "global",
+  "thinking_level": "LOW",
+  "seed": 215,
+  "prompt_version": "batch-cluster-v1",
+  "rules": "cluster-rules-v1.2"
+ },
+ "budget": {
+  "aggregate_cap_usd": 10.0,
+  "ledger": "ledger.jsonl",
+  "price_basis": "judge.PRICE list price (input 1.50 / output 7.50 per 1M tokens)",
+  "note": "smoke test, repairs and retried requests all count; the CLI caps every run at cap minus ledger spend"
+ },
+ "smoke": {
+  "limit": 60,
+  "runs": [
+   "m1_llm_batch",
+   "m3a_hybrid_reject_lo_0.65"
+  ],
+  "scored": false
+ },
+ "runs": [
+  {
+   "label": "m2_bge",
+   "method": "bge",
+   "config": "configs/m2_bge.json",
+   "note": "documented B0 baseline (desc, online best link, 0.75; MS4 plan section 3); not selected on reference scores"
+  },
+  {
+   "label": "m1_llm_batch",
+   "method": "llm_batch",
+   "config": "configs/m1_llm_batch.json"
+  },
+  {
+   "label": "m3c_hybrid_reject_lo_0.75",
+   "method": "bge_pairs",
+   "config": "configs/m3c_hybrid_reject_lo_0.75.json",
+   "name": "cost-efficient"
+  },
+  {
+   "label": "m3b_hybrid_reject_lo_0.70",
+   "method": "bge_pairs",
+   "config": "configs/m3b_hybrid_reject_lo_0.70.json",
+   "name": "balanced"
+  },
+  {
+   "label": "m3a_hybrid_reject_lo_0.65",
+   "method": "bge_pairs",
+   "config": "configs/m3a_hybrid_reject_lo_0.65.json",
+   "name": "LLM-intensive"
+  },
+  {
+   "label": "v2b_cluster_hybrid_reject_lo_0.70",
+   "method": "bge_cluster_hybrid",
+   "config": "configs/v2b_cluster_hybrid_reject_lo_0.70.json",
+   "name": "Hybrid V2-B (cluster-level)",
+   "additional_budget_usd": 1.048,
+   "note": "BGE clusters of M2 (online_best 0.75); clusters holding an uncertain pair (0.70<=cos<0.85, global top-10) go to the M1 batch Full LLM; others kept | additional budget = 1.5 minus 0.452 already spent in this V2 experiment (0.026 Gemini + 0.426 DeepSeek)",
+   "workers": 1
+  },
+  {
+   "label": "v2b_deepseek_cluster_hybrid_reject_lo_0.70",
+   "method": "bge_cluster_hybrid",
+   "config": "configs/v2b_deepseek_cluster_hybrid_reject_lo_0.70.json",
+   "name": "Hybrid V2-B (cluster-level), DeepSeek v4.1 Flash",
+   "judge_provider": "deepseek",
+   "workers": 4,
+   "additional_budget_usd": 1.5,
+   "note": "same config as the Gemini V2-B; only the LLM differs (Vertex Model Garden deepseek-v4.1-flash, reasoning_effort low, priced 0.6/2.4 per 1M tokens, unverified) | INCOMPLETE: Stage 1 done (18 requests, $0.426, cached), Stage 2 reconciliation timed out twice (10 and 20 min); experiment stopped, never to be mixed with Gemini results",
+   "status": "incomplete_abandoned"
+  }
+ ],
+ "no_parameter_search": true,
+ "test_partition": "sealed, not used",
+ "operational": {
+  "workers": 1,
+  "note": "parallel LLM requests of M1 stage 1 and M3 pair batches, added after the smoke test showed ~100 s per request; changes wall-clock only (requests are content-addressed, results assembled in chunk order). Smoke runs used 1 worker."
+ }
+}

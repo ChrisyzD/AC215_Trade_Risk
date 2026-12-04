@@ -41,6 +41,15 @@ gcp = [
 jev = [
     "typesafe-sdk>=0.7.5",
 ]
+# Event extraction moved to src/event-extractor. The processor's reference annotation (event_identity,
+# event_reference, event_protocol) imports it through the aliases in event_data: `uv sync --group events`. Not a default group, so the images (prod, pipeline: layers 1-3 only) never
+# need the sibling folder.
+events = [
+    "trade-risk-event-extractor",
+]
+
+[tool.uv.sources]
+trade-risk-event-extractor = { path = "../event-extractor", editable = true }
 [tool.pytest.ini_options]
 pythonpath = ["tests"]
 testpaths = ["tests"]  # not the archived tests under src/trade_risk_processor/legacy_rag

@@ -1,0 +1,6 @@
+*
+!src/
+!src/event-clustering/
+!src/event-clustering/experiments/
+!src/event-clustering/experiments/production_smoke/
+!src/event-clustering/experiments/production_smoke/*.py

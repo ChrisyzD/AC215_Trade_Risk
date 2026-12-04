@@ -26,10 +26,14 @@ jobs:
       fail-fast: false
       matrix:
         service: [data-collector, data-processor, api-service, rag-baseline, measure-registry, forecaster,
-                  model-training, model-deploy, ml-workflow, relevance-tuner]
+                  model-training, model-deploy, ml-workflow, relevance-tuner, event-clustering, event-extractor,
+                  event-clustering-model]
     defaults:
       run:
         working-directory: src/${{ matrix.service }}
+    env:
+      # data-processor's event reference annotation imports the extractor (src/event-extractor) through aliases
+      GROUPS: ${{ matrix.service == 'data-processor' && '--group events' || '' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -39,7 +43,7 @@ jobs:
           cache-dependency-glob: src/${{ matrix.service }}/uv.lock
 
       - name: Install (locked)
-        run: uv sync --frozen
+        run: uv sync --frozen $GROUPS
 
       # Blocking: syntax errors and undefined names only, so CI never fails on style in existing code.
       - name: Lint (errors)
@@ -54,7 +58,7 @@ jobs:
       # The GCS integration test needs a real bucket and is skipped here.
       - name: Test with coverage
         run: |
-          uv run --frozen --with pytest-cov pytest -q \
+          uv run --frozen $GROUPS --with pytest-cov pytest -q \
             --ignore=tests/test_gcs_integration.py \
             --cov=src --cov-report=term --cov-report=xml:coverage.xml --cov-fail-under=50 \
             --junitxml=junit.xml

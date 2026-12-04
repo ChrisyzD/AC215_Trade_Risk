@@ -398,6 +398,132 @@ services:
       - dev-processor-gemini
     command: ["bash"]
 
+  # Event extractor (profile "events"; not part of `docker compose up`): layer 3's output -> policy and disruption event
+  # mentions (src/event-extractor/README.md). One-shot, like the pipeline steps:
+  #   docker compose run --rm event-extractor day 20261123                  # cached answers only
+  #   docker compose run --rm event-extractor pins check /data/events/extraction_campaigns/disruption-v1/pins.json
+  # Paid runs (--live) call Vertex AI with GOOGLE_CLOUD_PROJECT from the shell or .env and your Application Default
+  # Credentials, read-only from ~/.config/gcloud. Without the project nothing is sent. Use PIPELINE_DATA_DIR=./data/dev
+  # for the research data (the frozen event runs are there)
+  event-extractor:
+    profiles: ["events"]
+    build:
+      context: ./src/event-extractor
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/event-extractor:local
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+    volumes:
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    mem_limit: 2g
+    networks:
+      - mlops-network
+
+  # Event extractor development container (profile "dev", like dev-processor): the tests and cached runs, with the
+  # source bind-mounted at its repo path (/repo/src/event-extractor) so code edits need no rebuild. The processor's
+  # source (parity tests) and the collector's dev/ folder (the gold event files) are mounted read-only beside it. No
+  # credentials. See src/event-extractor/README.md
+  dev-extractor:
+    profiles: ["dev"]
+    build:
+      context: ./src/event-extractor
+      target: dev
+    image: trade-risk/event-extractor:dev
+    volumes:
+      - ./src/event-extractor:/repo/src/event-extractor
+      - ./src/data-processor/src:/repo/src/data-processor/src:ro
+      - ./src/data-collector/dev:/repo/src/data-collector/dev:ro
+      - dev-extractor-venv:/opt/venv  # keeps packages the entrypoint syncs across `run --rm` sessions
+      - ${PIPELINE_DATA_DIR:-./data}:/data
+    mem_limit: 2g
+    networks:
+      - mlops-network
+
+  # Production clustering is independent of research partitions/reference labels. Input and pretrained model cache
+  # are read-only, output/vector caches separate. No credentials, network, shared venv, or annotation dependencies.
+  event-clustering:
+    profiles: ["events"]
+    build:
+      context: ./src/event-clustering
+      target: prod
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+    image: trade-risk/event-clustering:cpu-local
+    environment:
+      CLUSTERING_OUTPUT_DIR: /outputs
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - ${CLUSTERING_INPUT_DIR:-./data}:/data:ro
+      - ${CLUSTERING_RESULTS_DIR:-./data/clustering-results}:/outputs
+      - ${CLUSTERING_WORK_DIR:-./data/clustering-work}:/work
+      - ${CLUSTERING_MODEL_CACHE:-./src/event-clustering-model/models/hf_cache}:/models:ro
+    network_mode: none
+    cpus: 2
+    mem_limit: 2g
+
+  dev-clustering:
+    profiles: ["dev"]
+    build:
+      context: ./src/event-clustering
+      target: dev
+    image: trade-risk/event-clustering:cpu-dev
+    environment:
+      CLUSTERING_OUTPUT_DIR: /outputs
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - ./src/event-clustering:/repo/src/event-clustering:ro
+      - ${CLUSTERING_INPUT_DIR:-./data}:/data:ro
+      - ${CLUSTERING_RESULTS_DIR:-./data/clustering-results}:/outputs
+      - ${CLUSTERING_WORK_DIR:-./data/clustering-work}:/work
+      - ${CLUSTERING_MODEL_CACHE:-./src/event-clustering-model/models/hf_cache}:/models:ro
+    network_mode: none
+    cpus: 2
+    mem_limit: 2g
+
+  # Independent offline model environment: explicit dependency on the sibling inference package. Annotation code is
+  # deliberately not mounted/moved here while the existing pinned worker owns it. No credentials or startup sync.
+  dev-clustering-model:
+    profiles: ["model"]
+    build:
+      context: .
+      dockerfile: src/event-clustering-model/Dockerfile
+      target: dev
+      args:
+        TORCH: ${CLUSTERING_MODEL_TORCH:-cpu}
+    image: trade-risk/event-clustering-model:dev
+    environment:
+      CLUSTERING_RESEARCH_ARTIFACTS: /research
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - ./src/event-clustering:/repo/src/event-clustering:ro
+      - ./src/event-clustering-model:/repo/src/event-clustering-model:ro
+      - ${CLUSTERING_MODEL_DATA:-./data/dev}:/data:ro
+      - ${CLUSTERING_RESEARCH_ARTIFACTS:-./src/event-clustering-model/experiments}:/research:ro
+      - ${CLUSTERING_MODEL_WORK:-./data/clustering-model-work}:/work
+      - ${CLUSTERING_MODEL_CACHE:-./src/event-clustering-model/models/hf_cache}:/models:ro
+    network_mode: none
+    cpus: 2
+    mem_limit: 4g
+
+  clustering-replay:
+    profiles: ["clustering-integration"]
+    build:
+      context: .
+      dockerfile: src/event-clustering/experiments/production_smoke/Dockerfile
+    image: trade-risk/clustering-replay:local
+    volumes:
+      - ${CLUSTERING_INTEGRATION_SOURCE:-./data/dev}:/data:ro
+      - ${CLUSTERING_TEST_WORK:-./data/clustering-test-work}:/scratch
+    network_mode: none
+    cpus: 2
+    mem_limit: 2g
+
   # API Service (profile "app"): docker compose --profile app up api-service frontend-app
   # It serves committed seeds from memory (seed/events.jsonl for v1, seed/measures.json.gz for /v2, the web app's
   # API), so it needs neither Postgres nor Chroma yet;
@@ -549,6 +675,8 @@ volumes:
     name: trade-risk-dev-collector-venv
   dev-processor-venv:
     name: trade-risk-dev-processor-venv
+  dev-extractor-venv:
+    name: trade-risk-dev-extractor-venv
 
 networks:
   mlops-network:

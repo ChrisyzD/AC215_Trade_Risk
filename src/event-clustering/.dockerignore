@@ -1,0 +1,17 @@
+# Allowlist: the untracked component also contains local experiments and downloaded model weights.
+*
+!Dockerfile
+!runtime/
+!runtime/pyproject.toml
+!runtime/uv.lock
+!src/
+!src/**
+!tests/
+!tests/**
+!configs/
+!configs/production/
+!configs/production/*.json
+!docker-entrypoint.prod.sh
+!docker-entrypoint.dev.sh
+**/__pycache__/
+**/*.pyc

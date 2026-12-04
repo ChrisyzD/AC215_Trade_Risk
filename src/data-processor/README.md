@@ -13,9 +13,9 @@ The news filter's three layers, one UTC day at a time, on the collector's clean 
   precision 88.4% and recall 88.4% against the reference labels on a sealed test week
   ([experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md)).
 
-The event steps after layer 3 are in development (MS3, work in progress; see
-[Event extraction and clustering](#event-extraction-and-clustering-ms3-work-in-progress)); probabilities and ranking are
-not built yet. The milestone-2 processor is archived in
+The event steps after layer 3 are separate components: [src/event-extractor](../event-extractor/README.md),
+[src/event-clustering](../event-clustering/README.md) and [src/event-clustering-model](../event-clustering-model/README.md)
+(see [Event clustering: migrated](#event-clustering-migrated)); probabilities and ranking are not built yet. The milestone-2 processor is archived in
 [src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
 
 ## Local development
@@ -171,37 +171,38 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   the Vertex standard online list price ($1.50 / $7.50 per 1M for gemini-3.8-flash, twice `PRICES` above, which is
   the batch price), plus retried and failed attempts at their worst case. The ledger carries the spend across
   re-runs. It refuses to run unless the calls go to Vertex AI (GEMINI_API_KEY empty) and explicit caching is off.
-- **Policy-only input** (`policy_input.py`): `python -m trade_risk_processor.policy_input DAY` writes
-  `events/policy_input/<DAY>/` (policy-input-v1) from the selected layer-3 run, for the event dataset
-  (`event_data.l3input`): judged ok on full text with `text_ok`, then tier A relevant policy, B borderline policy, C a
-  fixed sample of 15 relevant disruption articles (audit), every other article with one exclusion reason. The text
-  is the fetch log's (up to 50,000 characters), checked against the text layer 3 judged.
+- **Event extraction input** moved to [src/event-extractor](../event-extractor/README.md). That component reads layer
+  3's output and routes policy and disruption articles to their extractors (policy-input-v1: `event-extractor input
+  DAY --version policy-input-v1`).
 
-## Event extraction and clustering (MS3, work in progress)
+## Event clustering: migrated
 
-Experimental packages for event-level trade-risk intelligence: Layer 3 policy articles become event mentions, which
-are clustered into canonical events. None of them is deployed; every output is an immutable run under
+The Milestone 3 clustering and evaluation packages (`event_cluster`: Full LLM, BGE embedding baseline, selective LLM,
+stability; `event_eval`: scoring and comparison; the `policy_input` alias; `experiments/event_cluster/`) were removed
+from this branch. Production inference is now [src/event-clustering](../event-clustering/README.md); datasets,
+evaluation and fine-tuning are [src/event-clustering-model](../event-clustering-model/README.md), which keeps the
+Milestone 3 prompts byte for byte (`prompts_v1.py`) and the same B-cubed formula. The historical implementation and its
+development reports remain on the `milestone3` branch (commit `2417367`).
+
+## Event reference annotation and datasets
+
+What stays here builds the reference labels and dataset versions that event-clustering-model consumes. These packages need
+the extractor in this environment: `uv sync --group events`. None of them is deployed; every output is an immutable run under
 `$PROCESSOR_DATA_DIR/events/` (local, not committed). Paid model calls run only with `--live`, under a hard USD budget.
 
 | Package | Role | Status |
 |---|---|---|
-| `event_data` | dataset runs (gold files, or the Layer 3 policy input via `l3input`), full text and chunks, Gemini 3.8 Flash event extraction (`extract-v2`) | implemented; extraction frozen for the evaluation |
+| `event_data` | **moved to [src/event-extractor](../event-extractor/README.md)**; these names are aliases of its modules (`uv sync --group events`) | the extract-v2 policy extraction is frozen |
+| `event_versions` | Event dataset versions. Selected runs are copied create-only to `gs://trade-risk-ml/event-clustering/datasets/<artifact>/...` with `layer2_eval.gcs`, then logged as W&B `dataset` artifacts holding `gs://` references only. `plan` is local; `push` needs `--execute` | implemented; nothing uploaded yet |
 | `event_protocol` | frozen evaluation partitions (development / locked evaluation), leakage controls, blind reference input, shared contracts | implemented; protocol run `20261113T161932665333Z-6346d0` |
-| `event_reference` | Gemini 4 Argon reference annotation: R1 mentions, R2 pairwise relations, constrained clusters, review-packet export | development pilot only; **silver** labels, QA pending |
-| `event_cluster.full_llm` | Full-LLM clustering baseline: one global Gemini request over the development mentions | development run only; scored on the silver pilot (25 articles) |
-| `event_cluster.embed_baseline` | pretrained BGE-small mention embeddings, candidate retrieval over earlier mentions, similarity clustering (no LLM, no fine-tuning) | development only; scored on the silver pilot |
-| `event_cluster.selective_llm` | B1: BGE-small retrieval, auto-accept / auto-reject by cosine, Gemini adjudication of the ambiguous band only | development run `0a65d8`: 8 Gemini requests, $0.0325; scored on the silver pilot |
-| `event_cluster.full_llm_stability` | Full-LLM stability: other seeds (S1) and shuffled article order (S2), own namespace and budget | 5 development runs (10 requests, $0.592); two distinct partitions; see DEV_EVAL.md |
-| `event_eval` | offline scoring (protocol sections 3-5): mention matching, extraction metrics, B-cubed / pairwise / ARI, E1-E3, over-merge and over-split, Recall@K, bootstrap CIs; `event_eval.compare` writes the comparison report | development only; Locked paths refused; conventions provisional |
+| `event_reference` | Gemini 4 Argon reference annotation: R1 mentions, R2 pairwise relations, constrained clusters, review-packet export | Milestone 3 development pilot; **silver** labels |
+| `event_identity` | Event identity reference v2: frozen cohort and mention table, candidate pairs, multi-provider annotation, reconciliation, dataset exports (`refbuild`, `exports`) | the Milestone 4 reference; **silver** labels |
 
 Docs: [../../docs/event-protocol/](../../docs/event-protocol/README.md) (guidelines, contracts, evaluation protocol,
-reference annotation), [experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md](experiments/event_cluster/TASK4A_FULL_LLM_BASELINE.md)
-and [experiments/event_cluster/DEV_EVAL.md](experiments/event_cluster/DEV_EVAL.md) (Development scores).
+reference annotation); experiment scripts in [experiments/event_identity/](experiments/event_identity/).
 Entry points: `python -m trade_risk_processor.event_data.cli`, `python -m trade_risk_processor.event_protocol.cli`,
-`python -m trade_risk_processor.event_reference.cli`, `python -m trade_risk_processor.event_cluster.full_llm`,
-`python -m trade_risk_processor.event_cluster.embed_baseline`, `python -m trade_risk_processor.event_cluster.selective_llm`,
-`python -m trade_risk_processor.event_cluster.full_llm_stability`, `python -m trade_risk_processor.event_eval.cli`,
-`python -m trade_risk_processor.event_eval.compare`.
+`python -m trade_risk_processor.event_reference.cli`, `python -m trade_risk_processor.event_identity.cli`,
+`python -m trade_risk_processor.event_identity.exports`, `python -m trade_risk_processor.event_versions`.
 
 ## Live: after each 15-minute batch
 

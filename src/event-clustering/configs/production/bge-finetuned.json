@@ -1,0 +1,17 @@
+{
+  "schema": "event-clustering-method-v1",
+  "method": "bge-finetuned",
+  "model_version": "unavailable",
+  "encoder": {
+    "kind": "checkpoint",
+    "checkpoint": null,
+    "variant": "desc"
+  },
+  "clustering": {
+    "algorithm": "online_best",
+    "threshold": 0.75,
+    "same_article": false,
+    "k": 10
+  },
+  "llm": null
+}

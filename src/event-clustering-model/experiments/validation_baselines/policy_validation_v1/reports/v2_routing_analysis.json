@@ -1,0 +1,44 @@
+{
+ "population": 663,
+ "bge_config": {
+  "algorithm": "online_best",
+  "threshold": 0.75,
+  "same_article": false,
+  "k": 10,
+  "variant": "desc"
+ },
+ "k": 10,
+ "accept_hi": 0.85,
+ "configs": {
+  "A": {
+   "reject_lo": 0.65,
+   "routed_mentions": 625,
+   "routed_share": 0.942684766214178,
+   "initial_clusters": 331,
+   "affected_clusters": 294,
+   "unaffected_clusters": 37,
+   "uncertain_pairs": 2468,
+   "uncertain_pairs_inside_one_cluster": 793
+  },
+  "B": {
+   "reject_lo": 0.7,
+   "routed_mentions": 518,
+   "routed_share": 0.7812971342383107,
+   "initial_clusters": 331,
+   "affected_clusters": 196,
+   "unaffected_clusters": 135,
+   "uncertain_pairs": 1386,
+   "uncertain_pairs_inside_one_cluster": 759
+  },
+  "C": {
+   "reject_lo": 0.75,
+   "routed_mentions": 399,
+   "routed_share": 0.6018099547511312,
+   "initial_clusters": 331,
+   "affected_clusters": 92,
+   "unaffected_clusters": 239,
+   "uncertain_pairs": 798,
+   "uncertain_pairs_inside_one_cluster": 631
+  }
+ }
+}

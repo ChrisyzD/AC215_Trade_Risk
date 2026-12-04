@@ -1,0 +1,23 @@
+{
+  "schema": "event-clustering-method-v1",
+  "method": "full-llm",
+  "model_version": "gemini-3.8-flash-batch-v1",
+  "encoder": null,
+  "clustering": {
+    "batch": 40,
+    "reconcile_window": 1000,
+    "evidence_chars": 500,
+    "member_chars": 300,
+    "workers": 1
+  },
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-3.8-flash",
+    "version": "gemini-3.8-flash",
+    "prompt_version": "batch-cluster-v1",
+    "thinking_level": "LOW",
+    "max_output_tokens": 16384,
+    "seed": 215,
+    "location": "global"
+  }
+}

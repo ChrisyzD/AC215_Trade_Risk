@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+work/
+wandb/
+models/
+*.npz
+*.safetensors
+*.pt
+
+# Generated research payloads (runs, caches, vectors, ledgers); only source, configs and reports belong in Git.
+experiments/validation_baselines/artifacts/
+experiments/validation_baselines/*/runs/
+experiments/validation_baselines/reports/work/
+experiments/validation_baselines/*/smoke/
+experiments/pairwise_finetune/runs/
+experiments/**/ledger.jsonl
+
+# Small recorded evidence cited by REPORT.md (the root .gitignore ignores *.json); comparison.json duplicates comparison.csv
+!experiments/validation_baselines/policy_validation_v1/*.json
+!experiments/validation_baselines/policy_validation_v1/configs/*.json
+!experiments/validation_baselines/policy_validation_v1/reports/v2_*.json
+!experiments/validation_baselines/reports/evaluation_policy_frozen.json

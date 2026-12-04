@@ -1,0 +1,35 @@
+[project]
+name = "trade-risk-event-clustering"
+version = "0.1.0"
+description = "Production event clustering inference over daily Event Extractor mentions: BGE, Full LLM and Hybrid methods."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0.0",
+    "pandas>=3.0.6",
+    "pyarrow>=26.0.0",
+]
+
+[project.scripts]
+event-clustering = "trade_risk_event_clustering.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+# BGE encoder (torch); the LLM and Hybrid judge. Experiment tracking lives in event-clustering-model.
+encoder = [
+    "sentence-transformers>=3.0.0",
+]
+llm = [
+    "google-genai>=2.31",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
