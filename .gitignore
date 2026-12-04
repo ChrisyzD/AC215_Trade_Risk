@@ -78,6 +78,8 @@ secrets/
 !src/model-deploy/tests/fixtures/**/*.json
 # Frontend test fixtures: /v2 responses recorded from the API's committed seed (no credentials)
 !src/frontend-app/tests/fixtures/**/*.json
+# Browser-test fixture: ten measures of the official record (public US documents), which CI serves to the app
+!src/frontend-app/e2e/fixtures/**/*.json
 *.pem
 *.key
 *.crt

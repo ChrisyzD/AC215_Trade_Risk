@@ -1,0 +1,17 @@
+{
+ "fixture": "Browser tests only: 10 measures cut from the official record built 2026-12-02T05:07:34+00:00 (registry official-build). The API reloads the record when this file changes.",
+ "built_at": "2026-12-02T05:07:34+00:00",
+ "as_of": "2026-12-02T05:07:34+00:00",
+ "since": "2025-01-01",
+ "code_version": "947d2d1e31a2b77bff32306049206d5412908f97",
+ "counts": {
+  "measures": 10
+ },
+ "outputs": [
+  {
+   "path": "measures.json",
+   "sha256": "3c535959bfaad64a3e39e8ff68806531e125bb1c605c986ced2b61de6c2f0299",
+   "bytes": 39142
+  }
+ ]
+}

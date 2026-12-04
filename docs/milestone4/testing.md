@@ -51,9 +51,12 @@ Measured by CI on 2026-11-30, on `08d77b2` (the head of `milestone4` then); the 
 | relevance-tuner | 14 | 72% | pairs, dataset split, evaluation | its file-to-file steps on a fake processor output (`test_cli.py`) |
 | frontend-app | 31 | not measured | formatting, components with a stubbed API | – |
 
-System tests (`src/frontend-app/e2e/`, 5 tests): a new user describes their business and gets a brief; a user
-browses the measures and opens one; the news section shows the feed's state at desktop and phone width; the API
+System tests (`src/frontend-app/e2e/`, 6 tests): a new user describes their business and gets a brief; a user
+browses the official record (where Explore opens), searches it and reads a measure's dated documents; a user goes to
+the past duty cases and opens one; the news section shows the feed's state at desktop and phone width; the API
 answers through the web server and an unknown page says so. They save screenshots to `docs/milestone4/screenshots/`.
+The official-record test needs a built record: CI serves the ten measures in `e2e/fixtures/official/`; a machine
+with its own `data/official` runs it on that.
 
 The 50% coverage threshold applies to the API and backend code. Every Python service is held to it in CI.
 
@@ -84,9 +87,11 @@ cd src/frontend-app && npm run e2e          # terminal 2: Chrome, about 5 second
 E2E_URL=http://localhost:5173 npm run e2e   # against another address, e.g. `npm run dev`
 ```
 
-To run them as CI does, with no credentials:
+To run them as CI does, with no credentials and the fixture record (skip the `cp` if `data/official` is already
+built):
 
 ```bash
+mkdir -p data/official && cp src/frontend-app/e2e/fixtures/official/*.json data/official/
 GOOGLE_GENAI_USE_VERTEXAI=false RELEVANCE_ENDPOINT= \
   docker compose --profile app up --build --detach --wait api-service frontend-app
 cd src/frontend-app && npm run e2e

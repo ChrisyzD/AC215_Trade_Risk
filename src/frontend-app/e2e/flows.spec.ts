@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 /** The primary user flows, through the browser, nginx and the API: a new user describes their business and gets a
- *  brief; a user browses the measures and opens one; an unknown address says so. Screenshots go to
- *  docs/milestone4/screenshots/. */
+ *  brief; a user browses the official record, searches it and reads a measure's documents; a user goes to the past
+ *  duty cases and opens one; an unknown address says so. Screenshots go to docs/milestone4/screenshots/.
+ *
+ *  The official-record flow needs a built record. CI serves the ten measures in e2e/fixtures/official/; a machine
+ *  with its own record (data/official) runs the same flow on that, since no step depends on which measures are in it. */
 const SHOTS = "../../docs/milestone4/screenshots";
 
 test("a new user describes their business and gets their brief", async ({ page }) => {
@@ -29,12 +32,36 @@ test("a new user describes their business and gets their brief", async ({ page }
   await page.screenshot({ path: `${SHOTS}/flow-2-brief.png`, fullPage: true });
 });
 
-test("a user browses the measures and opens one", async ({ page }) => {
+test("a user browses the official record, searches it and reads a measure's documents", async ({ page }) => {
+  await page.goto("/explore");                                         // Explore opens on the official record
+  await expect(page.getByRole("heading", { level: 1, name: "US trade measures, 2025 to today." })).toBeVisible();
+  // the record is served: a count of measures, not "has not been built on this server yet"
+  await expect(page.getByRole("heading", { level: 2, name: /^\d+ measures?$/ })).toBeVisible({ timeout: 30_000 });
+  const title = (await page.getByRole("article").first().getAttribute("aria-label")) ?? "";
+  expect(title).not.toBe("");
+
+  // search for the longest word of the first measure's title: that measure is found again
+  const word = title.split(/[^A-Za-z]+/).sort((a, b) => b.length - a.length)[0];
+  await page.getByLabel("Words in the title").fill(word);
+  await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(new RegExp(`q=${word}`));
+  const found = page.getByRole("article", { name: title, exact: true }).first();
+  await expect(found).toBeVisible({ timeout: 30_000 });
+
+  // its timeline: dated steps, each from an official document the user can open
+  await found.getByText(/^Timeline: \d+ entr/).click();
+  await expect(found.getByRole("listitem").first()).toBeVisible();
+  await expect(found.locator("a[href^='https://']").first()).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/flow-3-explore.png` });
+});
+
+test("a user goes to the past US duty cases and opens one", async ({ page }) => {
   await page.goto("/explore");
-  await expect(page.getByRole("heading", { name: "US duty cases, to the end of 2024." })).toBeVisible();
+  await page.getByRole("navigation", { name: "US measures" }).getByRole("link", { name: /^Duty cases, to \d{4}$/ }).click();
+  await expect(page).toHaveURL(/list=duty/);
+  await expect(page.getByRole("heading", { level: 1, name: "US duty cases, to the end of 2024." })).toBeVisible();
   const first = page.locator("a[href*='/measures/']").first();
   await expect(first).toBeVisible({ timeout: 30_000 });
-  await page.screenshot({ path: `${SHOTS}/flow-3-explore.png` });
   await first.click();
   await expect(page).toHaveURL(/\/measures\//);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });

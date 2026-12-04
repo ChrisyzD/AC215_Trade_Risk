@@ -109,7 +109,8 @@ jobs:
 
   # System tests: the two containers the app ships as, started the way `make app` starts them, and the user flows
   # of e2e/ in the runner's Chrome. No credentials: profiles and searches are read by the rule-based parser and the
-  # news is the matched shortlist, as for a teammate without GCP access.
+  # news is the matched shortlist, as for a teammate without GCP access. The official record Explore opens on is the
+  # ten-measure fixture in e2e/fixtures/official/, put where `registry official-build` writes the real one.
   system:
     name: system (browser)
     runs-on: ubuntu-latest
@@ -124,6 +125,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: src/frontend-app/package-lock.json
+      - name: Official record (fixture)
+        run: mkdir -p data/official && cp src/frontend-app/e2e/fixtures/official/*.json data/official/
       - name: Build and start the app
         run: docker compose --profile app up --build --detach --wait api-service frontend-app
       - name: Install the test runner
