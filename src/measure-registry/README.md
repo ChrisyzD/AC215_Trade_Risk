@@ -257,7 +257,8 @@ watch loop into `data/official`, and the API serves it at `/v2/official`
 | White House presidential actions (RSS) | Proclamations, orders and memoranda on the day they are signed; nominations skipped | `white_house/` | The FR prints them 3 to 11 days later. The feed pages back to 2025-01-20 |
 | CBP CSMS (GovDelivery widget feed) | The last 100 messages to importers, full text | `csms/` | The feed forgets after ~11 weeks, so the archive starts on the first pull (here 2026-09-15). Older messages exist only in CBP's monthly PDFs, which are not read |
 | USITC HTS | The release list; chapter 99 of each current release | `hts/` | Confirmation only. Older releases are PDFs, so a heading's first release is known only from the first snapshot on |
-| USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day |
+| USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day, and again when the code keeps more of a record (`IDS_REDUCER`) |
+| USTR press releases | Every release listed on the press office's year pages (day, title, link); the page of each one whose headline announces a Section 301 step | `ustr_press/`, `ustr_press/text/`, `ustr_press/listings/` | USTR announces an investigation or an action days before its Federal Register notice. The listing gives only a day, so a release counts as public from the end of that day in Washington, or from our first sighting when that is earlier |
 
 Every stored item carries when it was fetched; `raw/pulls.jsonl` has one line per pull. A source that fails is
 reported and the others still run.
@@ -266,13 +267,15 @@ reported and the others still run.
 
 Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the API reloads when it changes):
 
-- `documents.parquet`: one row per document, in scope or not. `doc_id` (`fr:`, `wh:`, `csms:`, `usitc:`), source,
+- `documents.parquet`: one row per document, in scope or not. `doc_id` (`fr:`, `wh:`, `csms:`, `usitc:`, `ustr:`), source,
   agency, number, title, url, `published_on`, `signed_on`, `public_inspection_at`, `available_at` (when it became
   public), `instrument`, `stage`, `role`, the rules that decided them (`rule`, `stage_rule`), `product`,
   `countries`, `effective_times` (each with the sentence it came from), `in_transit_until`, `rates`, `hs`, `ch99`,
-  `keys` (identifiers it is known by) and `cites` (identifiers it names), `same_as` (its other appearance).
+  `keys` (identifiers it is known by) and `cites` (identifiers it names), `same_as` (its other appearance),
+  `announces` (the notice a USTR release is tied to).
 - `measures.parquet` and `measures.json`: one row per measure. `measure_id` (stable: instrument plus its first
-  document's key, e.g. `s232-fr-2025-13100`, `adcvd-a-570-198`), `aliases`, `instrument`, `title`, `product`,
+  document's key, e.g. `s232-fr-2025-13100`, `adcvd-a-570-198`; a safeguard by its investigation, `s201-ta-201-79`),
+  `aliases` (ids the measure had or would have had without its earlier steps), `instrument`, `title`, `product`,
   `countries` or `all_partners`, `stage` (proposal, passed, in_force), `status` (active, ended), `in_force_evidence`,
   `proposed_at`, `passed_at`, `effective_at` and the document that states it, `in_transit_until`, `in_force_at`,
   `ended_at`, `next_date` and its kind, `rates`, `hs`, `ch99`, `hts_release`, `needs_review` and the reasons, and
@@ -296,10 +299,11 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
 | Source | In scope | proposal | passed | in_force | ended |
 |---|---|---|---|---|---|
 | President (FR or White House) | A proclamation, order or memorandum whose authority clause names section 232, 301, 122, 338, 201 or IEEPA (or that sets an ad valorem rate under another law: `other`) and that speaks of duties | An order directing a 232 investigation | Signed action; a memorandum only when it directs Section 301 action | | Titles that end duties ("Ending ...") |
-| USTR | The 2018-2024 scope rules (Section 301) | Initiation, proposal, determination | Notice of action(s), modification, continuation | | Termination |
+| USTR | The 2018-2024 scope rules (Section 301), and a notice of action titled by its subject alone; its comment and hearing notices in a Section 201 case | Initiation, proposal, determination; a safeguard hearing notice | Notice of action(s), of implementation, modification, continuation | | Termination |
+| USTR press release | A headline that announces a Section 301 step (not a reaction, statement or readout) | A new investigation (may start a measure); a determination or proposed action | An action or a modification | | |
 | BIS | Section 232 notices and rules; other rules are `export_control` | 232 investigation; proposed rule | Rule | | |
 | ITA (Commerce) | AD/CVD investigation notices ('<product> From <country>: <step>') | Initiation, preliminary determination | Final affirmative determination | Order | Termination, negative final |
-| ITC | AD/CVD notices with an investigation header; safeguard notices | Institution, preliminary determination | Final affirmative determination | | Negative determination |
+| ITC | AD/CVD notices with an investigation header; safeguard notices, by title or by docket (`TA-201-79`) | Institution (starts a safeguard measure), preliminary determination, a safeguard report | Final affirmative determination | | Negative determination, termination |
 | CBP (FR and CSMS) | Notices and messages about duties | | | Implementation record (joins only) | |
 
 A presidential title that starts with what it does to imports ("Imposing", "Adjusting Imports", "Excluding", ...)
@@ -319,6 +323,24 @@ measures joins only the one it names (a modification of the motor-vehicle Sectio
 the suspension of all three joins motor vehicles only). Known miss: a CBP notice that implements two orders through
 amendments they share joins only the order it names directly (`fr:2025-07325`, the April 2025 increases on goods of
 China, sits on the fentanyl measure, not on the reciprocal tariff).
+
+**Earlier steps** (step 4 of [PLAN_V2.md](../../docs/official-verification/PLAN_V2.md)): a measure starts at its
+first official step, not at its decision.
+
+- A USTR release is tied to the notice that follows it (`documents.tie_releases`): USTR's first Section 301 notice
+  from a day before the release to two weeks after it that is the same kind of step, names no other country and
+  shares at least half of the shorter title's subject words. The release then sits on the notice's measure and takes
+  its stage. The announcement of a new investigation starts the measure on its own until the notice is out; the
+  measure then takes the docket's id and keeps the release's id as an alias. Any other release joins the
+  investigation whose subject it names, or stays unattached. A release's dates, rates and goods are not read.
+- A safeguard case (Section 201) is one measure from the ITC's investigation on: the USITC record gives the
+  institution, the injury vote (the Commission's vote as a whole; a negative one ends the case), the remedy vote and
+  the report to the President; the ITC's notices join by their docket, USTR's hearing notice and the proclamation by
+  the product. The proclamation's id stays as an alias.
+- A Section 232 proclamation that names its goods differently from the investigation joins the investigation its
+  text says it acts on ("investigation into the effects of imports of ... on the national security"), when exactly
+  one undecided investigation matches.
+- Aliases are unique: one that equals another measure's id, or that two measures claim, is dropped.
 
 **Start time** (`schedule`): the signed texts set it ("on or after 12:01 a.m. eastern daylight time on August 22,
 2026", "will not take effect until March 4, 2025, at 12:01 a.m."), and a later document published before that time
@@ -405,3 +427,29 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
 | `official/documents.py` | Raw archive to one row per document; White House and FR twins; title citations |
 | `official/measures.py` | Acts, grouping into measures, start times, stages, timelines |
 | `official/build.py` | Writes the tables and the manifest, or a point-in-time build |
+
+### Earlier steps, run on 2026-12-05
+
+USTR press: 256 releases since 2025-01-01, 23 in scope, 21 tied to a notice, 19 on a measure (the two others are
+tied to exclusion-extension notices of the 2018 China action, which no 2025 measure holds). 5,549 documents, 361
+measures; no id of the 2026-12-02 build is lost (old ids are ids or aliases).
+
+| Measure | Started | Now starts |
+|---|---|---|
+| Section 201, quartz surface products (`s201-ta-201-79`) | 2026-07-31, the proclamation | 2025-11-17, the ITC's institution; votes, report and USTR's hearing notice (2026-05-14) on the timeline |
+| Section 301, Vietnam, intellectual property | 2026-06-02 | 2026-05-29, USTR's release |
+| Section 301, Germany, pharmaceutical pricing | 2026-06-23 | 2026-06-18, USTR's release |
+| Section 301: Brazil, Nicaragua, China (Phase One), structural excess capacity, forced labor | the notice | USTR's release, 1 to 4 days earlier |
+| Section 232, trucks | two measures (investigation, proclamation) | one, from the investigation (2025-04-23) |
+
+New measures: the lamb-meat safeguard investigation (`s201-ta-201-80`) and the anthracite-coal 232 investigation.
+
+The lead-time analysis again (fitting weeks 2026-05-18 to 2026-08-02, the production linker): 27 measures have their
+first document in the window, and no report leads any of them by a real margin. The linker still puts reports before
+6: Vietnam and Germany by 0.2 to 3.8 hours (the news of the release itself: a release's hour is not known, so it
+counts from the end of its day), and four on links that name neither the measure nor its legal basis (the three
+Section 338 measures on Canada, and anthracite coal), the kind step 6 of the plan is about.
+
+Known gaps: the 14 structural-excess-capacity determinations (2026-12-03, new dockets) form their own measure
+(`s301-ustr-2026-0729`) apart from the investigation (`s301-ustr-2026-0067`), because nothing in their identifiers
+ties them; releases about exclusion extensions and the October 2025 ship-fee modification stay unattached.

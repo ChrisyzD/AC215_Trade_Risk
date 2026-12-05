@@ -263,6 +263,20 @@ DUTY_LANGUAGE = re.compile(r"ad\s+valorem|rate\s+of\s+duty|additional\s+dut|impo
                            r"\bduties\b|prohibit\w*\s+(?:the\s+)?import|exclud\w*\s+from\s+importation|"
                            r"adjust\w*\s+(?:the\s+)?imports?", re.I)
 
+# ---------------------------------------------------------------- the investigation a decision rests on
+
+_INVESTIGATED = re.compile(r"\binvestigation\b.{0,160}?\binto\s+the\s+effects?\s+of\s+imports\s+of\s+(.{3,400}?)\s*,?\s+on\s+"
+                           r"the\s+national\s+security", re.I | re.S)
+
+
+def investigated(text: str) -> dict | None:
+    """What a Section 232 proclamation says the Secretary investigated: '... a report on his investigation into the
+    effects of imports of medium- and heavy-duty vehicles (MHDVs) (such as trucks), ... and buses on the national
+    security'. The proclamation's title may name the goods differently from the investigation's notice ('Trucks')."""
+    m = _INVESTIGATED.search(text[:6000])
+    return {"product": re.sub(r"\s+", " ", m.group(1)).strip(), "span": window(text, m.start(), m.end(), 60)} if m else None
+
+
 # ---------------------------------------------------------------- countries the duties fall on
 
 _OF_COUNTRY = re.compile(r"\b(?:articles?|products?|goods|imports?)\s+(?:that\s+are\s+(?:the\s+)?products?\s+)?"

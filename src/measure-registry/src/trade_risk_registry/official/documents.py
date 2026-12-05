@@ -2,12 +2,13 @@
 
 Sources and their `doc_id`s: Federal Register `fr:<document number>` (a public-inspection filing has the same id
 until the FR publishes it), White House `wh:<id>`, CBP messages `csms:<number>`, USITC investigation records
-`usitc:<number>:<phase>`. Each row has its classification (classify.py), what the text states (text.py), the
-identifiers it is known by (`keys`) and the ones it cites (`cites`).
+`usitc:<number>:<phase>`, USTR press releases `ustr:<id>`. Each row has its classification (classify.py), what the
+text states (text.py), the identifiers it is known by (`keys`) and the ones it cites (`cites`).
 
 `available_at` is when the document became public: a Federal Register filing's public-inspection time, else its
 publication day at 12:00 UTC (late on purpose, as in the 2018-2024 registry); the White House post time; the CSMS
-send time; for a USITC record, its first dated step.
+send time; for a USITC record, its first dated step; for a USTR release, the end of its day in Washington (the
+site gives only the day), or the pull that first saw it when that was earlier.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from __future__ import annotations
 import gzip
 import json
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from .. import parse
@@ -64,7 +65,9 @@ def extract(body: str, title: str, abstract: str = "") -> dict:
     ends = tx.expiry(full)
     hs, ch99 = tx.hts_codes(full)
     targets, general = tx.target_countries(body) if body else ([], False)
+    investigated = tx.investigated(body)
     return {
+        "investigated": investigated["product"] if investigated else None,
         "effective_times": [{"at": iso(s["at"]), "precision": s["precision"], "span": s["span"]} for s in starts],
         "in_transit_until": iso(transit["at"]) if transit else None,
         "in_transit_span": transit["span"] if transit else None,
@@ -104,6 +107,8 @@ def _fr_keys(doc: dict, source: str, body: str) -> list[str]:
         h = HEADER.search(body)
         if h:
             keys += [f"INV:{n}" for n in expand_numbers(h.group(1))]
+    if source == "itc":       # a safeguard notice: 'Investigation No. TA-201-79' in the docket field
+        keys += sorted(k for k in tx.citations(" ".join(map(str, doc.get("docket_ids") or []))) if k.startswith("INV:TA-201"))
     return list(dict.fromkeys(keys))
 
 
@@ -119,9 +124,11 @@ def _countries(source: str, title: str, abstract: str, ext: dict) -> list[str]:
     return named
 
 
-def _product(source: str, title: str) -> str:
+def _product(source: str, title: str, instrument: str | None = None) -> str:
     if source in ("ita", "itc") and " from " in title.lower():
         return re.split(r"\s+from\s+", title, maxsplit=1, flags=re.I)[0].strip()
+    if source == "itc" and instrument == "s201":       # 'Quartz Surface Products; Institution of Investigation, ...'
+        return re.split(r"[;:]", title, maxsplit=1)[0].strip()
     return classify.product_phrase(title)
 
 
@@ -155,7 +162,7 @@ def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
         "instrument": cls.get("instrument"), "instruments": cls.get("instruments") or
         ([cls["instrument"]] if cls.get("instrument") else []), "stage": cls.get("stage"), "role": cls.get("role"),
         "rule": cls.get("rule"), "stage_rule": cls.get("stage_rule"),
-        "product": _product(source, title), "countries": _countries(source, title, abstract, ext),
+        "product": _product(source, title, cls.get("instrument")), "countries": _countries(source, title, abstract, ext),
         "keys": keys, "cites": sorted(set(cites)), "text_chars": len(body), **ext,
         "_search": norm_title(" ".join([title, head] + ([] if source == "cbp" else [body])))
         if source in TITLE_CITERS else None,
@@ -270,6 +277,82 @@ def csms_rows(raw: Path) -> list[dict]:
     return rows
 
 
+# ---------------------------------------------------------------- USTR press releases
+
+_RELEASE_BODY = re.compile(r'<div[^>]*field--name-body[^>]*>(.*?)</article>', re.S | re.I)
+TIE_BEFORE, TIE_AFTER = timedelta(days=1), timedelta(days=14)
+TIE_SHARE = 0.5
+
+
+def release_body(page: str) -> str:
+    """The text of a release from its page: the body field of the article, else nothing (menus are not text)."""
+    m = _RELEASE_BODY.search(page or "")
+    return tx.clean(m.group(1)) if m else ""
+
+
+def release_available(day: str, first_seen: str | None) -> str:
+    """When a release was public for certain: the end of its day in Washington, or our first sighting when earlier."""
+    end = tx.eastern_to_utc(date.fromisoformat(day) + timedelta(days=1), 0, 0)
+    seen = datetime.fromisoformat(first_seen) if first_seen else None
+    return iso(min(end, seen) if seen else end)
+
+
+def ustr_rows(raw: Path) -> list[dict]:
+    rows = []
+    for p in sorted((raw / "ustr_press").glob("*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        title = re.sub(r"\s+", " ", it.get("title") or "").strip()
+        body = release_body(_read(raw / "ustr_press" / "text" / f"{p.stem}.html"))
+        cls = classify.ustr_release(title)
+        key = f"USTR:{p.stem}"
+        # a release is an announcement, not a legal text: the dates, rates and goods it mentions are not read
+        rows.append({
+            "doc_id": f"ustr:{p.stem}", "source": "ustr_press", "agency": "ustr", "number": p.stem, "citation": None,
+            "type": "Press Release", "subtype": None, "title": title, "url": it.get("link"), "pdf_url": None,
+            "published_on": it["date"], "signed_on": None, "public_inspection_at": None,
+            "available_at": release_available(it["date"], it.get("first_seen_at")),
+            "first_seen_at": it.get("first_seen_at"), "effective_on": None, "comments_close_on": None,
+            "instrument": cls.get("instrument"), "instruments": [cls["instrument"]] if cls.get("instrument") else [],
+            "stage": cls.get("stage"), "role": cls.get("role"), "rule": cls.get("rule"),
+            "stage_rule": cls.get("stage_rule"), "product": "", "countries": countries.countries_in(title),
+            "keys": [key], "cites": sorted(c for c in tx.citations(body) if c != key), "text_chars": len(body),
+            "effective_times": [], "in_transit_until": None, "in_transit_span": None, "expires_at": None,
+            "expires_span": None, "rates": [], "rate_spans": [], "hs": [], "ch99": [], "target_countries": [],
+            "all_partners": False, "investigated": None, "kinds": cls.get("kinds") or [],
+        })
+    return rows
+
+
+def tie_releases(rows: list[dict]) -> None:
+    """A USTR release announces a step days before its Federal Register notice. The release is tied to that notice:
+    the first Section 301 notice of USTR's, filed from a day before the release to two weeks after it, that is the
+    same kind of step (an initiation, a determination, an action, ...), names no other country, and shares at least
+    half of the shorter title's subject words. The release then cites the notice (so it joins the notice's measure)
+    and takes its stage; `announces` names the notice."""
+    notices = sorted((r for r in rows if r["agency"] == "ustr" and r["instrument"] == "s301"
+                      and r["source"] in ("federal_register", "public_inspection") and r["available_at"]),
+                     key=lambda r: (r["available_at"], r["doc_id"]))
+    for rel in rows:
+        if rel["source"] != "ustr_press" or rel["instrument"] != "s301":
+            continue
+        day = noon(rel["published_on"]).replace(hour=0)
+        words, kinds, named = classify.subject_words(rel["title"]), set(rel.get("kinds") or []), set(rel["countries"])
+        for n in notices:
+            at = datetime.fromisoformat(n["available_at"])
+            if not day - TIE_BEFORE <= at <= day + TIE_AFTER + timedelta(days=1):
+                continue
+            theirs = classify.subject_words(n["title"])
+            if not kinds & set(classify.notice_kinds(n["title"])) or (named and n["countries"] and
+                                                                       not named & set(n["countries"])):
+                continue
+            if words and theirs and len(words & theirs) / min(len(words), len(theirs)) >= TIE_SHARE:
+                rel["cites"] = sorted(set(rel["cites"]) | {f"FRDOC:{n['number']}"})
+                rel["announces"] = n["doc_id"]
+                if n["stage"] in classify.LADDER or n["stage"] == "procedural":
+                    rel["stage"] = n["stage"]
+                break
+
+
 # ---------------------------------------------------------------- USITC investigation records
 
 def inv_number(n: str | None) -> str | None:
@@ -327,6 +410,30 @@ def ids_events(rec: dict) -> list[dict]:
     return sorted(ev, key=lambda e: e["date"])
 
 
+def ids_events_201(rec: dict) -> list[dict]:
+    """The dated steps of a safeguard (Section 201) record. Its injury phase opens the case and ends in a vote; its
+    remedy phase ends in a vote and the report to the President. The Commission's vote as a whole is the outcome
+    (pull.reduce_ids `votes`); a completed record whose vote was not captured still had it. A negative injury vote
+    ends the case; a tie leaves the choice to the President."""
+    d, phase, status = rec["dates"], (rec.get("phase") or "").lower(), (rec.get("status") or "").lower()
+    votes = sorted({v for s in rec["subs"] for v in (s.get("votes") or []) + (s.get("determinations") or [])})
+    ev = []
+    start = d.get("Start Date") or d.get("Initiating Document Received Date")
+    if phase == "injury" and start:
+        ev.append({"date": start, "stage": "proposal", "what": "ITC safeguard investigation instituted"})
+    if d.get("Vote Date"):
+        held = bool(votes) or "completed" in status
+        negative = phase == "injury" and votes == ["Negative"]
+        ev.append({"date": d["Vote Date"], "stage": ("ended" if negative else "proposal") if held else "scheduled",
+                   "what": f"ITC {phase} vote" + (f": {', '.join(votes).lower()}" if votes else "" if held else
+                                                  " (scheduled)")})
+    if phase == "remedy" and "completed" in status and d.get("Investigation End Date"):
+        ev.append({"date": d["Investigation End Date"], "stage": "proposal", "what": "ITC report sent to the President"})
+    if d.get("Investigation Termination Date") and ("terminated" in status or "withdrawn" in status):
+        ev.append({"date": d["Investigation Termination Date"], "stage": "ended", "what": f"ITC investigation {status}"})
+    return sorted(ev, key=lambda e: e["date"])
+
+
 def usitc_rows(raw: Path, since: date) -> list[dict]:
     snap = latest_ids(raw)
     if not snap:
@@ -338,7 +445,7 @@ def usitc_rows(raw: Path, since: date) -> list[dict]:
         phase = (rec.get("phase") or "").lower()
         if inst is None or phase not in ("preliminary", "final", "injury", "remedy"):
             continue
-        events = ids_events(rec)
+        events = ids_events_201(rec) if inst == "s201" else ids_events(rec)
         dated = [e["date"] for e in events if e["stage"] != "scheduled"]
         if not dated or max(dated) < since.isoformat():
             continue
@@ -447,7 +554,7 @@ def cbp_cites_action(rows: list[dict]) -> None:
 
 def load(raw: Path, as_of: datetime | None = None, since: date = sources.SINCE) -> list[dict]:
     """Every document in the archive that was public by `as_of` (all of them when None)."""
-    rows = fr_rows(raw) + wh_rows(raw) + csms_rows(raw) + usitc_rows(raw, since)
+    rows = fr_rows(raw) + wh_rows(raw) + csms_rows(raw) + usitc_rows(raw, since) + ustr_rows(raw)
     for r in rows:
         r.setdefault("same_as", [])
     if as_of is not None:
@@ -458,6 +565,7 @@ def load(raw: Path, as_of: datetime | None = None, since: date = sources.SINCE) 
                 r["events"] = [e for e in r["events"] if e["date"] <= cut[:10] or e["stage"] == "scheduled"]
     cite_titles(rows)
     cbp_cites_action(rows)
+    tie_releases(rows)
     for r in rows:
         r.pop("_search", None)
     link_twins(rows)

@@ -8,6 +8,7 @@
 | CBP CSMS (last 100 messages) | `csms/<number>.json` | first sighting: the feed forgets after ~11 weeks |
 | USITC HTS releases, chapter 99 | `hts/releases.json`, `hts/ch99/<release>.json` | one chapter 99 per release |
 | USITC Investigations Data System | `usitc/ids-<YYYYMMDD>.json.gz` | import-injury records, reduced |
+| USTR press releases | `ustr_press/<id>.json`, pages in `ustr_press/text/`, year listings in `ustr_press/listings/` | first sighting; a year's listing is fetched again until it has settled |
 
 Every stored item carries when it was fetched. One line per pull goes to `pulls.jsonl`. A failing source is
 reported and the others still run.
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import html
 import json
 import logging
 import re
@@ -315,16 +317,21 @@ def _name(x):
     return x.get("Name", x.get("name")) if isinstance(x, dict) else x
 
 
+IDS_REDUCER = 2      # raise when reduce_ids keeps more: the next pull then fetches the dump again, whatever its age
+
+
 def reduce_ids(record: dict) -> dict:
     """One IDS investigation record, without staff, participants and documents: numbers, phase, status, countries,
-    product, dates, per-number determinations and Commerce orders."""
+    product, dates, per-number determinations and votes, and Commerce orders. A safeguard (Section 201) record has
+    no determinations: the Commission's vote as a whole ('Affirmative', 'Negative', 'Tie') is its outcome."""
     subs = []
     for s in record.get("Sub-investigation") or []:
-        dets = [_name(d.get("Determination")) for v in s.get("Votes") or [] for d in v.get("Determinations") or []
-                if _name(v.get("Vote Type")) == "Investigation Vote"]
+        votes = [v for v in s.get("Votes") or [] if _name(v.get("Vote Type")) == "Investigation Vote"]
+        dets = [_name(d.get("Determination")) for v in votes for d in v.get("Determinations") or []]
         subs.append({"number": s.get("Investigation Number"), "phase": _name(s.get("Investigation Phase")),
                      "country": _name(s.get("Country")), "category": _name(s.get("Investigation Categories")),
-                     "determinations": [d for d in dets if d]})
+                     "determinations": [d for d in dets if d],
+                     "votes": [n for v in votes if (n := _name(v.get("Vote")))]})
     orders = [{"case": o.get("Commerce Order/Case Number"),
                "number": (o.get("Sub-Investigation") or {}).get("Investigation Number"),
                "order_date": ids_date(o.get("Order Issuance/Suspension Agreement Date"))}
@@ -348,8 +355,9 @@ def pull_usitc(raw: Path, since: date, now: datetime) -> dict:
     snaps = sorted((raw / "usitc").glob("ids-*.json.gz"))
     if snaps:
         with gzip.open(snaps[-1], "rt", encoding="utf-8") as fh:
-            last = datetime.fromisoformat(json.load(fh)["fetched_at"])
-        if now - last < timedelta(hours=sources.USITC_IDS_EVERY_H):
+            head = json.load(fh)
+        last = datetime.fromisoformat(head["fetched_at"])
+        if now - last < timedelta(hours=sources.USITC_IDS_EVERY_H) and head.get("reducer", 1) == IDS_REDUCER:
             return {"skipped": "fetched within the last day", "snapshot": snaps[-1].name}
     data = json.loads(net.get(sources.USITC_IDS, timeout=sources.BIG_TIMEOUT_S))
     keep_from = (since - timedelta(days=365)).isoformat()
@@ -364,16 +372,94 @@ def pull_usitc(raw: Path, since: date, now: datetime) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     with gzip.open(tmp, "wt", encoding="utf-8") as fh:
-        json.dump({"fetched_at": iso(now_utc()), "source_date": data.get("date"), "records": rows}, fh)
+        json.dump({"fetched_at": iso(now_utc()), "source_date": data.get("date"), "reducer": IDS_REDUCER,
+                   "records": rows}, fh)
     tmp.replace(path)
     return {"records_in_dump": len(data.get("data", [])), "kept": len(rows), "snapshot": path.name}
+
+
+# ---------------------------------------------------------------- USTR press releases
+
+_USTR_YEAR = re.compile(r'<a\b[^>]*\bhref="([^"]*/press-releases/[^"/]+)"[^>]*>\s*(\d{4})\s*</a>', re.I)
+_USTR_ITEM = re.compile(r'<li\b[^>]*>\s*(\d{4}-\d{2}-\d{2})\s*<br\s*/?>\s*<a\b[^>]*\bhref="([^"]+)"[^>]*>(.*?)</a>',
+                        re.I | re.S)
+_USTR_LINK = re.compile(r"/press-releases/(\d{4})/([a-z]+)/([^/?#]+)/?$", re.I)
+_MONTHS = {m: i for i, m in enumerate("january february march april may june july august september october november "
+                                      "december".split(), 1)}
+
+
+def ustr_years(body: bytes) -> dict[int, str]:
+    """The press office's index -> {year: the page that lists that year's releases}. The pages are not named by a
+    rule ('.../press-releases/2026', '.../press-releases/2025-0'), so the links are read, not built."""
+    out: dict[int, str] = {}
+    for href, year in _USTR_YEAR.findall(body.decode("utf-8", errors="replace")):
+        out.setdefault(int(year), urllib.parse.urljoin(sources.USTR_PRESS, html.unescape(href)))
+    return out
+
+
+def ustr_listing(body: bytes) -> list[dict]:
+    """A year's page -> its releases as listed: the day, the link and the title of each."""
+    out = []
+    for day, href, title in _USTR_ITEM.findall(body.decode("utf-8", errors="replace")):
+        text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", title))).strip()
+        out.append({"date": day, "link": urllib.parse.urljoin(sources.USTR_PRESS, html.unescape(href)), "title": text})
+    return out
+
+
+def ustr_id(link: str, day: str = "") -> str:
+    """'.../press-releases/2026/june/ustr-announces-initiation-section-301-investigation-germanys-...' ->
+    '2026-06-ustr-announces-initiation-section-301-investigation-germanys-<hash8>'. A link filed elsewhere on the
+    site takes the month of its listed day."""
+    h = hashlib.sha1(link.encode()).hexdigest()[:8]
+    m = _USTR_LINK.search(link)
+    if m and m.group(2).lower() in _MONTHS:
+        return f"{m.group(1)}-{_MONTHS[m.group(2).lower()]:02d}-{m.group(3)[:60].rstrip('-')}-{h}"
+    slug = re.sub(r"[^a-z0-9-]+", "-", link.rstrip("/").rsplit("/", 1)[-1].lower())[:60].strip("-")
+    return "-".join(x for x in (day[:7], slug, h) if x)
+
+
+def pull_ustr_press(raw: Path, since: date, now: datetime) -> dict:
+    """The index and each year's listing not yet settled (the current year, every time): a release is stored at its
+    first sighting, with when that was. Then the page of each release worth reading (classify.ustr_release_wanted),
+    fetched once."""
+    years = ustr_years(net.get(sources.USTR_PRESS, accept=sources.HTML))
+    if not years:
+        raise RuntimeError("the USTR press index links no year pages: its layout has changed")
+    folder = raw / "ustr_press"
+    listed, new, fetched = 0, 0, 0
+    for year in range(since.year, now.year + 1):
+        state = folder / "listings" / f"{year}.json"
+        if year not in years or settled(state, date(year, 12, 31)):
+            continue
+        items = ustr_listing(net.get(years[year], accept=sources.HTML))
+        write_json(state, {"year": year, "request_url": years[year], "fetched_at": iso(now_utc()), "items": items})
+        fetched += 1
+        listed += len(items)
+        for it in items:
+            path = folder / f"{ustr_id(it['link'], it['date'])}.json"
+            if it["date"] >= since.isoformat() and not path.exists():
+                write_json(path, {**it, "first_seen_at": iso(now_utc())})
+                new += 1
+    texts = 0
+    for path in sorted(folder.glob("*.json")):
+        it = json.loads(path.read_text(encoding="utf-8"))
+        tpath = folder / "text" / f"{path.stem}.html"
+        if tpath.exists() or not classify.ustr_release_wanted(it["title"]):
+            continue
+        try:
+            write_text(tpath, net.get(it["link"], accept=sources.HTML), it["link"])
+            texts += 1
+        except net.NotFound:
+            pass
+    return {"years_listed": sorted(years), "listings_fetched": fetched, "listed": listed, "new": new,
+            "texts_fetched": texts}
 
 
 # ---------------------------------------------------------------- one pull
 
 PULLERS: dict[str, Callable[[Path, date, datetime], dict]] = {
     "fr": pull_fr, "public_inspection": pull_public_inspection, "white_house": pull_white_house, "csms": pull_csms,
-    "hts": pull_hts, "usitc": pull_usitc,
+    "hts": pull_hts, "usitc": pull_usitc, "ustr_press": pull_ustr_press,
 }
 
 

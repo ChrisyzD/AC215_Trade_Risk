@@ -1,8 +1,9 @@
 """Which documents are about a US trade measure, under which instrument, at which stage, and whether a document
 starts a measure or joins one. Rules on titles and text; each answer names the rule that gave it.
 
-Instruments: s232, s301, s122, s338, s201, ieepa (presidential actions under those laws), adcvd (antidumping and
-countervailing duty investigations), export_control (BIS rules). Document stages:
+Instruments: s232, s301, s122, s338, s201, ieepa (presidential actions under those laws, the investigations before
+them and USTR's announcements of Section 301 steps), adcvd (antidumping and countervailing duty investigations),
+export_control (BIS rules). Document stages:
 
 | stage | meaning |
 |---|---|
@@ -49,6 +50,10 @@ _PRODUCT = [
     re.compile(r"Actions?\s+on\s+(.+?)(?:\s*[;:(]|$)", re.I),
     re.compile(r"Tariff\s+Regimes?\s+for\s+(?:Imports\s+of\s+)?(.+?)(?:\s+(?:Into|to)\s+the\s+United\s+States|\s*[;:(]|$)",
                re.I),
+    # 'Section 232 National Security Investigation of Anthracite Coal': a notice that leaves out 'Imports of'
+    re.compile(r"Section\s+232\s+(?:National\s+Security\s+)?Investigation\s+of\s+(.+?)(?:\s*[;:(]|$)", re.I),
+    # USTR on a safeguard: '... Following a Determination of Import Injury With Regard to Quartz Surface Products (QSP)'
+    re.compile(r"Import\s+Injury\s+With\s+Regard\s+to\s+(.+?)(?:\s*[;:(]|$)", re.I),
 ]
 
 
@@ -127,15 +132,37 @@ _LADDER_301 = {"initiated": "proposal", "proposed": "proposal", "determination":
 _NOTICE_OF_ACTIONS = re.compile(r"^Notice\s+of\s+Actions\b", re.I)
 
 
+# USTR runs the last step of a safeguard case: comments and a hearing on what the President should do after the
+# ITC has found injury ('... About the Administration's Action Following a Determination of Import Injury ...')
+_USTR_201 = re.compile(r"Determination\s+of\s+Import\s+Injury|\bSafeguard\s+(?:Action|Measure|Investigation)|"
+                       r"\bSection\s+20[1-4]\b", re.I)
+_USTR_201_PROCEDURAL = re.compile(r"Extended\s+Deadline|Extension\s+of|Postpone|Reschedul|Correction|Cancellation", re.I)
+# a notice of action names its investigation by subject, sometimes without the words "Section 301" anywhere in its
+# title or summary ("Notice of Action: Nicaragua's Acts, Policies, and Practices Related to Labor Rights ...")
+_USTR_301_SUBJECT = re.compile(r"^(?:Notice\s+of\s+|Initiation\s+of\s+|Proposed\s+|Determination)[^:]*:\s.*"
+                               r"\bActs,\s+Policies,\s+and\s+Practices\b", re.I)
+_NOTICE_OF_IMPLEMENTATION = re.compile(r"^Notice\s+of\s+Implementation\s+of\s+Actions?\b", re.I)
+
+
 def ustr(doc: dict, body: str) -> dict:
-    """USTR: Section 301 notices, read by the 2018-2024 registry's scope and stage rules."""
+    """USTR: Section 301 notices, read by the 2018-2024 registry's scope and stage rules; and its notices in a
+    Section 201 safeguard case."""
+    title = doc.get("title") or ""
+    if _USTR_201.search(title) and not re.search(r"\bSection\s+301\b", title):
+        procedural = bool(_USTR_201_PROCEDURAL.search(title))
+        return {"instrument": "s201", "stage": "procedural" if procedural else "proposal", "role": "member",
+                "rule": "in.ustr_201", "stage_rule": "ustr_201." + ("procedural" if procedural else "remedy_comments")}
     inside, rule = parse.scope(doc, term_hit=bool(re.search(r"\bSection\s+301\b", body[:20000])))
+    if not inside and rule == "out.no_301_signal" and _USTR_301_SUBJECT.search(title):
+        inside, rule = True, "in.title_301_subject"
     if not inside:
         return {"instrument": None, "stage": None, "role": None, "rule": rule}
-    title = doc.get("title") or ""
     if _NOTICE_OF_ACTIONS.search(title):    # the 2018-2024 rule reads only the singular "Notice of Action"
         return {"instrument": "s301", "stage": "passed", "role": "root", "rule": rule,
                 "stage_rule": "final.title_notice_of_actions"}
+    if _NOTICE_OF_IMPLEMENTATION.search(title):
+        return {"instrument": "s301", "stage": "passed", "role": "root", "rule": rule,
+                "stage_rule": "final.title_implementation_of_action"}
     fired = stages.classify(title)
     primary = stages.primary_stage([s for s, _ in fired])
     stage = _LADDER_301.get(primary, "procedural")
@@ -218,11 +245,28 @@ def ita(doc: dict, body: str = "") -> dict:
 _ITC_ADCVD = re.compile(r"\sFrom\s", re.I)
 _ITC_OUT = re.compile(r"Section\s+337|Five-Year|Review|Sunset|Certain\s+.*?;\s*Notice\s+of\s+(?:Receipt|Request)", re.I)
 _ITC_201 = re.compile(r"Safeguard|Section\s+20[123]\b|Positive\s+Adjustment|Global\s+Safeguard", re.I)
+# a safeguard notice is titled by its product alone ('Quartz Surface Products; Institution of Investigation ...',
+# or just 'Quartz Surface Products'): its docket carries the investigation number, 'Investigation No. TA-201-79'
+_ITC_201_DOCKET = re.compile(r"\bTA-20[1-4]-\d+", re.I)
+_ITC_RULES = re.compile(r"^Practice\s+and\s+Procedure|Rules\s+of\s+General\s+Application", re.I)
+# after a safeguard is in place: monitoring, its mid-term evaluation, an extension. They join, never start a measure
+_ITC_201_AFTER = re.compile(r"Monitoring|Evaluation\s+of|Extension\s+of\s+Action|\((?:Monitoring|Evaluation|Extension)", re.I)
+# the Commission's own finding; one commissioner's "negative determination" in a footnote is not it
+_ITC_201_NEGATIVE = re.compile(r"(?:is|are)\s+not\s+being\s+imported\s+into\s+the\s+United\s+States\s+in\s+such\s+increased",
+                               re.I)
+
+
+def itc_201(doc: dict) -> bool:
+    """A Section 201 safeguard notice, by its title or its docket."""
+    title = doc.get("title") or ""
+    if _ITC_RULES.search(title):
+        return False
+    return bool(_ITC_201.search(title)) or bool(_ITC_201_DOCKET.search(" ".join(map(str, doc.get("docket_ids") or []))))
 
 
 def itc_wanted(doc: dict) -> bool:
     title = doc.get("title") or ""
-    return bool(_ITC_201.search(title)) or (bool(_ITC_ADCVD.search(title)) and not _ITC_OUT.search(title))
+    return itc_201(doc) or (bool(_ITC_ADCVD.search(title)) and not _ITC_OUT.search(title))
 
 
 def itc(doc: dict, body: str) -> dict:
@@ -230,10 +274,19 @@ def itc(doc: dict, body: str) -> dict:
     from ..adcvd import HEADER, determination_outcome, notice_kind   # pure helpers of the 2018-2024 track
 
     title = doc.get("title") or ""
-    if _ITC_201.search(title):
-        stage = "ended" if re.search(r"Termination|Withdraw", title, re.I) else "proposal"
-        return {"instrument": "s201", "stage": stage, "role": "root", "rule": "in.itc_201",
-                "stage_rule": "stage.itc_201"}
+    if itc_201(doc):
+        text = " ".join(filter(None, [title, doc.get("action"), " ".join(map(str, doc.get("docket_ids") or []))]))
+        if re.search(r"\bTermination|\bWithdraw", title, re.I):       # \b: "Determination" contains "termination"
+            stage, role, rule = "ended", "member", "itc_201.termination"
+        elif _ITC_201_AFTER.search(text):
+            stage, role, rule = "procedural", "member", "itc_201.after_the_action"
+        elif re.search(r"Institution", text, re.I):
+            stage, role, rule = "proposal", "root", "itc_201.institution"
+        elif _ITC_201_NEGATIVE.search(" ".join(filter(None, [doc.get("abstract"), body[:6000]]))):
+            stage, role, rule = "ended", "member", "itc_201.negative_determination"
+        else:        # the determination, the report to the President and its published summary
+            stage, role, rule = "proposal", "member", "itc_201.report"
+        return {"instrument": "s201", "stage": stage, "role": role, "rule": "in.itc_201", "stage_rule": rule}
     if not itc_wanted(doc):
         return {"instrument": None, "stage": None, "role": None, "rule": "out.itc"}
     m = HEADER.search(body)
@@ -272,7 +325,8 @@ def wants_text(doc: dict, source: str) -> bool:
     if source == "president":
         return presidential_wanted(doc.get("subtype"), title)
     if source == "ustr":
-        return parse.scope(doc, term_hit=False)[0] or bool(re.search(r"301", title))
+        return (parse.scope(doc, term_hit=False)[0] or bool(re.search(r"301", title)) or bool(_USTR_201.search(title))
+                or bool(_USTR_301_SUBJECT.search(title)))
     if source == "bis":
         return bis(doc)["instrument"] is not None
     if source == "ita":
@@ -298,6 +352,83 @@ def fr(doc: dict, source: str, body: str) -> dict:
     if source == "cbp":
         return cbp(doc, body)
     return {"instrument": None, "stage": None, "role": None, "rule": "out.source"}
+
+
+# ---------------------------------------------------------------- USTR press releases
+
+# A release is read only when its headline announces a step in a Section 301 investigation or action. Reactions
+# ("American Farmers Applaud ..."), statements, readouts and hearing reminders are not steps.
+_RELEASE_301 = re.compile(r"\bSection\s+301\b", re.I)
+_RELEASE_OUT = re.compile(r"Special\s+301|\bApplauds?\b|\bPraises?\b|\bStatements?\b|\bOp-Ed\b|\bLetter\b|\bReadout\b|"
+                          r"\bHearings?\b|\bRemarks\b", re.I)
+# the kinds of step a headline names, in the stage vocabulary of the Section 301 notices (stages.py)
+_RELEASE_KINDS = [
+    ("initiated", re.compile(r"\bInitiat(?:es|ed|ion)\b|\bAnnounces\s+Section\s+301\s+Investigations?\b|\bLaunches\b", re.I)),
+    ("final", re.compile(r"\bSection\s+301\s+Actions?\s+on\b|\bTakes\s+Action\b", re.I)),
+    ("modified", re.compile(r"\bModifies\b|\bSuspension\s+of\s+Action\b|\bSuspends\b", re.I)),
+    ("determination", re.compile(r"\bDeterminations?\b|\bFindings\b", re.I)),
+    # a request for comments is a proposal only when it is about an action ("... Comment Docket on Suspension of
+    # Action"); comments on which exclusions to extend are not a step
+    ("proposed", re.compile(r"\bPropos(?:es|ed)\b|\bComment\s+(?:Docket|Process)\b.*\b(?:Actions?|Modifications?)\b|"
+                            r"\bPublic\s+Comment\b.*\bProposed\b", re.I)),
+    ("extended", re.compile(r"\bExtends?\b.{0,40}\bExclusions?\b", re.I)),
+]
+
+
+def release_kinds(title: str) -> list[str]:
+    return [k for k, rx in _RELEASE_KINDS if rx.search(title or "")]
+
+
+def notice_kinds(title: str) -> list[str]:
+    """The kinds of step a USTR Federal Register notice's title names, to match a release with (documents.tie_releases)."""
+    kinds = [s for s, _ in stages.classify(title or "")]
+    if _NOTICE_OF_ACTIONS.search(title or "") or _NOTICE_OF_IMPLEMENTATION.search(title or ""):
+        kinds.append("final")
+    return kinds
+
+
+def ustr_release_wanted(title: str | None) -> bool:
+    """Worth fetching the release's page: its headline announces a Section 301 step."""
+    t = (title or "").replace("\u2019", "'")
+    return bool(_RELEASE_301.search(t)) and not _RELEASE_OUT.search(t) and bool(release_kinds(t))
+
+
+def ustr_release(title: str) -> dict:
+    """A USTR press release. In scope when its headline announces a step in a Section 301 investigation. Only the
+    announcement of a new investigation may start a measure (`root`); any other step joins the measure of the notice
+    it announces, or the investigation it names, and otherwise stays unattached (`join_only`). Until the notice is
+    out, its stage is the lowest its headline supports: a release that both modifies and proposes is a proposal."""
+    if not ustr_release_wanted(title):
+        return {"instrument": None, "stage": None, "role": None, "rule": "out.ustr_release", "kinds": []}
+    kinds = release_kinds(title.replace("\u2019", "'"))
+    if "initiated" in kinds:
+        stage, role = "proposal", "root"
+    elif "extended" in kinds:
+        stage, role = "procedural", "join_only"
+    elif "determination" in kinds or "proposed" in kinds:
+        stage, role = "proposal", "join_only"
+    else:
+        stage, role = "passed", "join_only"
+    return {"instrument": "s301", "stage": stage, "role": role, "rule": "in.ustr_release",
+            "stage_rule": "release." + "+".join(kinds), "kinds": kinds}
+
+
+# Words that say which step a Section 301 document is, not what it is about
+_SUBJECT_GENERIC = frozenset(
+    "section 301 investigation investigations initiation initiates initiate initiated announces announce ustr notice "
+    "action actions determination determinations request requests comments comment public hearing hearings proposed "
+    "proposes proposal certain regarding relating related concerning pursuant united states trade representative "
+    "makes seeks opens invites takes process docket further aspects modification modifications modifies modify "
+    "extends extend extension extensions exclusion exclusions product products acts policies practices act policy "
+    "practice of the and in on to for a an into its with from s whether particular warrant implementation "
+    "findings finding suspension suspending".split())
+
+
+def subject_words(title: str | None) -> frozenset[str]:
+    """What a Section 301 title is about: its words without the ones that name the step ('Notice of Determination',
+    'USTR Announces Initiation of'), plurals folded. Country names stay: they are part of the subject."""
+    t = (title or "").lower().replace("\u2019", "'").replace("'s", " ")
+    return frozenset(stem(w) for w in _WORD.findall(t) if w not in _SUBJECT_GENERIC and not w.isdigit() and len(w) > 1)
 
 
 # ---------------------------------------------------------------- CBP messages

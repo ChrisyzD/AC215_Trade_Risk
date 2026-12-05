@@ -161,6 +161,28 @@ weeks." Measures under other laws show their dates, and a base rate only where i
 **Check.** The three measures of the lead-time analysis now start at the earlier step. Run the analysis again
 (`forecast-history/lead-time/lead.py`) and report how many measures the news still precedes.
 
+**Status: built 2026-12-05, not deployed.** Rules and results are in the registry's README
+([Earlier steps](../../src/measure-registry/README.md#earlier-steps-run-on-2026-12-05)).
+
+- USTR's press releases are a seventh source (`ustr_press`). A release is tied to the notice that follows it and
+  sits on that notice's measure; the announcement of a new investigation starts the measure until the notice is out.
+- The safeguard case was missing its earlier steps for three reasons: the ITC's notices are titled by the product
+  alone and were out of scope, USTR's hearing notice was read as "not Section 301", and the USITC record's votes
+  were not kept. A safeguard is now one measure from the ITC's institution on.
+- Same gap elsewhere: one Section 232 proclamation (trucks) stood apart from its investigation, because it names its
+  goods in other words. The other measures that start at a decision rest on investigations from before 2025, where
+  the record begins (steel, aluminum and automobiles under Section 232, the semiconductor Section 301 case, AD/CVD
+  cases opened in 2024).
+- The three measures: quartz now starts 2025-11-17 (was 2026-07-31), Vietnam 2026-05-29 (was 06-02), Germany
+  2026-06-18 (was 06-23). Measures that had an id keep it as an id or an alias.
+- The analysis again: of 27 measures first documented in the fitting weeks, no report leads any by a real margin.
+  The linker still puts reports before 6: Vietnam and Germany by under 4 hours (the news of the release itself; a
+  release's hour is not known, so it counts from the end of its day), and four on links that name neither the
+  measure nor its legal basis (step 6).
+- Left open: the determinations of 2026-12-03 in the structural-excess-capacity investigations form their own
+  measure, apart from the investigation. Step 7 must clear the replay cache of PLAN.md's step 6: the record's
+  history has changed.
+
 **Version V4.**
 
 ## Step 5: alerts from the record

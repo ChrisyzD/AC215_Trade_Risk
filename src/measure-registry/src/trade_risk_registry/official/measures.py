@@ -7,9 +7,9 @@ are an FR document and its republication). Acts are then grouped, by instrument:
 | instrument | one measure per | how later acts join |
 |---|---|---|
 | adcvd | Commerce case number (A-570-198); a USITC number before Commerce opens a case | case numbers; ITC numbers, mapped to cases through USITC orders or by country, product and time |
-| s301 | USTR docket (dockets filed together are one) | dockets; FR citations |
+| s301 | USTR docket (dockets filed together are one); USTR's announcement of a new investigation until its notice is out | dockets; FR citations; a USTR release, the notice it announces; a document with no docket, the investigation of the same country it names |
 | export_control | regulation (RIN), else docket, else the rule itself | the same keys |
-| s232, s201 | product: the first act on a product starts it | product words (one set inside the other, or Jaccard >= 0.6); the documents it cites only when it names no product |
+| s232, s201 | product: the first act on a product starts it (for a safeguard, the USITC investigation) | product words (one set inside the other, or Jaccard >= 0.6); a Section 232 decision whose goods match nothing, the undecided investigation it says it rests on; the documents it cites only when it names no product |
 | s338, s122, ieepa, other | signed action whose title says what it does to imports | the documents it cites; a modification citing nothing known, the same-country measure with the most title words in common |
 
 A modification, suspension or ending joins **every** measure it cites (membership, not merging), so one order that
@@ -17,6 +17,11 @@ amends three proclamations appears on all three timelines without fusing them; a
 if its own authority clause names that instrument. CBP messages (CSMS) and CBP notices only join (CBP's FR notices by
 what their title and summary cite). An act that would start a measure must be a proposal or a decision; anything
 else that cites nothing known stays unattached (counted in the manifest).
+
+Earlier steps and ids. A measure starts at its first official step, and a later, fuller archive can find an
+earlier one: USTR announces an investigation days before the Federal Register notice gives it a docket; a safeguard
+proclamation follows a USITC investigation by months. The measure keeps every id it has had in `aliases` (the
+announcement's, the decision's), so an id already published still resolves.
 
 Documents shared by several measures. Section 338 on Canada is three proclamations (alcoholic beverages, dairy, motor
 vehicles) with one suspension and CBP messages about all three. Two rules keep such a document from spreading one
@@ -58,7 +63,8 @@ LABELS = {
     "other": "Other presidential tariff action",
 }
 SOURCE_LABELS = {"federal_register": "Federal Register", "public_inspection": "Federal Register (public inspection)",
-                 "white_house": "White House", "csms": "CBP (CSMS)", "usitc": "USITC", "derived": "From the documents"}
+                 "white_house": "White House", "csms": "CBP (CSMS)", "usitc": "USITC", "ustr_press": "USTR",
+                 "derived": "From the documents"}
 _FAMILY_GENERIC = frozenset(
     "section 232 201 national security investigation notice request public comment adoption procedure process tariff "
     "inclusion exclusion duty implementation guidance update updated information csms cert certification testing "
@@ -93,6 +99,12 @@ class Act:
     all_partners: bool
     agency: str
     instruments: frozenset = frozenset()     # every authority its documents name (an order may invoke IEEPA and 232)
+    investigated: frozenset = frozenset()    # the goods a Section 232 decision says were investigated, as product words
+
+    @property
+    def is_release(self) -> bool:
+        """A USTR press release on its own (not yet, or never, the same act as a notice)."""
+        return all(d["source"] == "ustr_press" for d in self.docs)
 
     @property
     def is_cbp(self) -> bool:
@@ -106,6 +118,7 @@ class Measure:
     key: str
     acts: list[Act] = field(default_factory=list)
     words: frozenset = frozenset()
+    more_words: list = field(default_factory=list)   # other names of its goods (a decision's, joined to its investigation)
     keys: set = field(default_factory=set)
     aliases: set = field(default_factory=set)
     country: str | None = None
@@ -168,7 +181,9 @@ def acts_from(docs: list[dict]) -> list[Act]:
             words=classify.product_words(product) - _FAMILY_GENERIC,
             title_words=classify.product_words(title) - _FAMILY_GENERIC, keys=keys, cites=cites,
             countries=primary.get("countries") or [], all_partners=any(d.get("all_partners") for d in group),
-            agency=primary["agency"], instruments=frozenset(i for d in group for i in d.get("instruments") or [])))
+            agency=primary["agency"], instruments=frozenset(i for d in group for i in d.get("instruments") or []),
+            investigated=classify.product_words(next((d["investigated"] for d in group if d.get("investigated")), ""))
+            - _FAMILY_GENERIC))
     return sorted(out, key=lambda a: (a.available_at, a.key))
 
 
@@ -211,25 +226,52 @@ def _directly(act: Act, cited: list[Measure], pool: list[Measure]) -> list[Measu
 def product_joins(act: Act, candidates: list[Measure]) -> list[Measure]:
     """Product first: a proclamation on copper cites the steel proclamation in passing (stacking rules) and must
     not join steel. Citations decide only for a document that names no product."""
-    by_product = [m for m in candidates if related(act, m.words)]
+    by_product = [m for m in candidates if related(act, m.words) or any(related(act, w) for w in m.more_words)]
     if by_product or act.words:
         return by_product
     return _cited(act, candidates)
+
+
+def _investigation_of(act: Act, candidates: list[Measure]) -> list[Measure]:
+    """The investigation a decision says it rests on, when its own goods match no measure: the one undecided measure
+    whose goods are all among those the decision says were investigated. The trucks investigation ('Imports of
+    Trucks') ended in a proclamation on 'Medium- and Heavy-Duty Vehicles, ... and Buses', which reports 'his
+    investigation into the effects of imports of medium- and heavy-duty vehicles (MHDVs) (such as trucks), ...'."""
+    if act.stage != "passed" or not act.investigated:
+        return []
+    found = [m for m in candidates if m.words and m.words <= act.investigated
+             and not any(a.stage == "passed" for a in m.acts)]
+    return found if len(found) == 1 else []
+
+
+def _safeguard_key(act: Act) -> str | None:
+    """A safeguard case is known by its USITC number (TA-201-79), whichever of its documents is seen first."""
+    return next((_slug(k[4:]) for k in sorted(act.keys) if k.startswith("INV:TA-201-")), None)
 
 
 def product_family(acts: list[Act], instrument: str, measures: list[Measure], loose: list[Act]) -> None:
     mine: list[Measure] = []
     for act in acts:
         joined = product_joins(act, mine)
+        if not joined and (found := _investigation_of(act, mine)):
+            joined = found
+            for m in found:
+                m.more_words.append(act.words)
         if joined:
             for m in joined:
                 m.add(act)
         elif act.role in ("root", "member") and act.stage in ("proposal", "passed") and act.words:
-            m = Measure(instrument, act.key, words=act.words)
+            m = Measure(instrument, (_safeguard_key(act) if instrument == "s201" else None) or act.key, words=act.words)
             m.add(act)
             mine.append(m)
         else:
             loose.append(act)
+    for m in mine:
+        # a measure that starts at an investigation was known by its decision while the record lacked that step
+        decision = next((a for a in sorted(m.acts, key=lambda a: a.available_at)
+                         if a.stage == "passed" and a.role == "root" and a.agency == "president"), None)
+        if decision is not None and decision.key != m.key:
+            m.aliases.add(decision.key)
     measures += mine
 
 
@@ -281,6 +323,28 @@ def citation_family(acts: list[Act], instrument: str, measures: list[Measure], l
     measures += mine
 
 
+SAME_INVESTIGATION = 0.6
+
+
+def _same_investigation(act: Act, candidates: list[Measure]) -> Measure | None:
+    """The Section 301 investigation a document without a docket names: the one measure on the same countries whose
+    subject shares the most words with the document's title (Jaccard >= 0.6 over classify.subject_words). USTR's
+    notice of action on Nicaragua carries no docket; its title names the investigation word for word."""
+    if not act.countries:
+        return None
+    words = classify.subject_words(act.title)
+    scored = []
+    for m in candidates:
+        root = next((a for a in m.acts if not a.is_release), m.acts[0])
+        theirs = classify.subject_words(root.title)
+        if set(root.countries) == set(act.countries) and words and theirs:
+            scored.append((len(words & theirs) / len(words | theirs), id(m), m))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    if scored and scored[0][0] >= SAME_INVESTIGATION and (len(scored) == 1 or scored[0][0] > scored[1][0]):
+        return scored[0][2]
+    return None
+
+
 def docket_family(acts: list[Act], prefix: str, instrument: str, measures: list[Measure], loose: list[Act]) -> None:
     """One measure per docket group (dockets that appear on one document together)."""
     parent: dict[str, str] = {}
@@ -311,15 +375,22 @@ def docket_family(acts: list[Act], prefix: str, instrument: str, measures: list[
             by_root[find(ds[0])].add(act)
             for c in act.cites:
                 cited_by.setdefault(c, by_root[find(ds[0])])
-    for act in acts:
+    # the notices first: a release joins the measure of the notice it announces, which may itself have no docket
+    for act in sorted(acts, key=lambda a: a.is_release):
         if any(k.startswith(prefix) for k in act.keys):
             continue
         # a document without a docket joins what it cites, or the docket whose documents cite it (an initiation
         # filed without a docket, cited by the determinations filed under one)
         cited = _cited(act, mine) or list({id(m): m for k in act.keys if (m := cited_by.get(k))}.values())
+        # ... or, for a Section 301 step that is not the start of an investigation, the investigation it names
+        if not cited and instrument == "s301" and not (act.role == "root" and act.stage == "proposal") and \
+                (near := _same_investigation(act, [m for m in mine if m.acts])):
+            cited = [near]
         if cited:
             for m in cited:
                 m.add(act)
+                if act.is_release and act.role == "root":
+                    m.aliases.add(act.key)      # the id the measure had while only USTR's announcement was out
         elif act.stage in ("proposal", "passed") and act.role != "join_only":
             m = Measure(instrument, act.key, words=act.words)
             m.add(act)
@@ -592,10 +663,13 @@ def _entries(m: Measure, shared: frozenset[int] = frozenset()) -> list[dict]:
                                  "title": e["what"], "url": d.get("url"), "note": d.get("title"), **says})
                 continue
             note = {"white_house": "Signed and posted", "csms": "CBP filing guidance",
-                    "public_inspection": "Filed for public inspection"}.get(d["source"])
+                    "public_inspection": "Filed for public inspection",
+                    "ustr_press": "Press release"}.get(d["source"])
             if d["source"] == "federal_register" and d["agency"] == "president":
                 note = "Published in the Federal Register"
-            rows.append({"at": d["available_at"], "date": (d["available_at"] or "")[:10], "stage": d["stage"],
+            # a release is dated by its day; `at`, the end of that day, is when it was public for certain
+            day = d["published_on"] if d["source"] == "ustr_press" else (d["available_at"] or "")[:10]
+            rows.append({"at": d["available_at"], "date": day, "stage": d["stage"],
                          "source": d["source"], "source_label": SOURCE_LABELS.get(d["source"], d["source"]),
                          "doc_id": d["doc_id"], "title": d["title"], "url": d.get("url"), "note": note, **says})
     return rows
@@ -608,7 +682,10 @@ _STEP_PREFIX = re.compile(r"^(?:Notice\s+of\s+|Initiation\s+of\s+|Request\s+for\
 _DOCKET_TAIL = re.compile(r"(?:;\s*(?:Notice\s+of\s+)?(?:Public\s+)?Hearings?|;\s*(?:and\s+)?Request\s+for\s+(?:Public\s+)?"
                           r"Comments?).*$", re.I)
 _STEP_301 = re.compile(r"^(?:Initiation\s+of\s+(?:a\s+)?Section\s+301\s+Investigations?|Notice\s+of\s+Actions?\s+in\s+"
-                       r"Section\s+301\s+Investigations?)\s+(?:of|into|concerning)\s+", re.I)
+                       r"Section\s+301\s+Investigations?|"
+                       # a measure known only by USTR's announcement: 'USTR Announces Initiation of Section 301 ...'
+                       r"USTR\s+(?:Announces\s+(?:the\s+)?(?:Initiation\s+of\s+)?|Initiates\s+|Launches\s+)(?:\d+\s+)?"
+                       r"Section\s+301\s+Investigations?)\s+(?:of|into|concerning|relating\s+to)\s+", re.I)
 
 
 def measure_title(m: Measure, root: Act, acts: list[Act]) -> str:
@@ -651,6 +728,9 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     if m.instrument == "adcvd":
         commerce = [a for a in acts if a.agency == "ita"]
         root = commerce[0] if commerce else root
+    if root.is_release:       # named by its notice once there is one, not by the announcement's headline
+        root = next((a for a in acts if not a.is_release and a.role in ("root", "member")
+                     and a.stage in ("proposal", "passed")), root)
     reasons: list[str] = ["member_joined_by_title_words"] if m.joined_by_words else []
     events = [e for a in acts for d in a.docs if d["source"] == "usitc" for e in d.get("events") or []]
 
@@ -803,6 +883,13 @@ def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = 
         seen[r["measure_id"]] += 1
         if seen[r["measure_id"]] > 1:
             r["measure_id"] += f"-{seen[r['measure_id']]}"
+    claimed: dict[str, int] = defaultdict(int)
+    for r in out:
+        for a in r["aliases"]:
+            claimed[a] += 1
+    ids = {r["measure_id"] for r in out}
+    for r in out:                       # an alias names one measure: not another's id, not shared
+        r["aliases"] = [a for a in r["aliases"] if a not in ids and claimed[a] == 1]
     out.sort(key=lambda r: (r["last_event_at"] or r["first_seen_at"] or "", r["measure_id"]), reverse=True)
     counts = {"acts": len(acts), "measures": len(out), "unattached_acts": len(loose),
               "by_instrument": dict(sorted(defaultdict(int, {k: sum(1 for r in out if r["instrument"] == k)

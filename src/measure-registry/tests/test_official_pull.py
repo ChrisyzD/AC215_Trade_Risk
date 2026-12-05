@@ -23,6 +23,8 @@ def rss(items: list[dict]) -> bytes:
 
 
 WH = "https://www.whitehouse.gov/presidential-actions/2026/11/"
+USTR = sources.USTR_PRESS
+RELEASE = USTR + "/2026/november/ustr-announces-initiation-section-301-investigation-freedonias-acts-policies-and-practices"
 
 
 class FakeNet:
@@ -81,9 +83,24 @@ class FakeNet:
                  "Staff": [{"Staff Name": {"Email": "someone@usitc.gov"}}], "Investigation Categories": [{"Name": "CVD"}],
                  "Sub-investigation": [{"Investigation Number": "701-754", "Country": {"name": "China"},
                                         "Votes": [{"Vote Type": {"Name": "Investigation Vote"},
+                                                   "Vote": {"Name": "Affirmative"},
                                                    "Determinations": [{"Determination": {"Name": "Affirmative"}}]}]}]},
                 {"Investigation Type": {"Name": "Unfair Imports"}, "Start Date": "01-01-2026"},
                 {"Investigation Type": {"Name": "Import Injury"}, "Start Date": "01-01-2019"}]}).encode()
+        if url == USTR:                                   # the year pages are not named by a rule: 2025 is '2025-0'
+            return (b'<ul><li><a href="/about-us/policy-offices/press-office/press-releases/2026">2026</a></li>'
+                    b'<li><a href="/about-us/policy-offices/press-office/press-releases/2025-0"> 2025 </a></li></ul>')
+        if url == USTR + "/2026":
+            return (f'<ul><li>2026-11-20<br><a href="{RELEASE[len("https://ustr.gov"):]}">USTR Announces Initiation of '
+                    "Section 301 Investigation of Freedonia&rsquo;s Acts, Policies, and Practices Related to Widgets</a>"
+                    '</li><li>2026-11-18<br /><a href="/about-us/policy-offices/press-office/press-releases/2026/november/'
+                    'ambassador-statement">Statement by the Ambassador on Section 301 Tariffs</a></li>'
+                    '<li>2026-10-30<br><a href="/node/123">An October Release Filed Elsewhere</a></li></ul>').encode()
+        if url == USTR + "/2025-0":
+            return (b'<ul><li>2025-03-01<br><a href="/about-us/policy-offices/press-office/press-releases/2025/march/'
+                    b'old">An Old Release</a></li></ul>')
+        if url == RELEASE:
+            return b'<html><article><div class="field field--name-body"><p>WASHINGTON - The release.</p></div></article></html>'
         raise AssertionError(f"unexpected URL {url}")
 
 
@@ -114,7 +131,20 @@ def test_pull_stores_every_source(tmp_path, fake):
     assert "usitc.gov" not in json.dumps(ids)                                # no staff e-mails kept
     assert ids["records"][0]["subs"][0]["determinations"] == ["Affirmative"]
     assert ids["records"][0]["subs"][0]["country"] == "China"                # IDS writes {"name": ...} for countries
+    assert ids["records"][0]["subs"][0]["votes"] == ["Affirmative"]          # the Commission's vote as a whole
+    assert ids["reducer"] == pull.IDS_REDUCER
     assert len((raw / "pulls.jsonl").read_text().splitlines()) == 1
+    # USTR press: releases from `since` on, each stored at first sighting; only a Section 301 step has its page read
+    assert report["sources"]["ustr_press"] == {"years_listed": [2025, 2026], "listings_fetched": 1, "listed": 3,
+                                               "new": 2, "texts_fetched": 1}
+    press = sorted(p.name for p in (raw / "ustr_press").glob("*.json"))
+    assert len(press) == 2 and press[0].startswith("2026-11-ambassador-statement-")
+    assert press[1].startswith("2026-11-ustr-announces-initiation-section-301-investigation-freedoni-")
+    stored = json.loads((raw / "ustr_press" / press[1]).read_text())
+    assert stored["date"] == "2026-11-20" and stored["link"] == RELEASE and stored["first_seen_at"]
+    assert stored["title"].startswith("USTR Announces Initiation of Section 301 Investigation of Freedonia\u2019s Acts")
+    assert [p.name for p in (raw / "ustr_press" / "text").glob("*.html")] == [press[1].replace(".json", ".html")]
+    assert json.loads((raw / "ustr_press" / "listings" / "2026.json").read_text())["request_url"] == USTR + "/2026"
 
 
 def test_second_pull_is_append_only_and_stops_paging(tmp_path, fake):
@@ -139,6 +169,36 @@ def test_usitc_is_fetched_at_most_daily(tmp_path, fake):
     again = pull.pull(tmp_path, only=("usitc",), now=NOW)
     assert "skipped" in again["sources"]["usitc"]
     assert fake.calls.count(sources.USITC_IDS) == 1
+
+
+def test_usitc_is_fetched_again_when_the_reduction_changes(tmp_path, fake, monkeypatch):
+    pull.pull(tmp_path, only=("usitc",), now=NOW)
+    monkeypatch.setattr(pull, "IDS_REDUCER", pull.IDS_REDUCER + 1)          # the code now keeps more of each record
+    again = pull.pull(tmp_path, only=("usitc",), now=NOW)
+    assert "skipped" not in again["sources"]["usitc"] and fake.calls.count(sources.USITC_IDS) == 2
+
+
+def test_ustr_press_keeps_first_sightings_and_settled_years(tmp_path, fake):
+    """A release keeps the moment it was first seen; a finished year's listing is read until it has settled, a
+    release's page once; a release listed outside the dated folders still gets an id that sorts by its month."""
+    first = pull.pull(tmp_path, since=date(2025, 1, 1), only=("ustr_press",), now=NOW)
+    assert first["sources"]["ustr_press"]["listings_fetched"] == 2 and first["sources"]["ustr_press"]["new"] == 4
+    folder = tmp_path / "raw" / "ustr_press"
+    names = sorted(p.name for p in folder.glob("*.json"))
+    assert names[0].startswith("2025-03-old-") and names[1].startswith("2026-10-123-")
+    seen = {n: json.loads((folder / n).read_text())["first_seen_at"] for n in names}
+    fake.calls.clear()
+    again = pull.pull(tmp_path, since=date(2025, 1, 1), only=("ustr_press",), now=NOW)
+    assert again["sources"]["ustr_press"] == {"years_listed": [2025, 2026], "listings_fetched": 1, "listed": 3,
+                                              "new": 0, "texts_fetched": 0}
+    assert fake.calls == [USTR, USTR + "/2026"]                              # 2025 has settled; the page is not re-read
+    assert {n: json.loads((folder / n).read_text())["first_seen_at"] for n in names} == seen
+
+
+def test_ustr_press_fails_loudly_when_the_index_changes(tmp_path, monkeypatch):
+    monkeypatch.setattr(net, "get", lambda url, accept=sources.JSON, timeout=0: b"<html>redesigned</html>")
+    report = pull.pull(tmp_path, only=("ustr_press",), now=NOW)
+    assert report["errors"] == ["ustr_press"] and "layout" in report["sources"]["ustr_press"]["error"]
 
 
 def test_months_and_settling(tmp_path):
