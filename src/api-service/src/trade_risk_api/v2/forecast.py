@@ -325,6 +325,24 @@ def questions(reports: list[dict], data: dict | None, as_of: datetime, rates: Ba
     return out
 
 
+HISTORY_WINDOW = 90                  # days: the window the card's sentence of history is counted on
+
+
+def history(qs: list[Question], rates: BaseRates | None) -> dict | None:
+    """For a storyline that is only reported (it has Q1: no official measure is linked): how many past storylines with
+    no official document got a first one within 90 days. Counts from the base rates, said as counts and never as a
+    probability (step 1 of docs/official-verification/PLAN_V2.md). Always the count over every kind of measure, never
+    a kind's own: one sentence, the same on every such card, resting on the most cases."""
+    if rates is None or not any(q.question == "q1" for q in qs):
+        return None
+    key = chain("q1", instrument="all", window=HISTORY_WINDOW)[-1]
+    c = rates.cells.get(key) or {}
+    if not c.get("n"):
+        return None
+    return {"k": c["k"], "n": c["n"], "window_days": HISTORY_WINDOW, "cell": key,
+            "similar": "past storylines about US measures of any kind that had no official document"}
+
+
 # --- freezing ---------------------------------------------------------------------------------------------------------
 
 def _jsonl(p: Path) -> list[dict]:

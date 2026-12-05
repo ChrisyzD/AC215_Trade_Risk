@@ -90,6 +90,17 @@ export function StackBar({ parts }: { parts: { key: string; n: number; label: st
   );
 }
 
+/** `k` of `n` as dots, one per past case, the ones that happened filled: a count drawn as a count, with no bar and no
+ *  percentage to read off it. Beyond a few hundred the dots would say nothing, and it is left out. */
+export function Tally({ k, n }: { k: number; n: number }) {
+  if (n <= 0 || n > 400) return null;
+  return (
+    <span className="dotgrid tally" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => <i key={i} className={i < k ? "happened" : "did_not"} style={{ "--i": i } as CSSProperties} />)}
+    </span>
+  );
+}
+
 /** What kind of update a row is: a government measure (a document) or a physical disruption (a warning sign). */
 export function KindIcon({ kind }: { kind: "policy" | "disruption" }) {
   return kind === "policy" ? (

@@ -385,10 +385,13 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     sm["distinct"] = len({_headline(m) for m in reps})
     sm["direction"] = _most(reps, "direction")
     # what may happen next: the three questions (step 3 of docs/official-verification/PLAN.md), each with its
-    # probability from the base rates and how many similar past cases came true; for a thread about a US measure only
+    # probability from the base rates and how many similar past cases came true; for a thread about a US measure only.
+    # The card shows Q2 alone (PLAN_V2.md, step 1); the others are still issued and settled by forecast-live
     data = official.RECORD.get()
     qs = forecast.questions(reps, data, now, forecast.RATES.get()) if off is not None and now else []
     sm["questions"] = [q.public() for q in qs]
+    # only reported: how many past storylines like it got an official document within 90 days, as counts
+    sm["history"] = forecast.history(qs, forecast.RATES.get())
     # how much is being written, today against yesterday: a fact every thread has, ladder or not
     age = [(now - odds._t(r)).total_seconds() / 86400 for r in reps] if now else []
     sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age),

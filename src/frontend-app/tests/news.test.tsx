@@ -185,29 +185,46 @@ describe("The news page", () => {
     const linked = story("o1", {}, { stage: "passed", stage_source: "official", reported_stage: "in_force",
       official: { links: [measure], more: 2, record_built_at: "2026-12-02T02:49:34+00:00" } });
     const bare = story("o2", { title: "Report o2" }, { stage: "proposal", stage_source: "reports", reported_stage: "proposal",
-      topic: "export limits by {US}: diesel", official: { links: [], more: 0, record_built_at: "2026-12-02T02:49:34+00:00" } });
-    stubApi(api([linked, bare]));
+      topic: "export limits by {US}: diesel", official: { links: [], more: 0, record_built_at: "2026-12-02T02:49:34+00:00" },
+      history: { k: 10, n: 117, window_days: 90, cell: "q1|all|90", similar: "past storylines about US measures of any kind that had no official document" } });
+    // the reports' own date ahead is said the same way, with no official document behind it
+    const dated = story("o3", { title: "Report o3" }, { stage: "passed", topic: "tariffs by {US} on {CA}: lumber" });
+    stubApi(api([linked, bare, dated]));
     renderAt("/", TRADER);
-    await waitFor(() => expect(rows()).toHaveLength(2));
-    const [a, b] = rows();
-    // the reports say in force; the record says decided, starting on the 29th: the record decides
-    expect(a).toHaveTextContent("Decided (official); in force from 29 Sep 2026");
-    expect(within(a).getByText("In the official record")).toBeInTheDocument();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const [a, c, b] = rows();          // by standing: decided (the record's, then the reports'), then proposed
+    expect(c.querySelector(".upd-meta")).toHaveTextContent("Adopted; starts 29 Sep 2026");
+    // the reports say in force; the record says decided, starting on the 29th: the record decides, and the card
+    // leads with it and with its newest document
+    // a start still ahead is a start, never "in force from"
+    expect(a.querySelector(".upd-meta")!.firstElementChild).toHaveTextContent("Official: decided; starts 29 Sep 2026");
+    expect(a).not.toHaveTextContent("in force from");
+    expect(a.querySelector(".upd-official")).toHaveTextContent("Official document11 Sep 2026 · Federal Register · Excluding Certain Canadian Products From Importation");
     await userEvent.click(within(a).getByText("Details and reports"));
     expect(within(a).getByRole("group", { name: "Where it stands" })).toHaveTextContent("From the official record");
     const off = within(a).getByRole("heading", { name: "Official record" }).parentElement!;
+    expect(a.querySelector(".upd-detail")!.firstElementChild).toBe(off);          // before why, facts and reports
     expect(off).toHaveTextContent("Section 338 (discrimination)");
     expect(off).toHaveTextContent("Decided 8 Sep 2026; starts 29 Sep 2026");
     expect(off).toHaveTextContent("Next: duties start 29 Sep 2026");
     expect(within(off).getByRole("link", { name: "Excluding Certain Canadian Products From Importation" }))
       .toHaveAttribute("href", "https://www.federalregister.gov/d/2026-18100");
     expect(off).toHaveTextContent("These reports also point to 2 more official measures.");
-    // no official document: the reports' stage, said to be theirs
-    expect(b).toHaveTextContent("Proposed");
-    expect(within(b).getByText("No official document yet")).toBeInTheDocument();
+    // no official document: that is said first, then the reports' stage, said to be theirs
+    expect(b.querySelector(".upd-meta")!.firstElementChild).toHaveTextContent("No official document yet");
+    expect(b.querySelector(".upd-meta")).toHaveTextContent("No official document yetReports say: proposed");
+    expect(b.querySelector(".upd-official")).toBeNull();
+    // in place of a forecast, how often reports like it got an official document: counts, no percentage
+    expect(b.querySelector("dl.facts")).toHaveTextContent("Official document within 90 days10 of 117 reports like this got one");
+    expect(b.querySelector("dl.facts")).not.toHaveTextContent("%");
     await userEvent.click(within(b).getByText("Details and reports"));
-    expect(within(b).getByRole("heading", { name: "Official record" }).parentElement!)
-      .toHaveTextContent("No official document yet: the reports say it is proposed.");
+    const none = within(b).getByRole("heading", { name: "Official record" }).parentElement!;
+    expect(b.querySelector(".upd-detail")!.firstElementChild).toBe(none);
+    expect(none).toHaveTextContent("No official document yet: the reports say it is proposed.");
+    expect(none).toHaveTextContent("10 of 117 reports like this got an official document within 90 days. Counted on past storylines about US measures of any kind that had no official document.");
+    expect(none.querySelectorAll(".tally i")).toHaveLength(117);
+    expect(none.querySelectorAll(".tally i.happened")).toHaveLength(10);
+    expect(within(b).queryByRole("group", { name: "What may happen next" })).toBeNull();
   });
 
   it("keeps a single report apart, marked unconfirmed, with one thing to do: find a second source", async () => {
@@ -234,7 +251,7 @@ describe("The news page", () => {
     expect(group).not.toHaveTextContent("Next step");
   });
 
-  it("gives each question that applies as a percentage with its word and the past cases behind it", async () => {
+  it("forecasts one thing, duties collected by a date, and shows no other question's percentage", async () => {
     const q = (question: string, window_days: number | null, p: number, text: string, by: string, k: number, n: number, m: number) => ({
       question, window_days, p, text, by, k, n, m, word: p >= 0.9 ? "Very likely" : p >= 0.1 ? "Unlikely" : "Very unlikely",
       few: n < 10, issued_at: "2026-09-27T23:45:00+00:00", due: by, cell: "c", measure_id: question === "q2" ? "s338-x" : null,
@@ -246,8 +263,14 @@ describe("The news page", () => {
       q("q2", 84, 0.99, "Duties collected by 20 Dec 2026", "2026-12-20T23:45:00+00:00", 29, 29, 9),
       q("q2", 56, 0.99, "Duties collected by 22 Nov 2026", "2026-11-22T23:45:00+00:00", 38, 38, 12),
       q("q3_rate", null, 0.33, "A rate lower than the announced 50%", "2026-12-25T00:00:00+00:00", 3, 9, 9),
+      q("q3_date", null, 0.4, "Takes effect later than the announced 1 Dec 2026", "2026-12-31T00:00:00+00:00", 4, 10, 10),
     ] });
-    stubApi(api([early]));
+    // only reported: the API still sends its three windows, and none is shown
+    const talk = story("s6", { title: "Report s6" }, { stage: "proposal", upcoming: null, topic: "tariffs by {US} on {CA}: lumber", questions: [
+      q("q1", 30, 0.05, "An official document within 30 days", "2026-10-27T23:45:00+00:00", 9, 203, 203),
+      q("q1", 90, 0.09, "An official document within 90 days", "2026-12-26T23:45:00+00:00", 10, 117, 117),
+    ] });
+    stubApi(api([early, talk]));
     renderAt("/", TRADER);
     const group = await screen.findByRole("region", { name: "Adopted, not yet in force" });
     // the row: the forecast an importer times orders by, with its count
@@ -256,10 +279,15 @@ describe("The news page", () => {
     const next = within(group).getByRole("group", { name: "What may happen next" });
     expect(next).toHaveTextContent("Duties collected by 22 Nov 2026: 99%; by 20 Dec 2026: 99%");
     expect(next).toHaveTextContent("38 of 38 similar past cases came true (other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on), from 12 measures)");
-    expect(next).toHaveTextContent("A rate lower than the announced 50%: 33%");
-    expect(next).toHaveTextContent("3 of 9 similar past cases came true");
-    expect(next).toHaveTextContent("Few past cases: a rough guide");
-    expect(next).not.toHaveTextContent("within a week");
+    expect(next).toHaveTextContent("It is the past rate, not a model of this measure.");
+    expect(within(next).queryByRole("link")).toBeNull();                      // no track record to point to
+    expect(group).not.toHaveTextContent("lower than the announced");          // Q3: off the card
+    expect(group).not.toHaveTextContent("later than the announced");
+    const quiet = screen.getByRole("region", { name: "Proposed or in talks" });
+    await userEvent.click(within(quiet).getByText("Details and reports"));
+    expect(quiet).not.toHaveTextContent("An official document within");      // Q1: off the card
+    expect(quiet).not.toHaveTextContent(/Very unlikely|similar came true/);
+    expect(within(quiet).queryByRole("group", { name: "What may happen next" })).toBeNull();
   });
 
   it("treats a disruption on the route as touching whatever moves through it, and gives it no likelihood", async () => {

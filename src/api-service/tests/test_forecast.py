@@ -8,7 +8,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from test_links import DAIRY, GRAHAM, PIPES, POLY, T0, doc, measure, record, report
+from test_links import DAIRY, GRAHAM, PIPES, POLY, T0, _card, dairy_report, doc, measure, record, report
+from test_links import served  # noqa: F401  (a fixture: an official record on disk)
 
 from trade_risk_api.v2 import forecast, settle
 
@@ -75,6 +76,43 @@ def test_news_only_gets_q1_and_a_kind_the_record_holds_no_document_for_does_not(
     fda = report(2, "FDA import alert on Indian spices", instrument="sps_tbt", affected=["IN"])
     assert forecast.questions([fda], data, T0, RATES) == []
     assert forecast.questions([report(3, "x", implementers=["CN"])], data, T0, RATES) == []     # not a US measure
+
+
+def test_a_reported_only_storyline_gets_its_history_as_counts():
+    """PLAN_V2, step 1: in place of Q1's percentage, how many past storylines with no official document got one within
+    90 days. Always counted over every kind of measure, never over the storyline's own kind."""
+    data = record(DAIRY, POLY, PIPES)
+    rates = forecast.BaseRates(version="t", cells={
+        "q1|all|90": {"k": 10, "n": 117}, "q1|sanctions|90": {"k": 4, "n": 29}, "q1|export_barrier|90": {"k": 0, "n": 2},
+        "q1|all|30": {"k": 9, "n": 203}})
+    bill = forecast.questions([report(1, "US weighs curbs on Russian oil buyers", **GRAHAM_BILL)], data, T0, rates)
+    h = forecast.history(bill, rates)
+    assert (h["k"], h["n"], h["window_days"], h["cell"]) == (10, 117, 90, "q1|all|90")     # not the 4 of 29 on sanctions
+    assert h["similar"] == "past storylines about US measures of any kind that had no official document"
+    assert "p" not in h                                               # counts, never a probability
+    diesel = report(2, "Energy secretary may limit diesel exports", instrument="export_barrier", stage="rumor",
+                    affected=["ALL"], products="diesel", hs_codes=["2710"])
+    assert forecast.history(forecast.questions([diesel], data, T0, rates), rates) == h          # the same on every card
+    assert forecast.history(bill, forecast.BaseRates(version="t", cells={"q1|sanctions|90": {"k": 4, "n": 29}})) is None
+    # a storyline linked to a measure has no Q1, so no such sentence; nor is there one without base rates
+    at = datetime(2026, 10, 20, tzinfo=UTC)
+    assert forecast.history(forecast.questions([poly(1, at)], record(DELAYED, DAIRY, PIPES), at, rates), rates) is None
+    assert forecast.history(bill, None) is None and forecast.history([], rates) is None
+
+
+def test_the_card_carries_the_history_only_when_no_official_measure_is_linked(served, monkeypatch):  # noqa: F811
+    served(DAIRY)
+    rates = forecast.BaseRates(version="t", cells={"q1|all|90": {"k": 10, "n": 117}, "q1|export_barrier|90": {"k": 0, "n": 2}})
+    monkeypatch.setattr(forecast.RATES, "_rates", rates)
+    monkeypatch.setattr(forecast.RATES, "_read", True)
+    diesel = report(1, "Energy secretary may limit diesel exports", instrument="export_barrier", stage="rumor",
+                    affected=["ALL"], products="diesel", hs_codes=["2710"])
+    sm = _card([diesel])
+    assert sm["official"]["links"] == [] and sm["history"] == {
+        "k": 10, "n": 117, "window_days": 90, "cell": "q1|all|90",
+        "similar": "past storylines about US measures of any kind that had no official document"}
+    assert _card([dairy_report(1), dairy_report(2)])["history"] is None          # linked: the record speaks instead
+    assert _card([dairy_report(1, implementers=["CA"], affected=["US"])])["history"] is None    # not a US measure
 
 
 def test_a_linked_measure_not_in_force_gets_q2_with_the_start_known_then():

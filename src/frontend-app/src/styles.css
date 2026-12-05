@@ -546,6 +546,9 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .upd-loose { color: var(--muted); font-weight: 400; }
 .upd-deck { margin: 0; max-width: 76ch; font-size: 13.5px; line-height: 20px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .upd-latest { margin: 0; max-width: 76ch; font-size: 13px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upd-official { margin: 0; max-width: 76ch; font-size: 13px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upd-official .lbl { margin-right: 8px; padding: 1px 7px; border-radius: 6px; background: var(--main-tint); font-size: 12px; font-weight: 600; color: var(--link); }
+.status .seal-icon { margin-left: -1px; }
 .upd-latest .lbl { margin-right: 8px; padding: 1px 7px; border-radius: 6px; background: var(--inset); font-size: 12px; font-weight: 600; color: var(--muted); }
 .facts dt, .kv dt { font-size: 12px; line-height: 17px; font-weight: 500; color: var(--muted); }
 /* the evidence: one grey tile inside the card */
@@ -586,7 +589,13 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .steps .now { color: var(--ink); font-weight: 600; }
 .official-measure { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: var(--main-tint); }
 .official-measure > a { font-weight: 600; }
-.official.none p { padding: 9px 12px; border-radius: 12px; background: var(--inset); color: var(--muted); font-size: 14px; }
+.official.none .tile { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--inset); font-size: 14px; }
+.official.none .tile > p { color: var(--muted); }
+.official .history { display: flex; align-items: flex-start; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.official .history p { color: var(--ink); }
+.dotgrid.tally { display: inline-flex; flex: 0 0 108px; gap: 2px; padding-top: 4px; }
+.dotgrid.tally i { width: 5px; height: 5px; }
+.dotgrid.tally i.did_not { background: color-mix(in srgb, var(--muted) 34%, transparent); }
 .questions { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .questions li { display: grid; grid-template-columns: 112px 1fr; gap: 2px 14px; align-items: center; }
 .questions li > .meter { grid-row: 1; grid-column: 1; }

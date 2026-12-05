@@ -450,8 +450,12 @@ export interface Storyline {
    *  ladder to climb. */
   /** How many sources in all; `sources` lists at most twelve. */
   sources_n?: number;
-  /** The three questions that apply to a thread about a US measure (step 3 of the plan), each with its probability. */
+  /** The three questions that apply to a thread about a US measure (step 3 of the plan), each with its probability.
+   *  The card shows only `q2` (PLAN_V2, step 1). */
   questions?: ForecastQuestion[];
+  /** For a thread about a US measure with no official document: `k` of `n` past storylines like it (`similar` says
+   *  which) got one within `window_days`. Counts, not a probability. */
+  history?: { k: number; n: number; window_days: number; cell: string; similar: string } | null;
   /** Reports in the last 24 hours and in the 24 before, and per `step_hours` over the last two days, oldest first. */
   activity?: { last24h: number; prev24h: number; series?: number[]; step_hours?: number } | null;
   /** The storyline in a few words, countries as `{CODE}`; empty when its reports do not say. */

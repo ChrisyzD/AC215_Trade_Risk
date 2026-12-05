@@ -93,7 +93,7 @@ export function HowPage() {
           </div>
           <div className="how-card">
             <dt>What may happen next</dt>
-            <dd>For an update about a US measure, up to three forecasts: whether a first official document appears within 30, 60 or 90 days; whether the duties are collected by a date 8 or 12 weeks ahead; and whether it lands later, or at a lower rate, than announced. Each figure is how often similar past cases went that way, not yet a model of this case. Every forecast is logged and checked against the official record when it is due, on the track record page.</dd>
+            <dd>An update about a US measure first says what the official record holds: the measure, the step it has reached and its documents, or “No official document yet”. One thing is forecast, and only for a measure that is in the record and not yet in force: whether its duties are collected by a date 8 or 12 weeks ahead, as how often measures at the same step were, not a model of this one. An update that is only reported gets a count instead: how many past reports like it got an official document within 90 days.</dd>
           </div>
           <div className="how-card">
             <dt>Where it can differ or miss</dt>
