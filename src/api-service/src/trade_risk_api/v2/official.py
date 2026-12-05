@@ -30,9 +30,18 @@ policy report with the US among its implementers is scored against every measure
 A contradiction (another basis named, other countries, a measure ended long before) rules a measure out, and so does
 having nothing but countries to go on. A report links to the measures scoring at least THRESHOLD and within MARGIN of
 its best; of one legal basis, only those whose own name it uses best (a report on steel does not link aluminum); and a
-rate or a date alone links only when it singles out one measure. A storyline links to every measure one of its
-reports links to, best first, with how many reports support it. With none, the storyline is news-only. What each
-rule adds is measured by scripts/links_explore.py; the linker as a whole by scripts/links_eval.py.
+rate or a date alone links only when it singles out one measure. A report on a trade agreement that names no law and
+no legal basis links to a measure on countries only by an HS heading, the day of one of its steps or a rate no other
+measure sets (step 6 of PLAN_V2.md: the reports on the USMCA review and the Section 338 duties on Canada). A storyline
+links to every measure one of its reports links to, best first, with how many reports support it. With none, the
+storyline is news-only. What each rule adds is measured by scripts/links_explore.py; the linker as a whole by
+scripts/links_eval.py.
+
+Announced against decided (`landings`, step 6 of PLAN_V2.md): for a measure's first decision, what the reports
+before it said would come (the rate and the day most of them state) beside what its decision documents set. Only
+reports tied to that measure alone by its name, the law it carries out or its legal basis count. The feed forgets a
+report after a week, so `forecast freeze` keeps the announcing ones each day and `forecast land` writes each
+measure's line once (`landed.py` serves it).
 """
 
 from __future__ import annotations
@@ -433,11 +442,19 @@ def words_of(text: str) -> frozenset[str]:
         s = _SAME.get(s, _SAME.get(w, s))
         if s in _STOP or s in _GENERIC_STEMS or w in _GENERIC or s in _COUNTRY_WORDS or w in _COUNTRY_WORDS:
             continue
+        if OPT["plain"] and s in _PLAIN:
+            continue
         out.add(s)
     return frozenset(out)
 
 
 _GENERIC_STEMS = _GENERIC | frozenset(_stem(w) for w in _GENERIC)
+# more of the same, found in step 6 (PLAN_V2.md): one measure's title has "Various Economies" and "proposed action",
+# and reports on any other proposal shared those words with it alone
+_PLAIN = frozenset({"various", "propose"})
+# goods a report lists as left out ("many imports excluding beef, coffee and aircraft") are not the measure's goods
+_EXEMPT = re.compile(r"\b(?:excluding|excludes?|except(?:ing)?|other than|not including|exempting|exempts?|"
+                     r"with (?:certain |some )?(?:exemptions?|exclusions?|exceptions?))\b.*", re.I | re.S)
 
 
 # --- linking --------------------------------------------------------------------------------------------------------
@@ -498,7 +515,15 @@ OPT = {"kind": True,         # a report on dumping links to the AD case only, on
        "evidence": True,     # a link needs evidence in the report itself; countries and timing alone never link
        "unique": True,       # a rate or a date alone links only when it singles out one measure
        "unit": True,         # a word only one measure uses counts in full: the two points goods' words can give
-       "narrow": True}       # an export-control rule or an AD/CVD case needs more than its legal basis and a country
+       "narrow": True,       # an export-control rule or an AD/CVD case needs more than its legal basis and a country
+       # step 6 of PLAN_V2.md, chosen on tests/eval/links' development sets and the backfill's fitting weeks:
+       "weak": True,         # a report on a trade agreement that names no law and no legal basis links to a measure on
+                             # countries (not one about named goods by its nature) only by an HS heading, the day of
+                             # one of its steps or a rate no other measure sets. Tried on every report that names
+                             # neither: "any" (also by a word of its documents beyond the goods'), "word" (also by a
+                             # goods' word no other measure has), "strict" (only by the heading or the word)
+       "exempt": True,       # the goods a report lists as left out are not read as the measure's goods
+       "plain": True}        # "various" and "propose" single out nothing
 IDF_UNIT = 3.0           # the IDF a shared word must reach to count one point, when OPT["unit"] is off
 MOVES = ("proposal", "passed", "in_force", "ended")      # a document at one of these stages moves a measure
 _PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)")
@@ -544,7 +569,10 @@ def _report(r: dict) -> _Report:
         d = None
     aff = set(r.get("affected") or [])
     named = {COUNTRY_NAMES[w] for w in _WORD.findall(text.replace("u.s.", "us")) if w in COUNTRY_NAMES}
-    words = words_of(" ".join(str(r.get(k) or "") for k in ("title", "measure_name", "products")))
+    products = str(r.get("products") or "")
+    if OPT["exempt"]:
+        products = _EXEMPT.sub(" ", products)
+    words = words_of(" ".join((str(r.get("title") or ""), str(r.get("measure_name") or ""), products)))
     rates = {float(x) for x in _PCT.findall(text)}
     if r.get("announced_rate") is not None:
         rates.add(float(r["announced_rate"]))
@@ -556,7 +584,7 @@ def _report(r: dict) -> _Report:
                    instrument=r.get("instrument"), affected=frozenset(aff - {"US", "ALL"}),
                    mentioned=frozenset((aff | named) - {"US", "ALL"}), general="ALL" in aff,
                    hs4=frozenset(h[:4] for h in hs if len(h) >= 4), hs2=frozenset(h[:2] for h in hs if len(h) >= 2),
-                   goods=words_of(" ".join(str(r.get(k) or "") for k in ("products", "measure_name"))),
+                   goods=words_of(" ".join((products, str(r.get("measure_name") or "")))),
                    words=words, summary=words_of(str(r.get("summary") or "")) - words, date=d,
                    month=eff[:7] if len(eff) == 7 and eff[4] == "-" else None, rates=frozenset(rates),
                    kinds=frozenset(k for k, rx in (("AD", _AD), ("CVD", _CVD)) if rx.search(text)), bill=bill,
@@ -763,6 +791,25 @@ def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
         return None             # nothing in the report itself points to it: its countries and its timing are not enough
     if OPT["narrow"] and inst in ("export_control", "adcvd") and not (named or timed):
         return None             # one of many rules or cases: the legal basis and a country do not single it out
+    if OPT["weak"] and not (law or rep.basis) and inst not in NAMED_GOODS:
+        # A report that names no law and no legal basis, a measure on countries. When the report is about a trade
+        # agreement (its talks, its review, a deal), the country and the goods it shares with the measure fit every
+        # measure on that partner: the reports on the USMCA review named Canada, dairy and autos, and so do the
+        # Section 338 duties. Something must single the measure out: an HS heading, the day of one of its steps or a
+        # rate no other measure sets. Asked of every such report ("any", "word", "strict"), the same test also drops
+        # the reports of the day a measure is signed, which state its country, its goods and its rate and no more
+        mode = OPT["weak"]
+        single = bool(heading or x.get("date") or (rate and rare >= 1.0 - 1e-9))
+        word = bool(ws or ws2 or ss)
+        if mode is True:
+            drop = rep.instrument == "trade_agreement" and not single
+        elif mode == "strict":
+            drop = not (heading or word)
+        else:
+            drop = not (single or word or (mode == "word" and any(
+                idf.get(w, 0.0) >= 2 * idx.unit - 1e-9 for w in gw + gw2)))
+        if drop:
+            return None
     # how much of the measure's own name the report uses: all of it when a heading of its own documents is named
     whole = _idf_sum(mine, idf)[0]
     own = 1.0 if rep.hs4 & v.hs4 else _idf_sum((rep.goods | rep.words | rep.summary) & mine, idf)[0] / whole if whole else 0.0
@@ -841,3 +888,107 @@ def link(reports: list[dict], data: dict | None, as_of: datetime, threshold: flo
                 if h.score > k.score:
                     k.score, k.reasons = h.score, h.reasons
     return sorted(out.values(), key=lambda k: (-k.score, -k.support, k.measure_id))
+
+
+# --- announced against decided (step 6 of docs/official-verification/PLAN_V2.md) -------------------------------------
+
+DECISION_SPAN = timedelta(days=7)      # one decision's documents: the action, its notice, the agency's release
+ANNOUNCING = ("rumor", "proposal")     # a report of something still ahead; "passed" is the decision's own news
+
+
+def announces(r: dict) -> bool:
+    """A report worth remembering for the day its measure is decided: about a US measure still ahead, stating a duty
+    rate or the day it would start."""
+    return (about_us(r) and r.get("stage") in ANNOUNCING
+            and (r.get("announced_rate") is not None or len(str(r.get("effective_date") or "")) >= 10))
+
+
+def decided_at(v: View) -> datetime | None:
+    """When the measure was decided: its first decided document. None for a proposal, and for an AD/CVD case (the
+    record holds no margins to put beside an announced rate)."""
+    if v.stage == "proposal" or v.instrument == "adcvd":
+        return None
+    return next((t for d, t in zip(v.docs, v.times) if d.get("stage") in ("passed", "in_force")), None)
+
+
+def _agreed(values: list, speaking: int) -> list:
+    """What the reports state: the value most of them give and any other that at least half as many give, each by
+    two reports at least (one, when fewer than four speak). One report in many is as likely an error, and a report on
+    one measure often cites another's rate."""
+    c = Counter(values)
+    floor = max(2 if speaking >= 4 else 1, max(c.values(), default=0) / 2)
+    return sorted(v for v, k in c.items() if k >= floor)
+
+
+def _rates_text(rates: list[float]) -> str:
+    rs = [f"{r:g}%" for r in rates]
+    return rs[0] if len(rs) == 1 else f"{rs[0]} and {rs[1]}" if len(rs) == 2 else f"{rs[0]} to {rs[-1]}"
+
+
+def _day_text(day: str) -> str:
+    d = date.fromisoformat(day)
+    return f"{d.day} {d:%B %Y}"
+
+
+def landings(reports: list[dict], data: dict | None, as_of: datetime, since: datetime | None = None) -> list[dict]:
+    """How each measure decided since `since` landed against what the news had announced, as of `as_of`.
+
+    The decision is the measure's first decided document; a later change to a measure already decided is not one
+    (the generic-drug tariffs of July 2026 were announced as a schedule years ahead, on a measure in force). The
+    announcement: the reports seen before it that `announces`, that the linker ties to this measure alone (a report
+    tied to several says nothing about which rate is whose) and by its name, the law it carries out or its legal
+    basis. Announced: the rates and the start day most of them state (`_agreed`). Decided: the rates that every
+    document of the decision stating one agrees on (its documents are those of its first DECISION_SPAN; a notice
+    also repeats the figures of the comments it answers, the action itself does not) and the start as the record
+    knows it. An AD/CVD case is left out: the record holds no margins. `announced` is None when no such report
+    states a rate or a day that the decision also gives; the entry still says the measure was looked at."""
+    if not data:
+        return []
+    per: dict[str, list[dict]] = {}
+    for r in reports:
+        if not announces(r):
+            continue
+        hits = link_report(r, data, as_of)
+        if len(hits) == 1 and (hits[0].x.get("law") or hits[0].x.get("basis_named")):
+            per.setdefault(hits[0].view.id, []).append(r)
+    out = []
+    for v in _index(data, as_of).views:
+        at = decided_at(v)
+        if at is None or (since is not None and at < since):
+            continue
+        docs = [d for d, t in zip(v.docs, v.times) if d.get("stage") in ("passed", "in_force") and t <= at + DECISION_SPAN]
+        stated = [{float(x) for x in d["rates"]} for d in docs if d.get("rates")]
+        rates = sorted(set.intersection(*stated)) if stated else []
+        start = v.effective_at()
+        got = {"rates": rates, "date": start.date().isoformat() if start else None,
+               "document": {"date": docs[0].get("date"), "title": docs[0].get("title"), "url": docs[0].get("url"),
+                            "source": docs[0].get("source_label")}}
+        before = sorted((r for r in per.get(v.id, []) if ts(r["crawl_time"]) < at), key=lambda r: str(r["crawl_time"]))
+        said_rates = _agreed([float(r["announced_rate"]) for r in before
+                              if r.get("announced_rate") is not None and float(r["announced_rate"]) > 0], len(before))
+        days = []
+        for r in before:
+            try:
+                days.append(date.fromisoformat(str(r.get("effective_date") or "")[:10]).isoformat())
+            except ValueError:
+                continue
+        day = max(_agreed(days, len(before)), key=lambda d: (days.count(d), d), default=None)
+        said = None
+        if (said_rates and rates) or (day and got["date"]):       # something of each side to put beside the other
+            said = {"rates": said_rates if rates else [], "date": day if got["date"] else None,
+                    "reports": len(before), "first_seen": str(before[0]["crawl_time"]),
+                    "last_seen": str(before[-1]["crawl_time"]),
+                    "sources": [{"title": r.get("title"), "source": r.get("source"), "url": r.get("url"),
+                                 "crawl_time": str(r["crawl_time"])} for r in before[-3:]]}
+
+            def side(word: str, x: dict) -> str:
+                bits = ([_rates_text(x["rates"])] if x["rates"] and said["rates"] else []) + (
+                    [f"from {_day_text(x['date'])}"] if x["date"] and said["date"] else [])
+                return f"{word} {' '.join(bits)}"
+
+            text = f"{side('Announced', said)}; {side('decided', got)}."
+        out.append({"measure_id": v.id, "decided_at": at.astimezone(UTC).isoformat(timespec="seconds"),
+                    "computed_at": as_of.astimezone(UTC).isoformat(timespec="seconds"),
+                    "record_built_at": data.get("built_at"), "announced": said, "decided": got,
+                    "text": text if said else None})
+    return out

@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from test_links import DAIRY, GRAHAM, PIPES, POLY, T0, _card, dairy_report, doc, measure, record, report
+from test_links import BRAZIL, DAIRY, GRAHAM, PIPES, POLY, T0, _card, _said, dairy_report, doc, measure, record, report
 from test_links import served  # noqa: F401  (a fixture: an official record on disk)
 
 from trade_risk_api.v2 import forecast, settle
@@ -260,6 +260,31 @@ def test_freeze_writes_once_a_day_and_settle_appends_each_forecast_once(tmp_path
 
 
 # --- base rates from past cases ---------------------------------------------------------------------------------------
+
+def test_freeze_keeps_the_announcing_reports_and_land_writes_each_decision_once(tmp_path):
+    """The feed forgets a report within a week and a decision can come months later: freeze keeps the reports that
+    announce a rate or a start day, each once, and land puts them beside the decision three days after it."""
+    early = record(BRAZIL, DAIRY, as_of="2026-06-10T00:00:00+00:00")
+    rows = [_said(1, 4), _said(2, 5), dairy_report(3, at=datetime(2026, 6, 5, tzinfo=UTC), stage="in_force")]
+    got = forecast.freeze(rows, early, RATES, datetime(2026, 6, 5, 23, tzinfo=UTC), tmp_path)
+    assert got["written"] and got["announcing"] == 2
+    more = [*rows, _said(4, 6)]
+    assert forecast.freeze(more, early, RATES, datetime(2026, 6, 6, 23, tzinfo=UTC), tmp_path)["announcing"] == 1
+    kept = [json.loads(x) for p in sorted((tmp_path / "issued").glob("*.announced.jsonl"))
+            for x in p.read_text().splitlines()]
+    assert [r["id"] for r in kept] == ["r1", "r2", "r4"] and kept[0]["announced_rate"] == 25.0 and kept[0]["url"]
+    assert len(forecast.issued(tmp_path)) > 0 and all("forecast_id" in f for f in forecast.issued(tmp_path))
+    data = record(BRAZIL, DAIRY)
+    assert forecast.land(early, datetime(2026, 6, 9, tzinfo=UTC), tmp_path)["landed"] == 0       # nothing decided
+    assert forecast.land(data, datetime(2026, 7, 17, tzinfo=UTC), tmp_path)["landed"] == 0       # too soon after it
+    first = forecast.land(data, datetime(2026, 7, 24, tzinfo=UTC), tmp_path)
+    assert first["landed"] == 2 and first["with_an_announcement"] == 1 and first["reports_kept"] == 3
+    lines = [json.loads(x) for x in (tmp_path / "landed.jsonl").read_text().splitlines()]
+    brazil = next(x for x in lines if x["measure_id"] == "s301-brazil")
+    assert brazil["text"] == "Announced 25%; decided 25%." and brazil["announced"]["reports"] == 3
+    again = forecast.land(data, datetime(2026, 7, 25, tzinfo=UTC), tmp_path)
+    assert again == {"landed": 0, "already": 2}                      # a line is never rewritten
+
 
 def test_base_rates_count_past_cases_by_the_same_code(tmp_path):
     data = record(DELAYED, DAIRY, PIPES, GRAHAM, as_of="2027-03-01T00:00:00+00:00")

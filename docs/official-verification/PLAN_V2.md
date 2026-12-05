@@ -258,6 +258,45 @@ storyline before their first document.
 - **Then the line on the card**, for a measure that is decided or in force: "Announced 50% from 1 August; decided
   25% from 15 August." Only on links that name the measure or its legal basis.
 
+**Status: built 2026-12-05, not deployed; the page does not show the line yet.** Sets, labels, every form tried and
+the results are in [tests/eval/links/README.md](../../src/api-service/tests/eval/links/README.md).
+
+- **The rule.** A report that layer 3 reads as about a trade agreement (its talks, its review, a deal) and that names
+  no law and no legal basis links to a measure on countries only by an HS heading, the day of one of its steps or a
+  duty rate no other measure sets. Of the 17 reports written before the Section 338 duties that linked to them, 12
+  are such reports and no longer link. The other 5 remain: four reports on the 25% car tariffs already in force,
+  which are tied to the Section 338 duties on cars by Canada, autos and 25%, and one that states the rate and the
+  day.
+- **Why not more.** A stricter form (asked of every report that names no law and no legal basis) left 3 of the 17,
+  and also dropped 120 right links in the two weeks after the duties were signed: "Trump imposes 50% tariffs on
+  Canadian dairy" states the country, the goods and the rate and nothing else. Only the time tells such a report
+  from an early one, and a link may not rest on timing.
+- **Labels.** 80 new storylines from the fitting weeks, blind subagent labels (about 760,000 tokens): 20 to choose the
+  rule (`dev2`) and 60 as the test (`test2`), drawn by what the linker did with them before the change, because a
+  random 60 would have held about one storyline the rule could touch.
+- **Result.** On the development sets the rule drops 5 report links, 4 of them wrong. On `test2` it changes nothing:
+  storyline pairs precision 0.67, recall 0.77 (weighted to all storylines 0.60 and 0.69), report links 0.82 and 0.76.
+  The test confirms the rule does no harm and cannot confirm that it helps: the links it drops are 17 of the 1,233
+  in the storylines the sets were drawn from.
+- **The weaker links are the named ones.** On `test2`, where every link of a storyline names a law or a legal basis,
+  46% of the linked measures are right; where a link rests on a country, goods and a rate, 83%. A report on
+  Nvidia's sales rules is tied to eight Entity List rules, CBP evasion findings to AD/CVD cases on the same goods.
+  That is the next rule to fix, and it needs new labels again.
+- **Hand check: failed, so no count is shown.** Of 120 report links where the decided rate was below the announced
+  one, 23 were read and at most two are real. Most set the last step of a schedule (200% on generic drugs from 2029)
+  against a later document, or were reports on another measure. Two causes in the linker were fixed (goods a report
+  lists as left out; "various" and "propose").
+- **The line.** `official.landings` writes it for a measure's first decision only, from reports tied to that measure
+  alone by its name, its law or its legal basis and seen before the decision; the announced rate and day are what
+  most of them state, the decided ones what every decision document agrees on. Of the 11 measures decided in the
+  fitting weeks two get a line, both right against the documents: "Announced 25%; decided 25%." (Brazil, Section
+  301) and "Announced 12.5% from 24 July 2026; decided 10% and 12.5% from 24 July 2026." (forced labour).
+- **In the API.** `landed` on every measure of `POST /v2/official` and on each of a card's `official.links`. The
+  feed forgets a report after a week, so `forecast-live` now keeps the announcing reports each day and writes a
+  measure's line three days after its decision: a measure decided before that is deployed has no line.
+- **For step 7.** The linker changed, so the replay's cached days and the base rates are to be rebuilt before the
+  news model is fitted again and its test opened.
+
 **Version V6.**
 
 ## Step 7: close the news-model line

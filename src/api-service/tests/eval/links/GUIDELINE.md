@@ -4,7 +4,9 @@ Reference labels for the storyline linker (step 2 of `docs/official-verification
 they never see the linker's output. Version 2, 2026-12-02: the user's rule that a link rests only on evidence in the
 report itself, never on timing or context (version 1, of the same day, also let a label follow from the goods,
 countries and dates leaving one measure, and from a law to the action carrying it out without a shared name; its
-labels are kept in `labels_v1.jsonl`).
+labels are kept in `labels_v1.jsonl`). The second round (2026-12-05, `dev2` and `test2`) uses the same version; only the
+sentence on what the record holds changed, since the record now starts a measure at USTR's announcement or the
+ITC's investigation and each round is labelled against its own build.
 
 <!-- labellers: from here -->
 
@@ -15,9 +17,9 @@ title, a source, the time it was seen, its URL, a short summary, and the fields 
 the kind of measure, its stage, the goods, a date). The summary and the fields are a model's reading of the article and
 can be wrong; the title and URL are the article's own.
 
-You also get the official record: every US trade measure that the Federal Register, the White House, CBP and the USITC
-documented from 2025 to 2 December 2026, each with an id, its legal basis, the countries it names, its dates and the
-titles of its documents.
+You also get the official record: every US trade measure that the Federal Register, the White House, USTR, CBP and
+the USITC documented from 2025 to the day the record was built (the first line of measures.txt), each with an id, its
+legal basis, the countries it names, its dates and the titles of its documents.
 
 For **every report**, list the official measures it is about. A report about none gets an empty list. The storyline is
 about the union of what its reports are about.

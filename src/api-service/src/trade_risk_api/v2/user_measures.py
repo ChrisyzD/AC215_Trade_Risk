@@ -49,7 +49,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from trade_risk_api import config
-from trade_risk_api.v2 import forecast, matching, news_model, official, stories
+from trade_risk_api.v2 import forecast, landed, matching, news_model, official, stories
 
 GOODS_RANK = {"hs4": 0, "hs4_shared": 1, "words": 2, "unstated": 3}
 WORD_BASES = official.NAMED_GOODS        # s232, s201, adcvd: the legal bases whose product may be matched in words
@@ -190,6 +190,8 @@ def measure_item(v: official.View, ms: list[Match], lines: list[dict]) -> dict:
             # CBP's own message to the trade (CSMS), when the record holds one: the duties are being collected
             "cbp": cbp and {"date": cbp.get("date"), "title": cbp.get("title"), "url": cbp.get("url")},
             "match": ms[0].public(), "also": [m.public() for m in ms[1:]],
+            # decided or in force: what the news had announced beside what was decided (landed.py); None when none
+            "landed": landed.of(v),
             "storylines": lines[:LINES], "n_storylines": len(lines), "reports": sum(x["reports"] for x in lines)}
 
 

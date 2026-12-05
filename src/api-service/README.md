@@ -28,7 +28,7 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | unset, `global` | The Vertex AI project and location. |
 | `GEMINI_API_KEY` | unset | Fallback for teammates without GCP access. Used on its own, or after a failed Vertex AI call. With neither set, a keyword parser runs. |
 | `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
-| `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze` and `settle` write (the API only reads it, for the track record), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
+| `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
 | `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for both calls. Vertex AI has no versioned ids, so each call logs the served `model_version` and a change logs `ALERT gemini model version changed`; `/health` shows the versions seen. |
@@ -346,7 +346,8 @@ from the official measures on the user's goods, not from the news. The body is a
   page's time, plus `match` (the lane it meets and how: `hs4` a heading on its own list, `hs4_shared` on a document it
   shares with other measures, `words` its product names the good, `unstated` the record reads no goods for it, so it
   is matched on country and legal basis), `cbp` (CBP's message that the duties are collected, when the record holds
-  one) and `storylines` (the storylines `official.link` ties to it, each with its newest reports).
+  one), `storylines` (the storylines `official.link` ties to it, each with its newest reports) and `landed` (what was
+  announced against what was decided, or null: [below](#announced-against-decided)).
 - Words are matched only against the product of a Section 232 action, a safeguard or an antidumping or countervailing
   case, never against a title (decided 2026-12-05: the Section 338 actions "... With Respect to Motor Vehicles"
   matched "auto parts", and their duty list has no heading of auto parts). So a measure of another legal basis whose
@@ -383,8 +384,11 @@ words); the rarer words it shares with the measure's own title; a duty rate it s
 set; and a date it states that is the measure's. Another basis named, other countries, or a measure ended long before
 rule a measure out; so does having nothing but countries to go on. A report links to the measures scoring at least
 `THRESHOLD` and within `MARGIN` of its best; of one legal basis only those whose own name it uses best (steel does not
-link aluminum); a rate or a date alone only when it singles out one measure. A storyline links to every measure one
-of its reports links to, with how many support it.
+link aluminum); a rate or a date alone only when it singles out one measure. A report that layer 3 reads as about a
+trade agreement (its talks, its review, a deal) and that names no law and no legal basis links to a measure on
+countries only by an HS heading, the day of one of its steps or a rate no other measure sets (step 6 of PLAN_V2.md:
+reports on the USMCA review were tied to the Section 338 duties on Canada by a country and goods). A storyline links
+to every measure one of its reports links to, with how many support it.
 
 - **The card** (`stories._line`): a thread about a US measure carries `official` (its linked measures, at most three,
   each with its stage, dates and newest documents, and how many more), and its `stage` is the best link's official
@@ -395,12 +399,49 @@ of its reports links to, with how many support it.
 - **`/v2/live`**: each batch also lists what the official record gained in its window (`official`): a document, or
   the start of duties, on a US measure that a storyline in the feed is about or that moves the measure's stage, with
   the stage before and after and those storylines.
-- **Evaluation**: `uv run python scripts/links_eval.py [--set tune,dev|test] [--sweep] [--errors]` scores it against
-  blind reference labels in `tests/eval/links/` (README there: the sets, the two labelling rounds, every change tried).
-  On the test set (60 storylines never used in development, scored once): precision 0.69, recall 0.69 over
-  (storyline, measure) pairs, 0.82 and 0.73 over single report links; the linked-or-not verdict is right for 83% of
-  storylines. `scripts/links_explore.py` measures one rule at a time on the development sets. Tests:
-  `tests/test_links.py`, `tests/test_links_eval.py` (the development score held as a floor).
+- **Evaluation**: `uv run python scripts/links_eval.py [--set tune,dev,test,dev2|test2] [--sweep] [--errors]
+  [--strata]` scores it against blind reference labels in `tests/eval/links/` (README there: the sets, the labelling
+  rounds, every change tried). On the first test set (60 storylines never used in development, scored once on
+  2026-12-02): precision 0.69, recall 0.69 over (storyline, measure) pairs, 0.82 and 0.73 over single report links;
+  the linked-or-not verdict is right for 83% of storylines. On the second (`test2`, 60 storylines of the backfill's
+  fitting weeks, drawn by what the linker did with them, scored once on 2026-12-05 for step 6's rule): 0.67 and 0.77
+  over pairs, weighted to all storylines 0.60 and 0.69; 0.82 and 0.76 over report links; verdict right 87%. The rule
+  changed none of its links. `scripts/links_explore.py` measures one rule at a time on the development sets. Tests:
+  `tests/test_links.py`, `tests/test_links_eval.py` (the development scores held as a floor).
+
+### Announced against decided
+
+Step 6 of [docs/official-verification/PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): for a measure that has
+been decided, what the reports before the decision said would come, beside what the decision set. The page does not
+show it yet; the data is `landed` on every measure of `POST /v2/official` and on each entry of a card's
+`official.links`, null when there is no line:
+
+```json
+{"text": "Announced 12.5% from 24 July 2026; decided 10% and 12.5% from 24 July 2026.",
+ "announced": {"rates": [12.5], "date": "2026-07-24", "reports": 342, "first_seen": "...", "last_seen": "...",
+               "sources": [{"title": "...", "source": "...", "url": "...", "crawl_time": "..."}]},
+ "decided": {"rates": [10.0, 12.5], "date": "2026-07-24",
+             "document": {"date": "...", "title": "...", "url": "...", "source": "federal_register"}},
+ "decided_at": "...", "computed_at": "..."}
+```
+
+- **Which reports** (`official.landings`): reports of something still ahead (stage rumor or proposal) that state a
+  duty rate or a full date, seen before the measure's first decision, and tied to that measure alone by its name, the
+  law it carries out or its legal basis. A report that links to two measures, or by goods and a rate only, is not
+  counted. `announced.rates` and `announced.date` are what most of them state (a value fewer than half as many
+  reports give is left out); `sources` are up to three of them.
+- **Decided**: the rates every document of the first decision agrees on (the action, its notice and the agency's
+  release within seven days), and the record's start date. Only the first decision gets a line: a later change of
+  rate is a new step, not the landing of the first announcement. AD/CVD cases get none (the record holds no margins).
+- **Written once.** The live feed forgets a report after `API_LIVE_DAYS`, so `forecast freeze` also keeps each day's
+  announcing reports (`issued/<YYYYMMDD>.announced.jsonl`), and `forecast land` appends one line per measure to
+  `landed.jsonl`, three days after its decision (for the reports of the decision's own day to arrive) and for
+  decisions at most 30 days old. `v2/landed.py` reads the file as the track record reads its own. A measure decided
+  before `forecast-live` kept reports has no line, and neither has one no report announced.
+- **No count of "decided lower".** The hand check of step 6 failed: of 120 report links with a decided rate below
+  the announced one, at most two of the 23 read were real (`tests/eval/links/README.md`). The line is built to avoid
+  the causes found there; a share over many measures is not served.
+- Tests: `tests/test_links.py` (the line and its conditions), `tests/test_forecast.py` (`freeze` and `land`).
 
 ## Forecasts (step 3)
 
@@ -416,7 +457,9 @@ storyline about a US measure, each a probability that the official record settle
 - **`v2/forecast.py`**: `questions(reports, record, as_of, rates)` gives the questions that apply to a storyline, each
   with its full event definition, its probability, and the baselines it has to beat. `freeze` writes, once a UTC day,
   one line per forecast to `<API_FORECAST_DIR>/issued/<YYYYMMDD>.jsonl`, and the reports a news-only forecast rests on
-  to `<YYYYMMDD>.storylines.jsonl`; `settle` appends every forecast that has come due to `settled.jsonl`. Append-only:
+  to `<YYYYMMDD>.storylines.jsonl`; `settle` appends every forecast that has come due to `settled.jsonl`. `freeze`
+  also keeps the day's announcing reports and `land` writes `landed.jsonl`
+  ([Announced against decided](#announced-against-decided)). Append-only:
   an issued day is never rewritten and a settled forecast never reopened. A storyline's id changes as reports join it,
   so a forecast is keyed by its storyline's earliest report (`anchor`).
 - **`v2/settle.py`**: `settle(forecast, record, as_of, reports)`, a pure function: `not_due`, `happened`,
@@ -427,10 +470,10 @@ storyline about a US measure, each a probability that the official record settle
 - **The card**: `storyline.questions` (each with `p`, `word`, `k` of `n` similar past cases, what "similar" means). The
   page shows "What may happen next" instead of the old one-week bands, and the row the question an importer times
   orders by. `playbook.actions()` reads them.
-- **Running it**: `python -m trade_risk_api.v2.forecast freeze|settle|watch [--out DIR] [--as-of TIME] [--stories FILE]`.
-  On the VM the compose service `forecast-live` (profile `live`) runs `watch` hourly, with `API_LIVE_DIR`,
-  `API_OFFICIAL_DIR` and `API_FORECAST_DIR=/forecasts` (`<pipeline data>/forecasts`). It calls no model. Tests:
-  `tests/test_forecast.py`.
+- **Running it**: `python -m trade_risk_api.v2.forecast freeze|settle|land|watch [--out DIR] [--as-of TIME]
+  [--stories FILE]`. On the VM the compose service `forecast-live` (profile `live`) runs `watch` (all three) hourly,
+  with `API_LIVE_DIR`, `API_OFFICIAL_DIR` and `API_FORECAST_DIR=/forecasts` (`<pipeline data>/forecasts`). It calls
+  no model. Tests: `tests/test_forecast.py`.
 
 ## The track record of the news forecasts (step 4)
 

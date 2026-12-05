@@ -1,15 +1,19 @@
 # Storyline linker: evaluation set
 
-The frozen set `scripts/links_eval.py` scores the linker (`trade_risk_api.v2.official.link`) on. Step 2 of
-`docs/official-verification/PLAN.md`.
+The frozen set `scripts/links_eval.py` scores the linker (`trade_risk_api.v2.official.link`) on. The first round is
+step 2 of `docs/official-verification/PLAN.md`; the second (2026-12-05) is step 6 of `PLAN_V2.md`, for the rule on
+links that name no law and no legal basis.
 
 | File | What |
 |---|---|
-| `storylines.jsonl` | 147 storylines, each with every report in it (layer 3's fields, no full text) |
-| `measures.json.gz` | the official record the labellers saw: `registry official-build` as of 2026-12-02 02:49 UTC, 359 measures |
+| `storylines.jsonl` | 227 storylines, each with every report in it (layer 3's fields, no full text): 147 of the first round, 80 of the second |
+| `measures.json.gz` | the official record the first round's labellers saw: `registry official-build` as of 2026-12-02 02:49 UTC, 359 measures |
+| `measures_20261205.json.gz` | the record the second round's labellers saw: the build of 2026-12-05 22:33 UTC, 357 measures (a measure now starts at its first official step, so ids differ from the first build's) |
 | `GUIDELINE.md` | the labelling guideline, version 2 |
 | `labels.jsonl` | per storyline, per report, the measure ids it is about (blind Claude Code subagents), under version 2 |
 | `labels_v1.jsonl` | the first 87 storylines' labels under version 1 of the guideline, kept for the record |
+
+Each set is scored against the record its labellers saw (`RECORDS` in the script).
 
 ## The storylines
 
@@ -25,8 +29,32 @@ them. They are grouped by `storylines.build` over each stretch on its own; the g
 
 Tune and dev are for developing the linker. Dev was the first round's test set: it was scored once on 2026-12-02
 and its errors were read, so it is development data since. Test was labelled after that and scored once, with the
-linker fixed. It is read now too: the next change to the rules needs new storylines (more backfilled weeks), labelled
-the same way and added as a new test set.
+linker fixed. It is read now too, so all three are development data.
+
+### The second round: dev2 and test2
+
+`scripts/links_eval.py sample STORIES RECORD` drew them on 2026-12-05 (seed 20261205).
+
+- **The pool.** The backfill's eleven fitting weeks, 2026-05-18 to 08-02. Stories after 08-02 are dropped on read:
+  the news model's sealed test period starts there. Each week's stories are grouped as the product groups its feed
+  at the end of that Sunday (`replay.feed` over 7 days, then `storylines.build`). Kept: the storylines of at most 100
+  reports that hold a report about a US measure, 1,070 of 1,097.
+- **Strata.** A random 60 of the pool would hold about one storyline the rule could change, so the pool was split by
+  what the linker did with each storyline before the change, as of its last report plus 90 days:
+
+| Stratum | What the linker did | In the pool | test2 | dev2 |
+|---|---|---|---|---|
+| unlinked | no link | 782 | 15 | |
+| named | every link names a law or a legal basis | 148 | 15 | |
+| supported | a link names neither, and shares an HS heading or a word of the measure's documents beyond the goods | 73 | 10 | |
+| weak | a link names neither and rests on a country, goods' words, a rate or a date | 67 | 20 | 20 |
+
+- **dev2** (20 storylines, 123 reports) was read to choose the rule. **test2** (60 storylines, 228 reports) was
+  scored once, with the rule in its first form, and its errors were read after that (the form changed later, on
+  other evidence, and no link of test2 depends on it: see the results). A test2 storyline carries the weight of its
+  stratum (how many of the pool it stands for); the weighted figures estimate the whole pool.
+
+Both are read now: the next change to the rules needs new storylines again.
 
 ## The labels
 
@@ -48,10 +76,20 @@ Two rounds, both on 2026-12-02:
    beside a word for a bill or a law) and each labeller re-checked the reports it touches. About 810,000 tokens.
    Under version 2 the first 87 storylines hold 111 report links, against 191 under version 1.
 
+3. **The second round** (2026-12-05), 80 storylines in six batches, under version 2 as it stands; only its sentence
+   on what the record holds changed (USTR's announcements are in it now). All 80 answers passed the checks at the
+   first try. About 760,000 subagent tokens. dev2 holds 60 report links (18 of 20 storylines have a measure), test2
+   157 (39 of 60). What the labellers found hard, in their own reports: whether a measure named as the reason for
+   the report's main story is its subject or its background (an expiring surcharge beside its replacement, a plant
+   closure blamed on tariffs); whether a country that only the model's reading names adds that country's own IEEPA
+   measure; and a threatened change to a measure already in force (the generic-drug tariffs) with no document for
+   that step within 90 days. They listed such measures and marked them unsure (41 of the 80 storylines carry an
+   unsure mark).
+
 The labels are one annotator's reading, not human-verified. The user waived the hand check of 20 labels on
 2026-12-02 (`scripts/links_eval.py check` still writes the sheet for one).
 
-## Results (2026-12-02, guideline version 2)
+## Results of the first round (2026-12-02, guideline version 2)
 
 `official.link` with its defaults, over (storyline, measure) pairs. "Later": as of the storyline's last report plus
 90 days, capped at the record's build. "Then": as of its last report. "Verdict right": the storyline is correctly
@@ -67,6 +105,110 @@ news-only or correctly linked.
 Over (report, measure) links on the test set: precision 0.82, recall 0.73. The linker as it was before this round
 (threshold and timing evidence as first tuned) gets, on the same test set and labels: storyline pairs precision
 0.22, recall 0.57; report links 0.27 and 0.49.
+
+## Results (2026-12-05, after step 6 of PLAN_V2.md)
+
+The rule: a report that layer 3 reads as about a trade agreement (its talks, its review, a deal) and that names no
+law and no legal basis links to a measure on countries (anything but Section 232, Section 201 and AD/CVD, which are
+about named goods by their nature) only when something in it singles the measure out: an HS heading, the day of one
+of its steps, or a duty rate no other measure sets. A country and goods in common are not enough: the reports on the
+USMCA review named Canada, dairy and autos, and so do the Section 338 duties. Two smaller fixes came from the hand
+check below: goods a report lists as left out ("many imports excluding beef, coffee and aircraft") are not read as
+the measure's goods, and "various" and "propose" single out nothing.
+
+Storyline pairs, "later" reading; before and after on the same storylines and labels:
+
+| Set | Labelled pairs | Before: P / R / verdict right | After: P / R / verdict right | Report links changed |
+|---|---|---|---|---|
+| tune + dev (87) | 49 | 0.88 / 0.71 / 93% | 0.90 / 0.71 / 94% | 1 dropped, wrong |
+| test, first round (60) | 35 | 0.69 / 0.69 / 83% | 0.71 / 0.69 / 85% | 1 dropped, wrong |
+| dev2 (20, all weak) | 35 | 0.88 / 0.86 / 90% | 0.94 / 0.83 / 95% | 3 dropped: 2 wrong, 1 right |
+| **test2 (60), scored once** | 66 | 0.67 / 0.77 / 87% | **0.67 / 0.77 / 87%** | **none** |
+
+On test2, weighted to the pool: precision 0.60, recall 0.69, verdict right 90%; "then" reading 0.65 / 0.71 (weighted
+0.61 / 0.74). Over report links: precision 0.82, recall 0.76 (119 right, 27 wrong, 38 missed).
+
+**What test2 says.** It confirms the rule does no harm and cannot confirm that it helps: none of its 146 report
+links is of the kind the rule drops. test2 was scored once, with the rule's first form (below); the form changed
+after that, on the two checks below and not on test2's errors, and no link of test2 changes under the final form
+either. Those links are rare and sit on one group of measures. In the whole pool the rule drops 17 of 1,233 report
+links, in 9 storylines: 16 to the Section 338 measures on Canada (11 to the duties, 5 to the import bans) and one to
+the Section 301 investigation of Brazil; it adds none. On the labelled development sets it drops 5: 4 wrong, 1 right
+(a report on tariff talks with Brazil that names ethanol).
+
+test2 by stratum (plain counts, "later"):
+
+| Stratum | Storylines | Labelled pairs | Linked pairs | Precision | Recall |
+|---|---|---|---|---|---|
+| weak | 20 | 32 | 30 | 0.83 | 0.78 |
+| supported | 10 | 10 | 11 | 0.91 | 1.00 |
+| named | 15 | 23 | 35 | 0.46 | 0.70 |
+| unlinked | 15 | 1 | 0 | - | 0.00 |
+
+**The weaker links are the named ones, not the unnamed.** Most links that rest on a country, goods and a rate were
+right: on dev2 they are reports on the forced-labour Section 301 tariffs (12.5% from 24 July, a rate and a day no
+other measure has) and on the Section 232 metals. The wrong pairs of test2 are mostly reports that name a legal
+basis shared by many measures: one storyline on Nvidia's sales rules is tied to eight Entity List rules by "list"
+and "entity" (9 of the 19 wrong pairs of the named stratum), CBP evasion findings to AD/CVD cases on the same goods,
+a Section 232 steel report to the aluminum measure. That is the next rule to look at, with new labels.
+
+### How the rule got its form
+
+The first form asked the same of every report that names no law and no legal basis, not only of reports on an
+agreement, and also let a word of the measure's documents or a goods' word no other measure has single it out. Two
+checks on the backfill's fitting weeks (2026-05-18 to 08-02), outside the labelled sets, changed it:
+
+- **Before the document.** As of the day the three Section 338 duties on Canada were signed (2026-07-20), 17 reports
+  written before that day linked to them: the links the plan names. The first form left 7 ("dairy" was a word no
+  other measure had until the bans on Canadian goods came).
+- **On the report's own day**, which is what the page shows that day. The fitting weeks hold 4,035 report links read
+  that way. Asked of every report, the rule dropped 129 of them (61 with the goods' word let through), 120 (59) to
+  the Section 338 duties in the two weeks after they were signed. Those are right links: "Trump imposes 50% tariffs
+  on Canadian dairy" states the country, the goods and the rate and nothing else, and on that day the record holds
+  only the proclamation. The "later" reading does not show it, because the measure's later documents add words, and
+  the pool leaves out storylines of more than 100 reports.
+
+What tells the two kinds apart is in the report itself: layer 3 reads 12 of the 17 early reports as about a trade
+agreement ("USMCA review", "CUSMA renegotiation") and 117 of the 120 as an import barrier. With the rule asked only
+of reports on an agreement, 5 of the 4,035 links are dropped (3 to the Section 338 duties) and 5 of the 17 early
+links remain: four reports on the 25% car tariffs already in force (Section 232, which the linker ties to the
+Section 338 duties on cars by Canada, autos and 25%) and one that states the rate and the day.
+
+On the first round's three sets and dev2 together (167 storylines), each form on its own; the last two columns are
+the two checks:
+
+| Form | Report links P / R / F1 | Storyline pairs P / R / F1 | Verdict right | Lost on the report's day (of 4,035) | Early Section 338 links (17) |
+|---|---|---|---|---|---|
+| the linker as the first round left it | 0.86 / 0.75 / 0.80 | 0.82 / 0.75 / 0.78 | 89% | | 17 |
+| every such report needs a heading or another word (`strict`) | 0.89 / 0.70 / 0.79 | 0.84 / 0.66 / 0.74 | 86% | 323 | 2 |
+| ... or the day of a step, or a rate no other measure sets (`any`) | 0.89 / 0.75 / 0.81 | 0.85 / 0.74 / 0.79 | 91% | 129 | 3 |
+| ... or a goods' word no other measure has (`word`) | 0.88 / 0.75 / 0.81 | 0.84 / 0.75 / 0.79 | 91% | 61 | 7 |
+| **only a report on an agreement; a heading, the day or such a rate (kept)** | 0.87 / 0.75 / 0.80 | 0.85 / 0.74 / 0.79 | 91% | 5 | 5 |
+
+`any` has four wrong report links fewer on the labelled sets (26 against 30) and was not kept for the 120 right ones
+it loses on the days they matter. `strict` lost 13 right report links for 10 wrong ones: on dev2 its recall fell
+from 0.63 to 0.45 and the verdict from 90% to 55%. The two word fixes change no labelled link; they are kept for the
+nine reports of the hand check.
+
+### Hand check of "decided lower than announced"
+
+PLAN_V2.md step 6; fitting weeks, every report that states a rate: 120 report links had a decided rate below the
+announced one. 23 were read; at most two are real. The rest:
+
+- 98 unnamed and 4 named links to the Section 232 pharmaceuticals measure: Trump's generic-drug schedule (0% for two
+  years, then 100%, then 200% from 2029) against a CBP message of September on the measure already in force. One
+  announced figure, the last step of a schedule, was set against every rate of a later document.
+- 9 of the 14 named links to the forced-labour investigation were reports on the Brazil tariff of 25%, which was
+  decided at 25%. They shared "exclude" (from "excluding beef, coffee"), "various" and "propose" with the
+  investigation's title, and the sibling rule then kept the wrong Section 301 measure. Fixed above.
+- A cap from a trade deal, a digest and a rate of another measure read as this measure's announced rate.
+
+So the count "x% of announced rates were decided lower" is not shown, and the card's line (`official.landings`) is
+built to avoid each cause: only a measure's first decision, only reports tied to that measure alone by name or legal
+basis and reporting something still ahead, the rate most of them state, and the rates every decision document
+agrees on (the Brazil notice also carries a commenter's 37.5%). Of the 11 measures decided in the fitting weeks, two
+get a line, and both are right against the documents: "Announced 25%; decided 25%." (Brazil, 40 reports) and
+"Announced 12.5% from 24 July 2026; decided 10% and 12.5% from 24 July 2026." (forced labour, 342 reports).
 
 ## What was tried (`scripts/links_explore.py`)
 

@@ -1,17 +1,21 @@
 """Score the storyline linker (trade_risk_api.v2.official.link) against blind reference labels: which official
 measures each storyline about a US measure is about (step 2 of docs/official-verification/PLAN.md).
 
-    uv run python scripts/links_eval.py [--set tune,dev|test|all] [--threshold X] [--sweep] [--errors]
+    uv run python scripts/links_eval.py [--set tune,dev|test|test2|all] [--threshold X] [--sweep] [--errors] [--strata]
+    uv run python scripts/links_eval.py sample STORIES RECORD      # draw the second round's storylines (done once)
     uv run python scripts/links_eval.py prepare WORKDIR            # a labelling round: the storylines not yet labelled
     uv run python scripts/links_eval.py prepare WORKDIR --revise   # ... or the labelled ones a new guideline may change
     uv run python scripts/links_eval.py ingest WORKDIR             # check the answers and write them to labels.jsonl
     uv run python scripts/links_eval.py check                      # a hand check: 20 storylines' labels to CHECK.md
 
 The set (tests/eval/links/): storylines holding a policy report with US among the implementers, from stretches of
-layer-3 stories (README.md there), whatever the linker says about them; the official record as built on 2026-12-02
-(measures.json.gz); and labels per report, made blind by Claude Code subagents under GUIDELINE.md. A storyline's
-label is the union of its reports'. Three sets: tune and dev are for developing the linker (dev was the first test
-set and has been read); test is scored once the linker is fixed.
+layer-3 stories (README.md there); the official record as the labellers saw it (RECORDS: measures.json.gz, built
+2026-12-02, for the first round; measures_20261205.json.gz for the second); and labels per report, made blind by
+Claude Code subagents under GUIDELINE.md. A storyline's label is the union of its reports'. Five sets: tune, dev and
+test are the first round, all read by now and so development data; dev2 and test2 are the second round (`sample`),
+drawn from the backfill's fitting weeks by what the linker did with each storyline, for the rule on links that name
+no law and no legal basis (PLAN_V2.md step 6). test2 is scored once the rule is fixed; its storylines carry the
+weight of their stratum, and the weighted figures estimate the whole pool.
 
 Two readings, both at the storyline level, over (storyline, measure) pairs:
 - later: the linker run as of the storyline's last report plus 90 days (capped at the record's build time), against
@@ -35,6 +39,7 @@ from pathlib import Path
 from trade_risk_api.v2 import official
 
 EVAL = Path(__file__).resolve().parents[1] / "tests" / "eval" / "links"
+RECORDS = {"dev2": "measures_20261205.json.gz", "test2": "measures_20261205.json.gz"}     # others: measures.json.gz
 NONE_REASONS = ("not_in_record", "not_yet_official", "no_specific_measure")
 BATCH_REPORTS = 90        # reports per labelling batch; a larger storyline is a batch of its own
 
@@ -43,11 +48,17 @@ def read(p: Path) -> list[dict]:
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
-def record(path: Path | None = None) -> dict:
-    p = path or EVAL / "measures.json.gz"
-    opener = gzip.open if p.suffix == ".gz" else open
-    with opener(p, "rt", encoding="utf-8") as fh:
-        return official.prepare(json.load(fh))
+_RECORDS: dict[Path, dict] = {}
+
+
+def record(path: Path | None = None, set_: str | None = None) -> dict:
+    """The record a set's labellers saw (the first round's when no set is named), read once."""
+    p = path or EVAL / RECORDS.get(set_ or "", "measures.json.gz")
+    if p not in _RECORDS:
+        opener = gzip.open if p.suffix == ".gz" else open
+        with opener(p, "rt", encoding="utf-8") as fh:
+            _RECORDS[p] = official.prepare(json.load(fh))
+    return _RECORDS[p]
 
 
 def _t(r: dict) -> datetime:
@@ -174,7 +185,10 @@ def prepare(workdir: Path, revise: bool = False) -> None:
     have = labels()
     rows = [s for s in read(EVAL / "storylines.jsonl")
             if (s["storyline"] in have and to_revise(have[s["storyline"]]) if revise else s["storyline"] not in have)]
-    data = record()
+    files = {RECORDS.get(s["set"], "measures.json.gz") for s in rows}
+    if len(files) > 1:
+        sys.exit(f"the storylines to label were drawn against different records: {sorted(files)}")
+    data = record(set_=rows[0]["set"] if rows else None)
     guide = (EVAL / "GUIDELINE.md").read_text(encoding="utf-8")
     part = guide.split("<!-- labellers: from here -->")[1].split("<!-- labellers: to here -->")[0].strip()
     (workdir / "in").mkdir(parents=True, exist_ok=True)
@@ -217,7 +231,6 @@ def ingest(workdir: Path) -> None:
     labels it covers, after the labels as they were are kept in labels_v<n>.jsonl. Nothing is written unless every
     answer passes."""
     rows = {s["storyline"]: s for s in read(EVAL / "storylines.jsonl")}
-    ids = {m["measure_id"] for m in record()["measures"]}
     plan = json.loads((workdir / "batches.json").read_text())
     revise = plan["revise"]
     have = labels()
@@ -232,6 +245,7 @@ def ingest(workdir: Path) -> None:
                 continue
             if (sid in have) != revise:
                 problems.append(f"{b['batch']} {sid}: {'not labelled before' if revise else 'already labelled'}")
+            ids = {m["measure_id"] for m in record(set_=rows[sid]["set"])["measures"]}
             for msg in check(a, rows[sid], ids):
                 problems.append(f"{b['batch']} {sid}: {msg}")
             out[sid] = {"storyline": sid, "batch": b["batch"], "reports": a.get("reports") or {},
@@ -260,7 +274,6 @@ def check_sheet(n: int = CHECK_N, seed: int = 20261202) -> None:
     import random
     rows = {s["storyline"]: s for s in read(EVAL / "storylines.jsonl")}
     labels = read(EVAL / "labels.jsonl")
-    data = record()
     rnd = random.Random(seed)
     unsure = [a for a in labels if a["unsure"]]
     linked = [a for a in labels if gold(a) and not a["unsure"]]
@@ -277,6 +290,7 @@ def check_sheet(n: int = CHECK_N, seed: int = 20261202) -> None:
            f"{seed}). For each, write **agree** or **disagree** and, if you disagree, what the label should be.", ""]
     for i, a in enumerate(pick, 1):
         s = rows[a["storyline"]]
+        data = record(set_=s["set"])
         title = lambda m: (data["by_id"].get(m) or {}).get("title", "?")
         out += [f"## {i}. {a['storyline']} ({s['dataset']}, {len(s['reports'])} reports)", ""]
         for r in s["reports"][:12]:
@@ -304,45 +318,167 @@ def visible(data: dict, mid: str, as_of: datetime) -> bool:
     return bool(m) and official.view(m, as_of) is not None
 
 
-def score(set_: str, threshold: float | None, errors: bool, data: dict | None = None) -> dict:
-    data = data or record()
-    built = datetime.fromisoformat(data["as_of"])
+def _prf(tp: float, fp: float, fn: float) -> dict:
+    p = tp / (tp + fp) if tp + fp else 1.0
+    r = tp / (tp + fn) if tp + fn else 1.0
+    return {"precision": round(p, 3), "recall": round(r, 3), "f1": round(2 * p * r / (p + r), 3) if p + r else 0.0}
+
+
+def score(set_: str, threshold: float | None, errors: bool, strata: bool = False) -> dict:
+    """Both readings over the labelled storylines of the named sets, each against the record its labellers saw. Where
+    storylines carry a weight (test2: how many of the pool one drawn storyline stands for), `weighted` gives the same
+    figures with each storyline's pairs counted that many times; `strata` adds the plain figures per stratum."""
     rows = {s["storyline"]: s for s in read(EVAL / "storylines.jsonl")}
     labels = {a["storyline"]: a for a in read(EVAL / "labels.jsonl")}     # noqa: F811 (the labels, by storyline)
     out = {}
     for reading in ("later", "then"):
-        tp = fp = fn = 0
-        verdict = Counter()
+        n = Counter()                         # (stratum, what) -> count; stratum None is everything
+        wn = Counter()                        # the same, weighted
         wrong = []
         for sid, s in rows.items():
             if set_ != "all" and s["set"] not in set_.split(",") or sid not in labels:
                 continue
+            data = record(set_=s["set"])
+            built = datetime.fromisoformat(data["as_of"])
             last = max(_t(r) for r in s["reports"])
             as_of = min(last + timedelta(days=90), built) if reading == "later" else last
             want = {m for m in gold(labels[sid]) if visible(data, m, as_of)}
             got = {x.measure_id for x in official.link(s["reports"], data, as_of, threshold=threshold)}
-            tp += len(got & want)
-            fp += len(got - want)
-            fn += len(want - got)
-            verdict[(bool(got), bool(want))] += 1
+            w = float(s.get("weight") or 1.0)
+            for part in (None, s.get("stratum")) if strata and s.get("stratum") else (None,):
+                for what, k in (("tp", len(got & want)), ("fp", len(got - want)), ("fn", len(want - got)), ("n", 1),
+                                ("right", int(bool(got) == bool(want))), ("linked_but_none", int(bool(got) and not want)),
+                                ("none_but_labelled", int(bool(want) and not got))):
+                    n[part, what] += k
+                    wn[part, what] += w * k
             if errors:
                 wrong += [(sid, "extra", m) for m in sorted(got - want)] + [(sid, "missed", m) for m in sorted(want - got)]
-        p = tp / (tp + fp) if tp + fp else 1.0
-        r = tp / (tp + fn) if tp + fn else 1.0
-        n = sum(verdict.values())
-        out[reading] = {"storylines": n, "pairs_labelled": tp + fn, "pairs_linked": tp + fp, "tp": tp,
-                        "precision": round(p, 3), "recall": round(r, 3),
-                        "f1": round(2 * p * r / (p + r), 3) if p + r else 0.0,
-                        "news_only_right": round((verdict[(False, False)] + verdict[(True, True)]) / n, 3) if n else None,
-                        "linked_but_none": verdict[(True, False)], "none_but_labelled": verdict[(False, True)]}
+
+        def figures(c: Counter, part: str | None) -> dict:
+            tp, fp, fn, k = c[part, "tp"], c[part, "fp"], c[part, "fn"], c[part, "n"]
+            return {"storylines": round(k, 1), "pairs_labelled": round(tp + fn, 1), "pairs_linked": round(tp + fp, 1),
+                    "tp": round(tp, 1), **_prf(tp, fp, fn),
+                    "news_only_right": round(c[part, "right"] / k, 3) if k else None,
+                    "linked_but_none": round(c[part, "linked_but_none"], 1),
+                    "none_but_labelled": round(c[part, "none_but_labelled"], 1)}
+
+        out[reading] = figures(n, None)
+        if wn[None, "n"] != n[None, "n"]:
+            out[reading]["weighted"] = figures(wn, None)
+        if strata:
+            out[reading]["strata"] = {part: figures(n, part) for part in dict.fromkeys(k[0] for k in n) if part}
         if errors:
             out[reading]["errors"] = wrong
     return out
 
 
+# --- the second round's storylines (PLAN_V2.md step 6) -----------------------------------------------------------------
+
+UNTIL = "2026-08-02"       # the backfill's fitting weeks end here; the news model's sealed test period starts after
+SEED = 20261205
+REPORT_FIELDS = ("id", "crawl_time", "available_at", "title", "source", "url", "category", "label", "summary", "sectors",
+                 "countries", "implementers", "affected", "instrument", "direction", "stage", "products", "hs_codes",
+                 "effective_date", "measure_name", "announced_rate", "disruption_type", "place", "chokepoint")
+# how many storylines of each stratum go to each set; a stratum is what the linker did with the storyline before
+# the rule changed: no link; every link names a law or a legal basis; a link names neither but shares an HS heading
+# or a word of the measure's documents beyond the goods; a link rests on a country, goods' words, a rate or a date
+DRAW = {"test2": {"unlinked": 15, "named": 15, "supported": 10, "weak": 20}, "dev2": {"weak": 20}}
+
+
+def stratum(hits: list) -> str:
+    def named(h) -> bool:
+        return bool(h.x.get("law") or h.x.get("basis_named"))
+
+    def supported(h) -> bool:
+        return any(h.x.get(k) for k in ("hs", "hs_shared", "words_own", "words_other", "words_summary"))
+
+    if not hits:
+        return "unlinked"
+    if any(not named(h) and not supported(h) for h in hits):
+        return "weak"
+    return "named" if all(named(h) for h in hits) else "supported"
+
+
+def sample(stories: Path, record_path: Path) -> None:
+    """Draw the second round's storylines and add them to storylines.jsonl, with the record to label them against.
+
+    The pool: the backfill's fitting weeks (stories seen by UNTIL; later ones are dropped on read), each week's
+    stories grouped as the product groups its feed at the end of that Sunday (replay.feed over 7 days, then
+    storylines.build), keeping the storylines of at most 100 reports that hold a report about a US measure. Each is
+    put in a stratum by the links the linker gives it as of its last report plus 90 days, with the weak-link rule off
+    (the linker as it was before step 6), and DRAW storylines of each stratum are drawn at random (SEED). A test2
+    storyline's weight is how many of the pool it stands for. Run once, on 2026-12-05; the rows it wrote are the set."""
+    import random
+    from datetime import date
+
+    from trade_risk_api.v2 import forecast, replay, storylines
+
+    until = date.fromisoformat(UNTIL)
+    rows = [r for r in forecast._jsonl(stories) if "meta" not in r and replay.day_of(r) <= until]
+    days = replay.by_day(rows)
+    opener = gzip.open if record_path.suffix == ".gz" else open
+    with opener(record_path, "rb") as fh:
+        raw = fh.read()
+    data = official.prepare(json.loads(raw))
+    built = datetime.fromisoformat(data["as_of"])
+    name = f"measures_{built:%Y%m%d}.json.gz"
+    if set(RECORDS.values()) != {name}:
+        sys.exit(f"RECORDS names {sorted(set(RECORDS.values()))}, this record is {name}")
+    have = {s["storyline"] for s in read(EVAL / "storylines.jsonl")}
+    if any(s["set"] in DRAW for s in read(EVAL / "storylines.jsonl")):
+        sys.exit("the second round's storylines are already in storylines.jsonl")
+    was = dict(official.OPT)
+    official.OPT["weak"] = False
+    pool: dict[str, list[dict]] = {}
+    sunday = min(days) + timedelta(days=6 - min(days).weekday())
+    while sunday <= until:
+        lines = storylines.build(replay.feed(days, sunday, 7))
+        for i, evs in enumerate(lines.lines):
+            reps = sorted((m for j in evs for m in lines.events[j].members), key=lambda m: (str(m["crawl_time"]), m["id"]))
+            if len(reps) > 100 or not any(official.about_us(r) for r in reps):
+                continue
+            as_of = min(max(_t(r) for r in reps) + timedelta(days=90), built)
+            hits = [h for r in reps for h in official.link_report(r, data, as_of)]
+            sid = lines.summary(i)["id"]
+            if sid in have:
+                continue
+            pool.setdefault(stratum(hits), []).append(
+                {"storyline": sid, "dataset": f"backfill-week-{sunday:%Y%m%d}",
+                 "reports": [{k: r.get(k) for k in REPORT_FIELDS} for r in reps]})
+        sunday += timedelta(days=7)
+    official.OPT.clear()
+    official.OPT.update(was)
+    rnd = random.Random(SEED)
+    out = []
+    for part in sorted(pool):
+        xs = sorted(pool[part], key=lambda s: s["storyline"])
+        rnd.shuffle(xs)
+        at = 0
+        for set_, want in DRAW.items():
+            k = want.get(part, 0)
+            for s in xs[at:at + k]:
+                out.append({"storyline": s["storyline"], "dataset": s["dataset"], "set": set_, "stratum": part,
+                            **({"weight": round(len(xs) / k, 3)} if set_ == "test2" else {}), "reports": s["reports"]})
+            at += k
+        print(f"{part:10} pool {len(xs):4} storylines, {sum(len(s['reports']) for s in xs):5} reports; drawn {at}")
+    rnd.shuffle(out)
+    out.sort(key=lambda s: list(DRAW).index(s["set"]))           # the sets apart, the strata mixed within each
+    with (EVAL / "storylines.jsonl").open("a", encoding="utf-8") as fh:
+        for s in out:
+            fh.write(json.dumps(s, ensure_ascii=False, default=str) + "\n")
+    with gzip.GzipFile(EVAL / name, "wb", mtime=0) as fh:        # the record as built, byte for byte
+        fh.write(raw)
+    for set_ in DRAW:
+        got = [s for s in out if s["set"] == set_]
+        print(f"{set_}: {len(got)} storylines, {sum(len(s['reports']) for s in got)} reports")
+
+
 def main() -> None:
     if len(sys.argv) > 2 and sys.argv[1] == "prepare":
         prepare(Path(sys.argv[2]), revise="--revise" in sys.argv[3:])
+        return
+    if len(sys.argv) > 3 and sys.argv[1] == "sample":
+        sample(Path(sys.argv[2]), Path(sys.argv[3]))
         return
     if len(sys.argv) > 2 and sys.argv[1] == "ingest":
         ingest(Path(sys.argv[2]))
@@ -351,21 +487,21 @@ def main() -> None:
         check_sheet()
         return
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--set", default="tune,dev", help="tune, dev, test, several with commas, or all")
+    ap.add_argument("--set", default="tune,dev", help="tune, dev, test, dev2, test2, several with commas, or all")
     ap.add_argument("--threshold", type=float, default=None, help="default: official.THRESHOLD")
     ap.add_argument("--sweep", action="store_true", help="precision, recall and F1 over thresholds 2 to 9")
     ap.add_argument("--errors", action="store_true")
+    ap.add_argument("--strata", action="store_true", help="also per stratum (the second round's sets)")
     a = ap.parse_args()
     if a.sweep:
-        data = record()
         print("threshold  later: P     R     F1   |  then: P     R     F1")
         for i in range(15):
             th = 2.0 + 0.5 * i
-            r = score(a.set, th, False, data)
+            r = score(a.set, th, False)
             print(f"{th:8.1f}        {r['later']['precision']:.3f} {r['later']['recall']:.3f} {r['later']['f1']:.3f} |"
                   f"        {r['then']['precision']:.3f} {r['then']['recall']:.3f} {r['then']['f1']:.3f}")
         return
-    res = score(a.set, a.threshold, a.errors)
+    res = score(a.set, a.threshold, a.errors, a.strata)
     print(json.dumps({"set": a.set, "threshold": a.threshold if a.threshold is not None else official.THRESHOLD,
                       **res}, indent=1))
 

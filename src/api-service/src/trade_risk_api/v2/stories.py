@@ -33,7 +33,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from trade_risk_api import config, nl, spend
-from trade_risk_api.v2 import forecast, matching, odds, official, playbook, storylines
+from trade_risk_api.v2 import forecast, landed, matching, odds, official, playbook, storylines
 from trade_risk_api.v2.data import EU
 
 log = logging.getLogger(__name__)
@@ -342,8 +342,9 @@ def official_of(reps: list[dict], now: datetime | None) -> dict | None:
     if not data:
         return None
     links = official.link(reps, data, now)
-    return {"links": [k.public() for k in links[:LINKS_SHOWN]], "more": max(0, len(links) - LINKS_SHOWN),
-            "record_built_at": data.get("built_at")}
+    # `landed`: for a measure decided or in force, what had been announced beside what was decided (landed.py)
+    return {"links": [{**k.public(), "landed": landed.of(k.view)} for k in links[:LINKS_SHOWN]],
+            "more": max(0, len(links) - LINKS_SHOWN), "record_built_at": data.get("built_at")}
 
 
 def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.Hit | None = None) -> dict:

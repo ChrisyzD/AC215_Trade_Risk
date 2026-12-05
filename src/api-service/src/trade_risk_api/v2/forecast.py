@@ -20,12 +20,19 @@ carries the baselines it has to beat.
 
     python -m trade_risk_api.v2.forecast freeze [--out DIR] [--as-of TIME] [--stories FILE]
     python -m trade_risk_api.v2.forecast settle [--out DIR] [--as-of TIME]
+    python -m trade_risk_api.v2.forecast land   [--out DIR] [--as-of TIME]
     python -m trade_risk_api.v2.forecast watch  [--out DIR] [--every SECONDS]    # what the forecast-live service runs
 
 `freeze` writes, once per UTC day, `<out>/issued/<YYYYMMDD>.jsonl` (one line per forecast) and
 `<out>/issued/<YYYYMMDD>.storylines.jsonl` (the reports each storyline's forecasts rest on). Both are append-only and
 never edited. `settle` appends every due forecast, settled, to `<out>/settled.jsonl`; a settled forecast is never
 reopened.
+
+**Announced against decided** (step 6 of PLAN_V2.md) is not a forecast; it uses the same folder. `freeze` also writes
+`<out>/issued/<YYYYMMDD>.announced.jsonl`: the reports first seen that announce a duty rate or a start day
+(official.announces), kept because the feed forgets them within a week. `land` appends to `<out>/landed.jsonl`, once
+per measure and three days after its decision, what those reports had announced beside what was decided
+(official.landings). The API reads it (v2/landed.py).
 """
 
 from __future__ import annotations
@@ -392,7 +399,13 @@ def freeze(rows: list[dict], data: dict, rates: BaseRates | None, as_of: datetim
                               "event": q.event, "measure": q.measure, "text": q.text,
                               "record_built_at": data.get("built_at")})
     folder.mkdir(parents=True, exist_ok=True)
-    for path, items in ((snaps, kept), (target, forecasts)):     # the forecasts last: a day is written when they are
+    # the reports that announce a rate or a start day, each kept on the first day it is seen: the feed forgets them
+    # within the week, and a decision can come months later (land)
+    old = {r["id"] for p in sorted(folder.glob("[0-9]*.announced.jsonl"))[-config.LIVE_DAYS - 1:] for r in _jsonl(p)}
+    said = [{k: r.get(k) for k in (*official._READ, "source", "url")} for r in rows
+            if official.announces(r) and r["id"] not in old]
+    for path, items in ((snaps, kept), (folder / f"{day}.announced.jsonl", said), (target, forecasts)):
+        # the forecasts last: a day is written when they are
         tmp = path.with_name(path.name + ".tmp")
         with tmp.open("w", encoding="utf-8") as fh:
             for x in items:
@@ -400,7 +413,7 @@ def freeze(rows: list[dict], data: dict, rates: BaseRates | None, as_of: datetim
         tmp.replace(path)
     by = Counter(f["question"] for f in forecasts)
     return {"day": day, "written": True, "forecasts": len(forecasts), "by_question": dict(by),
-            "storylines": len({f["anchor"] for f in forecasts}), "snapshots": len(kept)}
+            "storylines": len({f["anchor"] for f in forecasts}), "snapshots": len(kept), "announcing": len(said)}
 
 
 def issued(out: Path) -> list[dict]:
@@ -439,6 +452,37 @@ def settle_all(data: dict, as_of: datetime, out: Path) -> dict:
     return {"settled": len(new), "by_outcome": dict(Counter(x["outcome"] for x in new)), "already": len(done)}
 
 
+# --- announced against decided (step 6 of docs/official-verification/PLAN_V2.md) --------------------------------------
+
+LAND_AFTER = timedelta(days=3)       # a decision is compared this long after it: its notice is in the record by then
+LAND_WITHIN = timedelta(days=30)     # ... and a run looks no further back than this
+
+
+def land(data: dict, as_of: datetime, out: Path) -> dict:
+    """Append to landed.jsonl how each measure decided LAND_AFTER to LAND_WITHIN ago landed against what the news had
+    announced (official.landings over the reports freeze kept), once per measure: a line is never rewritten, and a
+    measure with nothing announced gets a line too, so it is not looked at again."""
+    target = out / "landed.jsonl"
+    done = {x["measure_id"] for x in _jsonl(target)}
+    due = [v.id for v in official._index(data, as_of).views
+           if v.id not in done and (at := official.decided_at(v)) and as_of - LAND_WITHIN <= at <= as_of - LAND_AFTER]
+    if not due:
+        return {"landed": 0, "already": len(done)}
+    reports: dict[str, dict] = {}
+    for p in sorted((out / "issued").glob("[0-9]*.announced.jsonl")):
+        for r in _jsonl(p):
+            reports.setdefault(r["id"], r)
+    new = [x for x in official.landings(list(reports.values()), data, as_of, since=as_of - LAND_WITHIN)
+           if x["measure_id"] in due]
+    if new:
+        out.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as fh:
+            for x in new:
+                fh.write(json.dumps(x, ensure_ascii=False, default=str) + "\n")
+    return {"landed": len(new), "with_an_announcement": sum(bool(x["announced"]) for x in new), "already": len(done),
+            "reports_kept": len(reports)}
+
+
 # --- command line ---------------------------------------------------------------------------------------------------
 
 def _rows(stories_file: str | None) -> list[dict]:
@@ -465,7 +509,7 @@ def _out(given: str | None) -> Path:
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m trade_risk_api.v2.forecast", description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("freeze", "settle", "watch"))
+    ap.add_argument("cmd", choices=("freeze", "settle", "land", "watch"))
     ap.add_argument("--out", help="the forecast folder (default API_FORECAST_DIR)")
     ap.add_argument("--as-of", help="issue or settle as of this time (ISO), not now: for replays and checks")
     ap.add_argument("--stories", help="a JSONL of story rows to issue on, instead of the live feed")
@@ -485,6 +529,8 @@ def main(argv: list[str] | None = None) -> None:
             log.info("freeze %s", json.dumps(freeze(_rows(a.stories), data, rates, now, out)))
         if a.cmd in ("settle", "watch"):
             log.info("settle %s", json.dumps(settle_all(data, now, out)))
+        if a.cmd in ("land", "watch"):
+            log.info("land %s", json.dumps(land(data, now, out)))
 
     if a.cmd != "watch":
         once()

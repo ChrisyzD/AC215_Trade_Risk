@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from trade_risk_api import config
-from trade_risk_api.v2 import live, official, routes, stories
+from trade_risk_api.v2 import landed, live, official, routes, stories, user_measures
 
 T0 = datetime(2026, 9, 26, 12, 0, tzinfo=UTC)
 LOW = 3.0          # for tests of what can be seen when, not of where the threshold sits
@@ -348,6 +348,147 @@ def test_a_rate_the_report_states_counts_when_the_measures_documents_set_it(opt)
     base = official.score(r, v, idx).score
     opt(W={"rate": 1.5})
     assert official.score(r, v, idx).score == pytest.approx(base + 1.5)
+
+
+# --- a report on a trade agreement that names no law and no legal basis (step 6 of PLAN_V2.md) -----------------------
+
+def _rated(m: dict, *rates: float) -> dict:
+    return {**m, "timeline": [{**m["timeline"][0], "rates": list(rates)}, *m["timeline"][1:]]}
+
+
+AUTOS = measure(
+    "s232-autos", "s232", "Adjusting Imports of Automobiles and Automobile Parts Into the United States",
+    [{**doc("2025-03-26T21:00:00+00:00", "Adjusting Imports of Automobiles and Automobile Parts Into the United "
+            "States", "passed"), "rates": [25.0]}],
+    all_partners=True, product="Automobiles and Automobile Parts", passed_at="2025-03-26T21:00:00+00:00",
+    effective_at="2025-04-03T04:01:00+00:00")
+
+
+def test_a_report_on_a_trade_agreement_needs_more_than_a_country_and_goods(opt):
+    """Reports on the USMCA review named Canada, autos and 25%: so do the Section 338 duties on Canadian cars, and
+    the reports were not about them. A report on an agreement that names no law and no legal basis links to a measure
+    on countries only by something that singles the measure out."""
+    data = record(_rated(DAIRY, 50.0), _rated(CARS, 25.0, 50.0), AUTOS, POLY, GRAHAM, PIPES)
+    kw = dict(affected=["CA"], products="autos", stage="proposal", instrument="trade_agreement")
+    th = official.THRESHOLD
+    usmca = report(1, "Can our auto sector survive the trade review?", announced_rate=25.0, **kw)
+    opt(weak=False)
+    assert ids([usmca], data, th=th) == ["s338-cars"]                # as it was: the country, the goods, the rate
+    opt(weak=True)
+    assert ids([usmca], data, th=th) == []
+    named = report(2, "Section 338 duties of 25% hit Canadian autos as the review opens", announced_rate=25.0, **kw)
+    assert ids([named], data, th=th) == ["s338-cars"]                # it names the legal basis
+    dated = report(3, "Review ends: Canadian autos face duties from Aug. 22", effective_date="2026-08-22", **kw)
+    assert ids([dated], data, th=th) == ["s338-cars"]                # the day of one of its steps
+    month = report(4, "Review ends: Canadian autos face duties this month", effective_date="2026-08", **kw)
+    assert ids([month], data, th=th) == []
+    # a rate no other measure sets singles it out; one that two measures set does not
+    odd = record(_rated(DAIRY, 50.0), _rated(CARS, 22.0), AUTOS, POLY, GRAHAM, PIPES)
+    assert ids([report(5, "Canadian autos to face a 22% duty", announced_rate=22.0, **kw)], odd, th=th) == ["s338-cars"]
+    assert ids([report(6, "Canadian autos to face a 50% duty", announced_rate=50.0, **kw)], data, th=th) == []
+    # the report of the day the duties were signed is about a tariff, and says no more than the review's reports did:
+    # the rule leaves it alone ("any", which was tried, asks the same of every report and loses it)
+    signed = report(7, "Canadian autos hit with a 25% US tariff", announced_rate=25.0,
+                    **(kw | {"instrument": "import_barrier", "stage": "passed"}))
+    assert ids([signed], data, th=th) == ["s338-cars"]
+    opt(weak="any")
+    assert ids([signed], data, th=th) == []
+    opt(weak=True)
+    # a measure about named goods by its nature is named by its goods: the rule leaves it alone too
+    s232 = record(_rated(DAIRY, 50.0), {**_rated(CARS, 25.0, 50.0), "measure_id": "s232-cars", "instrument": "s232"},
+                  POLY, GRAHAM, PIPES)
+    assert ids([usmca], s232, th=th) == ["s232-cars"]
+
+
+def test_goods_listed_as_left_out_and_words_every_title_has_are_not_read(opt):
+    r = report(1, "US proposes a tariff on Brazil", products="many imports excluding beef, coffee and aircraft")
+    try:
+        opt(exempt=False, plain=False)
+        official.words_of.cache_clear()
+        assert {"beef", "coffee", "exclude"} <= official._report(r).goods
+        assert "various" in official.words_of("Acts, Policies, and Practices of Various Economies")
+        opt(exempt=True, plain=True)
+        official.words_of.cache_clear()
+        assert official._report(r).goods == frozenset()            # "many imports" names no goods
+        assert official._report(report(2, "x", products="steel, except stainless")).goods == {"steel"}
+        assert official.words_of("Acts, Policies, and Practices of Various Economies; Proposed Action") == frozenset()
+    finally:
+        official.words_of.cache_clear()
+
+
+# --- announced against decided (step 6 of PLAN_V2.md) -----------------------------------------------------------------
+
+BRAZIL = measure(
+    "s301-brazil", "s301", "Brazil's Acts, Policies, and Practices Related to Digital Trade and Ethanol Market Access",
+    [doc("2026-06-03T12:00:00+00:00", "Notice of Determination and Request for Comments Concerning Action Pursuant "
+         "to Section 301: Brazil's Acts, Policies, and Practices Related to Digital Trade", "proposal", ["BR"]),
+     doc("2026-07-15T23:59:00+00:00", "USTR Section 301 Action on Brazil's Unreasonable Acts, Policies, and "
+         "Practices", "passed", ["BR"], source="ustr_press"),
+     # the notice also repeats a figure from the comments it answers; the President's action does not
+     {**doc("2026-07-17T12:45:00+00:00", "Notice of Action: Brazil's Acts, Policies, and Practices Related to Digital "
+            "Trade", "passed", ["BR"]), "rates": [25.0, 37.5]},
+     {**doc("2026-07-17T12:46:00+00:00", "Action by the United States in the Investigation Under Section 301 of "
+            "Brazil's Acts, Policies, and Practices", "passed", ["BR"]), "rates": [25.0]}],
+    countries=["BR"], passed_at="2026-07-15T23:59:00+00:00", effective_at="2026-07-22T04:01:00+00:00")
+AUG5 = datetime(2026, 8, 5, tzinfo=UTC)
+
+
+def _said(i: int, day: int, rate: float | None = 25.0, **kw) -> dict:
+    return report(i, f"USTR proposes Section 301 tariff on Brazilian goods ({i})", datetime(2026, 6, day, tzinfo=UTC),
+                  **({"affected": ["BR"], "stage": "proposal", "announced_rate": rate} | kw))
+
+
+def test_how_a_decided_measure_landed_against_what_was_announced():
+    data = record(BRAZIL, _rated(DAIRY, 50.0), GRAHAM)
+    news = [_said(1, 4), _said(2, 5, effective_date="2026-08-01"), _said(3, 6, effective_date="2026-08-01"),
+            _said(4, 7), _said(5, 8, 12.5),                               # one cites another measure's rate
+            _said(6, 9, 40.0, stage="passed"),                            # news of a decision is not an announcement
+            report(7, "Brazil braces for a 30% US tariff", datetime(2026, 6, 10, tzinfo=UTC), affected=["BR"],
+                   stage="rumor", announced_rate=30.0),                   # names no law and no legal basis
+            {**_said(8, 11, 60.0), "crawl_time": "2026-07-20 00:00:00+00:00"}]     # after the decision
+    assert [official.announces(r) for r in news] == [True, True, True, True, True, False, True, True]
+    got = {x["measure_id"]: x for x in official.landings(news, data, AUG5)}
+    assert set(got) == {"s301-brazil", "s338-dairy"}       # every measure decided by then is looked at
+    x = got["s301-brazil"]
+    assert x["decided_at"] == "2026-07-15T23:59:00+00:00" and x["decided"]["rates"] == [25.0]
+    assert x["decided"]["date"] == "2026-07-22" and x["decided"]["document"]["title"].startswith("USTR Section 301")
+    assert x["announced"]["rates"] == [25.0] and x["announced"]["date"] == "2026-08-01"
+    assert x["announced"]["reports"] == 5 and len(x["announced"]["sources"]) == 3
+    assert x["text"] == "Announced 25% from 1 August 2026; decided 25% from 22 July 2026."
+    assert got["s338-dairy"]["announced"] is None and got["s338-dairy"]["text"] is None
+    # only the measures decided since a time; and nothing for a measure still proposed
+    assert [y["measure_id"] for y in official.landings(news, data, AUG5, since=datetime(2026, 7, 21, tzinfo=UTC))] == []
+    assert official.landings(news, data, datetime(2026, 7, 1, tzinfo=UTC)) == []
+    # a rate with no rate decided, or the other way round, is not half a sentence
+    bare = record({**BRAZIL, "timeline": [{k: v for k, v in d.items() if k != "rates"} for d in BRAZIL["timeline"]]})
+    only_day = official.landings(news, bare, AUG5)[0]
+    assert only_day["text"] == "Announced from 1 August 2026; decided from 22 July 2026."
+    assert official.landings(news[:1], bare, AUG5)[0]["announced"] is None
+
+
+def test_the_card_and_the_measure_carry_the_line_once_it_is_written(served, tmp_path, monkeypatch):
+    served(DAIRY, CARS)
+    monkeypatch.setattr(config, "FORECAST_DIR", str(tmp_path))
+    monkeypatch.setattr(config, "FORECAST_CHECK_S", 0.0)
+    landed.LANDED.reset()
+    try:
+        assert _card([dairy_report(1)])["official"]["links"][0]["landed"] is None       # nothing written yet
+        line = {"measure_id": "s338-dairy-old", "decided_at": "2026-07-20T21:00:00+00:00",
+                "computed_at": "2026-07-24T00:00:00+00:00", "announced": {"rates": [50.0], "date": None, "reports": 9},
+                "decided": {"rates": [50.0], "date": "2026-08-22"}, "text": "Announced 50%; decided 50%."}
+        none = {"measure_id": "s338-cars", "decided_at": "2026-07-20T21:00:00+00:00", "announced": None, "text": None}
+        (tmp_path / "landed.jsonl").write_text(json.dumps(line) + "\n" + json.dumps(none) + "\n")
+        served({**DAIRY, "aliases": ["s338-dairy-old"]}, CARS)       # the line was written under an id it had before
+        got = _card([dairy_report(1)])["official"]["links"][0]["landed"]
+        assert got["text"] == "Announced 50%; decided 50%." and got["announced"]["reports"] == 9
+        data = official.RECORD.get()
+        views = {v.id: v for v in official._index(data, T0).views}
+        assert landed.of(views["s338-cars"]) is None                 # looked at, nothing announced
+        from types import SimpleNamespace
+        item = user_measures.measure_item(views["s338-dairy"], [SimpleNamespace(public=lambda: {})], [])
+        assert item["landed"]["text"] == "Announced 50%; decided 50%."
+    finally:
+        landed.LANDED.reset()
 
 
 # --- the card and the live page -------------------------------------------------------------------------------------
