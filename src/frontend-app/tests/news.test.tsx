@@ -191,8 +191,8 @@ describe("The news page", () => {
     const dated = story("o3", { title: "Report o3" }, { stage: "passed", topic: "tariffs by {US} on {CA}: lumber" });
     stubApi(api([linked, bare, dated]));
     renderAt("/", TRADER);
-    await waitFor(() => expect(rows()).toHaveLength(3));
-    const [a, c, b] = rows();          // by standing: decided (the record's, then the reports'), then proposed
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const [a, c] = rows();             // by standing: decided, the record's and then the reports'
     expect(c.querySelector(".upd-meta")).toHaveTextContent("Adopted; starts 29 Sep 2026");
     // the reports say in force; the record says decided, starting on the 29th: the record decides, and the card
     // leads with it and with its newest document
@@ -210,6 +210,14 @@ describe("The news page", () => {
     expect(within(off).getByRole("link", { name: "Excluding Certain Canadian Products From Importation" }))
       .toHaveAttribute("href", "https://www.federalregister.gov/d/2026-18100");
     expect(off).toHaveTextContent("These reports also point to 2 more official measures.");
+    // a US measure with no official document is not in the list: it is under "Unconfirmed news", closed until asked for
+    const unconfirmed = document.querySelector<HTMLDetailsElement>("details.unconfirmed")!;
+    expect(unconfirmed.open).toBe(false);
+    expect(unconfirmed.querySelector("details.upd")).toBeNull();
+    expect(unconfirmed).toHaveTextContent("Unconfirmed news1Reports of a US measure with no official document behind them yet. 10 of 117 reports like these got one within 90 days.");
+    await userEvent.click(within(unconfirmed).getByRole("heading", { name: "Unconfirmed news" }));
+    expect(unconfirmed.open).toBe(true);
+    const b = unconfirmed.querySelector<HTMLElement>("details.upd")!;
     // no official document: that is said first, then the reports' stage, said to be theirs
     expect(b.querySelector(".upd-meta")!.firstElementChild).toHaveTextContent("No official document yet");
     expect(b.querySelector(".upd-meta")).toHaveTextContent("No official document yetReports say: proposed");

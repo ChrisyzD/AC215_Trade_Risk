@@ -29,6 +29,7 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `GEMINI_API_KEY` | unset | Fallback for teammates without GCP access. Used on its own, or after a failed Vertex AI call. With neither set, a keyword parser runs. |
 | `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
 | `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze` and `settle` write (the API only reads it, for the track record), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
+| `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for both calls. Vertex AI has no versioned ids, so each call logs the served `model_version` and a change logs `ALERT gemini model version changed`; `/health` shows the versions seen. |
 | `API_SEED_PATH` | `seed/events.jsonl` | Events to serve |
@@ -333,6 +334,37 @@ without a restart. Unset, or before the first build, the endpoints answer `"sour
 The web app shows it on Explore, as the default list ("Official record, 2025 on"); the 2018-2024 duty cases are the
 other list (`/explore?list=duty`). Tests: `tests/test_official.py`.
 
+### Your measures (`POST /v2/official`)
+
+Step 2 of [docs/official-verification/PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): the first page starts
+from the official measures on the user's goods, not from the news. The body is a profile, as `/v2/stories` takes it
+(`matching`, `profile` or `text`). The answer (`v2/user_measures.py`, rules only):
+
+- `in_process`: measures proposed or decided and not yet in force, the nearest next official date first.
+- `in_force`: measures in force, the most recently changed first. Ended measures are not listed.
+- Each measure is listed whether or not any news is about it. It carries what `/v2/official` gives, as it stood at the
+  page's time, plus `match` (the lane it meets and how: `hs4` a heading on its own list, `hs4_shared` on a document it
+  shares with other measures, `words` its product names the good, `unstated` the record reads no goods for it, so it
+  is matched on country and legal basis), `cbp` (CBP's message that the duties are collected, when the record holds
+  one) and `storylines` (the storylines `official.link` ties to it, each with its newest reports).
+- Words are matched only against the product of a Section 232 action, a safeguard or an antidumping or countervailing
+  case, never against a title (decided 2026-12-05: the Section 338 actions "... With Respect to Motor Vehicles"
+  matched "auto parts", and their duty list has no heading of auto parts). So a measure of another legal basis whose
+  headings the record does not read is listed for nobody; the six Section 338 actions on Canada are in that state.
+- Antidumping and countervailing cases on the same product are one row: the case with the nearest next date leads
+  it, `cases` says where each stands, and the row carries every case's countries, lanes, documents and news. `total`
+  counts rows, `measures` the measures they hold.
+- `unconfirmed`: the user's storylines about a US measure that link to no official measure. A storyline whose reports
+  state a duty rate or have reached a formal proposal comes first, then the higher score of the news model's Q1
+  (`API_NEWS_MODEL`). The score orders the list and is not returned.
+- A measure meets a lane on the side of the border its legal basis works on (export controls: lanes out of the US;
+  every other basis: lanes into the US), the country, and the goods. A measure that names its goods, none of them the
+  user's, is not matched: that includes a title that ends "With Respect to Dairy".
+- The measures are read as of the feed's newest report, as the cards are; when a live feed is behind the record, as
+  of the record's own time. Without a record: `"source": "none"` and empty lists.
+
+Tests: `tests/test_user_measures.py`.
+
 ### Linking storylines to the record
 
 Step 2 of [docs/official-verification/PLAN.md](../../docs/official-verification/PLAN.md). `official.link(reports,
@@ -424,7 +456,8 @@ read-only in the API container) by `v2/track.py`. Live, not as of a date; `sourc
 ## The news model (step 6)
 
 Step 6 of `docs/official-verification/PLAN.md`: a logistic regression per question, fitted on the 2026 backfill and
-the official record and compared with the base rates. Offline only: nothing is served from it yet.
+the official record and compared with the base rates. No probability from it is served; Q1's weights order the
+reported-only news of [Your measures](#your-measures-post-v2official) (`seed/news_model.json`).
 
 ```
 scripts/forecast_step6.sh                # the backfill's whole weeks -> fit, validation, report (no model call)

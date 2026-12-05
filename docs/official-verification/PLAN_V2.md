@@ -93,6 +93,9 @@ it keeps Q2's record growing.
 
 **Version V1.** Deploying needs the API container recreated with the forecasts mount (PLAN.md, step 4).
 
+**Status: built 2026-12-05, not deployed.** The history sentence always uses the count over every kind of measure
+("10 of 117"), and a start date still ahead reads "starts <date>", never "in force from <date>".
+
 ## Step 2: measures first
 
 **What.** The first page starts from the official measures that concern the user's goods, not from storylines.
@@ -117,6 +120,30 @@ it keeps Q2's record growing.
   basis and says its goods are not stated.
 
 **Version V2.**
+
+**Status: built 2026-12-05, not deployed.** `v2/user_measures.py`, `POST /v2/official`, and the first page
+(`components/Measures.tsx`, `NewsForYou`). The rules are in the API README ("Your measures"). Choices made while
+building, to confirm:
+
+- A measure meets a lane on the side of the border its legal basis works on (export controls: lanes out of the US;
+  every other basis: lanes into the US), the country, and the goods: an HS heading on its own list or on a shared
+  document's list. HS chapters are not used.
+- Decided in review (2026-12-05): words are matched only against the product of a Section 232 action, a safeguard or
+  an antidumping or countervailing case, never against a title. The Section 338 actions on Canadian motor vehicles had
+  matched "auto parts" through their title, and their duty list has no heading of auto parts.
+- Decided in review (2026-12-05): antidumping and countervailing cases on the same product are one row.
+- "Goods not stated" (country and legal basis only) is for a measure the record reads no goods for at all. A measure
+  that names goods, none of them the user's, is not listed; that includes a title ending "With Respect to Dairy".
+- Open: the six Section 338 actions on Canada have no headings and no `product` in the record (CBP's message lists
+  the headings), so they are listed for nobody, a dairy importer included, until the registry reads them.
+- Ended measures are not listed.
+- The page reads the record at the feed's newest report, as the cards do; when a live feed is behind the record, at
+  the record's time.
+- The news model's fitted file is copied to `seed/news_model.json`. Only Q1's weights are read, to order the
+  reported-only list; the sealed test is not touched.
+- On the page, a story card linked to one of the user's measures sits under that measure. A card linked to a measure
+  that is not on the user's goods stays in "Other updates". "Unconfirmed news" holds the cards the relevance step
+  kept, in the API's order.
 
 ## Step 3: the next official date, and Q2 by step
 

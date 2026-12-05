@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import live, matching, official, onboard, stories, track, views
+from trade_risk_api.v2 import live, matching, official, onboard, stories, track, user_measures, views
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -107,6 +107,14 @@ class LiveIn(BaseModel):
     matching: dict | None = None
     text: str = Field(default="", max_length=2000)
     batches: int = Field(default=8, ge=1, le=96)
+
+
+class MeasuresIn(BaseModel):
+    profile: ProfileIn | None = None
+    matching: dict | None = Field(default=None, description="The matching profile from /v2/profile/read; when given, "
+                                  "it decides the lanes instead of `profile`")
+    text: str = Field(default="", max_length=2000)
+    limit: int = Field(default=30, ge=1, le=100, description="Measures listed per group, and unconfirmed storylines")
 
 
 class ExplainIn(BaseModel):
@@ -304,6 +312,22 @@ def official_list(instrument: str | None = Query(None, pattern=r"^[a-z0-9_]{2,20
     its stage, dates and a timeline of the documents, most recently active first. No model: rules on the documents
     (src/measure-registry, official-build). `source` is "none" when no record has been built here."""
     return official.listing(record.get(), instrument, country, stage, status, q or "", limit, offset)
+
+
+@router.post("/official")
+def official_for_user(body: MeasuresIn) -> dict:
+    """The official measures that concern this user's goods (step 2 of docs/official-verification/PLAN_V2.md), listed
+    whether or not any news is about them, in two groups: `in_process` (proposed or decided, not in force; the nearest
+    next official date first) and `in_force` (the most recently changed first). Each measure says how it meets the
+    user's lanes (`match`: an HS heading on its list, the words of its goods, or `unstated` when the record reads no
+    goods for it and it is matched on the country and the legal basis) and carries the storylines linked to it with
+    their newest reports. `unconfirmed` is the user's news about a US measure with no official document, ordered by
+    the news model (a stated rate or a formal proposal first); the score is not returned. Rules only, no model call."""
+    p = (matching.Profile.from_read(body.matching) if body.matching
+         else _user(body.profile, body.text) if body.profile else None)
+    if p is None:
+        raise HTTPException(422, "Send a profile or a matching profile: the measures are matched to its goods.")
+    return user_measures.for_user(story_store(), record.get(), p, body.limit, config.RELEVANCE_SHORTLIST)
 
 
 @router.get("/official/{measure_id}")

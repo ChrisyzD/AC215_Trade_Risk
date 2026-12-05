@@ -741,6 +741,69 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .upd-detail .fold[open] > summary { margin-bottom: 8px; }
 .upd-detail .fold[open] { display: block; }
 
+/* ---- your measures (the first page): a ledger of the official record. One surface per group, a row per measure, and
+   on each row's left the official date it turns on: the next one ahead, or since when it has been in force. The news
+   cards below are separate cards; the record is one sheet. ---- */
+.h2.lead-h { font-size: 23px; line-height: 29px; letter-spacing: -0.028em; }
+.measures, #other-updates, .unconfirmed { scroll-margin-top: 16px; }
+.mgroup.in_process .tier-mark, .tier.process::before { background: linear-gradient(90deg, var(--s1) 50%, var(--s2) 50%); }
+.mgroup.in_force .tier-mark, .tier.force::before { background: var(--s3); }
+.tier.unconfirmed::before, .unconfirmed .tier-mark { background: transparent; border: 1.5px dashed var(--info-ink); box-sizing: border-box; box-shadow: none; }
+.tier.other::before { background: var(--info); }
+.ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
+.ledger > li { min-width: 0; }
+.ledger > li + li { border-top: 1px solid var(--line); }
+.ledger-none { margin: 0; padding: 14px 18px; border-radius: 16px; border: 1px dashed var(--edge); font-size: 14.5px; line-height: 21px; }
+.mrow { --tone: var(--info); --tone-ink: var(--muted); }
+.mrow.tone-act { --tone: var(--act); --tone-ink: var(--act-ink); }
+.mrow.tone-soon { --tone: var(--soon); --tone-ink: var(--soon-ink); }
+.mrow.tone-watch { --tone: var(--watch); --tone-ink: var(--watch-ink); }
+.mrow > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 0 18px; padding: 16px 18px; }
+.mrow > summary::-webkit-details-marker { display: none; }
+.mrow > summary:hover .mrow-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.mrow-when { display: flex; flex-direction: column; gap: 1px; padding-right: 12px; border-right: 2px solid var(--tone); font-variant-numeric: tabular-nums; }
+.mrow-when .k { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
+.mrow-when .d { margin-top: 2px; font-size: 22px; line-height: 26px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
+.mrow-when .y { font-size: 13px; line-height: 17px; color: var(--muted); }
+.mrow-when .n { margin-top: 2px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--faint); }
+.mrow-when.none { border-right: 2px dashed var(--edge); }
+.mrow-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mrow-title { margin: 0; max-width: 40em; font-weight: 600; font-size: 16.5px; line-height: 23px; letter-spacing: -0.02em; }
+.mrow .upd-you .lbl { color: var(--tone-ink); }
+.mrow .upd-you.quiet .hit-icon { color: var(--info); }
+.upd-latest.none .lbl { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); }
+.mrow[open] .upd-open .closed, .mrow:not([open]) .upd-open .opened { display: none; }
+.news-split .mrow.pick .upd-open { display: none; }
+.news-split .ledger > li:has(.mrow.sel) { border-radius: 14px; box-shadow: inset 0 0 0 2px var(--main); }
+.m-detail { --tone: inherit; }
+.m-lanes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
+.m-lanes li { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: start; }
+.m-lanes .hit-icon { margin-top: 4px; stroke-width: 1.8; color: var(--tone); }
+.m-cases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 21px; }
+.m-cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 7px 0; border-top: 1px solid var(--line); }
+.m-cases li:first-child { border-top: 0; padding-top: 0; }
+.m-story + .m-story { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.m-story > p { margin-bottom: 8px; }
+.updates.nested { margin-top: 12px; }
+.updates.nested > li { box-shadow: inset 0 0 0 1px var(--line); }
+.side-detail .linkish.back { align-self: flex-start; margin: 0 20px; font-size: 13px; }
+/* unconfirmed news: closed until asked for, and outlined in dashes, as the "No official document yet" chip is */
+.unconfirmed { border-radius: 16px; border: 1px dashed var(--edge); padding: 14px 18px; }
+.unconfirmed > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.unconfirmed > summary::-webkit-details-marker { display: none; }
+.unconfirmed > summary:hover .h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.unc-open { flex: none; font-size: 13px; font-weight: 500; line-height: 25px; color: var(--link); }
+.unconfirmed[open] > summary { margin-bottom: 14px; }
+.unconfirmed .history { display: flex; align-items: flex-start; gap: 12px; }
+.unconfirmed .history p { margin: 0; max-width: 64ch; }
+@media (max-width: 640px) {
+  .mrow > summary { grid-template-columns: 1fr; gap: 10px; }
+  .mrow-when { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 0 0 10px; border-right: 0; border-left: 2px solid var(--tone); }
+  .mrow-when.none { border-right: 0; border-left: 2px dashed var(--edge); }
+  .mrow-when .d { font-size: 18px; line-height: 24px; margin: 0; }
+  .mrow-when .n { margin: 0; }
+}
+
 /* ---- the official record: a measure's dated documents on a line ---- */
 .measure-item { display: flex; flex-direction: column; gap: 8px; padding: 18px 0; }
 .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; }
@@ -828,7 +891,7 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
   .updates > li:hover { box-shadow: var(--shadow-lift); }
   .news-split .updates > li:has(.upd.sel):hover { box-shadow: 0 0 0 2px var(--main), var(--shadow-lift); }
   .live-dot:not(.late):not(.off) { animation: live-pulse 2.4s ease-in-out infinite; }
-  .side-detail, .asof-panel, .upd[open] > .upd-detail { animation: blur-in 0.34s var(--ease) both; }
+  .side-detail, .asof-panel, .upd[open] > .upd-detail, .mrow[open] > .upd-detail { animation: blur-in 0.34s var(--ease) both; }
   .routemap-place, .routemap-choke, .routemap-reset { animation: fade-in 0.45s 0.35s var(--ease) both; }
   .routemap-frame g .routemap-line { transition: opacity 0.4s var(--ease); }
   .dotgrid i { animation: dot-in 0.55s var(--ease) both; animation-delay: calc(var(--i, 0) * 1.2ms); }

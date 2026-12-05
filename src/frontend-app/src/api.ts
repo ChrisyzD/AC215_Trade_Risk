@@ -22,6 +22,7 @@ import type {
   Story,
   StoryVerdict,
   TrackRecord,
+  UserMeasures,
 } from "./types";
 
 /** Same-origin "/api" behind nginx (Docker); VITE_API_URL overrides it (e.g. http://localhost:8000 for `npm run dev`). */
@@ -88,6 +89,9 @@ export const api = {
   read: (text: string) => post<MatchingProfile>("/v2/profile/read", { text, order_text: "" }),
   stories: (p: Profile, limit = 40) => post<Stories>("/v2/stories", { profile: wire(p), matching: p.matching, text: p.raw_text ?? "", limit }),
   live: (p: Profile | null, batches = 8) => post<Live>("/v2/live", { profile: wire(p), matching: p?.matching, text: p?.raw_text ?? "", batches }),
+  /** The official measures on this trade's goods, and the order of its reported-only news. */
+  yourMeasures: (p: Profile, limit = 30) =>
+    post<UserMeasures>("/v2/official", { profile: wire(p), matching: p.matching, text: p.raw_text ?? "", limit }),
   storyFeedback: (p: Profile, s: Story, verdict: StoryVerdict) =>
     call<void>("/v2/stories/feedback", {
       method: "POST",

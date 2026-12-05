@@ -6,8 +6,9 @@ import { country, countWord, fmt, joinNames, named, plural, stamp, topicText, ut
 import { presets } from "../presets";
 import { useApp, useAsync } from "../state";
 import { savedTrades } from "../trades";
-import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict } from "../types";
+import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict, UserMeasure } from "../types";
 import { LiveStrip, useLive } from "./Live";
+import { exploreLink, MeasureDetail, measureKey, measureStanding, measureText, measureTone, middle, short, YourMeasures } from "./Measures";
 import { RouteMap, type MapUpdate } from "./RouteMap";
 import { Count, Hit, KindIcon, Meter, Seal, StageRail, Tally } from "./visual";
 
@@ -583,9 +584,10 @@ function tradeLine(profile: Profile): string {
 }
 
 /** One line per update, in the page's order: what a broker pastes into a client email. */
-function shortText(data: Stories, items: Story[], profile: Profile): string {
+function shortText(data: Stories, items: Story[], profile: Profile, measures: UserMeasure[] = []): string {
   const asOf = data.as_of ? stamp(data.as_of) : "";
   return [
+    ...(measures.length ? [`Official US measures on the goods of a business that ${tradeLine(profile)}:`, ...measures.map((m) => measureText(m, goodName)), ""] : []),
     `Trade news for a business that ${tradeLine(profile)}${asOf ? ` (data as of ${asOf})` : ""}:`,
     ...TIERS.flatMap(({ tier }) => items.filter((s) => status(s).tier === tier).map((s) => {
       const eff = lead(s).category === "policy" && lead(s).instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
@@ -598,13 +600,14 @@ function shortText(data: Stories, items: Story[], profile: Profile): string {
 }
 
 /** The whole page as text, in the page's order: what was checked, for whom, as of when, then each update. */
-function briefText(data: Stories, items: Story[], profile: Profile, lanes: ReturnType<typeof lanesOf>["rows"]): string {
+function briefText(data: Stories, items: Story[], profile: Profile, lanes: ReturnType<typeof lanesOf>["rows"], measures: UserMeasure[] = []): string {
   const asOf = data.as_of ? stamp(data.as_of) : "";
   return [
-    `Trade Risk: trade news that affects a business that ${tradeLine(profile)}`,
+    `Trade Risk: ${measures.length ? "official measures and trade news that affect" : "trade news that affects"} a business that ${tradeLine(profile)}`,
     `${checked(data)}${asOf ? `; data as of ${asOf}` : ""}${data.source === "seed" ? " (a saved sample, not live)" : ""}`,
     profile.order?.date ? `Next order or shipment: ${fmt(profile.order.date)}` : "",
     "",
+    ...(measures.length ? ["== Official US measures on your goods (from the official record, whether or not any news is about them) ==", ...measures.map((m) => measureText(m, goodName)), ""] : []),
     ...TIERS.flatMap(({ tier, title: t, note }) => {
       const xs = items.filter((s) => status(s).tier === tier);
       return xs.length ? [`== ${t} (${note}) ==`, ...xs.map((s) => `${asText(s, profile).replace(/\nData as of [^\n]+$/, "")}\n`)] : [];
@@ -659,17 +662,6 @@ const REPORTED: Record<string, string> = {
   rumor: "it is rumoured", threatened: "it is threatened", proposal: "it is proposed", passed: "it is adopted",
   in_force: "it is in force", suspended_or_lifted: "it is suspended or lifted",
 };
-
-/** A Federal Register title cut to what a reader takes in at a glance; the whole title is on the link's tooltip. */
-function short(title: string, n = 110): string {
-  return title.length <= n ? title : `${title.slice(0, title.lastIndexOf(" ", n)).replace(/[,;:]$/, "")}…`;
-}
-
-/** A few words of a title, to find the measure in Explore's list of the official record. */
-function exploreLink(title: string): string {
-  const words = title.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3).slice(0, 6).join(" ");
-  return `/explore?q=${encodeURIComponent(words)}&status=all`;
-}
 
 /** The official US measures the thread is about, each as its own documents put it, or the plain fact that none is
  *  linked yet. Shown only for a thread about a US measure, and only where an official record is served. */
@@ -1220,7 +1212,26 @@ function Empty({ data, profile }: { data: Stories; profile: Profile }) {
   );
 }
 
-/** The updates in the news that affect this reader: what is in effect first, then what is decided, then talk. */
+/** The page in one line of counts, in its own order: the reader's official measures by where they stand, the news no
+ *  official document stands behind, then everything else. Each count jumps to its part. */
+function PartStrip({ parts }: { parts: { key: string; id: string; n: number; label: string; open?: () => void }[] }) {
+  return (
+    <nav className="tiers parts" aria-label="On this page">
+      {parts.map(({ key, id, n, label, open }) => n ? (
+        <a key={key} className={`tier ${key}`} href={`#${id}`}
+          onClick={(e) => { e.preventDefault(); open?.(); setTimeout(() => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" })); }}>
+          <span className="n"><Count n={n} /></span>{" "}<span className="t">{label}</span>
+        </a>
+      ) : (
+        <span key={key} className={`tier ${key} zero`}><span className="n">0</span>{" "}<span className="t">{label}</span></span>
+      ))}
+    </nav>
+  );
+}
+
+/** The first page (PLAN_V2, step 2). It starts from the official US measures on the reader's goods, each with the
+ *  news about it under it; then, closed until asked for, the news about a US measure that no official document
+ *  stands behind; then every other update, by standing: what is in effect first, then what is decided, then talk. */
 export function NewsForYou({ profile }: { profile: Profile }) {
   useScope(profile);
   const { live, now, settled } = useLive(profile);
@@ -1231,10 +1242,18 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const [again, setAgain] = useState(0);   // asked again by the reader, after some reports could not be read
   const { data, error, loading } = useAsync(
     () => (settled ? api.stories(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled, again]);
+  // the official measures on the reader's goods, asked for alongside: the news stands without them
+  const mine = useAsync(
+    () => (settled ? api.yourMeasures(profile) : new Promise<never>(() => {})), [JSON.stringify(profile), newest, settled]);
+  const record = mine.data?.source === "official" ? mine.data : null;
+  const measures = record ? [...record.in_process.items, ...record.in_force.items] : [];
+  const us = profile.home === "US" || profile.origins.some((o) => o.code === "US");
+  const showMeasures = record != null && (measures.length > 0 || us);
   const unread = data?.failed ?? 0;
   const wide = useWide("(min-width: 1200px)");
   const { ref: side, toStart } = useStickyFit<HTMLElement>();
   const [pick, setPick] = useState<string | null>(null);
+  const [openUnc, setOpenUnc] = useState(false);   // "Unconfirmed news" is closed until the reader asks for it
   const [, bump] = useState(0);
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
   const [hidden, setHidden] = useState<string[]>(readHidden);
@@ -1249,10 +1268,29 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     setHidden(next);
     localStorage.setItem(HIDDEN_KEY + scope(), JSON.stringify(next));
   };
-  const shown = data?.items.filter((s) => !hidden.includes(s.storyline.id)) ?? [];
-  // the page's order: by standing, as the sections are
-  const ordered = TIERS.flatMap(({ tier }) => shown.filter((s) => status(s).tier === tier));
-  const orderKey = ordered.map((s) => s.storyline.id).join(" ");
+  const items = data?.items ?? [];
+  const isHidden = (s: Story) => hidden.includes(s.storyline.id);
+  // the page's three parts. A card whose storyline is linked to one of the reader's measures hangs under that
+  // measure and is not listed again; a card about a US measure with no official document is unconfirmed news, in the
+  // order the API gives (a stated duty rate or a formal proposal first); the rest is listed by standing.
+  const under = new Map<string, string>();
+  if (showMeasures) for (const m of measures) for (const sl of m.storylines) if (!under.has(sl.storyline)) under.set(sl.storyline, m.measure_id);
+  const reportedOnly = (s: Story) => s.storyline.official != null && !s.storyline.official.links.length;
+  const rank = new Map((record?.unconfirmed.items ?? []).map((u, i) => [u.storyline, i]));
+  const unconfirmed = items.filter((s) => !under.has(s.storyline.id) && reportedOnly(s))
+    .sort((a, b) => (rank.get(a.storyline.id) ?? 1e6) - (rank.get(b.storyline.id) ?? 1e6));
+  const rest = items.filter((s) => !under.has(s.storyline.id) && !reportedOnly(s));
+  const lead = showMeasures || unconfirmed.length > 0;       // the page leads with the record, not with the news
+  const shown = items.filter((s) => !isHidden(s));
+  const restShown = rest.filter((s) => !isHidden(s));
+  // the order the reader moves through with j and k: the page's own
+  const ordered = TIERS.flatMap(({ tier }) => restShown.filter((s) => status(s).tier === tier));
+  const keys = [
+    ...(showMeasures ? measures.map((m) => measureKey(m.measure_id)) : []),
+    ...(openUnc ? unconfirmed.filter((s) => !isHidden(s)).map((s) => s.storyline.id) : []),
+    ...ordered.map((s) => s.storyline.id),
+  ];
+  const orderKey = keys.join(" ");
   useEffect(() => {
     if (!wide || !orderKey) return;
     const ids = orderKey.split(" ");
@@ -1267,70 +1305,128 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [wide, orderKey, pick, toStart]);
-  const h = data ? headline(data, shown) : null;
+  const h = data ? headline(data, lead ? restShown : shown) : null;
   // some groups of reports could not be read: the page is incomplete, and must not read as "nothing found"
   if (h && unread) h.title = shown.length ? `${h.title.replace(/\.$/, "")}, so far.` : "We could not read all the reports on your lanes.";
   const { rows: lanes, everywhere } = data ? lanesOf(profile, data.items, hidden, data.aside ?? []) : { rows: [], everywhere: [] };
   const truncated = data ? Math.max(0, (data.candidates ?? 0) - data.checked) : 0;
+  const listed = showMeasures ? measures : [];
   const flash = (k: "all" | "short") => {
     setCopied(k);
     setTimeout(() => setCopied(""), 2500);
   };
   const copyAll = () => {
-    if (data) navigator.clipboard?.writeText(briefText(data, shown, profile, lanes)).then(() => flash("all"), () => setCopied(""));
+    if (data) navigator.clipboard?.writeText(briefText(data, shown, profile, lanes, listed)).then(() => flash("all"), () => setCopied(""));
   };
   const copyShort = () => {
-    if (data) navigator.clipboard?.writeText(shortText(data, shown, profile)).then(() => flash("short"), () => setCopied(""));
+    if (data) navigator.clipboard?.writeText(shortText(data, shown, profile, listed)).then(() => flash("short"), () => setCopied(""));
   };
-  if (error) return null;   // the news is extra: the duty cases stand without it
+  if (error && !record) return null;   // the news is extra: the duty cases stand without it
   const choose = (id: string) => {
     setPick(id);
-    toStart();   // the panel shows the picked update from its start; the list does not move
+    toStart();   // the panel shows what was picked from its start; the list does not move
   };
   const hide = (id: string) => setHiddenStored([...new Set([...hidden, id])]);
-  // on a wide screen the list stays put and the update that is picked opens beside it, with the map above it
-  const split = wide && shown.length > 0;
-  const picked = split ? shown.find((s) => s.storyline.id === pick) ?? ordered[0] ?? null : null;
+  const unhide = (id: string) => { clearVerdict(id); setHiddenStored(hidden.filter((x) => x !== id)); };
+  // on a wide screen the list stays put and what is picked opens beside it: a measure, or an update
+  const split = wide && (shown.length > 0 || listed.length > 0);
+  const current = pick && (keys.includes(pick) || shown.some((s) => s.storyline.id === pick)) ? pick : keys[0] ?? null;
+  const pickedM = split ? listed.find((m) => measureKey(m.measure_id) === current) ?? null : null;
+  const pickedS = split && !pickedM ? shown.find((s) => s.storyline.id === current) ?? null : null;
+  const home = pickedS ? under.get(pickedS.storyline.id) : undefined;      // the measure a picked update hangs under
   // the map is the page's backdrop; it travels to the lane or the strait of the update the reader picks
   const map = data && profile.matching ? (
     <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)}
-      focus={split ? pick : null} onReset={() => setPick(null)} />
+      focus={split && pick && !pick.startsWith("m:") ? pick : null} onReset={() => setPick(null)} />
   ) : null;
+  const card = (s: Story) => (
+    <li key={s.id} id={`upd-${s.storyline.id}`}>
+      {isHidden(s) ? (
+        <p className="upd-hidden">
+          <span className="muted">Hidden as not relevant: {title(s)}</span>
+          <button type="button" className="linkish" onClick={() => unhide(s.storyline.id)}>Undo</button>
+        </p>
+      ) : (
+        <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} onPick={split ? () => choose(s.storyline.id) : undefined} picked={pickedS?.storyline.id === s.storyline.id} />
+      )}
+    </li>
+  );
+  // what the page holds for this reader on a storyline under a measure: why it matters to them and what to check.
+  // Beside the side panel it is one press away; without the panel the whole card sits under the measure.
+  const cardOf = (m: UserMeasure, sl: { storyline: string }) => {
+    const s = under.get(sl.storyline) === m.measure_id ? items.find((x) => x.storyline.id === sl.storyline) : undefined;
+    if (!s) return null;
+    if (split && !isHidden(s)) return <button type="button" className="btn-outline sm" style={{ marginTop: 10 }} onClick={() => choose(s.storyline.id)}>What these reports mean for your trade</button>;
+    return <ul className="updates nested">{card(s)}</ul>;
+  };
+  const H = lead ? "h3" : "h2";      // under "Other updates" the groups by standing are one level down
+  const tiers = TIERS.map(({ tier, title: t, note }) => {
+    const xs = rest.filter((s) => status(s).tier === tier);
+    if (!xs.length) return null;
+    return (
+      <section key={tier} id={`tier-${tier}`} className={`stack tier-group ${tier}`} style={{ gap: 10 }} aria-label={t}>
+        <div className="section-head tier-head" style={{ padding: 0 }}>
+          <i className="tier-mark" aria-hidden="true" />
+          <H className="h2">{t}</H>
+          <span className="tier-count" aria-label={`${xs.length} ${plural(xs.length, "update")}`}>{xs.length}</span>
+          <span className="muted s15">{note}</span>
+        </div>
+        <ul className="updates">{xs.map(card)}</ul>
+      </section>
+    );
+  });
+  const past = unconfirmed.map(historyOf).find((x) => x != null) ?? null;
   const lists = (
     <>
-      {TIERS.map(({ tier, title: t, note }) => {
-        const items = (data?.items ?? []).filter((s) => status(s).tier === tier);
-        if (!items.length) return null;
-        return (
-          <section key={tier} id={`tier-${tier}`} className={`stack tier-group ${tier}`} style={{ gap: 10 }} aria-label={t}>
-            <div className="section-head tier-head" style={{ padding: 0 }}>
+      {showMeasures && record && (
+        <YourMeasures data={record} name={goodName} picked={split ? current : null} onPick={split ? choose : undefined}
+          detail={(m) => <MeasureDetail m={m} name={goodName} card={(sl) => cardOf(m, sl)} />} />
+      )}
+      {unconfirmed.length > 0 && (
+        <details className="unconfirmed" id="unconfirmed" open={openUnc}>
+          <summary onClick={(e) => { e.preventDefault(); setOpenUnc(!openUnc); }}>
+            <span className="section-head tier-head" style={{ padding: 0 }}>
               <i className="tier-mark" aria-hidden="true" />
-              <h2 className="h2">{t}</h2>
-              <span className="tier-count" aria-label={`${items.length} ${plural(items.length, "update")}`}>{items.length}</span>
-              <span className="muted s15">{note}</span>
+              <h2 className="h2">Unconfirmed news</h2>
+              <span className="tier-count" aria-label={`${unconfirmed.length} ${plural(unconfirmed.length, "update")}`}>{unconfirmed.length}</span>
+              <span className="muted s15">
+                Reports of a US measure with no official document behind them yet.
+                {past ? ` ${past.k.toLocaleString()} of ${past.n.toLocaleString()} reports like these got one within ${past.window_days} days.` : ""}
+              </span>
+            </span>
+            <span className="unc-open">{openUnc ? "Hide" : "Show"}</span>
+          </summary>
+          {openUnc && (
+            <div className="stack" style={{ gap: 12 }}>
+              {past && (
+                <div className="history">
+                  <Tally k={past.k} n={past.n} />
+                  <p className="small muted">
+                    Each dot is a past group of reports like these; the filled ones got an official document within {past.window_days} days.
+                    {" "}Listed first: reports that state a duty rate or have reached a formal proposal.
+                  </p>
+                </div>
+              )}
+              <ul className="updates">{unconfirmed.map(card)}</ul>
             </div>
-            <ul className="updates">
-              {items.map((s) => (
-                <li key={s.id} id={`upd-${s.storyline.id}`}>
-                  {hidden.includes(s.storyline.id) ? (
-                    <p className="upd-hidden">
-                      <span className="muted">Hidden as not relevant: {title(s)}</span>
-                      <button type="button" className="linkish" onClick={() => { clearVerdict(s.storyline.id); setHiddenStored(hidden.filter((x) => x !== s.storyline.id)); }}>Undo</button>
-                    </p>
-                  ) : (
-                    <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} onPick={split ? () => choose(s.storyline.id) : undefined} picked={picked?.storyline.id === s.storyline.id} />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+          )}
+        </details>
+      )}
+      {lead ? rest.length > 0 && (
+        <section className="stack" style={{ gap: 18 }} aria-label="Other updates" id="other-updates">
+          <div className="section-head" style={{ padding: 0 }}>
+            <h2 className="h2 lead-h">Other updates on your lanes</h2>
+            <span className="muted s15">From the news: disruptions, and measures other than the ones above.</span>
+          </div>
+          {h?.counts && <TierStrip counts={h.counts} />}
+          {tiers}
+        </section>
+      ) : tiers}
       {data && data.items.length > 0 && lanes.length > 0 && (
         <section className="stack" style={{ gap: 10 }} aria-label="Your lanes">
           <div className="section-head" style={{ padding: 0 }}>
             <h2 className="h2">Your lanes</h2>
-            <span className="muted s15">Each line of your trade, and the updates above that touch it</span>
+            <span className="muted s15">Each line of your trade, and the news updates above that touch it</span>
           </div>
           <table className="data-table lanes">
             <tbody>
@@ -1362,20 +1458,38 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       )}
     </>
   );
+  const nm = listed.length;
+  const heroTitle = nm
+    ? `${countWord(nm)} official US ${plural(nm, "measure")} ${nm === 1 ? "concerns" : "concern"} your trade.`
+    : h && lead && !h.counts && unconfirmed.length ? "No official measure and no confirmed update on your trade." : h?.title;
   const hero = (
     <div className="news-hero">
       <div className="stack news-head" style={{ gap: 10 }}>
         <LiveStrip live={live} now={now} />
         <Tracking profile={profile} />
-        {h ? (
+        {heroTitle ? (
           <>
-            <h2 className="h1">{h.title}</h2>
-            <p className="news-read">{h.none && <strong>{h.none} </strong>}<span className="lede-read">{h.read}</span></p>
+            <h2 className="h1">{heroTitle}</h2>
+            <p className="news-read">
+              {nm > 0 && record && <strong>{countWord(record.in_process.total)} in official process, {countWord(record.in_force.total, false)} in force, read from the official record. </strong>}
+              {showMeasures && !nm && <strong>No measure in the official US record is on your goods. </strong>}
+              {h?.none && <strong>{h.none} </strong>}
+              {h && <span className="lede-read">{nm ? h.read.replace(/^We checked/, "We also checked") : h.read}</span>}
+            </p>
           </>
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
       </div>
       {map}
-      {h?.counts && <TierStrip counts={h.counts} />}
+      {lead && data ? (
+        <PartStrip parts={[
+          ...(showMeasures && record ? [
+            { key: "process", id: "measures-process", n: record.in_process.total, label: "In official process" },
+            { key: "force", id: "measures-force", n: record.in_force.total, label: "In force" },
+          ] : []),
+          { key: "unconfirmed", id: "unconfirmed", n: unconfirmed.length, label: "Unconfirmed news", open: () => setOpenUnc(true) },
+          { key: "other", id: "other-updates", n: rest.length, label: "Other updates" },
+        ]} />
+      ) : h?.counts && <TierStrip counts={h.counts} />}
     </div>
   );
   const notices = (
@@ -1398,21 +1512,32 @@ export function NewsForYou({ profile }: { profile: Profile }) {
         <div className="news-split">
           <div className="stack news-list" style={{ gap: 24 }}>{hero}{notices}{lists}</div>
           <aside className="news-side" aria-label="The selected update" ref={side}>
-            {picked && (
-              <div className={`side-detail tone-${status(picked).tone}`} key={picked.storyline.id}>
-                <div className="upd-meta"><span className="row" style={{ gap: "6px 10px" }}><Standing s={picked} /></span><span className="muted small">j / k: next, previous</span></div>
-                <h3 className="upd-title">{title(picked)}</h3>
-                <Detail brief s={picked} profile={profile} onHide={() => hide(picked.storyline.id)} onAnswer={() => bump((x) => x + 1)} />
+            {pickedM && (
+              <div className={`side-detail tone-${measureTone(pickedM)}`} key={pickedM.measure_id}>
+                <div className="upd-meta">
+                  <span className="row" style={{ gap: "6px 10px" }}><span className={`status ${measureTone(pickedM)}`}><Seal />{measureStanding(pickedM)}</span></span>
+                  <span className="muted small">j / k: next, previous</span>
+                </div>
+                <h3 className="upd-title" title={pickedM.title}>{middle(pickedM.title, 170)}</h3>
+                <MeasureDetail m={pickedM} name={goodName} card={(sl) => cardOf(pickedM, sl)} />
+              </div>
+            )}
+            {pickedS && (
+              <div className={`side-detail tone-${status(pickedS).tone}`} key={pickedS.storyline.id}>
+                <div className="upd-meta"><span className="row" style={{ gap: "6px 10px" }}><Standing s={pickedS} /></span><span className="muted small">j / k: next, previous</span></div>
+                {home && <button type="button" className="linkish back" onClick={() => choose(measureKey(home))}>Back to its official measure</button>}
+                <h3 className="upd-title">{title(pickedS)}</h3>
+                <Detail brief s={pickedS} profile={profile} onHide={() => hide(pickedS.storyline.id)} onAnswer={() => bump((x) => x + 1)} />
               </div>
             )}
           </aside>
         </div>
       ) : <>{hero}{notices}{lists}</>}
-      {shown.length > 0 && (
+      {(shown.length > 0 || nm > 0) && data && (
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
           <button type="button" className="btn-outline sm" onClick={copyShort}>{copied === "short" ? "Copied" : "Copy short list"}</button>
           <button type="button" className="btn-outline sm" onClick={copyAll}>{copied === "all" ? "Copied" : "Copy all as text"}</button>
-          <span className="small muted">One line per update, or the whole page, for an email.</span>
+          <span className="small muted">One line per {nm ? "measure and update" : "update"}, or the whole page, for an email.</span>
         </div>
       )}
       {data?.note && <p className="muted s15" style={{ margin: 0 }}>{data.note}</p>}

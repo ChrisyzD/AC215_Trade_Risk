@@ -522,6 +522,8 @@ export interface OfficialLink {
   ended_at: string | null;
   next_date: string | null;
   next_date_kind: string | null;
+  /** what the next date is the date of, in the record's words ("Commerce's final determination due") */
+  next_date_label?: string | null;
   /** its documents public by then, newest first (at most six) */
   documents: { date: string; source_label: string; title: string; url: string | null; stage: string | null }[];
   n_documents: number;
@@ -530,6 +532,72 @@ export interface OfficialLink {
   score: number;
   support: number;
   reasons: string[];
+}
+
+/** How one lane of the reader's trade meets an official measure: a heading on the measure's own list, on the list
+ *  of a document it shares with other measures, its title or product naming the good, or no goods read for it at all
+ *  (then it is matched on the country and the legal basis). */
+export interface MeasureMatch {
+  goods: "hs4" | "hs4_shared" | "words" | "unstated";
+  headings: string[];
+  lane: { good: string; use: string; origin: string | null; dest: string | null; side: "buy" | "sell" | "compete" };
+}
+
+/** A storyline the linker ties to a measure, with its newest reports. */
+export interface MeasureStoryline {
+  storyline: string;
+  title: string;
+  reports: number;
+  sources_n: number;
+  first_seen: string;
+  last_seen: string;
+  latest: { id: string; title: string | null; source: string | null; url: string | null; crawl_time: string }[];
+}
+
+/** One antidumping or countervailing case of a row that holds several on the same product. */
+export interface MeasureCase {
+  measure_id: string;
+  title: string;
+  kind: "AD" | "CVD" | null;
+  countries: string[];
+  stage: OfficialStage;
+  passed_at: string | null;
+  effective_at: string | null;
+  next_date: string | null;
+  next_date_kind: string | null;
+  next_date_label?: string | null;
+  n_documents: number;
+}
+
+/** An official measure on the reader's goods (POST /v2/official), as it stood at the page's time. Antidumping and
+ *  countervailing cases on one product are one row: `cases` lists them, and the row is led by the first. */
+export interface UserMeasure extends Omit<OfficialLink, "score" | "support" | "reasons"> {
+  cases: MeasureCase[] | null;
+  product: string | null;
+  rates: number[];
+  /** HS headings its own documents list (at most twelve of `n_headings`) */
+  headings: string[];
+  n_headings: number;
+  n_headings_shared: number;
+  changed_at: string;
+  cbp: { date: string; title: string; url: string | null } | null;
+  match: MeasureMatch;
+  also: MeasureMatch[];
+  storylines: MeasureStoryline[];
+  n_storylines: number;
+  reports: number;
+}
+
+/** The reader's measures in two groups, and their reported-only storylines in the order the page lists them. */
+export interface UserMeasures {
+  source: "official" | "none";
+  built_at: string | null;
+  as_of: string | null;
+  news: { source: string; as_of: string | null; storylines: number };
+  /** `total` counts rows; `measures` the measures they hold (a row of three cases counts three) */
+  in_process: { total: number; measures?: number; items: UserMeasure[] };
+  in_force: { total: number; measures?: number; items: UserMeasure[] };
+  unconfirmed: { total: number; items: { storyline: string; signals: { rate_stated: boolean; formal_proposal: boolean } }[] };
 }
 
 export type OddsBand = "much_more" | "more" | "usual" | "less";

@@ -38,3 +38,9 @@ day it first appears. `--until TIME` counts only the cases issued before a time:
 earlier day of each stretch; recounted on the same inputs, Q1's 30-day cell is 9 of 212, not 9 of 203, and Q2 and Q3
 are the same.
 
+## `news_model.json`
+
+The news model of step 6 as `scripts/forecast_train.py` fitted it (`$COLLECTOR_DATA_DIR/forecast-history/step6/`,
+version `20260802-54d55b78`): weights fitted on the news and the record before 2026-08-03, the start of the sealed test
+period. The API reads one thing from it: Q1's weights, to order the "Unconfirmed news" list of `POST /v2/official`
+(`v2/user_measures.py`). No probability from it is served. Copy the file again after a new fit.

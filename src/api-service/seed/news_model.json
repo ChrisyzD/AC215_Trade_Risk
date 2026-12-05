@@ -1,0 +1,106 @@
+{
+ "version": "20260802-54d55b78",
+ "questions": {
+  "q1": {
+   "fitted": true,
+   "rows": 14502,
+   "units": 726,
+   "events": 678,
+   "events_happened": 8,
+   "events_did_not": 678,
+   "fitted_on": "the news replayed, each unit once",
+   "C": 0.03,
+   "coef": {
+    "liberalising": -0.4683328206604382,
+    "news_in_force": -0.5228374062018682,
+    "news_no_stage": -0.43968379199891555,
+    "news_passed": -0.29600807728405687,
+    "news_proposal": 0.729256350127441,
+    "news_rumor": 0.1423339572426676,
+    "rate_stated": 1.0281292037206948,
+    "window_30": -0.44728129944934797,
+    "window_60": 0.12977347057073904,
+    "window_90": 0.3175078288786193
+   },
+   "intercept": -3.585494159242991,
+   "standardised": {
+    "liberalising": -0.21532009519724768,
+    "news_in_force": -0.2520875739170183,
+    "news_no_stage": -0.0675708962694192,
+    "news_passed": -0.1126849830334635,
+    "news_proposal": 0.34391670756424725,
+    "news_rumor": 0.04240811483711424,
+    "rate_stated": 0.45828329869533624,
+    "window_30": -0.21085042662570982,
+    "window_60": 0.06117580070578829,
+    "window_90": 0.14967462591992642
+   }
+  },
+  "q2": {
+   "fitted": true,
+   "rows": 15202,
+   "units": 220,
+   "events": 62,
+   "events_happened": 30,
+   "events_did_not": 62,
+   "fitted_on": "the record's history, each measure-week once",
+   "only": "basis_adcvd",
+   "C": 1.0,
+   "coef": {
+    "case_decided_w56": 7.045869482365342,
+    "case_decided_w84": 5.713533092688219,
+    "case_itc_final_w56": 1.2003823181831288,
+    "case_itc_final_w84": 2.925431030181173,
+    "case_preliminary_w56": 3.7398135375441552,
+    "case_preliminary_w84": 3.290826258025439,
+    "case_w56": -0.8755167966573174,
+    "case_w84": 0.8755167966573051
+   },
+   "intercept": -5.7600436027795885,
+   "standardised": {
+    "case_decided_w56": 1.8823676217158989,
+    "case_decided_w84": 1.4913786751401052,
+    "case_itc_final_w56": 0.2023475290964307,
+    "case_itc_final_w84": 0.488274239361042,
+    "case_preliminary_w56": 1.5297971109371689,
+    "case_preliminary_w84": 1.3319145389969826,
+    "case_w56": -0.43762016959373135,
+    "case_w84": 0.4376201695937252
+   }
+  },
+  "q3_date": {
+   "fitted": false,
+   "rows": 107,
+   "units": 29,
+   "events": 22,
+   "events_happened": 22,
+   "events_did_not": 2,
+   "fitted_on": "the news replayed, each unit once",
+   "reason": "too few past cases: 29 units, 22 decision events that happened and 2 that did not (at least 30 units and 5 of each)"
+  },
+  "q3_rate": {
+   "fitted": false,
+   "rows": 865,
+   "units": 128,
+   "events": 91,
+   "events_happened": 89,
+   "events_did_not": 3,
+   "fitted_on": "the news replayed, each unit once",
+   "reason": "too few past cases: 128 units, 89 decision events that happened and 3 that did not (at least 30 units and 5 of each)"
+  }
+ },
+ "fitted_before": "2026-08-03",
+ "fitted_from": "2026-05-24",
+ "base_rates": "20260802-722957f0",
+ "code": "a6a986817074",
+ "stories": "stories_20260518_20260906.jsonl",
+ "stories_days": [
+  "20260518",
+  "20260802"
+ ],
+ "record_as_of": "2026-12-02T05:07:34+00:00",
+ "test_period": [
+  "2026-08-03",
+  "2026-09-06"
+ ]
+}
