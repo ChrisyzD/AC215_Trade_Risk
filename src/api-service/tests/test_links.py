@@ -88,6 +88,45 @@ def dairy_report(i=1, at=T0, title="US Section 338 tariffs on Canadian dairy sta
 
 # --- a measure as it stood ------------------------------------------------------------------------------------------
 
+def _date(day: str, kind: str, known: str, closed: str | None = None, **kw) -> dict:
+    return {"date": day, "at": f"{day}T23:59:00+00:00", "kind": kind, "label": kw.get("label", kind),
+            "label_passed": kw.get("label_passed", f"{kind} passed"), "doc_id": "fr:x", "known_at": known,
+            "closed_at": closed, "closed_by": "fr:y" if closed else None, "status": "upcoming"}
+
+
+def test_a_view_knows_the_dates_awaited_then():
+    """The record lists every date its documents set, with when each was known and settled: a view answers for its
+    own moment, whatever the build said for today."""
+    case = measure(
+        "adcvd-a-570-300", "adcvd", "Widgets from China (antidumping duty)",
+        [doc("2026-06-02T12:00:00+00:00", "Widgets From China: Initiation of Less-Than-Fair-Value Investigation", "proposal")],
+        countries=["CN"], _as_of="2026-12-05T00:00:00+00:00", next_date="2027-03-04T23:59:00+00:00",
+        next_date_kind="commerce_final", next_date_label="Commerce's final determination due",
+        dates=[_date("2026-10-14", "commerce_preliminary", "2026-06-02T12:00:00+00:00", "2026-10-20T12:00:00+00:00",
+                     label="Commerce's preliminary determination due",
+                     label_passed="Commerce's preliminary determination was due"),
+               _date("2027-03-04", "commerce_final", "2026-10-20T12:00:00+00:00",
+                     label="Commerce's final determination due", label_passed="Commerce's final determination was due")])
+    v = official.view(case, datetime(2026, 7, 1, tzinfo=UTC))
+    assert v.next_date() == ("2026-10-14T23:59:00+00:00", "commerce_preliminary") and v.passed_date() is None
+    assert v.public()["next_date_label"] == "Commerce's preliminary determination due"
+    v = official.view(case, datetime(2026, 10, 17, tzinfo=UTC))          # the day has passed, the notice is not out
+    pub = v.public()
+    assert v.next_date() is None and (pub["next_date"], pub["next_date_label"]) == (None, None)
+    assert (pub["passed_date"], pub["passed_date_kind"], pub["passed_date_label"]) == (
+        "2026-10-14T23:59:00+00:00", "commerce_preliminary", "Commerce's preliminary determination was due")
+    v = official.view(case, datetime(2026, 11, 1, tzinfo=UTC))           # the determination came and set the next date
+    assert v.next_date() == ("2027-03-04T23:59:00+00:00", "commerce_final") and v.passed_date() is None
+    now = official.view(case, datetime(2026, 12, 6, tzinfo=UTC)).public()    # at the build: the record's own answer
+    assert (now["next_date"], now["next_date_label"]) == ("2027-03-04T23:59:00+00:00", "Commerce's final determination due")
+    late = official.view(case, datetime(2027, 3, 10, tzinfo=UTC))        # a build gone stale does not call a past day next
+    assert late.next_date() is None and late.passed_date()["kind"] == "commerce_final"
+    # a measure in force or ended awaits nothing; a record built before `dates` existed still gives its scheduled start
+    done = official.view({**case, "effective_at": "2026-11-15T12:00:00+00:00"}, datetime(2027, 3, 10, tzinfo=UTC))
+    assert done.stage == "in_force" and done.passed_date() is None
+    assert official.view(POLY, datetime(2026, 11, 1, tzinfo=UTC)).public()["next_date_label"] == "duties start"
+
+
 def test_a_view_sees_only_the_documents_public_by_then_and_the_stage_they_reached():
     m = POLY
     assert official.view(m, datetime(2025, 7, 1, tzinfo=UTC)) is None              # before its first document

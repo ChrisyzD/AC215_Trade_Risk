@@ -141,6 +141,22 @@ served only if it passes the sealed test (step 7 below); until then the base rat
 as a fact about past cases: "Commerce's final determination is made: 70 of 100 such cases were in force within 12
 weeks." Measures under other laws show their dates, and a base rate only where it rests on enough past cases.
 
+**Status: the record side is built (2026-12-05), not deployed.** Rules, limits and results are in the registry's
+README ([The next official date](../../src/measure-registry/README.md#the-next-official-date)). Q2's model and the
+card are not part of it.
+
+- Each measure lists every date its documents set (`dates`), with when it was known and what settled it. Of the 121
+  measures not in force, 75 now have a `next_date` (27 of 128 before).
+- Commerce's deadlines come from its own notices: stated days, or days counted from the initiation or the
+  preliminary determination. Hearings and comment deadlines come from the DATES section of the notice's text; the
+  conference, hearing, vote and determination days from USITC's file.
+- A date whose day is over with no document since is `passed_date`, for a measure not yet in force.
+- The API passes it on: `next_date_label`, `passed_date`, `passed_date_kind`, `passed_date_label` on every measure a
+  card or `/v2/official` shows, right for the moment asked (`View.awaited`). The frontend does not read them yet.
+- Check: from March 2026 on, all 107 deadlines later closed by a determination were met within 12 days. Of the 157
+  before, 62 came weeks late, 60 of them due between October 2025 and February 2026: Commerce tolled every deadline
+  for the shutdown, without a notice per case.
+
 **Version V3.**
 
 ## Step 4: earlier official steps in the record

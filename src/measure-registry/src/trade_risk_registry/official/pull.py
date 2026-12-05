@@ -294,7 +294,7 @@ IDS_DATES = ["Start Date", "Initiating Document Received Date", "Date of Publica
              "Determination Date", "Views Date", "Investigation End Date", "Investigation Termination Date",
              "Commerce Initiation Date", "Commerce Preliminary AD Determination Date",
              "Commerce Preliminary CVD Determination Date", "Commerce Final AD Determination Date",
-             "Commerce Final Determination Date", "Target Date"]
+             "Commerce Final Determination Date", "Target Date", "Hearing/Conf Start Date"]
 
 
 def ids_date(v) -> str | None:
@@ -317,7 +317,7 @@ def _name(x):
     return x.get("Name", x.get("name")) if isinstance(x, dict) else x
 
 
-IDS_REDUCER = 2      # raise when reduce_ids keeps more: the next pull then fetches the dump again, whatever its age
+IDS_REDUCER = 3      # raise when reduce_ids keeps more: the next pull then fetches the dump again, whatever its age
 
 
 def reduce_ids(record: dict) -> dict:

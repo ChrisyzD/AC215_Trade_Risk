@@ -257,7 +257,7 @@ watch loop into `data/official`, and the API serves it at `/v2/official`
 | White House presidential actions (RSS) | Proclamations, orders and memoranda on the day they are signed; nominations skipped | `white_house/` | The FR prints them 3 to 11 days later. The feed pages back to 2025-01-20 |
 | CBP CSMS (GovDelivery widget feed) | The last 100 messages to importers, full text | `csms/` | The feed forgets after ~11 weeks, so the archive starts on the first pull (here 2026-09-15). Older messages exist only in CBP's monthly PDFs, which are not read |
 | USITC HTS | The release list; chapter 99 of each current release | `hts/` | Confirmation only. Older releases are PDFs, so a heading's first release is known only from the first snapshot on |
-| USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day, and again when the code keeps more of a record (`IDS_REDUCER`) |
+| USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties; their votes, and the scheduled conference, hearing, vote and determination days | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day, and again when the code keeps more of a record (`IDS_REDUCER`) |
 | USTR press releases | Every release listed on the press office's year pages (day, title, link); the page of each one whose headline announces a Section 301 step | `ustr_press/`, `ustr_press/text/`, `ustr_press/listings/` | USTR announces an investigation or an action days before its Federal Register notice. The listing gives only a day, so a release counts as public from the end of that day in Washington, or from our first sighting when that is earlier |
 
 Every stored item carries when it was fetched; `raw/pulls.jsonl` has one line per pull. A source that fails is
@@ -272,13 +272,15 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
   public), `instrument`, `stage`, `role`, the rules that decided them (`rule`, `stage_rule`), `product`,
   `countries`, `effective_times` (each with the sentence it came from), `in_transit_until`, `rates`, `hs`, `ch99`,
   `keys` (identifiers it is known by) and `cites` (identifiers it names), `same_as` (its other appearance),
-  `announces` (the notice a USTR release is tied to).
+  `announces` (the notice a USTR release is tied to), `deadlines` (the dates still ahead that it sets: see
+  [the next official date](#the-next-official-date)).
 - `measures.parquet` and `measures.json`: one row per measure. `measure_id` (stable: instrument plus its first
   document's key, e.g. `s232-fr-2025-13100`, `adcvd-a-570-198`; a safeguard by its investigation, `s201-ta-201-79`),
   `aliases` (ids the measure had or would have had without its earlier steps), `instrument`, `title`, `product`,
   `countries` or `all_partners`, `stage` (proposal, passed, in_force), `status` (active, ended), `in_force_evidence`,
   `proposed_at`, `passed_at`, `effective_at` and the document that states it, `in_transit_until`, `in_force_at`,
-  `ended_at`, `next_date` and its kind, `rates`, `hs`, `ch99`, `hts_release`, `needs_review` and the reasons, and
+  `ended_at`, `next_date` with its kind and label, `passed_date` with its kind and label, `dates`
+  ([the next official date](#the-next-official-date)), `rates`, `hs`, `ch99`, `hts_release`, `needs_review` and the reasons, and
   the `timeline` (every document and dated USITC step, plus the start time, each with its link). Each document's
   entry also says what that document names: `countries`, `all_partners`, `hs4` (its HS headings), `rates` (the duty
   rates a decision or an implementation notice sets), `starts` (the start times a decided document sets) and
@@ -350,6 +352,38 @@ the FR) exist for it, else `text`. AD/CVD: in force from Commerce's order. Expor
 date. Eastern time is converted to UTC with the US daylight-saving rules (no tz database needed).
 
 **Point in time**: `--as-of` keeps only documents with `available_at` by then (and USITC steps dated by then).
+
+### The next official date
+
+Step 3 of [PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): a measure in process says what happens next
+and when. `dates` lists every official date its documents set; `next_date` is the first one still ahead (or the
+scheduled start or end of the duties), and `passed_date` the latest one whose day is over with no document since,
+for a measure not yet in force: it is shown as passed, not dropped.
+
+| Kind | From | Closed by |
+|---|---|---|
+| `commerce_preliminary`, `commerce_final` | Commerce's own notices. A stated day wins ("will issue its preliminary determination no later than January 20, 2027", "postponing ... until October 5, 2026"); otherwise the notice counts days, from the initiation (140 for antidumping, 65 for countervailing) or from the publication or signature of the preliminary determination (135, 75), moved off a weekend | The determination (or an order, a termination), or a later notice that sets the same deadline again (a postponement) |
+| `comments_close`, `hearing_requests_close`, `hearing` | The DATES section of a notice, read from its text ("July 7, 2026: The Section 301 Committee will convene a public hearing"), else the API's `comments_close_on` | The next step in the case after that day, or a later notice that sets the same kind of date |
+| `itc_conference`, `itc_hearing` | USITC's file | The day itself |
+| `itc_vote`, `itc_determination` | USITC's file: a vote with no result recorded, the day the determination goes to Commerce | Any later step |
+| `scheduled_effective`, `scheduled_end` | The measure's `schedule` and stated end (not in `dates`) | |
+
+Each entry of `dates` has `date`, `at`, `kind`, `label` and `label_passed` (how it reads ahead and once passed),
+`doc_id` (the document that sets it), `basis` (`stated`, or "140 days after the initiation on 2026-05-27"),
+`known_at`, `closed_at`, `closed_by` and its `status` at the build (`upcoming`, `passed`, `closed`). `known_at`
+and `closed_at` let a reader ask what was awaited at any time: the API does (`View.awaited`).
+
+- A countervailing case aligned with its antidumping companion (same goods and country, a shared USITC record)
+  takes the companion's later deadlines for the final determination; if the companion's notice sets one that
+  cannot be read, the aligned date is dropped, not kept stale.
+- Commerce sometimes corrects a case number it gave in an initiation ("correct the case number from A-570-203 to
+  A-570-207"). The initiation then joins the case's later notices, and the old number stays as an alias.
+- A USITC vote counts as held when the file records the Commission's vote, also where it lists no determinations
+  per country.
+
+Limits: federal holidays are not known (a counted deadline may be a day early); a deadline Commerce tolls for every
+case at once, as in the 2025 shutdown, keeps the date its notice gave; a preliminary determination that states no
+deadline for the final one gives none (27 of 181).
 
 ### Results of the run on 2026-12-01
 
@@ -453,3 +487,21 @@ Section 338 measures on Canada, and anthracite coal), the kind step 6 of the pla
 Known gaps: the 14 structural-excess-capacity determinations (2026-12-03, new dockets) form their own measure
 (`s301-ustr-2026-0729`) apart from the investigation (`s301-ustr-2026-0067`), because nothing in their identifiers
 ties them; releases about exclusion extensions and the October 2025 ship-fee modification stay unattached.
+
+### The next official date, run on 2026-12-05
+
+357 measures (four cases Commerce renumbered in 2025 are whole again; their old ids are aliases). Of the 121 not in
+force, 75 have a next date; the build of 2026-12-02 gave 27 of 128.
+
+| | |
+|---|---|
+| In process (not in force, not ended) | 107: 75 with a next date, 6 with only a passed one, 26 with neither (decided without a start date, or waiting for a step no notice dates) |
+| Next date | 29 Commerce preliminary determinations, 24 Commerce final determinations, 13 USITC hearings, 4 USITC conferences, 4 USITC votes, 1 comment deadline |
+| Passed, no document since | 3 comment deadlines, 3 public hearings, 2 Commerce final determinations (due 30 November), 2 USITC determinations (due 4 December) |
+| Commerce deadlines read | 84 of 84 initiations, 78 of 78 postponements of the preliminary determination, 154 of 181 preliminary determinations, 7 of 9 postponements of the final one |
+
+Check against what happened: from March 2026 on, every one of the 107 deadlines later closed by its determination
+was met by a notice within 12 days of the date (Commerce signs on the day, the Federal Register prints it some days
+later). Of the 157 earlier ones, 62 came weeks late, 60 of them due between October 2025 and February 2026: "Due to
+the lapse in appropriations and Federal Government shutdown, on November 14, 2025, Commerce tolled all deadlines in
+administrative proceedings by 47 days", as later notices say in a footnote. No notice per case moved those dates.

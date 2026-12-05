@@ -37,7 +37,8 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-JSON_COLUMNS = ("effective_times", "events", "subs", "orders", "timeline", "sources", "schedule")
+JSON_COLUMNS = ("effective_times", "events", "subs", "orders", "timeline", "sources", "schedule", "deadlines",
+                "dates", "renumbers", "renumbered")
 
 
 def _frame(rows: list[dict]) -> pd.DataFrame:

@@ -423,6 +423,9 @@ def adcvd_family(acts: list[Act], measures: list[Measure], loose: list[Act]) -> 
             cases[c].add(act)
             if not cases[c].words and act.words:
                 cases[c].words = act.words
+        for old, new in (pair for d in act.docs for pair in d.get("renumbered") or []):
+            if new in cases:                 # the number the case was first published under still finds it
+                cases[new].aliases.add(old)
     inv: dict[str, Measure] = {}
 
     def match(number: str, country: str | None, words: frozenset, when: datetime) -> Measure | None:
@@ -721,8 +724,123 @@ def _codes_of(acts: list[Act], name: str) -> set[str]:
     return {h for a in acts for d in a.docs for h in d.get(name) or []}
 
 
-def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: frozenset[int] = frozenset()) -> dict:
-    """One measure as a row. `shared`: the ids of acts that sit on more than one measure (see the module docstring)."""
+# ---------------------------------------------------------------- the dates ahead
+
+# kind -> how it reads while ahead ("Next: comments close 6 August"), and once passed with no document since
+DATE_LABELS = {
+    "scheduled_effective": ("duties start", "duties were to start"),
+    "scheduled_end": ("duties end", "duties were to end"),
+    "comments_close": ("comments close", "comments closed"),
+    "hearing_requests_close": ("requests to appear at the hearing close", "requests to appear at the hearing closed"),
+    "hearing": ("public hearing", "public hearing was scheduled"),
+    "commerce_preliminary": ("Commerce's preliminary determination due", "Commerce's preliminary determination was due"),
+    "commerce_final": ("Commerce's final determination due", "Commerce's final determination was due"),
+    "itc_conference": ("USITC staff conference", "USITC staff conference"),
+    "itc_hearing": ("USITC hearing", "USITC hearing"),
+    "itc_vote": ("USITC vote", "USITC vote was scheduled"),
+    "itc_determination": ("USITC determination due", "USITC determination was due"),
+}
+# Commerce's notices that settle a deadline: the determination itself, or anything that comes after it
+_FINAL_DONE = ("ita.final_affirmative", "ita.order", "ita.termination", "ita.suspension_agreement")
+_PRELIM_DONE = ("ita.preliminary", *_FINAL_DONE)
+_OVER_ON_THE_DAY = ("itc_conference", "itc_hearing")        # nothing is awaited from them
+
+
+def _day_end(day: str) -> datetime:
+    return ts(day + "T23:59:00+00:00")
+
+
+def commerce_final_dates(m: Measure) -> tuple[list[dict], list[datetime]]:
+    """What an antidumping case's notices say about its final determination, for a countervailing companion aligned
+    with it (measure_dates `borrowed`, `voided`): the deadlines they set, and when a notice that should set one (a
+    preliminary determination) set none we could read."""
+    found, silent = [], []
+    for a in m.acts:
+        for d in a.docs:
+            if d.get("agency") != "ita" or not d.get("available_at"):
+                continue
+            mine = [x for x in d.get("deadlines") or [] if x["kind"] == "commerce_final"]
+            found += [{**x, "doc_id": d["doc_id"], "known_at": d["available_at"]} for x in mine]
+            if not mine and d.get("stage_rule") == "ita.preliminary":
+                silent.append(ts(d["available_at"]))
+    return found, silent
+
+
+def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = None,
+                  voided: list[datetime] | None = None) -> list[dict]:
+    """Every official date the measure's documents set, oldest first (step 3 of PLAN_V2.md). Each says when it became
+    known (`known_at`) and when it stopped being awaited (`closed_at`, `closed_by`), so a reader can ask what was
+    ahead at any time; `status` answers for `as_of`: `upcoming`, `passed` (the day is over and no document has
+    come) or `closed`.
+
+    A date is closed by a later document of the measure that sets the same kind of date again (a postponement), or
+    by the step it waits for: Commerce's deadline by the determination, a comment deadline or a hearing by the next
+    step in the case, USITC's vote and the day its determination is due by any later step (the file drops a vote
+    from its schedule once it records the result). USITC's conference and hearing are over on the day.
+
+    `borrowed`, `voided`: a countervailing case aligned with its antidumping companion takes the companion's later
+    deadlines, and loses its own when the companion's notice set a new one we could not read."""
+    found: dict[tuple[str, str], dict] = {}
+
+    def add(kind: str, day: str, at: datetime, doc: dict, basis: str | None = None, what: str | None = None,
+            aligned: bool = False) -> None:
+        known = doc.get("known_at") or doc["available_at"]
+        e = {"date": day, "at": iso(at), "kind": kind, "label": DATE_LABELS[kind][0],
+             "label_passed": DATE_LABELS[kind][1], "doc_id": doc["doc_id"], "known_at": known,
+             "basis": basis or "stated", "what": what, "aligned": bool(aligned)}
+        old = found.get((kind, day))
+        if old is None or (known, doc["doc_id"]) < (old["known_at"], old["doc_id"]):
+            found[kind, day] = e
+
+    steps: list[tuple[datetime, str, str | None]] = []       # (when, document, Commerce's stage rule)
+    for a in m.acts:
+        for d in a.docs:
+            if d["source"] == "usitc":
+                for e in d.get("events") or []:
+                    if e["stage"] == "scheduled":
+                        add("itc_vote", e["date"], ts(e["date"] + "T12:00:00+00:00"), d, what=e["what"])
+                    else:
+                        steps.append((ts(e["date"] + "T12:00:00+00:00"), d["doc_id"], None))
+                for x in d.get("schedule") or []:
+                    add(x["kind"], x["date"], ts(x["date"] + "T12:00:00+00:00"), d, what=x["what"])
+                continue
+            for x in d.get("deadlines") or []:
+                add(x["kind"], x["date"], _day_end(x["date"]), d, x.get("basis"), x.get("what"), x.get("aligned"))
+            if a.stage in ("proposal", "passed", "in_force", "ended") and not a.is_cbp and d.get("available_at"):
+                steps.append((ts(d["available_at"]), d["doc_id"], d.get("stage_rule")))
+    aligned_from = min((ts(e["known_at"]) for e in found.values() if e["aligned"]), default=None)
+    if aligned_from is not None:
+        for x in borrowed or []:
+            if ts(x["known_at"]) > aligned_from:
+                add(x["kind"], x["date"], _day_end(x["date"]), x, basis=f"with the antidumping case: {x.get('basis')}",
+                    what=x.get("what"))
+    steps.sort(key=lambda s: s[0])
+    out = sorted(found.values(), key=lambda e: (e["at"], e["kind"]))
+    for e in out:
+        known, at = ts(e["known_at"]), ts(e["at"])
+        ends: list[tuple[datetime, str | None]] = [
+            (ts(o["known_at"]), o["doc_id"]) for o in out
+            if o["kind"] == e["kind"] and o["doc_id"] != e["doc_id"] and ts(o["known_at"]) > known]
+        if e["kind"] in ("commerce_preliminary", "commerce_final"):
+            done = _PRELIM_DONE if e["kind"] == "commerce_preliminary" else _FINAL_DONE
+            ends += [(t, doc) for t, doc, rule in steps if rule in done and t > known]
+            if e["aligned"]:
+                ends += [(t, None) for t in voided or [] if t > known]
+        elif e["kind"] in _OVER_ON_THE_DAY:
+            ends.append((at, None))
+        else:
+            ends += [(t, doc) for t, doc, _ in steps if t > max(at, known)]
+        closed = min(ends, key=lambda x: x[0]) if ends else None
+        e["closed_at"], e["closed_by"] = (iso(closed[0]), closed[1]) if closed else (None, None)
+        e["status"] = "closed" if closed and closed[0] <= as_of else "upcoming" if at > as_of else "passed"
+        del e["aligned"]
+    return out
+
+
+def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: frozenset[int] = frozenset(),
+              borrowed: list[dict] | None = None, voided: list[datetime] | None = None) -> dict:
+    """One measure as a row. `shared`: the ids of acts that sit on more than one measure (see the module docstring).
+    `borrowed`, `voided`: an aligned countervailing case's dates from its antidumping companion (measure_dates)."""
     acts = sorted(m.acts, key=lambda a: a.available_at)
     root = next((a for a in acts if a.role in ("root", "member") and a.stage in ("proposal", "passed")), acts[0])
     if m.instrument == "adcvd":
@@ -810,20 +928,19 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     else:
         cs = list(dict.fromkeys(c for c in root.countries if c != "US"))
         general = root.all_partners or (not cs and m.instrument in ("s232", "s122", "s201"))
-    upcoming = []
+    dates = measure_dates(m, as_of, borrowed, voided)
+    settled = ended_at or in_force_at
+    for e in dates:              # a measure in force or ended awaits nothing from its earlier dates
+        if e["status"] == "passed" and settled:
+            e["status"], e["closed_at"] = "closed", iso(max(settled, ts(e["at"])))
+    upcoming = [(ts(e["at"]), e["kind"]) for e in dates if e["status"] == "upcoming" and not ended_at]
     if effective_at and effective_at > as_of:
         upcoming.append((effective_at, "scheduled_effective"))
     if expires_at and expires_at > as_of and not ended_at:
         upcoming.append((expires_at, "scheduled_end"))
-    for a in acts:
-        for d in a.docs:
-            c = d.get("comments_close_on")
-            if c and ts(c[:10] + "T23:59:00+00:00") > as_of:
-                upcoming.append((ts(c[:10] + "T23:59:00+00:00"), "comments_close"))
-    for e in events:
-        if e["stage"] == "scheduled" and ts(e["date"] + "T12:00:00+00:00") > as_of:
-            upcoming.append((ts(e["date"] + "T12:00:00+00:00"), "itc_vote"))
     nxt = min(upcoming) if upcoming else None
+    # the latest date that has passed with no document since: shown as passed, not dropped
+    gone = max(((ts(e["at"]), e["kind"]) for e in dates if e["status"] == "passed"), default=None)
     timeline = _entries(m, shared)
     if effective_at:
         timeline.append({"at": iso(effective_at), "date": iso(effective_at)[:10],
@@ -856,12 +973,33 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         "in_force_at": iso(in_force_at), "expires_at": iso(expires_at), "ended_at": iso(ended_at),
         "schedule": history,
         "next_date": iso(nxt[0]) if nxt else None, "next_date_kind": nxt[1] if nxt else None,
+        "next_date_label": DATE_LABELS[nxt[1]][0] if nxt else None,
+        "passed_date": iso(gone[0]) if gone else None, "passed_date_kind": gone[1] if gone else None,
+        "passed_date_label": DATE_LABELS[gone[1]][1] if gone else None, "dates": dates,
         "rates": rates[:12], "hs": hs[:3000], "ch99": ch99[:500], "hts_release": hts_seen[0] if hts_seen else None,
         "rates_shared": rates_shared[:12], "hs_shared": hs_shared[:3000], "ch99_shared": ch99_shared[:500],
         "doc_ids": [d["doc_id"] for a in acts for d in a.docs], "n_documents": sum(len(a.docs) for a in acts),
         "sources": dict(sources_count), "needs_review": bool(reasons), "review_reasons": reasons,
         "timeline": timeline,
     }
+
+
+def _companions(measures: list[Measure]) -> dict[int, list[Measure]]:
+    """A countervailing case -> the antidumping cases on the same goods from the same country: the ones that share a
+    USITC document with it."""
+    holders: dict[int, list[Measure]] = defaultdict(list)
+    for m in measures:
+        if m.instrument == "adcvd":
+            for a in m.acts:
+                if a.agency == "itc":
+                    holders[id(a)].append(m)
+    out: dict[int, list[Measure]] = defaultdict(list)
+    for ms in holders.values():
+        for m in ms:
+            for o in ms:
+                if m.kind == "CVD" and o.kind == "AD" and o.country == m.country and o not in out[id(m)]:
+                    out[id(m)].append(o)
+    return out
 
 
 def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = None) -> tuple[list[dict], dict]:
@@ -877,7 +1015,12 @@ def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = 
         for a in m.acts:
             held[id(a)] += 1
     shared = frozenset(k for k, n in held.items() if n > 1)
-    out = [summarise(m, as_of, hts_first or {}, shared) for m in measures]
+    companions = _companions(measures)
+    out = []
+    for m in measures:
+        lent = [commerce_final_dates(o) for o in companions.get(id(m), [])]
+        out.append(summarise(m, as_of, hts_first or {}, shared, [x for found, _ in lent for x in found],
+                             [t for _, silent in lent for t in silent]))
     seen: dict[str, int] = defaultdict(int)
     for r in out:                       # two measures with one id (rare: a slug collision) get a suffix
         seen[r["measure_id"]] += 1

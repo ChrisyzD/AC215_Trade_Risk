@@ -49,6 +49,139 @@ def eastern_to_utc(d: date, hour: int = 0, minute: int = 1) -> datetime:
     return datetime(d.year, d.month, d.day, hour, minute, tzinfo=UTC) + timedelta(hours=4 if daylight else 5)
 
 
+# ---------------------------------------------------------------- deadlines and hearing dates
+
+_DAY = re.compile(_MONTH + r",?\s+(\d{1,2}),?\s+(\d{4})", re.I)          # 'August, 15, 2025' occurs
+_CLOCK = (r"(?:,?\s+(?:at\s+)?\d{1,2}(?::\d{2})?\s*[ap]\.?\s?m\.?,?"
+          r"(?:\s*(?:E[SD]?T|Eastern(?:\s+(?:Standard|Daylight))?\s+Time))?)?")
+# an entry of a DATES section that lists its dates: 'June 1, 2026, at 11:59 p.m. EST: Deadline for ...'
+_LISTED = re.compile(_MONTH + r"\s+(\d{1,2}),?\s+(\d{4})" + _CLOCK + r"\s*:\s+", re.I)
+_DATES_SECTION = re.compile(r"\bDATES:\s*(.{0,4000}?)(?=\b(?:ADDRESSES|FOR\s+FURTHER\s+INFORMATION(?:\s+CONTACT)?|"
+                            r"SUPPLEMENTARY\s+INFORMATION)\s*:)", re.S)
+_OPENS = re.compile(r"\bcomment\s+period\s+opens\b|\bwill\s+open\b|\bopens?\s+the\s+docket\b", re.I)
+_HEARING = re.compile(r"\b(?:convene|hold|conduct)\w*\s+(?:an?\s+)?(?:virtual\s+|in-person\s+)?(?:public\s+)?hearings?\b|"
+                      r"\bpublic\s+hearings?\s+will\b", re.I)
+_COMMENTS = re.compile(r"\bwritten\s+(?:comments|responses|submissions)\b|\brebuttal\b|\bcomments?\s+(?:are\s+)?due\b|"
+                       r"\bsubmit\s+comments\b|\bcomment\s+period\s+(?:closes|ends)\b", re.I)
+_REQUESTS = re.compile(r"\brequests?\s+to\s+(?:appear|testify)\b", re.I)
+
+
+_PAGE = re.compile(r"\s*\[\[Page\s+\d+\]\]\s*")       # the Federal Register's page marks, anywhere in a sentence
+
+
+def day_in(text: str | None) -> date | None:
+    """The first 'May 27, 2026' in a text ('Applicable May 27, 2026.')."""
+    m = _DAY.search(text or "")
+    return _when(m) if m else None
+
+
+def dates_section(body: str) -> str:
+    """The DATES section of a Federal Register notice, from its text."""
+    m = _DATES_SECTION.search(_PAGE.sub(" ", body or ""))
+    return m.group(1).strip() if m else ""
+
+
+def listed_dates(section: str) -> list[dict]:
+    """The dates a DATES section lists one by one, each with what happens then: a public hearing (`hearing`), the
+    last day for written comments or responses (`comments_close`), the last day to ask to appear at the hearing
+    (`hearing_requests_close`). A date on which something opens, or that reports a past step, is not a deadline."""
+    marks = list(_LISTED.finditer(section or ""))
+    out = []
+    for i, m in enumerate(marks):
+        d = _when(m)
+        what = section[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(section)].strip()
+        if d is None or _OPENS.search(what):
+            continue
+        kind = ("hearing" if _HEARING.search(what) else "comments_close" if _COMMENTS.search(what) else
+                "hearing_requests_close" if _REQUESTS.search(what) else None)
+        if kind:
+            out.append({"date": d.isoformat(), "kind": kind, "basis": "stated", "what": what[:200]})
+    return out
+
+
+# Commerce's deadlines in an antidumping or countervailing duty investigation, as its notices state them
+_PRELIM_STATED = re.compile(r"\bwill\s+(?:issue|make)\s+(?:its|our|the)\s+preliminary\s+determinations?\b[^.;]{0,120}?"
+                            r"\bno\s+later\s+(?:than\s+)?", re.I)
+_PRELIM_IS = re.compile(r"\bpostponed\s+deadline\s+for\s+the\s+preliminary\s+determinations?\s+is\s+", re.I)
+_PRELIM_IE = re.compile(r"\bpostponing\s+the\s+(?:deadline|due\s+date)\s+for\s+(?:issuing\s+)?the\s+preliminary\s+"
+                        r"determinations?\b"
+                        r".{0,400}?\bi\.\s?e\.,?\s+", re.I | re.S)
+_PRELIM_DAYS = re.compile(r"\bwill\s+make\s+our\s+preliminary\s+determinations?\s+no\s+later\s+than\s+(\d{2,3})\s+days\s+"
+                          r"after\s+the\s+date\s+of\s+(?:this|these)\s+initiations?", re.I)
+_FINAL_STATED = re.compile(r"(?:\bwill\s+(?:issue|make)\s+(?:its|our|the)\s+final\s+determinations?\b[^.;]{0,80}?|"
+                           r"\bfinal\s+(?:CVD\s+|AD\s+|LTFV\s+)?determinations?\b[^.;]{0,220}?\b(?:scheduled\s+to\s+be\s+"
+                           r"(?:issued|due)|due)\b[^.;]{0,40}?)\bno\s+later\s+(?:than\s+)?", re.I)
+_FINAL_UNTIL = re.compile(r"\bpostponing\s+the\s+(?:deadline\s+for\s+(?:issuing\s+)?the\s+)?final\s+determinations?\b"
+                          r"[^.;]{0,400}?\buntil\s+(?:no\s+later\s+than\s+)?", re.I)
+_FINAL_CORRECTED = re.compile(r"\bcorrects?\s+the\s+postponed\s+deadline\s+for\s+the\s+final\s+determinations?\s+from\s+"
+                              + _MONTH + r"\s+\d{1,2},?\s+\d{4},?\s+to\s+", re.I)
+_FINAL_DAYS = re.compile(r"\bfinal\s+determinations?\s+(?:will\s+be\s+issued\s+)?no\s+later\s+than\s+(\d{2,3})\s+days\s+"
+                         r"after\s+the\s+(signature\s+date|date\s+of\s+(?:the\s+)?publication)\s+of\s+this\s+preliminary\s+"
+                         r"determination", re.I)
+_SIGNED = re.compile(r"\bDated:\s+", re.I)
+_ALIGNED = re.compile(r"\bsame\s+date\s+as\s+the\s+final\b|\balign", re.I)
+
+
+def next_business_day(d: date) -> date:
+    """A deadline that falls on a weekend moves to Monday (19 CFR 351.303(b)). Federal holidays are not known here."""
+    return d + timedelta(days={5: 2, 6: 1}.get(d.weekday(), 0))
+
+
+def _after(rx: re.Pattern, text: str) -> list[tuple[date, str]]:
+    """The date that follows each match of a lead-in, with the sentence around it."""
+    out = []
+    for m in rx.finditer(text):
+        d = _DAY.match(text, m.end())
+        if d and _when(d):
+            out.append((_when(d), window(text, m.start(), d.end(), 60)))
+    return out
+
+
+def commerce_deadlines(body: str, applicable: date | None = None, published: date | None = None) -> list[dict]:
+    """The dates by which Commerce must make its preliminary and its final determination, as one notice sets them:
+    at most one of each `kind` ('commerce_preliminary', 'commerce_final').
+
+    A stated date wins ('will issue its preliminary determination no later than January 20, 2027', 'postponing ...
+    until October 5, 2026'). Otherwise the notice counts days: from the initiation (`applicable`, the DATES line of
+    an initiation notice), or from the signature or the publication (`published`) of the preliminary determination;
+    the result moves off a weekend. `aligned`: a countervailing case's final determination follows its antidumping
+    companion's. Deadlines Commerce tolls for every case at once (a shutdown) are not in the notices."""
+    text = _PAGE.sub(" ", body or "")
+    out = []
+
+    def add(kind: str, d: date, basis: str, span: str) -> None:
+        out.append({"date": d.isoformat(), "kind": kind, "basis": basis, "what": span[:240],
+                    "aligned": bool(kind == "commerce_final" and _ALIGNED.search(span))})
+
+    stated = _after(_PRELIM_STATED, text) or _after(_PRELIM_IS, text) or _after(_PRELIM_IE, text)
+    if stated:
+        d, span = max(stated)
+        add("commerce_preliminary", d, "stated", span)
+    elif applicable and (m := _PRELIM_DAYS.search(text)):
+        add("commerce_preliminary", next_business_day(applicable + timedelta(days=int(m.group(1)))),
+            f"{m.group(1)} days after the initiation on {applicable.isoformat()}", window(text, m.start(), m.end(), 60))
+    corrected = _after(_FINAL_CORRECTED, text)
+    stated = corrected or _after(_FINAL_STATED, text) + _after(_FINAL_UNTIL, text)
+    if stated:
+        d, span = max(stated)
+        add("commerce_final", d, "stated", span)
+    else:
+        counted = []
+        for m in _FINAL_DAYS.finditer(text):
+            signed = _SIGNED.search(text, m.end())
+            day = _DAY.match(text, signed.end()) if signed else None
+            base, word = ((_when(day) if day else None, "signature") if m.group(2).lower().startswith("signature")
+                          else (published, "publication"))
+            if base:
+                counted.append((next_business_day(base + timedelta(days=int(m.group(1)))),
+                                f"{m.group(1)} days after the {word} of the preliminary determination on "
+                                f"{base.isoformat()}", window(text, m.start(), m.end(), 60)))
+        if counted:
+            d, basis, span = max(counted)
+            add("commerce_final", d, basis, span)
+    return out
+
+
 # ---------------------------------------------------------------- effective times
 
 _ET = r"(?:\(?\s*(?:eastern\s+(?:daylight|standard)\s+time|eastern\s+time|e\.?\s?[ds]\.?\s?t\.?|et)\s*\)?)?"
@@ -197,6 +330,17 @@ _INV = re.compile(r"\b(701|731)-TA-(\d{1,4})\b|\bTA-201-(\d{1,3})\b")
 _CASE = re.compile(r"\b([AC])-(\d{3})-(\d{3})\b")
 _RIN = re.compile(r"\bRIN\s+(\d{4}-[A-Z]{2}\d{2})\b")
 _NUM = re.compile(r"\d{4,5}")
+
+
+_RENUMBER = re.compile(r"\bin\s+FR\s+Doc\.?\s+(\d{4}-\d{4,6})\b[^.]{0,200}?\bcorrect\s+the\s+case\s+number\s+from\s+\W*"
+                       r"([AC])-(\d{3})-\s*(\d{3})\W*\s+to\s+\W*([AC])-(\d{3})-\s*(\d{3})", re.I)
+
+
+def case_renumbers(text: str) -> list[dict]:
+    """Commerce's correction of a case number it gave in an earlier notice: "in FR Doc 2025-06285, ... correct the
+    case number from ``A-570-203'' to ``A-570-207''" -> the notice and both numbers."""
+    return [{"doc": m.group(1), "old": f"{m.group(2).upper()}-{m.group(3)}-{m.group(4)}",
+             "new": f"{m.group(5).upper()}-{m.group(6)}-{m.group(7)}"} for m in _RENUMBER.finditer(text or "")]
 
 
 def fr_key(volume: str | int, page: str | int) -> str:

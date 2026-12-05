@@ -132,6 +132,29 @@ def _product(source: str, title: str, instrument: str | None = None) -> str:
     return classify.product_phrase(title)
 
 
+_COMMERCE_SETS = {"ita.initiation": ("commerce_preliminary",), "ita.preliminary": ("commerce_final",),
+                  "ita.procedural": ("commerce_preliminary", "commerce_final")}
+
+
+def deadlines(source: str, doc: dict, body: str, cls: dict) -> list[dict]:
+    """The official dates still ahead that a document in scope sets (step 3 of PLAN_V2.md): the hearing and the
+    comment deadlines its DATES section lists (the text's own section; the API's `dates` field keeps only the first
+    entry), else the API's `comments_close_on`; and, for Commerce's investigation notices, the day by which the next
+    determination is due. An initiation sets the preliminary determination's, a preliminary determination the
+    final's, a postponement either."""
+    if not (cls.get("rule") or "").startswith("in."):
+        return []
+    out = tx.listed_dates(tx.dates_section(body) or doc.get("dates") or "")
+    close = doc.get("comments_close_on")
+    if close and not any(d["kind"] == "comments_close" for d in out):
+        out.append({"date": close[:10], "kind": "comments_close", "basis": "stated", "what": "Comments close"})
+    if source == "ita" and cls.get("instrument") == "adcvd":
+        wanted = _COMMERCE_SETS.get(cls.get("stage_rule") or "", ())
+        published = date.fromisoformat(doc["publication_date"]) if doc.get("publication_date") else None
+        out += [d for d in tx.commerce_deadlines(body, tx.day_in(doc.get("dates")), published) if d["kind"] in wanted]
+    return sorted(out, key=lambda d: (d["date"], d["kind"]))
+
+
 def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
     dn = doc["document_number"]
     title = re.sub(r"\s+", " ", doc.get("title") or "").strip()
@@ -164,6 +187,8 @@ def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
         "rule": cls.get("rule"), "stage_rule": cls.get("stage_rule"),
         "product": _product(source, title, cls.get("instrument")), "countries": _countries(source, title, abstract, ext),
         "keys": keys, "cites": sorted(set(cites)), "text_chars": len(body), **ext,
+        "deadlines": deadlines(source, doc, body, cls),
+        "renumbers": tx.case_renumbers(body) if source == "ita" and "Correction" in title else [],
         "_search": norm_title(" ".join([title, head] + ([] if source == "cbp" else [body])))
         if source in TITLE_CITERS else None,
     }
@@ -379,7 +404,9 @@ def latest_ids(raw: Path) -> dict | None:
 def ids_events(rec: dict) -> list[dict]:
     """The dated steps of one USITC record, each with what it means for the measure."""
     d, phase = rec["dates"], (rec.get("phase") or "").lower()
-    outcome = sorted({x for s in rec["subs"] for x in s["determinations"]})
+    # the determinations per country, else the Commission's vote as a whole (a record often has only the vote)
+    outcome = sorted({x for s in rec["subs"] for x in s["determinations"]}) or \
+        sorted({v for s in rec["subs"] for v in s.get("votes") or []})
     ev = []
     if phase == "preliminary" and (d.get("Start Date") or d.get("Initiating Document Received Date")):
         ev.append({"date": d.get("Start Date") or d.get("Initiating Document Received Date"), "stage": "proposal",
@@ -434,6 +461,23 @@ def ids_events_201(rec: dict) -> list[dict]:
     return sorted(ev, key=lambda e: e["date"])
 
 
+def ids_schedule(rec: dict) -> list[dict]:
+    """The dates USITC's file schedules for a record besides its vote: the staff conference (preliminary phase) or
+    the hearing, and the day its determination goes to Commerce. They are dates to come, not steps: a measure lists
+    them while they are ahead (measures.measure_dates)."""
+    d, phase = rec["dates"], (rec.get("phase") or "").lower()
+    out = []
+    if d.get("Hearing/Conf Start Date"):
+        conference = phase == "preliminary"
+        out.append({"date": d["Hearing/Conf Start Date"], "kind": "itc_conference" if conference else "itc_hearing",
+                    "what": f"ITC {'staff conference' if conference else 'hearing'} ({phase} phase)"})
+    if d.get("Determination Date") and phase in ("preliminary", "final") and \
+            d["Determination Date"] > (d.get("Vote Date") or ""):
+        out.append({"date": d["Determination Date"], "kind": "itc_determination",
+                    "what": f"ITC {phase} determination due to Commerce"})
+    return out
+
+
 def usitc_rows(raw: Path, since: date) -> list[dict]:
     snap = latest_ids(raw)
     if not snap:
@@ -473,6 +517,7 @@ def usitc_rows(raw: Path, since: date) -> list[dict]:
             "rates": [], "rate_spans": [], "hs": [h for h in rec.get("hts") or [] if isinstance(h, str)][:200],
             "ch99": [], "target_countries": [], "all_partners": False,
             "events": events, "subs": subs, "orders": rec.get("orders") or [], "ids_status": rec.get("status"),
+            "schedule": ids_schedule(rec),
         })
     return rows
 
@@ -552,6 +597,19 @@ def cbp_cites_action(rows: list[dict]) -> None:
             r.update({"stage": "in_force", "role": "join_only", "rule": "in.csms_cites_action", "stage_rule": "stage.csms"})
 
 
+def renumber_cases(rows: list[dict]) -> None:
+    """Commerce sometimes corrects the case number of an initiation notice (the number was already in use). From
+    then on the notice is known by the new number, so it joins the case's later documents; `renumbered` keeps the
+    pair, and the measure keeps the old number as an alias (measures.adcvd_family)."""
+    by_number = {r["number"]: r for r in rows if r["source"] == "federal_register"}
+    for r in rows:
+        for x in r.get("renumbers") or []:
+            target = by_number.get(x["doc"])
+            if target and f"CASE:{x['old']}" in target["keys"]:
+                target["keys"] = [f"CASE:{x['new']}" if k == f"CASE:{x['old']}" else k for k in target["keys"]]
+                target.setdefault("renumbered", []).append([x["old"], x["new"]])
+
+
 def load(raw: Path, as_of: datetime | None = None, since: date = sources.SINCE) -> list[dict]:
     """Every document in the archive that was public by `as_of` (all of them when None)."""
     rows = fr_rows(raw) + wh_rows(raw) + csms_rows(raw) + usitc_rows(raw, since) + ustr_rows(raw)
@@ -566,6 +624,7 @@ def load(raw: Path, as_of: datetime | None = None, since: date = sources.SINCE) 
     cite_titles(rows)
     cbp_cites_action(rows)
     tie_releases(rows)
+    renumber_cases(rows)
     for r in rows:
         r.pop("_search", None)
     link_twins(rows)

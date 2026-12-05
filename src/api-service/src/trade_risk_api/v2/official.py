@@ -207,19 +207,45 @@ class View:
         """Every start time its decided documents public by as_of set, oldest first."""
         return sorted({t for d in self.docs for x in d.get("starts") or [] if (t := ts(x))})
 
+    def awaited(self) -> list[dict]:
+        """The official dates the measure's documents had set by as_of and that no later document had settled by
+        then (the registry's `dates`: a comment deadline, a hearing, the day a determination is due, a USITC vote)."""
+        out = []
+        for e in self.m.get("dates") or []:
+            known, closed = ts(e.get("known_at")), ts(e.get("closed_at"))
+            if known is not None and known <= self.as_of and (closed is None or closed > self.as_of):
+                out.append(e)
+        return out
+
+    def _next(self) -> dict | None:
+        built, nxt = ts(self.m.get("_as_of")), ts(self.m.get("next_date"))
+        if built and self.as_of >= built and nxt and nxt > self.as_of:      # the record's own answer, while it holds
+            return {"at": self.m["next_date"], "kind": self.m.get("next_date_kind") or "",
+                    "label": self.m.get("next_date_label")}
+        ahead = [] if self.ended else [e for e in self.awaited() if ts(e["at"]) > self.as_of]
+        eff = self.effective_at()
+        if eff and eff > self.as_of:
+            ahead.append({"at": eff.isoformat(), "kind": "scheduled_effective", "label": "duties start"})
+        return min(ahead, key=lambda e: ts(e["at"])) if ahead else None
+
     def next_date(self) -> tuple[str, str] | None:
         """The next official date after as_of, and its kind, as the record knew it then (a scheduled start or end, a
-        comment deadline, a USITC vote)."""
-        built = ts(self.m.get("_as_of"))
-        if built and self.as_of >= built and self.m.get("next_date"):
-            return self.m["next_date"], self.m.get("next_date_kind") or ""
-        eff = self.effective_at()
-        return (eff.isoformat(), "scheduled_effective") if eff and eff > self.as_of else None
+        comment deadline, a hearing, the day a determination is due, a USITC vote)."""
+        nxt = self._next()
+        return (nxt["at"], nxt["kind"]) if nxt else None
+
+    def passed_date(self) -> dict | None:
+        """The latest official date that had passed by as_of with no document since, for a measure still in
+        process: it is shown as passed, not dropped."""
+        if self.ended or self.stage == "in_force":
+            return None
+        gone = [e for e in self.awaited() if ts(e["at"]) <= self.as_of]
+        return max(gone, key=lambda e: ts(e["at"])) if gone else None
 
     def public(self) -> dict:
         """The measure as a card shows it: what it is, where it stood, its dates and its documents, newest first."""
         m = self.m
-        nxt = self.next_date()
+        nxt, gone = self._next(), self.passed_date()
         eff = self.effective_at()
         docs = [{"date": d.get("date"), "source_label": d.get("source_label"), "title": d.get("title"),
                  "url": d.get("url"), "stage": d.get("stage")} for d in reversed(self.docs)]
@@ -230,7 +256,10 @@ class View:
                 "passed_at": m.get("passed_at") if self.stage != "proposal" else None,
                 "effective_at": eff.isoformat() if eff else None,
                 "ended_at": m.get("ended_at") if self.ended else None,
-                "next_date": nxt[0] if nxt else None, "next_date_kind": nxt[1] if nxt else None,
+                "next_date": nxt["at"] if nxt else None, "next_date_kind": nxt["kind"] if nxt else None,
+                "next_date_label": nxt.get("label") if nxt else None,
+                "passed_date": gone["at"] if gone else None, "passed_date_kind": gone["kind"] if gone else None,
+                "passed_date_label": gone.get("label_passed") if gone else None,
                 "documents": docs[:6], "n_documents": len(docs), "as_of": self.as_of.isoformat()}
 
 
