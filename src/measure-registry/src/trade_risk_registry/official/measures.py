@@ -47,6 +47,7 @@ effective date. A measure has ended at an ending document, a negative determinat
 
 from __future__ import annotations
 
+import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -740,6 +741,19 @@ DATE_LABELS = {
     "itc_vote": ("USITC vote", "USITC vote was scheduled"),
     "itc_determination": ("USITC determination due", "USITC determination was due"),
 }
+# kind -> how many days after its day the notice that settles it can still appear. Until then a date with no notice
+# since is `due` ("no notice printed yet"), not passed: Commerce signs a determination on the day and the Federal
+# Register prints it days later. Chosen from the record's own history (print_delays, which each build writes to the
+# manifest): in the build of 2026-12-05, of the dates closed after their day by the agency's own notice, Commerce's
+# 199 notices came 1 to 7.6 days late and the next only after 18.6 days (a decision taken late, as in the 2025
+# shutdown); the USITC's 45 came 1 to 8.0 days late, the next after 47. The grace is the first whole day past the
+# longest. A vote has no history of its own and takes the USITC's. A kind that awaits no notice (a comment
+# deadline, a hearing) passes on its day.
+GRACE_DAYS = {"commerce_preliminary": 8, "commerce_final": 8, "itc_vote": 9, "itc_determination": 9}
+DUE_NOTES = {"commerce_preliminary": "no notice printed yet", "commerce_final": "no notice printed yet",
+             "itc_vote": "no result printed yet", "itc_determination": "no notice printed yet"}
+AGENCY_OF = {"commerce_preliminary": "ita", "commerce_final": "ita", "itc_vote": "itc", "itc_determination": "itc"}
+PRINT_GAP_DAYS = 7          # print_delays: a gap this long after the last printing delay starts the late decisions
 # Commerce's notices that settle a deadline: the determination itself, or anything that comes after it
 _FINAL_DONE = ("ita.final_affirmative", "ita.order", "ita.termination", "ita.suspension_agreement")
 _PRELIM_DONE = ("ita.preliminary", *_FINAL_DONE)
@@ -770,8 +784,9 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
                   voided: list[datetime] | None = None) -> list[dict]:
     """Every official date the measure's documents set, oldest first (step 3 of PLAN_V2.md). Each says when it became
     known (`known_at`) and when it stopped being awaited (`closed_at`, `closed_by`), so a reader can ask what was
-    ahead at any time; `status` answers for `as_of`: `upcoming`, `passed` (the day is over and no document has
-    come) or `closed`.
+    ahead at any time; `status` answers for `as_of`: `upcoming`, `due` (the day is over, no document has come, and
+    the notice may still be printed: until `due_until`, GRACE_DAYS after the day), `passed` (the day is over and no
+    document has come since, nor within the grace) or `closed`.
 
     A date is closed by a later document of the measure that sets the same kind of date again (a postponement), or
     by the step it waits for: Commerce's deadline by the determination, a comment deadline or a hearing by the next
@@ -785,8 +800,10 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
     def add(kind: str, day: str, at: datetime, doc: dict, basis: str | None = None, what: str | None = None,
             aligned: bool = False) -> None:
         known = doc.get("known_at") or doc["available_at"]
+        grace = GRACE_DAYS.get(kind)
         e = {"date": day, "at": iso(at), "kind": kind, "label": DATE_LABELS[kind][0],
-             "label_passed": DATE_LABELS[kind][1], "doc_id": doc["doc_id"], "known_at": known,
+             "label_passed": DATE_LABELS[kind][1], "note_due": DUE_NOTES.get(kind),
+             "due_until": iso(at + timedelta(days=grace)) if grace else None, "doc_id": doc["doc_id"], "known_at": known,
              "basis": basis or "stated", "what": what, "aligned": bool(aligned)}
         old = found.get((kind, day))
         if old is None or (known, doc["doc_id"]) < (old["known_at"], old["doc_id"]):
@@ -832,7 +849,9 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
             ends += [(t, doc) for t, doc, _ in steps if t > max(at, known)]
         closed = min(ends, key=lambda x: x[0]) if ends else None
         e["closed_at"], e["closed_by"] = (iso(closed[0]), closed[1]) if closed else (None, None)
-        e["status"] = "closed" if closed and closed[0] <= as_of else "upcoming" if at > as_of else "passed"
+        due_until = ts(e["due_until"]) if e["due_until"] else None
+        e["status"] = ("closed" if closed and closed[0] <= as_of else "upcoming" if at > as_of
+                       else "due" if due_until and as_of < due_until else "passed")
         del e["aligned"]
     return out
 
@@ -931,7 +950,7 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     dates = measure_dates(m, as_of, borrowed, voided)
     settled = ended_at or in_force_at
     for e in dates:              # a measure in force or ended awaits nothing from its earlier dates
-        if e["status"] == "passed" and settled:
+        if e["status"] in ("passed", "due") and settled:
             e["status"], e["closed_at"] = "closed", iso(max(settled, ts(e["at"])))
     upcoming = [(ts(e["at"]), e["kind"]) for e in dates if e["status"] == "upcoming" and not ended_at]
     if effective_at and effective_at > as_of:
@@ -939,8 +958,10 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     if expires_at and expires_at > as_of and not ended_at:
         upcoming.append((expires_at, "scheduled_end"))
     nxt = min(upcoming) if upcoming else None
-    # the latest date that has passed with no document since: shown as passed, not dropped
+    # the latest date that has passed with no document since: shown as passed, not dropped; and the latest whose day is
+    # over while its notice may still be printed: shown as due, with no notice printed yet
     gone = max(((ts(e["at"]), e["kind"]) for e in dates if e["status"] == "passed"), default=None)
+    due = max((e for e in dates if e["status"] == "due"), key=lambda e: (e["at"], e["kind"]), default=None)
     timeline = _entries(m, shared)
     if effective_at:
         timeline.append({"at": iso(effective_at), "date": iso(effective_at)[:10],
@@ -975,7 +996,10 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         "next_date": iso(nxt[0]) if nxt else None, "next_date_kind": nxt[1] if nxt else None,
         "next_date_label": DATE_LABELS[nxt[1]][0] if nxt else None,
         "passed_date": iso(gone[0]) if gone else None, "passed_date_kind": gone[1] if gone else None,
-        "passed_date_label": DATE_LABELS[gone[1]][1] if gone else None, "dates": dates,
+        "passed_date_label": DATE_LABELS[gone[1]][1] if gone else None,
+        "due_date": due["at"] if due else None, "due_date_kind": due["kind"] if due else None,
+        "due_date_label": due["label"] if due else None, "due_date_note": due["note_due"] if due else None,
+        "due_until": due["due_until"] if due else None, "dates": dates,
         "rates": rates[:12], "hs": hs[:3000], "ch99": ch99[:500], "hts_release": hts_seen[0] if hts_seen else None,
         "rates_shared": rates_shared[:12], "hs_shared": hs_shared[:3000], "ch99_shared": ch99_shared[:500],
         "doc_ids": [d["doc_id"] for a in acts for d in a.docs], "n_documents": sum(len(a.docs) for a in acts),
@@ -999,6 +1023,38 @@ def _companions(measures: list[Measure]) -> dict[int, list[Measure]]:
             for o in ms:
                 if m.kind == "CVD" and o.kind == "AD" and o.country == m.country and o not in out[id(m)]:
                     out[id(m)].append(o)
+    return out
+
+
+def print_delays(rows: list[dict], docs: list[dict]) -> dict:
+    """How long after its day the agency's own notice closed a date, per agency: what GRACE_DAYS is chosen from. Of
+    the dates closed after their day by a notice of the agency that owes it (Commerce, the USITC), the delays up to
+    the first gap of PRINT_GAP_DAYS are the printing; the ones after it are decisions taken late. `grace_days` is the
+    first whole day past the longest printing delay, `in_use` what GRACE_DAYS says. A document that closes the same
+    date of several cases (one notice on four countries) counts once."""
+    agency = {d["doc_id"]: d.get("agency") for d in docs}
+    seen: set[tuple[str, str, str]] = set()
+    delays: dict[str, list[float]] = defaultdict(list)
+    for r in rows:
+        for e in r.get("dates") or []:
+            want = AGENCY_OF.get(e["kind"])
+            if not want or e["status"] != "closed" or not e.get("closed_by") or agency.get(e["closed_by"]) != want:
+                continue
+            key = (e["kind"], e["date"], e["closed_by"])          # a document closing the same date of several cases
+            days = (ts(e["closed_at"]) - ts(e["at"])).total_seconds() / 86400
+            if days > 0 and key not in seen:
+                seen.add(key)
+                delays[want].append(days)
+    out = {}
+    for who, v in sorted(delays.items()):
+        v.sort()
+        cut = next((i for i in range(1, len(v)) if v[i] - v[i - 1] >= PRINT_GAP_DAYS), len(v))
+        printing = v[:cut]
+        out[who] = {"closed_after_the_day": len(v), "printing": len(printing),
+                    "longest_printing_days": round(printing[-1], 1) if printing else None,
+                    "next_after_the_gap_days": round(v[cut], 1) if cut < len(v) else None,
+                    "grace_days": math.floor(printing[-1]) + 1 if printing else None,
+                    "in_use": sorted({GRACE_DAYS[k] for k, a in AGENCY_OF.items() if a == who})}
     return out
 
 

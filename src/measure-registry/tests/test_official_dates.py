@@ -2,11 +2,11 @@
 notice sets, what closes each, a date that has passed with no document, a countervailing case aligned with its
 antidumping companion, USITC's schedule, and a case Commerce renumbered."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from test_official_build import Archive, _built, _notice
 
-from trade_risk_registry.official import documents, text as tx
+from trade_risk_registry.official import documents, measures, text as tx
 
 WIDGETS = "Widgets From the People's Republic of China"
 
@@ -169,16 +169,20 @@ def test_an_investigation_says_when_its_next_determination_is_due(tmp_path):
     assert (first["status"], first["closed_by"]) == ("closed", "fr:2026-15000")
 
 
-def test_a_date_that_passes_with_no_document_is_shown_as_passed(tmp_path):
+def test_a_determination_not_printed_yet_is_due_not_passed(tmp_path):
+    """Commerce signs on the day and the Federal Register prints days later: inside the grace the date is due, with no
+    notice printed yet."""
     _widgets(tmp_path)
     ad, cvd = _case(tmp_path, at(2026, 10, 7))
-    assert cvd["next_date"] is None and cvd["stage"] == "proposal"
-    assert (cvd["passed_date"], cvd["passed_date_kind"], cvd["passed_date_label"]) == (
-        "2026-10-05T23:59:00+00:00", "commerce_preliminary", "Commerce's preliminary determination was due")
-    assert ad["passed_date"] is None and ad["next_date"][:10] == "2026-10-14"
+    assert cvd["next_date"] is None and cvd["stage"] == "proposal" and cvd["passed_date"] is None
+    assert (cvd["due_date"], cvd["due_date_kind"], cvd["due_date_label"], cvd["due_date_note"], cvd["due_until"]) == (
+        "2026-10-05T23:59:00+00:00", "commerce_preliminary", "Commerce's preliminary determination due",
+        "no notice printed yet", "2026-10-13T23:59:00+00:00")
+    assert _open(cvd) == [("commerce_preliminary", "2026-10-05", "due")]
+    assert ad["due_date"] is None and ad["passed_date"] is None and ad["next_date"][:10] == "2026-10-14"
     # the determination settles it, and sets the next one
     _, cvd = _case(tmp_path, at(2026, 10, 15))
-    assert cvd["passed_date"] is None
+    assert cvd["passed_date"] is None and cvd["due_date"] is None
     due = next(e for e in cvd["dates"] if e["date"] == "2026-10-05")
     assert (due["status"], due["closed_by"]) == ("closed", "fr:2026-19000")
     assert ("commerce_final", "2026-12-28", "upcoming") in _open(cvd)
@@ -195,12 +199,21 @@ def test_an_aligned_countervailing_case_follows_its_antidumping_companion(tmp_pa
     stated = next(e for e in cvd["dates"] if e["date"] == "2026-12-28")
     assert (stated["status"], stated["closed_by"]) == ("closed", "fr:2026-20000")
     assert next(e for e in cvd["dates"] if e["date"] == "2027-03-04")["basis"].startswith("with the antidumping case: 135 days")
-    # March 4 passes with no final determination: the vote is next, the deadline is shown as passed
+    # March 4 passes with no final determination: the vote is next; the deadline is due for eight days, then passed
     ad, cvd = _case(tmp_path, at(2027, 3, 10))
     for m in (ad, cvd):
-        assert (m["next_date_kind"], m["passed_date_kind"], m["passed_date"][:10]) == ("itc_vote", "commerce_final", "2027-03-04")
-        assert m["passed_date_label"] == "Commerce's final determination was due"
+        assert (m["next_date_kind"], m["due_date_kind"], m["due_date"][:10], m["passed_date"]) == (
+            "itc_vote", "commerce_final", "2027-03-04", None)
         assert ("itc_hearing", "2027-02-09", "closed") in [(e["kind"], e["date"], e["status"]) for e in m["dates"]]
+    ad, cvd = _case(tmp_path, at(2027, 3, 13))
+    for m in (ad, cvd):
+        assert (m["next_date_kind"], m["passed_date_kind"], m["passed_date"][:10], m["due_date"]) == (
+            "itc_vote", "commerce_final", "2027-03-04", None)
+        assert m["passed_date_label"] == "Commerce's final determination was due"
+    # the USITC's own dates take its grace: a vote held on March 30 and not yet in its file is due, not passed
+    ad, _ = _case(tmp_path, at(2027, 4, 2))
+    assert (ad["due_date_kind"], ad["due_date"][:10], ad["due_date_note"]) == ("itc_vote", "2027-03-30", "no result printed yet")
+    assert ad["passed_date_kind"] == "commerce_final"
 
 
 def test_a_renumbered_case_stays_one_measure(tmp_path):
@@ -247,6 +260,27 @@ def test_a_hearing_and_its_deadlines_until_the_next_step(tmp_path):
     m = _built(tmp_path, at(2026, 12, 1))["s301-ustr-2026-0364"]         # the action followed: nothing is awaited
     assert m["passed_date"] is None and m["next_date"] is None
     assert {(e["status"], e["closed_by"]) for e in m["dates"]} == {("closed", "fr:2026-21000")}
+
+
+def test_the_grace_is_read_from_the_record_s_own_history():
+    """print_delays: of the dates the agency's own notice closed after their day, the delays up to the first gap of a
+    week are the printing; the grace is the first whole day past the longest of them."""
+    def closed(kind, day, by, days):
+        at = measures.ts(day + "T23:59:00+00:00")
+        return {"kind": kind, "date": day, "at": measures.iso(at), "status": "closed", "closed_by": by,
+                "closed_at": measures.iso(at + timedelta(days=days))}
+    rows = [{"dates": [closed("commerce_preliminary", "2026-03-02", "fr:1", 4.5),
+                       closed("commerce_final", "2026-04-01", "fr:2", 7.6),
+                       closed("commerce_final", "2026-05-01", "fr:3", 18.0),     # a decision taken late
+                       closed("commerce_final", "2026-06-01", "fr:4", 2.0),      # ... the USITC's notice: not Commerce's
+                       closed("itc_determination", "2026-06-01", "fr:5", 3.0)]},
+            {"dates": [closed("commerce_preliminary", "2026-03-02", "fr:1", 4.5)]}]       # the same notice, another case
+    docs = [{"doc_id": "fr:1", "agency": "ita"}, {"doc_id": "fr:2", "agency": "ita"}, {"doc_id": "fr:3", "agency": "ita"},
+            {"doc_id": "fr:4", "agency": "itc"}, {"doc_id": "fr:5", "agency": "itc"}]
+    got = measures.print_delays(rows, docs)
+    assert got["ita"] == {"closed_after_the_day": 3, "printing": 2, "longest_printing_days": 7.6,
+                          "next_after_the_gap_days": 18.0, "grace_days": 8, "in_use": [8]}
+    assert got["itc"]["printing"] == 1 and got["itc"]["in_use"] == [9]          # fr:4 closes no USITC date here
 
 
 def test_a_comment_deadline_from_the_api_field(tmp_path):

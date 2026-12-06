@@ -5,7 +5,8 @@ Writes, each file replaced whole and `manifest.json` last (the API reloads when 
 - `documents.parquet`: one row per document, in scope or not (`instrument` is empty when out of scope)
 - `measures.parquet`: one row per measure; `timeline` is a JSON string
 - `measures.json`: the measures as the API serves them, with coverage and counts
-- `manifest.json`: inputs, outputs (rows, SHA-256), counts, coverage, code version, build time
+- `manifest.json`: inputs, outputs (rows, SHA-256), counts, coverage, code version, build time, and how long after a
+  deadline the agencies' notices appear against the grace the dates use (`print_delays`, `date_grace`)
 
 With `as_of`, only what was public by then is used, and the tables go to `<out>/as-of-<time>/` instead, so a
 point-in-time build never replaces the live one.
@@ -114,6 +115,8 @@ def build(out: Path, as_of: datetime | None = None, since=sources.SINCE) -> dict
                                                                            default=str), encoding="utf-8")),
     ]
     manifest = {**meta, "outputs": outputs,
-                "inputs": {"raw": str(raw), "pulls": cov["last_pull"], "usitc": cov["usitc_snapshot"]}}
+                "inputs": {"raw": str(raw), "pulls": cov["last_pull"], "usitc": cov["usitc_snapshot"]},
+                # how long after a deadline the agencies' notices appear, against the grace in use (measures.GRACE_DAYS)
+                "date_grace": measures.GRACE_DAYS, "print_delays": measures.print_delays(rows, docs)}
     _write(target, "manifest.json", lambda p: p.write_text(json.dumps(manifest, indent=1, default=str), encoding="utf-8"))
     return manifest

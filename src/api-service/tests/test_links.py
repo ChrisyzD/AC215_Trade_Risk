@@ -90,7 +90,8 @@ def dairy_report(i=1, at=T0, title="US Section 338 tariffs on Canadian dairy sta
 
 def _date(day: str, kind: str, known: str, closed: str | None = None, **kw) -> dict:
     return {"date": day, "at": f"{day}T23:59:00+00:00", "kind": kind, "label": kw.get("label", kind),
-            "label_passed": kw.get("label_passed", f"{kind} passed"), "doc_id": "fr:x", "known_at": known,
+            "label_passed": kw.get("label_passed", f"{kind} passed"), "note_due": kw.get("note_due"),
+            "due_until": kw.get("due_until"), "doc_id": "fr:x", "known_at": known,
             "closed_at": closed, "closed_by": "fr:y" if closed else None, "status": "upcoming"}
 
 
@@ -125,6 +126,28 @@ def test_a_view_knows_the_dates_awaited_then():
     done = official.view({**case, "effective_at": "2026-11-15T12:00:00+00:00"}, datetime(2027, 3, 10, tzinfo=UTC))
     assert done.stage == "in_force" and done.passed_date() is None
     assert official.view(POLY, datetime(2026, 11, 1, tzinfo=UTC)).public()["next_date_label"] == "duties start"
+
+
+def test_a_determination_not_printed_yet_is_due_then_passed():
+    """Inside the registry's grace (`due_until`) a day gone by with no notice is due, "no notice printed yet"; after
+    it, passed. A record built before the grace existed has no `due_until`: the day passes at once, as before."""
+    case = measure(
+        "adcvd-a-122-873", "adcvd", "Fresh Mushrooms from Canada (antidumping duty)",
+        [doc("2026-05-18T12:00:00+00:00", "Fresh Mushrooms From Canada: Initiation", "proposal")], countries=["CA"],
+        dates=[_date("2026-11-30", "commerce_final", "2026-07-16T12:00:00+00:00",
+                     label="Commerce's final determination due", label_passed="Commerce's final determination was due",
+                     note_due="no notice printed yet", due_until="2026-12-08T23:59:00+00:00")])
+    pub = official.view(case, datetime(2026, 12, 5, tzinfo=UTC)).public()
+    assert (pub["due_date"], pub["due_date_kind"], pub["due_date_label"], pub["due_date_note"], pub["due_until"]) == (
+        "2026-11-30T23:59:00+00:00", "commerce_final", "Commerce's final determination due", "no notice printed yet",
+        "2026-12-08T23:59:00+00:00")
+    assert pub["passed_date"] is None and pub["next_date"] is None
+    pub = official.view(case, datetime(2026, 12, 9, tzinfo=UTC)).public()
+    assert pub["due_date"] is None and (pub["passed_date_kind"], pub["passed_date_label"]) == (
+        "commerce_final", "Commerce's final determination was due")
+    old = {**case, "dates": [{k: v for k, v in e.items() if k not in ("due_until", "note_due")} for e in case["dates"]]}
+    pub = official.view(old, datetime(2026, 12, 5, tzinfo=UTC)).public()
+    assert pub["due_date"] is None and pub["passed_date_kind"] == "commerce_final"
 
 
 def test_a_view_sees_only_the_documents_public_by_then_and_the_stage_they_reached():

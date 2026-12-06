@@ -243,18 +243,29 @@ class View:
         nxt = self._next()
         return (nxt["at"], nxt["kind"]) if nxt else None
 
-    def passed_date(self) -> dict | None:
-        """The latest official date that had passed by as_of with no document since, for a measure still in
-        process: it is shown as passed, not dropped."""
+    def _over(self, due: bool) -> dict | None:
+        """The latest awaited date whose day was over by as_of: still `due` while the notice that settles it may be
+        printed (until its `due_until`, the registry's grace for that kind), else passed."""
         if self.ended or self.stage == "in_force":
             return None
-        gone = [e for e in self.awaited() if ts(e["at"]) <= self.as_of]
-        return max(gone, key=lambda e: ts(e["at"])) if gone else None
+        over = [e for e in self.awaited() if ts(e["at"]) <= self.as_of
+                and ((u := ts(e.get("due_until"))) is not None and self.as_of < u) == due]
+        return max(over, key=lambda e: ts(e["at"])) if over else None
+
+    def passed_date(self) -> dict | None:
+        """The latest official date that had passed by as_of with no document since, nor within its grace, for a
+        measure still in process: it is shown as passed, not dropped."""
+        return self._over(due=False)
+
+    def due_date(self) -> dict | None:
+        """The latest official date whose day was over by as_of with no notice yet, while the notice can still be
+        printed (Commerce signs on the day, the Federal Register prints days later): due, not passed."""
+        return self._over(due=True)
 
     def public(self) -> dict:
         """The measure as a card shows it: what it is, where it stood, its dates and its documents, newest first."""
         m = self.m
-        nxt, gone = self._next(), self.passed_date()
+        nxt, gone, due = self._next(), self.passed_date(), self.due_date()
         eff = self.effective_at()
         docs = [{"date": d.get("date"), "source_label": d.get("source_label"), "title": d.get("title"),
                  "url": d.get("url"), "stage": d.get("stage")} for d in reversed(self.docs)]
@@ -269,6 +280,9 @@ class View:
                 "next_date_label": nxt.get("label") if nxt else None,
                 "passed_date": gone["at"] if gone else None, "passed_date_kind": gone["kind"] if gone else None,
                 "passed_date_label": gone.get("label_passed") if gone else None,
+                "due_date": due["at"] if due else None, "due_date_kind": due["kind"] if due else None,
+                "due_date_label": due.get("label") if due else None, "due_date_note": due.get("note_due") if due else None,
+                "due_until": due.get("due_until") if due else None,
                 "documents": docs[:6], "n_documents": len(docs), "as_of": self.as_of.isoformat()}
 
 

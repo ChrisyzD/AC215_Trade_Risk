@@ -177,9 +177,15 @@ card are not part of it.
 - Commerce's deadlines come from its own notices: stated days, or days counted from the initiation or the
   preliminary determination. Hearings and comment deadlines come from the DATES section of the notice's text; the
   conference, hearing, vote and determination days from USITC's file.
-- A date whose day is over with no document since is `passed_date`, for a measure not yet in force.
-- The API passes it on: `next_date_label`, `passed_date`, `passed_date_kind`, `passed_date_label` on every measure a
-  card or `/v2/official` shows, right for the moment asked (`View.awaited`). The frontend does not read them yet.
+- A date whose day is over with no document since is `passed_date`, for a measure not yet in force. A
+  determination's date first has a grace period, chosen from the record's own history (added 2026-12-06, after the
+  review): 8 days for Commerce, 9 for the USITC. Commerce signs on the day and the Federal Register prints days
+  later, so inside the grace the date is `due_date`, "no notice printed yet", not passed. Fresh Mushrooms (Commerce,
+  due 30 November) and Railway Tank Cars (USITC, due 4 December) were shown as passed; they are due now. Every build
+  writes the delays the grace is chosen from to its manifest (`print_delays`).
+- The API passes it on: `next_date_label`, `passed_date`, `passed_date_kind`, `passed_date_label`, `due_date`,
+  `due_date_kind`, `due_date_label`, `due_date_note`, `due_until` on every measure a card or `/v2/official` shows,
+  right for the moment asked (`View.awaited`). The frontend does not read the passed and due dates yet.
 - Check: from March 2026 on, all 107 deadlines later closed by a determination were met within 12 days. Of the 157
   before, 62 came weeks late, 60 of them due between October 2025 and February 2026: Commerce tolled every deadline
   for the shutdown, without a notice per case.

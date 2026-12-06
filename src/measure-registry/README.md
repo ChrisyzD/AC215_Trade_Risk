@@ -358,7 +358,8 @@ date. Eastern time is converted to UTC with the US daylight-saving rules (no tz 
 Step 3 of [PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): a measure in process says what happens next
 and when. `dates` lists every official date its documents set; `next_date` is the first one still ahead (or the
 scheduled start or end of the duties), and `passed_date` the latest one whose day is over with no document since,
-for a measure not yet in force: it is shown as passed, not dropped.
+for a measure not yet in force: it is shown as passed, not dropped. A determination's date is first `due_date` for
+a grace period (below): its day is over, and its notice may still be printed.
 
 | Kind | From | Closed by |
 |---|---|---|
@@ -369,9 +370,30 @@ for a measure not yet in force: it is shown as passed, not dropped.
 | `scheduled_effective`, `scheduled_end` | The measure's `schedule` and stated end (not in `dates`) | |
 
 Each entry of `dates` has `date`, `at`, `kind`, `label` and `label_passed` (how it reads ahead and once passed),
-`doc_id` (the document that sets it), `basis` (`stated`, or "140 days after the initiation on 2026-05-27"),
-`known_at`, `closed_at`, `closed_by` and its `status` at the build (`upcoming`, `passed`, `closed`). `known_at`
-and `closed_at` let a reader ask what was awaited at any time: the API does (`View.awaited`).
+`note_due` and `due_until` (below), `doc_id` (the document that sets it), `basis` (`stated`, or "140 days after the
+initiation on 2026-05-27"), `known_at`, `closed_at`, `closed_by` and its `status` at the build (`upcoming`, `due`,
+`passed`, `closed`). `known_at`, `closed_at` and `due_until` let a reader ask what was awaited at any time: the API
+does (`View.awaited`).
+
+**Due, not passed.** Commerce signs a determination on the day it is due and the Federal Register prints it days
+later; the USITC's notices lag the same way. So a determination's date (`commerce_preliminary`, `commerce_final`,
+`itc_determination`, `itc_vote`) with no notice yet stays `due` until `due_until`, `GRACE_DAYS` after its day, and
+only then is `passed`. The measure then has `due_date`, `due_date_kind`, `due_date_label` ("Commerce's final
+determination due"), `due_date_note` ("no notice printed yet"; for a vote "no result printed yet") and `due_until`,
+and no `passed_date` for it. Dates that await no notice (a comment deadline, a hearing) pass on their day.
+
+The grace comes from the record's own history (`print_delays`, written to the manifest on every build). Of the dates
+the agency's own notice closed after their day, the delays up to the first gap of a week are printing; later ones
+are decisions taken late. The grace is the first whole day past the longest printing delay:
+
+| Agency | Closed after the day by its own notice | Printing | Longest | Next, after the gap | Grace |
+|---|---|---|---|---|---|
+| Commerce (`commerce_preliminary`, `commerce_final`) | 268 | 199 | 7.6 days | 18.6 days (the 2025 shutdown tolling) | 8 days |
+| USITC (`itc_determination`; `itc_vote` takes the same, having no history) | 59 | 45 | 8.0 days | 47.0 days | 9 days |
+
+A notice that closes the same date of several cases counts once. When a build's `print_delays` gives another grace
+than `GRACE_DAYS`, the constants are due for a look; they are not changed by the build itself, so that a
+point-in-time view reads every date the same way.
 
 - A countervailing case aligned with its antidumping companion (same goods and country, a shared USITC record)
   takes the companion's later deadlines for the final determination; if the companion's notice sets one that
@@ -497,11 +519,12 @@ force, 75 have a next date; the build of 2026-12-02 gave 27 of 128.
 |---|---|
 | In process (not in force, not ended) | 107: 75 with a next date, 6 with only a passed one, 26 with neither (decided without a start date, or waiting for a step no notice dates) |
 | Next date | 29 Commerce preliminary determinations, 24 Commerce final determinations, 13 USITC hearings, 4 USITC conferences, 4 USITC votes, 1 comment deadline |
-| Passed, no document since | 3 comment deadlines, 3 public hearings, 2 Commerce final determinations (due 30 November), 2 USITC determinations (due 4 December) |
+| Passed, no document since | 3 comment deadlines, 3 public hearings |
+| Due, no notice printed yet (with the grace, 2026-12-06) | 2 Commerce final determinations (Fresh Mushrooms, due 30 November, until 8 December), 2 USITC determinations (Railway Tank Cars, due 4 December, until 13 December); before the grace these four read as passed |
 | Commerce deadlines read | 84 of 84 initiations, 78 of 78 postponements of the preliminary determination, 154 of 181 preliminary determinations, 7 of 9 postponements of the final one |
 
 Check against what happened: from March 2026 on, every one of the 107 deadlines later closed by its determination
 was met by a notice within 12 days of the date (Commerce signs on the day, the Federal Register prints it some days
-later). Of the 157 earlier ones, 62 came weeks late, 60 of them due between October 2025 and February 2026: "Due to
+later; the grace above measures this per agency). Of the 157 earlier ones, 62 came weeks late, 60 of them due between October 2025 and February 2026: "Due to
 the lapse in appropriations and Federal Government shutdown, on November 14, 2025, Commerce tolled all deadlines in
 administrative proceedings by 47 days", as later notices say in a footnote. No notice per case moved those dates.
