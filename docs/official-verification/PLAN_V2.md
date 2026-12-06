@@ -349,6 +349,11 @@ the results are in [tests/eval/links/README.md](../../src/api-service/tests/eval
   measure's line three days after its decision: a measure decided before that is deployed has no line.
 - **For step 7.** The linker changed, so the replay's cached days and the base rates are to be rebuilt before the
   news model is fitted again and its test opened.
+- **An LLM linker, tried once (2026-12-05), not served.** Rules shortlist candidates, and one Gemini call per report
+  decides under the labellers' guideline. Scored once on `test` and `test2`: storyline pairs precision 0.91 and
+  0.87, recall 0.86 and 0.80, against the rules' 0.71 / 0.69 and 0.67 / 0.77; about $0.006 a report. Using it means
+  storing links once in the pipeline; what that takes, and the numbers, are in the same README. The work on the
+  linker stops here; whether to build that step is open.
 
 **Version V6.**
 

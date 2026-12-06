@@ -246,3 +246,105 @@ Also tried, and not kept:
 What the development errors that remain are: bans and duties on the same goods under one legal basis (the six
 Section 338 measures on Canada); goods named with nothing else, just under the threshold (beef, steel in a general
 trade-war report); retrospective reports on measures that have ended; and digests that touch many measures.
+
+## An LLM linker, tried once (2026-12-05, `scripts/links_llm.py`)
+
+One experiment, not served: `official.link` is unchanged, and the work on the linker stops here. Rules shortlist
+candidate measures for each report. Then one Gemini call per report decides which of them the report is about,
+with the labellers' part of `GUIDELINE.md` as its instructions; only their answer format is replaced, by a JSON
+answer (the measures, and one sentence of evidence).
+
+- **The shortlist.** `official.score` on every measure visible at the time asked, with the five rules that drop a
+  measure for want of evidence in the report switched off (`evidence`, `narrow`, `weak`, `bill`, `kind`: the model
+  judges that now). Kept at a score of 0 or more, the best 12, with no sibling, margin or unique rule. On tune, dev
+  and dev2 it holds 112 of the 121 labelled report–measure pairs at each report's own time; the rules' threshold
+  alone, without that pruning, holds 79. About 7 candidates a report; 23% of the reports get none and cost no call.
+- **The call.** The report as the labellers read it (`links_eval.storyline_text`), and the candidates as the record
+  stood at the time asked: only the documents public by then, the stage and dates known then, in the record's order,
+  not ranked. gemini-3.8-flash (layer 3's quality profile) on Vertex AI, temperature 0, thinking low. An id copied
+  with a slip is read as the candidate with the same closing hash (once in 209). Answers are cached by the text
+  sent, outside git, in `data/links_llm/answers.jsonl`.
+- **Readings.**
+  - "Own": each report asked once, with the record as of its own time, which is what a pipeline would store on
+    arrival. Scored over storyline pairs (the labelled measures that had a document by each report's time) and over
+    report links.
+  - "Then" and "later": as above, with one difference that comes from storing. A report is asked again only when the
+    record at that time gives it a candidate it did not have on arrival; otherwise its first answer stands.
+
+### Tuning: tune, dev and dev2 (107 storylines, 521 reports)
+
+Storyline pairs, P / R / F1; the rule linker on the same readings, from the same script.
+
+| Variant | Own | Later | USD per report |
+|---|---|---|---|
+| **v1: the guideline only** | 0.90 / 0.85 / 0.88 | 0.95 / 0.86 / 0.90 | 0.0046 |
+| v2: v1 plus two notes (goods alone can be enough; a law described with a word for a law is named) | 0.84 / 0.85 / 0.85 | 0.89 / 0.89 / 0.89 | 0.0049 |
+| v3: v2 with thinking medium | 0.95 / 0.84 / 0.89 | 0.90 / 0.89 / 0.90 | 0.0077 |
+| rule linker | 0.89 / 0.65 / 0.75 | 0.91 / 0.76 / 0.83 | |
+
+v1 was kept. v3 ties it at two-thirds more cost, and v2's notes added about as many wrong links as right ones.
+"Then" equals "own" on these sets.
+
+### Test and test2, scored once with v1
+
+`LLM_TEST_OPENED.jsonl` logs the openings; each set's second line is a pass that asked nothing new. The rule
+linker's figures are those of the tables above, reproduced by the script.
+
+| Set | Reading | LLM: P / R / F1 | Rule linker: P / R / F1 |
+|---|---|---|---|
+| test (60) | later | **0.91 / 0.86 / 0.88** | 0.71 / 0.69 / 0.70 |
+| test (60) | then | 0.90 / 0.84 / 0.87 | 0.70 / 0.72 / 0.71 |
+| test (60) | own, report links | 0.96 / 0.87 / 0.91 | 0.81 / 0.71 / 0.76 |
+| test2 (60) | later | **0.87 / 0.80 / 0.84** | 0.67 / 0.77 / 0.72 |
+| test2, weighted | later | 0.87 / 0.81 / 0.84 | 0.60 / 0.69 / 0.64 |
+| test2 (60) | then | 0.87 / 0.77 / 0.82 | 0.65 / 0.71 / 0.68 |
+| test2, weighted | then | 0.88 / 0.78 / 0.83 | 0.61 / 0.74 / 0.67 |
+| test2 (60) | own, report links | 0.86 / 0.77 / 0.81 | 0.80 / 0.73 / 0.76 |
+
+Precision is about 0.2 higher on both sets, and recall 0.03 to 0.17 higher. What it still gets wrong, on the "later"
+reading of both sets (11 extra pairs, 18 missed):
+
+- 8 of the missed pairs were never shortlisted.
+- Reports on IEEPA refunds, "reciprocal tariffs" or de minimis are tied to "Addressing Certain Tariffs on Imported
+  Articles" as if it were the all-partners reciprocal tariff, which the shortlist often left out (6 extra pairs).
+- Goods named with little else ("US tariffs on metals", tariffs weighed on semiconductors, Volkswagen hit by "US
+  tariffs") are read as too general where the labellers linked the Section 232 measure (5 missed).
+- A refund storyline whose labels add the four IEEPA measures on single countries (4 missed).
+- The report on the new 10% to 12.5% tariffs of 23 July gets the forced-labour Section 301, not also the Section
+  122 surcharge it says they replace (1 missed).
+- Single extras: Syria sanctions revoked, beef, a BIS rule, copper, a 10% rate (5).
+
+One caution: the labels are Claude subagents' readings of the same guideline the model gets, so a model that
+follows the guideline closely may agree with them more than a person would.
+
+### Cost
+
+- **Per call.** About 3,600 to 4,300 tokens in and 100 out (thinking low uses about 35): $0.006 to $0.007 at the
+  online price ($1.50 and $7.50 per million tokens, `src/data-processor`'s `config.PRICES`).
+- **Per report**, counting the reports with no candidates, on arrival: $0.0046 on the tuning sets, $0.0057 on test,
+  $0.0070 on test2. The re-asks added about half again.
+- **In the pipeline.** The backfill averaged 154 US-policy reports a day (17,220 in 16 weeks): about $0.90 a day on
+  arrival, $1.40 with re-asks (about $10 a week), at today's price. Linking the whole backfill once: about $100,
+  $155 with re-asks.
+- **This experiment** cost $17.50: $13.50 on tuning (three variants), $4 on the test sets.
+
+### What storing links would take
+
+The calls cannot be made per request, as the rule linker is run today: the page asks for links again and again,
+for every card and every list. Links would be computed once and stored.
+
+1. **A linking job**, hourly in the API image like `forecast-live`. For each new US-policy report: the shortlist
+   against the current record, one call, and a line appended to `<data>/links/<day>.jsonl`. The line holds the report
+   id and a hash of the fields read, when it was linked and against which record build, the candidates, the answer
+   and its evidence, the model and prompt fingerprint, and the tokens. Lines are never edited; a re-link is a new line.
+2. **Re-linking.** When a record build gains a measure or a measure's first document, the reports of the last 90
+   days whose shortlist now holds a candidate they did not have are asked again. That needs 90 days of the reports'
+   fields kept by the job, not the page's 7-day feed.
+3. **Reading.** `official.link(reports, data, as_of)` reads, per report, the latest line linked by `as_of`, which
+   keeps it point in time; a report with no line yet falls back to the rules. Its callers keep their signature: the
+   cards, the live batches, "Your measures", the alerts, the forecasts' freeze and settlement, the track record and
+   `landings`. Links become the same on every page and every reload.
+4. **Beyond the 7 days.** Today every page links on the fly over the feed's 7 days. Stored links would let a measure
+   and an alert list older news, and settlement at 90 days would read the links stored by then.
+5. **What follows.** Q1's base rates and the news model were fitted on the rule linker's links: the backfill would
+   be linked once (about $100 to $155) and both fitted again, on the fitting weeks only.
