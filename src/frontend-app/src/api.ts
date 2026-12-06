@@ -16,6 +16,7 @@ import type {
   Preview,
   Profile,
   ProfileDraft,
+  RecordAlerts,
   SearchResult,
   Status,
   Stories,
@@ -92,6 +93,9 @@ export const api = {
   /** The official measures on this trade's goods, and the order of its reported-only news. */
   yourMeasures: (p: Profile, limit = 30) =>
     post<UserMeasures>("/v2/official", { profile: wire(p), matching: p.matching, text: p.raw_text ?? "", limit }),
+  /** What the official record gained for this trade's goods over the last weeks: the alerts, the newest first. */
+  recordAlerts: (p: Profile, weeks = 12) =>
+    post<RecordAlerts>("/v2/official/alerts", { profile: wire(p), matching: p.matching, text: p.raw_text ?? "", weeks }),
   storyFeedback: (p: Profile, s: Story, verdict: StoryVerdict) =>
     call<void>("/v2/stories/feedback", {
       method: "POST",

@@ -66,9 +66,11 @@ function SubBar() {
   const { profile, link, meta } = useApp();
   const { pathname, search } = useLocation();
   const section = DUTY.test(pathname);
-  // /explore opens the official record (2025 on); ?list=duty the duty cases (to 2024), with the date picker
-  const official = pathname === "/explore" && new URLSearchParams(search).get("list") !== "duty";
-  const duty = section && !official;
+  // /explore opens the official record (2025 on); ?list=duty the duty cases (to 2024), with the date picker.
+  // /alerts does the same: the record's alerts, or the duty cases' with ?list=duty
+  const record = new URLSearchParams(search).get("list") !== "duty";
+  const official = pathname === "/explore" && record;
+  const duty = section && !official && !(pathname === "/alerts" && record);
   const sub: [string, string, boolean][] = [
     ["/explore", "Official record, 2025 on", official],
     ["/explore?list=duty", `Duty cases, to ${fmt(meta.data_ends).slice(-4)}`, pathname === "/explore" && !official],

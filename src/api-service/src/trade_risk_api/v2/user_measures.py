@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import re
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -116,15 +117,20 @@ def lane_match(lane: matching.Lane, v: official.View) -> Match | None:
     return None
 
 
-def matches(p: matching.Profile, v: official.View) -> list[Match]:
-    """Every lane of the user the measure meets, the closest goods first, one per good and partner."""
+def closest(found: Iterable[Match]) -> list[Match]:
+    """Matches with the closest goods first, one per good and partner."""
     out, seen = [], set()
-    for m in sorted((m for lane in p.lanes if (m := lane_match(lane, v))), key=Match.rank):
+    for m in sorted(found, key=Match.rank):
         k = (m.lane.good.label, m.lane.origin, m.lane.dest)
         if k not in seen:
             seen.add(k)
             out.append(m)
     return out
+
+
+def matches(p: matching.Profile, v: official.View) -> list[Match]:
+    """Every lane of the user the measure meets, the closest goods first, one per good and partner."""
+    return closest(m for lane in p.lanes if (m := lane_match(lane, v)))
 
 
 def clock(st: stories.Stories, data: dict | None) -> datetime | None:
@@ -202,14 +208,18 @@ CASE = ("measure_id", "title", "countries", "stage", "passed_at", "effective_at"
         "next_date_label", "n_documents")
 
 
+def product_key(m: dict) -> str:
+    """What makes antidumping and countervailing cases one row: their product. Empty for any other measure."""
+    return " ".join((m.get("product") or "").lower().split()) if m.get("instrument") == "adcvd" else ""
+
+
 def rows(found: list[Found]) -> list[list[Found]]:
     """The measures as the page lists them: antidumping and countervailing cases on the same product are one row;
     every other measure is a row of its own."""
     out: list[list[Found]] = []
     by: dict[str, list[Found]] = {}
     for f in found:
-        v = f[0]
-        key = " ".join((v.m.get("product") or "").lower().split()) if v.instrument == "adcvd" else ""
+        key = product_key(f[0].m)
         if key and key in by:
             by[key].append(f)
             continue
@@ -227,12 +237,7 @@ def row_item(row: list[Found], lines_of) -> dict:
     lead, ms0 = row[0]
     if len(row) == 1:
         return {**measure_item(lead, ms0, lines_of(lead)), "cases": None}
-    ms, seen = [], set()
-    for m in sorted((m for _, found in row for m in found), key=Match.rank):
-        k = (m.lane.good.label, m.lane.origin, m.lane.dest)
-        if k not in seen:
-            seen.add(k)
-            ms.append(m)
+    ms = closest(m for _, found in row for m in found)
     lines = {x["storyline"]: x for v, _ in row for x in lines_of(v)}
     item = measure_item(lead, ms, sorted(lines.values(), key=lambda x: (-x["reports"], x["storyline"])))
     docs: dict = {}
@@ -317,6 +322,22 @@ def unconfirmed(st: stories.Stories, data: dict, p: matching.Profile, as_of: dat
     return [item for item, _ in out]
 
 
+def listed(data: dict, p: matching.Profile, now: datetime) -> tuple[list[Found], list[Found]]:
+    """The user's measures as they stood at now, in the page's two groups (in process, in force) and each group's
+    order (module docstring)."""
+    process, force = [], []
+    for v in official._index(data, now).views:
+        if v.ended:
+            continue
+        ms = matches(p, v)
+        if ms:
+            (force if v.stage == "in_force" else process).append((v, ms))
+    process.sort(key=lambda x: x[0].times[-1], reverse=True)         # stable: the most recently changed among equals
+    process.sort(key=lambda x: ((nxt := x[0].next_date()) is None, nxt[0] if nxt else ""))
+    force.sort(key=lambda x: x[0].times[-1], reverse=True)
+    return process, force
+
+
 def for_user(st: stories.Stories, data: dict | None, p: matching.Profile, limit: int = 30, k: int = 60) -> dict:
     """The user's measures in two groups, and their unconfirmed news (module docstring). `source` is "none" where no
     official record is served: nothing can be said to lack an official document then, so both lists are empty."""
@@ -329,16 +350,7 @@ def for_user(st: stories.Stories, data: dict | None, p: matching.Profile, limit:
     if not data or now is None:
         return {"source": "none", **base, "in_process": none, "in_force": none, "unconfirmed": empty}
     linked = about(st, data, now) if st.rows else {}
-    process, force = [], []
-    for v in official._index(data, now).views:
-        if v.ended:
-            continue
-        ms = matches(p, v)
-        if ms:
-            (force if v.stage == "in_force" else process).append((v, ms))
-    process.sort(key=lambda x: x[0].times[-1], reverse=True)         # stable: the most recently changed among equals
-    process.sort(key=lambda x: ((nxt := x[0].next_date()) is None, nxt[0] if nxt else ""))
-    force.sort(key=lambda x: x[0].times[-1], reverse=True)
+    process, force = listed(data, p, now)
 
     def lines_of(v: official.View) -> list[dict]:
         return sorted((_line(st, li) for li in linked.get(v.id, [])), key=lambda x: (-x["reports"], x["storyline"]))

@@ -588,6 +588,63 @@ export interface UserMeasure extends Omit<OfficialLink, "score" | "support" | "r
   reports: number;
 }
 
+export type RecordAlertKind = "first_document" | "step" | "start_date" | "cbp" | "goods";
+export type RecordAlertStep = "preliminary" | "passed" | "itc_final" | "in_force" | "ended";
+
+/** One measure's side of an alert: what the moment brought to it and where it stood before and after. `row` is its
+ *  row on the first page when it is listed there now. */
+export interface AlertMeasure {
+  measure_id: string;
+  row: string | null;
+  title: string;
+  instrument: string;
+  instrument_label: string;
+  kind: "AD" | "CVD" | null;
+  countries: string[];
+  kinds: RecordAlertKind[];
+  step: RecordAlertStep | null;
+  stage_before: OfficialStage | null;
+  stage: OfficialStage;
+  ended: boolean;
+  start_before: string | null;
+  start: string | null;
+}
+
+/** An alert the official record raised for the reader's goods (POST /v2/official/alerts): a moment that brought a
+ *  first document, a new step, a start date, a CBP message, or a document that first covers their goods. Measures
+ *  that share the document, and cases on one product, are one alert: `measures` lists them, the alert's own fields
+ *  are those of the one that moved furthest, and `title` is null when they are different measures. */
+export interface RecordAlert extends Omit<AlertMeasure, "measure_id" | "title" | "kind" | "kinds"> {
+  id: string;
+  at: string;
+  kinds: RecordAlertKind[];
+  /** a start or an end reached on the date the documents state: no document of its own */
+  by_date: boolean;
+  title: string | null;
+  product: string | null;
+  all_partners: boolean;
+  rates: number[];
+  measures: AlertMeasure[];
+  documents: { date: string; source: string; source_label: string; title: string; url: string | null; stage: string }[];
+  match: MeasureMatch;
+  also: MeasureMatch[];
+  /** the reports linked to the measure that came after the alert and before its next one */
+  news: { reports: number; sources_n: number; storylines: string[]; latest: MeasureStoryline["latest"] };
+}
+
+export interface RecordAlerts {
+  source: "official" | "none";
+  built_at: string | null;
+  as_of: string | null;
+  from: string | null;
+  weeks: number;
+  total: number;
+  kinds: Record<RecordAlertKind, number>;
+  /** documents on the reader's measures in the same weeks that raised no alert */
+  quiet: number;
+  items: RecordAlert[];
+}
+
 /** The reader's measures in two groups, and their reported-only storylines in the order the page lists them. */
 export interface UserMeasures {
   source: "official" | "none";

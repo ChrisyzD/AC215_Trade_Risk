@@ -796,7 +796,22 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .unconfirmed[open] > summary { margin-bottom: 14px; }
 .unconfirmed .history { display: flex; align-items: flex-start; gap: 12px; }
 .unconfirmed .history p { margin: 0; max-width: 64ch; }
+/* ---- alerts from the official record: the same ledger, a row per alert, the day the record gained it on the left.
+   Nothing opens: an alert is short enough to read whole ---- */
+.arow { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 0 18px; padding: 16px 18px; }
+.arow .upd-open { text-decoration: none; }
+.arow .upd-open:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.a-measures { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-width: 76ch; font-size: 14.5px; line-height: 21px; }
+.a-docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; max-width: 80ch; font-size: 13.5px; line-height: 20px; }
+.a-docs li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.a-docs .lbl { padding: 1px 7px; border-radius: 6px; background: var(--main-tint); font-size: 12px; font-weight: 600; color: var(--link); }
+.a-news { display: flex; flex-direction: column; gap: 8px; max-width: 80ch; }
+.a-news > p { margin: 0; font-size: 13px; line-height: 19px; }
+.a-news .lbl { margin-right: 8px; padding: 1px 7px; border-radius: 6px; background: var(--inset); font-size: 12px; font-weight: 600; color: var(--muted); }
+.a-news .reports { padding-left: 10px; border-left: 2px solid var(--line); font-size: 13.5px; }
 @media (max-width: 640px) {
+  .arow { grid-template-columns: 1fr; gap: 10px; }
+  .a-docs li { grid-template-columns: 1fr; gap: 2px; justify-items: start; }
   .mrow > summary { grid-template-columns: 1fr; gap: 10px; }
   .mrow-when { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 0 0 10px; border-right: 0; border-left: 2px solid var(--tone); }
   .mrow-when.none { border-right: 0; border-left: 2px dashed var(--edge); }

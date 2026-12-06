@@ -12,7 +12,9 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import live, matching, official, onboard, stories, track, user_measures, views
+from trade_risk_api.v2 import (
+    live, matching, official, onboard, record_alerts, stories, track, user_measures, views,
+)
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -115,6 +117,15 @@ class MeasuresIn(BaseModel):
                                   "it decides the lanes instead of `profile`")
     text: str = Field(default="", max_length=2000)
     limit: int = Field(default=30, ge=1, le=100, description="Measures listed per group, and unconfirmed storylines")
+
+
+class RecordAlertsIn(BaseModel):
+    profile: ProfileIn | None = None
+    matching: dict | None = Field(default=None, description="The matching profile from /v2/profile/read; when given, "
+                                  "it decides the lanes instead of `profile`")
+    text: str = Field(default="", max_length=2000)
+    weeks: int = Field(default=12, ge=1, le=52, description="How many weeks back from the page's time")
+    limit: int = Field(default=100, ge=1, le=300)
 
 
 class ExplainIn(BaseModel):
@@ -328,6 +339,22 @@ def official_for_user(body: MeasuresIn) -> dict:
     if p is None:
         raise HTTPException(422, "Send a profile or a matching profile: the measures are matched to its goods.")
     return user_measures.for_user(story_store(), record.get(), p, body.limit, config.RELEVANCE_SHORTLIST)
+
+
+@router.post("/official/alerts")
+def official_alerts(body: RecordAlertsIn) -> dict:
+    """The alerts the official record raised for this user's goods over the last `weeks` (step 5 of
+    docs/official-verification/PLAN_V2.md), the newest first: for a measure that met one of their lanes at that
+    moment, its first document, a new step (decided, in force, ended; for an antidumping or countervailing case also
+    Commerce's preliminary determination and the ITC's final vote), a start date set or changed, a CBP message, or a
+    document that first covers their goods. Each alert lists its documents and the news reports linked to the measure
+    that came after it. Antidumping and countervailing cases on one product raise one alert (`cases`). `quiet` counts
+    the documents on these measures that raised none. Rules only, no model call."""
+    p = (matching.Profile.from_read(body.matching) if body.matching
+         else _user(body.profile, body.text) if body.profile else None)
+    if p is None:
+        raise HTTPException(422, "Send a profile or a matching profile: the alerts are for its goods.")
+    return record_alerts.for_user(story_store(), record.get(), p, body.weeks, body.limit)
 
 
 @router.get("/official/{measure_id}")

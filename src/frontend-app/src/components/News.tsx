@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { api } from "../api";
 import { country, countWord, fmt, joinNames, named, plural, stamp, topicText, utcTime } from "../format";
@@ -1305,6 +1305,19 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [wide, orderKey, pick, toStart]);
+  // a link to one measure (an alert's "among your measures"): once it is listed, pick it and bring its row into view
+  const { hash } = useLocation();
+  const wanted = hash.startsWith("#upd-m:") ? decodeURIComponent(hash.slice(5)) : null;
+  const wantedListed = wanted != null && showMeasures && measures.some((m) => measureKey(m.measure_id) === wanted);
+  const went = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wantedListed || went.current === wanted) return;
+    went.current = wanted;
+    setPick(wanted);
+    const row = document.getElementById(`upd-${wanted}`);
+    if (!wide) row?.querySelector("details")?.setAttribute("open", "");      // beside a panel the row is picked, not opened
+    row?.scrollIntoView?.({ block: "start" });
+  }, [wantedListed, wanted, wide]);
   const h = data ? headline(data, lead ? restShown : shown) : null;
   // some groups of reports could not be read: the page is incomplete, and must not read as "nothing found"
   if (h && unread) h.title = shown.length ? `${h.title.replace(/\.$/, "")}, so far.` : "We could not read all the reports on your lanes.";

@@ -9,7 +9,7 @@ with their states, plus alerts, explore and the track record, in light and dark.
 |---|---|---|
 | `/` | Monday brief, or onboarding without a profile: one box read as you type (Gemini via the API), the profile beside it with where each item came from, the brief it would show, and at most two questions that change it | one change (blue card), many changes (ranked, with tabs), quiet week, first week, nothing matches |
 | `/measures/:id` | The measure page | active, news only (no number), settled in force or ended (said against happened) |
-| `/alerts` | Steps taken, 50% crossed, deadlines near, taking effect; each opens the measure on that Monday | |
+| `/alerts` | Alerts from the official record for the reader's goods (`POST /v2/official/alerts`): a first document, a new step, a start date set or changed, a CBP message; each with its document, how the measure meets their trade, and the news that followed. `?weeks=` 4, 12, 26 or 52. `?list=duty`: the duty cases' alerts (steps taken, 50% crossed, deadlines near, taking effect; each opens the measure on that Monday) | none raised; no record served |
 | `/explore` | All measures: plain-language search with the reading shown back, filters by origin, HS and status | |
 | `/track-record` | The news forecasts' track record (`/v2/track-record/news`): per question, issued, settled and not yet due, and by probability range how many came true beside the baselines; then every forecast with its outcome and official documents. Below it, the duty cases' backtest (`#duty-cases`): calibration of the main estimate, second opinion and baseline; by measure type; settled warnings | |
 | `/profile` | Correct goods, origins, role, market and the order date or lead time; clear followed or muted measures | |

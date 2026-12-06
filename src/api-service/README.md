@@ -258,6 +258,7 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `POST /v2/explain` | `{text}`: one query taken apart for the how-it-works page: the matching profile, its lanes, the stories that touch them and how, every model call with its input and answer, the result |
 | `POST /v2/stories/feedback` | `{story_id, verdict, profile, text, shown}`, verdict `useful`, `not_relevant` or `already_knew`: appended to `API_FEEDBACK_PATH` with the exact input the model saw (204) |
 | `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. `source: "none"` when no record is built |
+| `POST /v2/official/alerts` | The alerts the official record raised for the user's goods over the last `weeks` (12; 1 to 52), the newest first: a first document, a new step, a start date set or changed, a CBP message, each with its documents and the news that followed. Body: a profile, as `/v2/stories` takes it. See [Alerts from the record](#alerts-from-the-record-post-v2officialalerts) |
 | `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number) |
 
 Profiles are not stored: the client sends its profile with each request. Rules: an importer into the US matches a case
@@ -365,6 +366,45 @@ from the official measures on the user's goods, not from the news. The body is a
   of the record's own time. Without a record: `"source": "none"` and empty lists.
 
 Tests: `tests/test_user_measures.py`.
+
+### Alerts from the record (`POST /v2/official/alerts`)
+
+Step 5 of [docs/official-verification/PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): an alert is raised
+by the official record, not by a storyline changing state. The body is a profile, as `POST /v2/official` takes it,
+with `weeks` (12) and `limit` (100). The answer (`v2/record_alerts.py`, rules only) lists the alerts of the weeks
+before the page's time, the newest first.
+
+- **One alert per measure and moment**: the time one of its documents was published, or the time its documents say
+  it starts or ends. It is raised when the moment brought one of `kinds`:
+  - `first_document`: the measure's first official document;
+  - `step`: it moved on, and `step` says where to: `passed` (decided), `in_force`, `ended`, and for an antidumping
+    or countervailing case `preliminary` (Commerce's preliminary determination) and `itc_final` (the ITC's final
+    vote), the steps the forecast of "duties collected" reads. A start or an end reached on the date the documents
+    state has no document of its own: `by_date` is true and `documents` holds the one that states the date;
+  - `start_date`: its documents state a start, still ahead then, that they did not state before (`start`, and
+    `start_before` when it moved);
+  - `cbp`: a CBP message to the trade (CSMS) about it. A message that names countries, none of them a partner on
+    the user's lanes, is not theirs (a quota bulletin for another country);
+  - `goods`: its documents now cover the user's goods and did not before, so the measure became theirs with it.
+- Any other document raises no alert: a postponement, a hearing notice, a correction, a step published a second
+  time. `quiet` counts them.
+- **For whom.** The measure, as it stood at that moment, meets one of the user's lanes
+  ([as on the first page](#your-measures-post-v2official), read at the alert's own time). So an alert is raised
+  with what was public then, and a later document neither adds nor removes one. `row` is the measure's row on the
+  first page when it is listed there now (null once it has ended or its documents name other goods).
+- **One alert, several measures.** Measures that share the moment and a document raise one alert (one CBP message
+  about three of the user's measures), and so do antidumping and countervailing cases on the same product.
+  `measures` says what the moment brought to each. The alert's own fields are those of the measure that moved
+  furthest; `title` is the measure's, the product's for cases on one product, or null for different measures.
+- **The news after it.** `news`: the reports of the storylines `official.link` ties to the measure that came after
+  the alert, each under the latest alert before it, the newest three listed. With a live feed they are added as
+  they arrive. The alerts are the same with no news at all.
+- Each alert also says how the measure meets the user's trade (`match`, `also`, as on the first page). Without a
+  record: `"source": "none"` and no items.
+
+Nothing is stored: the list is computed from the record on each request, which is a pure function of the record,
+the profile and the time, so the same alert comes back as long as the record keeps the document. Nothing is sent
+either (no email, no push). Tests: `tests/test_record_alerts.py`.
 
 ### Linking storylines to the record
 

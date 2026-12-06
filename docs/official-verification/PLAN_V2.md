@@ -244,6 +244,37 @@ storyline before their first document.
 
 **Version V5.**
 
+**Status: built 2026-12-05, not deployed.** `v2/record_alerts.py`, `POST /v2/official/alerts`, and the Alerts page
+(`components/RecordAlerts.tsx`; the duty cases' alerts are at `/alerts?list=duty`). The rules are in the API README
+("Alerts from the record"). Choices made while building, to confirm:
+
+- An alert is raised for a measure that met the user's lanes at that moment, read from the documents public then.
+  It is not re-read with later documents, so a measure whose later documents name other goods keeps the alerts it
+  raised and leaves the first page.
+- "A new step" is decided, in force, ended, and for an antidumping or countervailing case Commerce's preliminary
+  determination and the ITC's final vote. An end is not in the list above; it is included because the measure
+  leaves the first page with it. The ITC's preliminary vote and Commerce's initiation are not steps here.
+- A start or an end reached on its date is an alert with no document of its own; it links the document that states
+  the date.
+- A start date raises an alert only while it is still ahead of the document. A start the record corrects afterwards
+  raises none.
+- Two additions to the list above. A document that first puts the user's goods on a measure raises an alert
+  (`goods`): without it the measure would appear on the first page with no alert. A CBP message that names only
+  other countries raises none: the record attaches a quota bulletin for the United Kingdom to the whole steel,
+  aluminum and automobile actions.
+- Measures that share a document at the same moment are one alert, as cases on one product are.
+- A postponement (the next official date moved) raises no alert. It is counted with the other quiet documents.
+
+Open:
+
+- Nothing is sent and nothing is stored. The page computes the list from the record; the instant alerts of the
+  product description (email or push) are not built.
+- The CBP feed holds 100 messages, so the record's CBP messages start on 2026-09-21. Earlier ones raised no alert
+  here.
+- On the example trade (auto parts from Mexico and Canada, motor oil from Saudi Arabia; the saved news of 26 and 27
+  September 2026): 2 alerts in 12 weeks, 8 in 52. None of its measures has a linked report, so "News since" is
+  empty there; a meat importer's alerts show it.
+
 ## Step 6: the linker's weak rule, then announced against decided
 
 **What.** Fix the one rule known to link wrongly, then show how a measure landed against what was announced.

@@ -308,6 +308,31 @@ describe("Your measures, on a wide screen", () => {
   });
 });
 
+describe("a link to one measure, as an alert gives it", () => {
+  it("opens that measure's row on the first page", async () => {
+    stubApi(api([LINKED, STRAIT], mine([DECIDED, PROBE], [STEEL])));
+    renderAt(`/#upd-m:${STEEL.measure_id}`, TRADER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const steel = measureRows().find((r) => r.textContent?.includes(STEEL.title))!;
+    await waitFor(() => expect(steel).toHaveAttribute("open"));
+    expect(measureRows().filter((r) => r.hasAttribute("open"))).toHaveLength(1);
+  });
+
+  it("picks it beside the list on a wide screen", async () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      stubApi(api([LINKED, STRAIT], mine([DECIDED, PROBE], [STEEL])));
+      renderAt(`/#upd-m:${STEEL.measure_id}`, TRADER);
+      const side = await screen.findByRole("complementary", { name: "The selected update" });
+      await waitFor(() => expect(side).toHaveTextContent(STEEL.title));
+      expect(measureRows().find((r) => r.classList.contains("sel"))).toHaveTextContent(STEEL.title);
+    } finally {
+      window.matchMedia = mm;
+    }
+  });
+});
+
 describe("how a measure meets a lane, in words", () => {
   const name = (g: string) => g;
   it("says which evidence the match rests on, the closest first, and merges lanes that differ only in the country", () => {

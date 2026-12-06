@@ -99,8 +99,8 @@ function where(m: UserMeasure): string {
 type Meets = { text: string; how: string; goods: MeasureMatch["goods"] };
 
 /** The reader's lanes the measure meets, the closest first, and how: lanes that differ only in the country are one
- *  line ("your auto parts from Mexico and Canada"). */
-export function meets(m: UserMeasure, name: Name): Meets[] {
+ *  line ("your auto parts from Mexico and Canada"). An alert gives the lanes without the measure's count of headings. */
+export function meets(m: Pick<UserMeasure, "match" | "also"> & { n_headings?: number }, name: Name): Meets[] {
   const groups = new Map<string, { mt: MeasureMatch; partners: string[] }>();
   for (const mt of [m.match, ...m.also]) {
     const partner = mt.lane.side === "sell" ? mt.lane.dest : mt.lane.origin;
@@ -115,7 +115,7 @@ export function meets(m: UserMeasure, name: Name): Meets[] {
     const hs = `HS ${joinNames(mt.headings)} ${mt.headings.length === 1 ? "is" : "are"}`;
     const how = mt.goods === "hs4" ? `${hs} on its list of goods`
       : mt.goods === "hs4_shared" ? `${hs} on the list of a document it shares with other measures`
-      : mt.goods === "words" ? `named in words${m.n_headings === 1 ? "; your HS heading is not the one it lists" : m.n_headings ? `; your HS heading is not among the ${m.n_headings} it lists` : "; its documents list no HS heading"}`
+      : mt.goods === "words" ? `named in words${m.n_headings == null ? ", not by an HS heading of yours" : m.n_headings === 1 ? "; your HS heading is not the one it lists" : m.n_headings ? `; your HS heading is not among the ${m.n_headings} it lists` : "; its documents list no HS heading"}`
       : `its documents state no goods: matched on ${names || "the country"} and the legal basis`;
     return { text, how, goods: mt.goods };
   });
