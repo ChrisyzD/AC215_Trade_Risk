@@ -6,6 +6,7 @@
 | FR public inspection (today's list) | `public_inspection/<document number>.json`, bodies in `public_inspection/text/` | first sighting |
 | White House presidential actions | `white_house/<id>.json` | first sighting; nominations skipped |
 | CBP CSMS (last 100 messages) | `csms/<number>.json` | first sighting: the feed forgets after ~11 weeks |
+| Attachments: the annexes a White House post links, the files a CSMS message attaches | `attachments/<name>.pdf`, its text `.txt` (`pdftotext -layout`), `.meta.json` (`linked_from`); a message's bulletin page in `csms/pages/` | each file once; its text again when the extractor changes |
 | USITC HTS releases, chapter 99 | `hts/releases.json`, `hts/ch99/<release>.json` | one chapter 99 per release |
 | USITC Investigations Data System | `usitc/ids-<YYYYMMDD>.json.gz` | import-injury records, reduced |
 | USTR press releases | `ustr_press/<id>.json`, pages in `ustr_press/text/`, year listings in `ustr_press/listings/` | first sighting; a year's listing is fetched again until it has settled |
@@ -22,6 +23,8 @@ import html
 import json
 import logging
 import re
+import shutil
+import subprocess
 import urllib.parse
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable
@@ -269,6 +272,112 @@ def pull_csms(raw: Path, since: date, now: datetime) -> dict:
     return {"in_feed": len(items), "new": new, "feed_oldest": oldest}
 
 
+# ---------------------------------------------------------------- attachments
+
+# A proclamation's goods are often only in its annexes: PDFs its White House post links (the Federal Register prints
+# them as images), and the files CBP attaches to its message (the HTS list). The post's own print ('eo-14257.pdf')
+# holds the post's text and is not fetched.
+_WH_FILE = re.compile(r'href="(https://www\.whitehouse\.gov/wp-content/uploads/[^"#?]+?\.pdf)"', re.I)
+_CBP_FILE = re.compile(r'href="(https://content\.govdelivery\.com/attachments/[^"#?]+?\.pdf)"', re.I)
+_OWN_PRINT = re.compile(r"^eo-\d+\.pdf$", re.I)
+
+
+def attachment_links(page: str) -> list[str]:
+    links = [html.unescape(u) for u in _WH_FILE.findall(page) + _CBP_FILE.findall(page)]
+    return list(dict.fromkeys(u for u in links if not _OWN_PRINT.match(u.rsplit("/", 1)[-1])))
+
+
+def attachment_stem(url: str) -> str:
+    """'.../2026/09/28/file_attachments/3795898/ANNEX-I-DAIRY.pdf' -> 'ANNEX-I-DAIRY-<hash8 of the URL>'."""
+    name = urllib.parse.unquote(url.rsplit("/", 1)[-1])[:-4]
+    return f"{re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')[:60]}-{hashlib.sha1(url.encode()).hexdigest()[:8]}"
+
+
+# poppler's pdftotext, keeping the page's layout: an annex's labels ('a. deleting the following subheadings:') stay
+# above the codes they head, which a reader of the PDF's text objects alone (pypdf) puts in another order
+TEXT_BY = "pdftotext -layout"
+
+
+def pdf_text(path: Path) -> str:
+    return subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", str(path), "-"], capture_output=True, check=True,
+                          timeout=120).stdout.decode("utf-8", errors="replace")
+
+
+def pdftotext_ready() -> bool:
+    return shutil.which("pdftotext") is not None
+
+
+def _need_reader() -> None:
+    """Asked only when a file is to be read: a pull with nothing new runs without poppler, and one that has a file to
+    read fails before fetching it rather than store a file whose text was never read."""
+    if not pdftotext_ready():
+        raise RuntimeError("pdftotext is not installed (Debian: poppler-utils): the files left were not fetched")
+
+
+def _read_pdf(path: Path) -> tuple[str, str | None]:
+    try:
+        return pdf_text(path), None
+    except (subprocess.SubprocessError, OSError) as e:      # a damaged file is kept and reported
+        return "", f"{type(e).__name__}: {e}"
+
+
+def pull_attachments(raw: Path, since: date, now: datetime) -> dict:
+    """The files the stored White House posts and CSMS messages link, each fetched once with its text. A CSMS message
+    names its attachments at its end ('ANNEX-I-DAIRY.pdf') and only its bulletin page links them: that page is
+    fetched, once, for a message that names a PDF. A file's `.meta.json` lists the documents that link it. A stored
+    file's text is read again from it when the extractor (TEXT_BY) has changed."""
+    wanted: dict[str, set[str]] = {}
+    for p in sorted((raw / "white_house").glob("*.json")):
+        for u in attachment_links(json.loads(p.read_text(encoding="utf-8")).get("html") or ""):
+            wanted.setdefault(u, set()).add(f"wh:{p.stem}")
+    pages = 0
+    for p in sorted((raw / "csms").glob("*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        page = raw / "csms" / "pages" / f"{p.stem}.html"
+        if ".pdf" in (it.get("html") or "").lower() and it.get("link") and not page.exists():
+            try:
+                write_text(page, net.get(it["link"], accept=sources.HTML), it["link"])
+                pages += 1
+            except net.NotFound:
+                pass
+        linked = (it.get("html") or "") + (page.read_text(encoding="utf-8", errors="replace") if page.exists() else "")
+        for u in attachment_links(linked):
+            wanted.setdefault(u, set()).add(f"csms:{p.stem}")
+    folder = raw / "attachments"
+    fetched, missing, unreadable, reread = 0, 0, 0, 0
+    for url, docs in wanted.items():
+        stem = attachment_stem(url)
+        pdf, meta_path = folder / f"{stem}.pdf", folder / f"{stem}.meta.json"
+        if meta_path.exists():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if meta.get("text_by") != TEXT_BY:
+                _need_reader()
+                text, error = _read_pdf(pdf)
+                (folder / f"{stem}.txt").write_text(text, encoding="utf-8")
+                meta.update({"text_by": TEXT_BY, "text_chars": len(text), "text_error": error})
+                reread += 1
+            write_json(meta_path, {**meta, "linked_from": sorted(docs | set(meta["linked_from"]))})
+            continue
+        _need_reader()
+        try:
+            body = net.get(url, accept="application/pdf, */*")
+        except net.NotFound:
+            missing += 1
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        pdf.write_bytes(body)
+        text, error = _read_pdf(pdf)
+        unreadable += error is not None
+        (folder / f"{stem}.txt").write_text(text, encoding="utf-8")
+        write_json(meta_path, {"url": url, "name": urllib.parse.unquote(url.rsplit("/", 1)[-1]),
+                               "fetched_at": iso(now_utc()), "sha256": hashlib.sha256(body).hexdigest(),
+                               "bytes": len(body), "linked_from": sorted(docs), "text_by": TEXT_BY,
+                               "text_chars": len(text), "text_error": error})
+        fetched += 1
+    return {"linked": len(wanted), "fetched": fetched, "missing": missing, "unreadable": unreadable,
+            "texts_read_again": reread, "pages_fetched": pages}
+
+
 # ---------------------------------------------------------------- USITC
 
 def pull_hts(raw: Path, since: date, now: datetime) -> dict:
@@ -459,7 +568,7 @@ def pull_ustr_press(raw: Path, since: date, now: datetime) -> dict:
 
 PULLERS: dict[str, Callable[[Path, date, datetime], dict]] = {
     "fr": pull_fr, "public_inspection": pull_public_inspection, "white_house": pull_white_house, "csms": pull_csms,
-    "hts": pull_hts, "usitc": pull_usitc, "ustr_press": pull_ustr_press,
+    "attachments": pull_attachments, "hts": pull_hts, "usitc": pull_usitc, "ustr_press": pull_ustr_press,
 }
 
 

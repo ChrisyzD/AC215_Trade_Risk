@@ -295,27 +295,154 @@ def rates(text: str, limit: int = 12) -> list[dict]:
 # ---------------------------------------------------------------- HTS codes
 
 _HTS = re.compile(r"(?<![\d.])(\d{4})\.(\d{2})(?:\.(\d{2,4}))?(?:\.(\d{2}))?(?![\d])")
+# a section of a regulation or a statute, not goods: the Paperwork Reduction Act's '5 CFR 1320.13', '§ 1320.13'
+_CITED = re.compile(r"(?:\bC\.?F\.?R\.?|\bU\.?S\.?C\.?|§§?)\s*(?:parts?\s+)?$", re.I)
+# 'heading 8703': the first heading named (a product description's 'of heading 8471' too); a list stated as HTSUS
+# headings is read whole: 'Harmonized Tariff Schedule of the United States (HTSUS) headings 0404, 1702, ... and 8711',
+# 'HTSUS headings 8701 through 8705'
 _HEADING = re.compile(r"\b(?:sub)?headings?\s+(\d{4})(?![\d.])", re.I)
+_HEADING_LIST = re.compile(r"(?:\bHTSUS\)?|\bHTS|Harmonized\s+Tariff\s+Schedule(?:\s+of\s+the\s+United\s+States)?)\s+"
+                           r"(?:sub)?headings?\s+(?=\d{4}(?!\d|\.\d))", re.I)
+_HEAD_ITEM = re.compile(r"(\d{4})(?!\d|\.\d)(?:\s*(?:-|–|—|through|to)\s*(\d{4})(?!\d|\.\d))?", re.I)
+_LIST_SEP = re.compile(r"\s*(?:[,;]\s*(?:(?:and|or)\s+)?|(?:and|or)\s+)", re.I)
+# what a list says of the codes that follow it: no longer covered ('Part A. – Products No Longer Covered', 'deleting
+# the following subheadings', '... are no longer subject to the 50% ad valorem duties', 'Annex II: Removed from Scope
+# ... Note: The following articles will not be subject to Section 232 ... tariffs'), left out ('the additional
+# duties ... shall not apply to articles of civil aircraft ... classifiable in the following provisions'), or covered
+# ('inserting the following subheadings', 'shall apply to the following articles', 'excluded from importation')
+_EXEMPT = re.compile(r"\b(?:dut(?:y|ies)|tariffs?)\s+imposed\s+(?:by|under|in)\b(?:[^.;:]|\.(?=\d)){0,120}?\bshall\s+not\s+apply\s+"
+                     r"to\b(?:[^.:]|\.(?=\d)){0,600}?\bthe\s+following\b", re.I)
+_REMOVED = re.compile(r"\bno\s+longer\s+(?:be\s+)?(?:subject|covered|appl(?:y|ies)|included)\b|\bdeleting\s+the\s+following\b|"
+                      r"\bremov(?:ed|ing)\s+(?:from\s+(?:the\s+)?(?:list|scope)|the\s+following)\b|"
+                      r"\bthe\s+following\s+(?:articles|products)\s+(?:will|shall)\s+not\s+be\s+subject\s+to\b", re.I)
+# a line that starts an annex ('Annex III: Temporary Reduction List ...', 'ANNEX II'): a new list, so what the last
+# one said of its codes, and the heading they sat under, does not carry over
+_ANNEX_HEAD = re.compile(r"(?m)^[ \t\f]*(?:ANNEX|Annex)(?:[ \t]+[A-Z]{1,4}(?:-[A-Z0-9]{1,3})?)?[ \t]*(?::[^\n]*)?$")
+# an annex's note on all its entries, which holds to the next annex however long its notes on scope run: 'Note: All
+# products ... that are listed in this Annex are not covered by the duties imposed by Executive Order 14257', '...
+# are potentially eligible to be exempted from duties ...'
+_ANNEX_NOTE = re.compile(r"\blisted\s+in\s+this\s+Annex\s+are\s+(?:not\s+covered\s+by|potentially\s+eligible\s+to\s+be\s+exempted)\b",
+                         re.I)
+_COVERED = re.compile(r"\binsert(?:ing)?\s+the\s+following\b|\bnew\s+products\s+covered\b|"
+                      r"\b(?:shall|will|to)\s+apply\s+to\s+the\s+following\b|\bapplies\s+to\s+(?:the\s+following|articles)\b|"
+                      r"\b(?:will\s+be|are|is|becomes?)\s+subject\s+to\b|\bexcluded\s+from\s+importation\b|"
+                      r"\badditional\s+(?:HTSUS\s+)?classifications\b", re.I)
+# the chapter 99 heading the codes that follow are listed under: a line holding only the heading (CBP's lists),
+# 'Heading 9903.03.13 applies to articles classifiable in the following provisions', '... classifications
+# corresponding to HTSUS 9903.03.14 are no longer subject ...'
+_UNDER = re.compile(r"(?m)^[ \t]*(9903\.\d{2}\.\d{2})[ \t]*$|\bheading\s+(9903\.\d{2}\.\d{2})\s+applies\s+to\b|"
+                    r"\bcorresponding\s+to\s+(?:HTSUS\s+)?(?:heading\s+)?(9903\.\d{2}\.\d{2})\b", re.I)
+# in an annex, a number right after these words is a product description's reference, not an entry of the list:
+# 'Men's or boys' trousers and breeches, other than of heading 6203.41.25', 'outerply of nonconiferous wood not in
+# 4412.33'
+_REFERENCE = re.compile(r"\b(?:(?:sub)?headings?\s*(?:No\.\s*)?|not\s+in|other\s+than)\s*$", re.I)
+# the heading whose list of goods a document writes: an annex that sets up a duty's chapter 99 note
+_DEFINES = re.compile(r"\bheading\s+(9903\.\d{2}\.\d{2})\s+applies\s+to\s+articles\b", re.I)
+LIST_REACH = 1500     # a role or a heading reaches the codes of its list: none further than this past the last one
+
+
+def _goods_code(head: str) -> bool:
+    return not head.startswith("99") and 1 <= int(head[:2]) <= 97
+
+
+def code_lines(text: str, annex: bool = False) -> list[tuple[str, str, str]]:
+    """Every goods code the text lists, in order, as (code, role, heading): the code as written ('2208.30.6020', or
+    '8711' from 'HTSUS headings 0404, ... and 8711', a range of headings of one chapter written out); `role` 'removed' when
+    its list takes codes off ('deleting the following subheadings'), 'exempt' when its list is left out of the duty
+    ('shall not apply to articles of civil aircraft ... classifiable in the following provisions', an annex noted 'listed
+    in this Annex are not covered by the duties'), else 'covered'; `heading` the chapter 99 heading the list sits under
+    ('9903.03.14'), else ''. A role or a heading holds for the codes of its list, up to the next one or a gap of
+    LIST_REACH characters; an annex's note holds to the next annex, and a line starting an annex ends what came before.
+    Codes of a cited regulation ('5 CFR 1320.13') are not goods. `annex`: the text is a list of tariff lines with
+    descriptions (an annex, CBP's HTS list): a code written right after '(sub)heading' or 'not in' is a description's
+    reference ('other than of heading 6203.41.25') and is skipped."""
+    text = re.sub(r"[ \t]+", " ", text)          # a layout's column padding is not distance between list items
+    marks: list[tuple[int, str, str]] = []
+    for m in _REMOVED.finditer(text):
+        marks.append((m.start(), "role", "removed"))
+    for m in _EXEMPT.finditer(text):
+        marks.append((m.start(), "role", "exempt"))
+    for m in _COVERED.finditer(text):
+        marks.append((m.start(), "role", "covered"))
+    for m in _UNDER.finditer(text):
+        marks.append((m.start(), "under", m.group(1) or m.group(2) or m.group(3)))
+    for m in _ANNEX_HEAD.finditer(text):
+        marks.append((m.start(), "head", ""))
+    for m in _ANNEX_NOTE.finditer(text):
+        marks.append((m.start(), "note", "exempt"))
+    found: dict[tuple[int, str], None] = {}
+    for m in _HTS.finditer(text):
+        before = text[max(0, m.start() - 16):m.start()]
+        # an entry starts its line, its description wrapped around it ('Black tea ..., other than\n0902.40.00 in
+        # immediate packings'); a reference wrapped to a new line ends there ('of subheading\n8519.81.41, consisting')
+        entry = not text[text.rfind("\n", 0, m.start()) + 1:m.start()].strip() and text[m.end():m.end() + 1] not in ",)"
+        if (_goods_code(m.group(1)) and not _CITED.search(before[-12:])
+                and not (annex and not entry and _REFERENCE.search(before))):
+            found[(m.start(), m.group(0))] = None
+    for m in [] if annex else _HEADING.finditer(text):
+        if _goods_code(m.group(1)):
+            found[(m.start(1), m.group(1))] = None
+    for m in _HEADING_LIST.finditer(text):
+        at = m.end()
+        while (item := _HEAD_ITEM.match(text, at)) is not None:
+            first, last = item.group(1), item.group(2)
+            heads = [first, last] if last else [first]
+            if last and first[:2] == last[:2] and first < last:
+                heads = [f"{h:04d}" for h in range(int(first), int(last) + 1)]
+            found.update(((item.start(), h), None) for h in heads if _goods_code(h))
+            sep = _LIST_SEP.match(text, item.end())
+            if sep is None:
+                break
+            at = sep.end()
+    marks.sort()
+    out: list[tuple[str, str, str]] = []
+    role, role_at, held, under, under_at, last_at, i = "covered", -1, False, "", -1, -1, 0
+    for at, code in sorted(found):
+        while i < len(marks) and marks[i][0] <= at:
+            pos, kind, value = marks[i]
+            if kind == "head":                       # a new annex
+                role, role_at, held, under, under_at = "covered", -1, False, "", -1
+            elif kind == "note":                     # the annex's note: its descriptions' wording does not undo it
+                role, role_at, held = value, pos, True
+            elif kind == "role" and not held:
+                role, role_at = value, pos
+            elif kind == "under":
+                under, under_at = value, pos
+            i += 1
+        if role_at >= 0 and not held and at - max(last_at, role_at) > LIST_REACH:   # the list ended: plain naming
+            role, role_at = "covered", -1
+        if under_at >= 0 and at - max(last_at, under_at) > LIST_REACH:
+            under, under_at = "", -1
+        out.append((code, role, under))
+        last_at = at
+    return out
+
+
+def defined_headings(text: str) -> list[str]:
+    """The chapter 99 headings whose list of goods the text writes ('Heading 9903.03.13 applies to articles
+    classifiable in the following provisions'): the heading of the duty the document sets up."""
+    return sorted({m.group(1) for m in _DEFINES.finditer(text)})
+
+
+def cut(code: str) -> str:
+    """'2208.30.6020' -> '2208.30'; a heading ('8711') stays as it is."""
+    return code[:7] if len(code) > 4 else code
 
 
 def hts_codes(text: str, limit: int = 3000) -> tuple[list[str], list[str]]:
     """(HS codes, chapter 99 headings). HS codes are cut to six digits ('8708.29') or kept at four ('heading 8703');
-    chapter 99 headings keep eight ('9903.03.14'). Codes that appear only in an exemption annex are included: the
-    column is 'codes the text names', not 'goods the measure covers'."""
-    hs: dict[str, None] = {}
-    ch99: dict[str, None] = {}
-    for m in _HTS.finditer(text):
-        head, sub, rest = m.group(1), m.group(2), m.group(3)
-        if head.startswith("99"):
-            if rest and len(rest) == 2:
-                ch99[f"{head}.{sub}.{rest}"] = None
-        elif 1 <= int(head[:2]) <= 97:
-            hs[f"{head}.{sub}"] = None
-    for m in _HEADING.finditer(text):
-        h = m.group(1)
-        if not h.startswith("99") and 1 <= int(h[:2]) <= 97:
-            hs.setdefault(h, None)
-    return sorted(hs)[:limit], sorted(ch99)[:limit]
+    chapter 99 headings keep eight ('9903.03.14'). Codes a list takes off ('deleting the following subheadings') or
+    leaves out ('shall not apply to ... the following provisions', an annex noted 'not covered by the action') are not
+    included (code_lines); an exemption list that does not say so still is: the column is 'codes the text lists as
+    covered', not 'goods the measure covers'."""
+    hs = {cut(c): None for c, role, _ in code_lines(text) if role == "covered"}
+    return sorted(hs)[:limit], chapter99(text)[:limit]
+
+
+def chapter99(text: str) -> list[str]:
+    """The chapter 99 headings the text names ('9903.03.14')."""
+    return sorted({f"{m.group(1)}.{m.group(2)}.{m.group(3)}" for m in _HTS.finditer(text)
+                   if m.group(1).startswith("99") and m.group(3) and len(m.group(3)) == 2})
 
 
 # ---------------------------------------------------------------- citations and identifiers

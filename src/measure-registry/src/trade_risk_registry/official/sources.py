@@ -58,7 +58,8 @@ USITC_CASE_URL = "https://ids.usitc.gov/case/{case}/investigation/{inv}"
 # of every kind). USTR announces a Section 301 step days before its Federal Register notice.
 USTR_PRESS = "https://ustr.gov/about-us/policy-offices/press-office/press-releases"
 
-ALL_SOURCES = ("fr", "public_inspection", "white_house", "csms", "hts", "usitc", "ustr_press")
+# attachments reads what white_house and csms stored, so it runs after them
+ALL_SOURCES = ("fr", "public_inspection", "white_house", "csms", "attachments", "hts", "usitc", "ustr_press")
 
 
 def _repo_data() -> Path | None:

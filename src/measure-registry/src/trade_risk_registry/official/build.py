@@ -26,7 +26,7 @@ from .. import config
 from . import documents, measures, sources
 
 LIST_COLUMNS = ("instruments", "keys", "cites", "countries", "hs", "ch99", "hs_shared", "ch99_shared", "same_as",
-                "target_countries",
+                "target_countries", "hs_removed", "ch99_defined", "attachments",
                 "rate_spans", "aliases", "doc_ids", "review_reasons")
 
 
@@ -39,7 +39,7 @@ def _sha(path: Path) -> str:
 
 
 JSON_COLUMNS = ("effective_times", "events", "subs", "orders", "timeline", "sources", "schedule", "deadlines",
-                "dates", "renumbers", "renumbered")
+                "dates", "renumbers", "renumbered", "codes")
 
 
 def _frame(rows: list[dict]) -> pd.DataFrame:

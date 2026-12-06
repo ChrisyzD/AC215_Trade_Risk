@@ -134,8 +134,19 @@ building, to confirm:
 - Decided in review (2026-12-05): antidumping and countervailing cases on the same product are one row.
 - "Goods not stated" (country and legal basis only) is for a measure the record reads no goods for at all. A measure
   that names goods, none of them the user's, is not listed; that includes a title ending "With Respect to Dairy".
-- Open: the six Section 338 actions on Canada have no headings and no `product` in the record (CBP's message lists
-  the headings), so they are listed for nobody, a dairy importer included, until the registry reads them.
+- Resolved (2026-12-05, follow-up to the review of steps 3, 4 and 6): the registry reads the six Section 338 actions'
+  goods.
+  - **Duties.** Their annexes and CBP's lists give each duty the lines under its own chapter 99 heading, kept as a
+    running list (additions, "Products No Longer Covered"). Just before CBP's message 70314289, the three lists equal
+    CBP's consolidated list line for line (alcohol 101, dairy 52, motor vehicles 591).
+  - **Bans.** Each ban has the headings of its own annex (dairy 0404, 1702, 1703, 2202; motor vehicles 8711; alcohol
+    2203-2208).
+  - **Matching.** A dairy importer from Canada now gets the dairy and alcohol duties: the September modification
+    added cheeses to the alcohol list.
+  - **Cleanup.** The same reading drops exemption lists that had been read as goods: the Section 301 Brazil action
+    (384 headings to 5) and the Brazil IEEPA duty (132 to none, that is all goods). It also drops "5 CFR 1320.13",
+    which "Adjusting Imports of Automobiles" had as its only heading. That measure's list (Proclamation 10908,
+    Annex I) is printed only in the Federal Register, as images, so it is still matched on country and legal basis.
 - Ended measures are not listed.
 - The page reads the record at the feed's newest report, as the cards do; when a live feed is behind the record, at
   the record's time.

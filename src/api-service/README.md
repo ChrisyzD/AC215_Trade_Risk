@@ -412,7 +412,9 @@ Step 2 of [docs/official-verification/PLAN.md](../../docs/official-verification/
 record, as_of)` gives the official measures a storyline is about, best first, or none (the storyline is news-only).
 It is rules, no model, and a pure function of the reports, the record and the time: it reads only the reports seen
 by `as_of` and the documents public by then (`official.view`, from each timeline entry's own date, countries, HS
-headings and duty rates), so the card, forecasting (step 3) and a replay of past days (step 6) call the same function.
+headings and duty rates; the goods follow the registry's running list: a shared document's `hs4_own` joins the
+measure's own headings and `hs4_removed` leaves them), so the card, forecasting (step 3) and a replay of past days
+(step 6) call the same function.
 The storyline grouping is taken as given.
 
 One rule stands over the others (the team's decision of 2026-12-02): **a link rests on evidence in the report itself,

@@ -330,8 +330,10 @@ def view(m: dict, as_of: datetime) -> View | None:
     ended = (e := ts(m.get("ended_at"))) is not None and e <= as_of
     own, shared, named, rates, rates_shared = set(), set(), set(), set(), set()
     timeline = m.get("timeline") or []
-    for d in docs:
+    for d in docs:      # in time order, as the registry's running list: what a document adds, then what it took off
         (shared if d.get("shared") else own).update(d.get("hs4") or [])
+        own.update(d.get("hs4_own") or [])          # a shared document's codes under this measure's own heading
+        own.difference_update(d.get("hs4_removed") or [])
         (rates_shared if d.get("shared") else rates).update(d.get("rates") or [])
         named.update(d.get("countries") or [])
     if not any("hs4" in d for d in timeline):       # a build from before the timeline carried its documents' goods

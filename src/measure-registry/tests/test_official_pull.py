@@ -222,6 +222,74 @@ def test_cli_pull_and_build(tmp_path, fake, capsys):
         cli.main(["official-pull", "--out", str(tmp_path), "--sources", "nope"])
 
 
+WH_UPLOADS = "https://www.whitehouse.gov/wp-content/uploads/2026/07/"
+CBP_FILES = "https://content.govdelivery.com/attachments/USDHSCBP/2026/10/29/file_attachments/3795898/"
+
+
+def _stored_posts(raw):
+    """A White House post linking its annex and its own print, a CSMS message that names a file its bulletin page
+    links, and one that names none."""
+    (raw / "white_house").mkdir(parents=True)
+    (raw / "white_house" / "2026-07-dairy-1a2b3c4d.json").write_text(json.dumps({"html": (
+        f'<p><a href="{WH_UPLOADS}Annex-II.pdf">Annex II</a> <a href="{WH_UPLOADS}eo-14999.pdf">Print</a></p>')}))
+    (raw / "csms").mkdir()
+    (raw / "csms" / "70314289.json").write_text(json.dumps(
+        {"html": "<p>Attachment: Section 338 HTS LIST.pdf</p>", "link": "https://gd/430e931"}))
+    (raw / "csms" / "70050117.json").write_text(json.dumps({"html": "<p>9903.03.14</p>", "link": "https://gd/111"}))
+
+
+@pytest.fixture
+def files(monkeypatch):
+    calls: list[str] = []
+
+    def get(url, accept=sources.JSON, timeout=0):
+        calls.append(url)
+        if url == "https://gd/430e931":
+            return f'<a href="{CBP_FILES}Section%20338%20HTS%20LIST.pdf">list</a>'.encode()
+        if url.endswith(".pdf"):
+            return b"%PDF-1.4 " + url.encode()
+        raise AssertionError(f"unexpected URL {url}")
+
+    monkeypatch.setattr(net, "get", get)
+    monkeypatch.setattr(pull, "pdftotext_ready", lambda: True)
+    monkeypatch.setattr(pull, "pdf_text", lambda path: f"Heading 9903.03.13 applies to articles\n0406.10.04 {path.name}")
+    return calls
+
+
+def test_attachments_are_fetched_once_with_their_text(tmp_path, files, monkeypatch):
+    """The files a post or a CBP message links, once each: a post's own print is not an annex; a message's bulletin
+    page is read only when the message names a PDF, and once. A file's text is read again, without the network, when
+    the extractor changes; a pull with nothing to read needs no pdftotext, one with a file to read does."""
+    raw = tmp_path / "raw"
+    _stored_posts(raw)
+    report = pull.pull(tmp_path, only=("attachments",), now=NOW)
+    assert report["sources"]["attachments"] == {"linked": 2, "fetched": 2, "missing": 0, "unreadable": 0,
+                                                "texts_read_again": 0, "pages_fetched": 1}
+    assert files == ["https://gd/430e931", WH_UPLOADS + "Annex-II.pdf", CBP_FILES + "Section%20338%20HTS%20LIST.pdf"]
+    folder = raw / "attachments"
+    metas = {m["name"]: m for m in (json.loads(p.read_text()) for p in folder.glob("*.meta.json"))}
+    assert metas["Annex-II.pdf"]["linked_from"] == ["wh:2026-07-dairy-1a2b3c4d"]
+    assert metas["Section 338 HTS LIST.pdf"]["linked_from"] == ["csms:70314289"]
+    assert metas["Annex-II.pdf"]["text_by"] == pull.TEXT_BY and metas["Annex-II.pdf"]["text_error"] is None
+    stem = pull.attachment_stem(WH_UPLOADS + "Annex-II.pdf")
+    assert stem.startswith("Annex-II-") and (folder / f"{stem}.txt").read_text().startswith("Heading 9903.03.13")
+    files.clear()
+    again = pull.pull(tmp_path, only=("attachments",), now=NOW)
+    assert again["sources"]["attachments"]["fetched"] == 0 and files == []          # nothing fetched twice
+    monkeypatch.setattr(pull, "TEXT_BY", "another extractor")
+    monkeypatch.setattr(pull, "pdf_text", lambda path: "read again")
+    again = pull.pull(tmp_path, only=("attachments",), now=NOW)
+    assert again["sources"]["attachments"]["texts_read_again"] == 2 and files == []
+    assert (folder / f"{stem}.txt").read_text() == "read again"
+    monkeypatch.setattr(pull, "pdftotext_ready", lambda: False)
+    assert pull.pull(tmp_path, only=("attachments",), now=NOW)["errors"] == []     # nothing to read: no poppler needed
+    (raw / "white_house" / "2026-08-more-5e6f7a8b.json").write_text(json.dumps(
+        {"html": f'<a href="{WH_UPLOADS}Annex-III.pdf">Annex III</a>'}))
+    late = pull.pull(tmp_path, only=("attachments",), now=NOW)
+    assert late["errors"] == ["attachments"] and "pdftotext" in late["sources"]["attachments"]["error"]
+    assert WH_UPLOADS + "Annex-III.pdf" not in files                              # not fetched to be left unread
+
+
 class _Resp:
     def __init__(self, body: bytes):
         self.body = body

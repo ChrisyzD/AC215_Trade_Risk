@@ -33,8 +33,15 @@ measure's details to its siblings:
   motor vehicles only. An act that reaches none directly joins all it cites, as before.
 - Goods and rates (tariff instruments): `hs`, `ch99` and `rates` come from the documents only this measure holds. What a
   shared document lists goes to `hs_shared`, `ch99_shared` and `rates_shared`, since it does not say whose goods it
-  names; a measure with codes only there is flagged for review. AD/CVD keeps them together: a document shared by an
-  AD and a CVD case, or by several countries' cases of one investigation, covers the same goods.
+  names; a measure with codes only there is flagged for review. A shared document's codes listed under a chapter 99
+  heading are the goods of the measure whose own documents write that heading's list (CBP's consolidated list of
+  the Section 338 duties, by heading: `goods`). AD/CVD keeps them together: a document shared by an AD and a CVD
+  case, or by several countries' cases of one investigation, covers the same goods.
+
+The goods are a running list (`goods`): a document's codes go on, the codes its lists take off ('deleting the
+following subheadings', 'Products No Longer Covered') come off, in the order the documents became public. `hs` is the
+list at `as_of`; `hs_removed` what came off it and stayed off. Each timeline entry says what its document did to the
+list, so that a reader can see the goods as they stood at any time.
 
 Stage of a measure: the highest of proposal < passed < in_force it has reached by `as_of`. For duties set by
 proclamation, order or USTR notice, in_force means the start time has passed (`schedule`); `in_force_evidence` says
@@ -636,27 +643,33 @@ def schedule_history(m: Measure, events: list[dict]) -> list[dict]:
     return out
 
 
-def _says(d: dict, shared: bool, decided: bool, starts: list[str] | None = None) -> dict:
+def _says(d: dict, shared: bool, decided: bool, starts: list[str] | None = None, goods: dict | None = None) -> dict:
     """What one document says about whom and which goods, so that a reader of the timeline can see the measure as it
     stood at any time (the API's linker and forecasts, steps 2 and 3 of docs/official-verification/PLAN.md): the
     countries it names, whether it reaches every trading partner, the HS headings (4 digits) it lists, the duty rates
     it sets (a decision's or an implementation notice's, as `rates` counts them), the start times it sets, and whether
-    it sits on other measures too (its goods and rates are then not this measure's alone)."""
-    hs = {h.replace(".", "")[:4] for h in d.get("hs") or []}
+    it sits on other measures too (its goods and rates are then not this measure's alone). `goods`: what the
+    document did to the measure's list (the `goods` function): `hs4` the headings it adds (a shared document: lists),
+    `hs4_own` a shared document's headings listed under this measure's chapter 99 heading, `hs4_removed` the headings
+    no code of which is left on the list after it."""
+    if goods is None:
+        hs = {h.replace(".", "")[:4] for h in d.get("hs") or []}
+        goods = {"hs4": sorted(h for h in hs if len(h) == 4)}
     return {"countries": [c for c in d.get("countries") or [] if c != "US"], "all_partners": bool(d.get("all_partners")),
-            "hs4": sorted(h for h in hs if len(h) == 4),
-            "rates": sorted({float(r) for r in d.get("rates") or []}) if decided else [],
+            **goods, "rates": sorted({float(r) for r in d.get("rates") or []}) if decided else [],
             "starts": starts or [], "shared": shared}
 
 
-def _entries(m: Measure, shared: frozenset[int] = frozenset()) -> list[dict]:
+def _entries(m: Measure, shared: frozenset[int] = frozenset(), per_doc: dict[str, dict] | None = None) -> list[dict]:
     """One timeline entry per document; a USITC record gives one per dated step (an order only for its own case).
-    `shared`: the ids of acts that sit on more than one measure (summarise)."""
+    `shared`: the ids of acts that sit on more than one measure (summarise); `per_doc`: what each document did to the
+    measure's goods (`goods`)."""
     rows = []
     for a in m.acts:
         sh = m.instrument in TARIFF and id(a) in shared
         for d in a.docs:
-            says = _says(d, sh, a.stage in ("passed", "in_force"), _doc_starts(m.instrument, a, d))
+            says = _says(d, sh, a.stage in ("passed", "in_force"), _doc_starts(m.instrument, a, d),
+                         (per_doc or {}).get(d["doc_id"]))
             if d["source"] == "usitc":
                 for e in d.get("events") or []:
                     if e.get("case") and m.instrument == "adcvd" and _slug(e["case"]) != m.key and \
@@ -723,6 +736,75 @@ def _rates_of(acts: list[Act]) -> set[float]:
 
 def _codes_of(acts: list[Act], name: str) -> set[str]:
     return {h for a in acts for d in a.docs for h in d.get(name) or []}
+
+
+def _digits(code: str) -> str:
+    return code.replace(".", "")
+
+
+def _cut(code: str) -> str:
+    """'2208.30.6020' -> '2208.30', as `hs` lists codes; a heading ('8711') stays."""
+    return code[:7] if len(code) > 4 else code
+
+
+def defined_headings(m: Measure, shared: frozenset[int] = frozenset()) -> frozenset[str]:
+    """The chapter 99 headings whose list of goods the measure's own documents write (documents.goods_of)."""
+    split = m.instrument in TARIFF
+    return frozenset(h for a in m.acts if not (split and id(a) in shared) for d in a.docs for h in d.get("ch99_defined") or [])
+
+
+def goods(m: Measure, shared: frozenset[int] = frozenset(), mine: frozenset[str] = frozenset(),
+          anyone: frozenset[str] = frozenset()) -> tuple[dict[str, dict], list[str], list[str], list[str]]:
+    """The measure's goods as a running list, document by document in the order they became public: (what each
+    document did to the list, for its timeline entry; the list at the end, as `hs` writes it; what shared documents
+    list, `hs_shared`; the subheadings that came off the list, none of their lines left on it, as `hs` writes them).
+
+    A document's lists (documents.goods_of) first take codes off, then put codes on. A tariff line taken off (eight
+    digits or more) takes every longer code under it ('2208.30.60' takes '2208.30.6020' too), so a line replaced by
+    its ten-digit lines stays; a shorter code takes only itself (in an annex it is a product description's reference:
+    'not specified under subheading 4412.33'). A code listed under a
+    chapter 99 heading whose list another measure's own documents write (`anyone`, not `mine`) is that measure's.
+    A document this measure shares with others (a tariff instrument's) puts on the list only the codes listed under a
+    heading of `mine`; the rest of what it covers is listed as shared, and what it takes off is left to the measure
+    whose list it is. A document without its codes (a USITC record) covers the codes in its `hs`."""
+    split = m.instrument in TARIFF
+    docs = sorted(((d, split and id(a) in shared) for a in m.acts for d in a.docs),
+                  key=lambda x: (x[0].get("available_at") or "", x[0]["source"]))
+    state: dict[str, None] = {}
+    listed: dict[str, None] = {}
+    taken: dict[str, None] = {}
+    per_doc: dict[str, dict] = {}
+    for d, is_shared in docs:
+        lines = d["codes"] if d.get("codes") is not None else [[h, "covered", ""] for h in d.get("hs") or []]
+        add, drop, other = [], [], []
+        for code, role, heading in lines:
+            if heading and heading in anyone and heading not in mine:
+                continue
+            if is_shared and not (heading and heading in mine):
+                if role == "covered":
+                    other.append(code)
+                continue
+            (drop if role == "removed" else add).append(code)
+        before = {_digits(c)[:4] for c in state}
+        for r in drop:
+            k = _digits(r)
+            for c in [c for c in state if _digits(c) == k or (len(k) >= 8 and _digits(c).startswith(k))]:
+                del state[c]
+                taken[c] = None
+        for c in add:
+            state[c] = None
+        listed.update(dict.fromkeys(other))
+        e = {"hs4": sorted({_digits(c)[:4] for c in (other if is_shared else add)})}
+        if is_shared and add:
+            e["hs4_own"] = sorted({_digits(c)[:4] for c in add})
+        if gone := before - {_digits(c)[:4] for c in state}:
+            e["hs4_removed"] = sorted(gone)
+        per_doc[d["doc_id"]] = e
+    hs = sorted({_cut(c) for c in state})
+    shared_hs = sorted({_cut(c) for c in listed} - set(hs))
+    left = [_digits(c) for c in state]       # a subheading counts as taken off only when none of its lines is left
+    removed = sorted({_cut(c) for c in taken if not any(x.startswith(_digits(_cut(c))) for x in left)})
+    return per_doc, hs, shared_hs, removed
 
 
 # ---------------------------------------------------------------- the dates ahead
@@ -857,9 +939,12 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
 
 
 def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: frozenset[int] = frozenset(),
-              borrowed: list[dict] | None = None, voided: list[datetime] | None = None) -> dict:
+              borrowed: list[dict] | None = None, voided: list[datetime] | None = None,
+              mine: frozenset[str] = frozenset(), anyone: frozenset[str] = frozenset()) -> dict:
     """One measure as a row. `shared`: the ids of acts that sit on more than one measure (see the module docstring).
-    `borrowed`, `voided`: an aligned countervailing case's dates from its antidumping companion (measure_dates)."""
+    `borrowed`, `voided`: an aligned countervailing case's dates from its antidumping companion (measure_dates).
+    `mine`, `anyone`: the chapter 99 headings whose list of goods this measure's own documents write, and any
+    measure's (`goods`)."""
     acts = sorted(m.acts, key=lambda a: a.available_at)
     root = next((a for a in acts if a.role in ("root", "member") and a.stage in ("proposal", "passed")), acts[0])
     if m.instrument == "adcvd":
@@ -935,9 +1020,9 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     own = [a for a in acts if not (split and id(a) in shared)]
     others = [a for a in acts if split and id(a) in shared]
     rates = sorted(_rates_of(own), reverse=True)
-    hs, ch99 = sorted(_codes_of(own, "hs")), sorted(_codes_of(own, "ch99"))
+    per_doc, hs, hs_shared, hs_removed = goods(m, shared, mine, anyone)
+    ch99 = sorted(_codes_of(own, "ch99"))
     rates_shared = sorted(_rates_of(others) - set(rates), reverse=True)
-    hs_shared = sorted(_codes_of(others, "hs") - set(hs))
     ch99_shared = sorted(_codes_of(others, "ch99") - set(ch99))
     if not hs and hs_shared:
         reasons.append("goods_only_in_shared_documents")
@@ -962,7 +1047,7 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     # over while its notice may still be printed: shown as due, with no notice printed yet
     gone = max(((ts(e["at"]), e["kind"]) for e in dates if e["status"] == "passed"), default=None)
     due = max((e for e in dates if e["status"] == "due"), key=lambda e: (e["at"], e["kind"]), default=None)
-    timeline = _entries(m, shared)
+    timeline = _entries(m, shared, per_doc)
     if effective_at:
         timeline.append({"at": iso(effective_at), "date": iso(effective_at)[:10],
                          "stage": "in_force" if effective_at <= as_of else "scheduled", "source": "derived",
@@ -1002,6 +1087,7 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         "due_until": due["due_until"] if due else None, "dates": dates,
         "rates": rates[:12], "hs": hs[:3000], "ch99": ch99[:500], "hts_release": hts_seen[0] if hts_seen else None,
         "rates_shared": rates_shared[:12], "hs_shared": hs_shared[:3000], "ch99_shared": ch99_shared[:500],
+        "hs_removed": hs_removed[:500],
         "doc_ids": [d["doc_id"] for a in acts for d in a.docs], "n_documents": sum(len(a.docs) for a in acts),
         "sources": dict(sources_count), "needs_review": bool(reasons), "review_reasons": reasons,
         "timeline": timeline,
@@ -1072,11 +1158,13 @@ def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = 
             held[id(a)] += 1
     shared = frozenset(k for k, n in held.items() if n > 1)
     companions = _companions(measures)
+    defined = {id(m): defined_headings(m, shared) for m in measures}
+    anyone = frozenset().union(*defined.values())
     out = []
     for m in measures:
         lent = [commerce_final_dates(o) for o in companions.get(id(m), [])]
         out.append(summarise(m, as_of, hts_first or {}, shared, [x for found, _ in lent for x in found],
-                             [t for _, silent in lent for t in silent]))
+                             [t for _, silent in lent for t in silent], defined[id(m)], anyone))
     seen: dict[str, int] = defaultdict(int)
     for r in out:                       # two measures with one id (rare: a slug collision) get a suffix
         seen[r["measure_id"]] += 1

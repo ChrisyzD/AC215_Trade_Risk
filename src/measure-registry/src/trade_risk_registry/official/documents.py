@@ -5,6 +5,9 @@ until the FR publishes it), White House `wh:<id>`, CBP messages `csms:<number>`,
 `usitc:<number>:<phase>`, USTR press releases `ustr:<id>`. Each row has its classification (classify.py), what the
 text states (text.py), the identifiers it is known by (`keys`) and the ones it cites (`cites`).
 
+Goods: a White House post's annexes and a CSMS message's attachments (pulled into `attachments/`) are read with the
+document, each on its own, for the codes they list (`goods_of`); the Federal Register prints such annexes as images.
+
 `available_at` is when the document became public: a Federal Register filing's public-inspection time, else its
 publication day at 12:00 UTC (late on purpose, as in the 2018-2024 registry); the White House post time; the CSMS
 send time; for a USITC record, its first dated step; for a USTR release, the end of its day in Washington (the
@@ -57,13 +60,36 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
 
-def extract(body: str, title: str, abstract: str = "") -> dict:
-    """What a document's text states. Times are ISO strings (UTC) so rows serialise as they are."""
+def goods_of(full: str, attached: list[str] | tuple[str, ...] = ()) -> dict:
+    """The goods codes of a document, from its text and the files it links, each read on its own (text.code_lines):
+    `hs` the codes its lists cover, cut to six digits ('8708.29') or four ('8711'); `hs_removed` those a list takes off
+    ('deleting the following subheadings'); `codes` each listed code as written, with that role and the chapter 99
+    heading its list sits under ([code, role, heading]), for the measure's running list (measures.goods); `ch99` the
+    chapter 99 headings its own text names, and `ch99_defined` those whose list of goods it or an annex writes
+    ('Heading 9903.03.13 applies to articles classifiable in the following provisions'). A list a duty says it does
+    not apply to ('exempt') is left out, and so is a code the document lists plainly as well as exempt: an amendment
+    of the note that exempts goods ('inserting in the new subdivision (v)(iii)(a) the following provisions', whose
+    codes the same order's annex lists as not covered by the duties). A code it lists under a chapter 99 heading
+    stays (CBP's list of motor-vehicle parts under 9903.03.14, of which civil aircraft parts are exempt)."""
+    texts = [t for t in (full, *attached) if t]
+    read = [x for i, t in enumerate(texts) for x in tx.code_lines(t, annex=i > 0 or not full)]
+    exempt = {c for c, role, _ in read if role == "exempt"}
+    lines = list(dict.fromkeys(x for x in read if x[1] != "exempt" and not (x[1] == "covered" and not x[2] and x[0] in exempt)))
+    defined = sorted({h for t in texts for h in tx.defined_headings(t)})
+    return {"hs": sorted({tx.cut(c) for c, role, _ in lines if role == "covered"})[:3000],
+            "hs_removed": sorted({tx.cut(c) for c, role, _ in lines if role == "removed"})[:3000],
+            "ch99": sorted(set(tx.chapter99(full)) | set(defined))[:3000], "ch99_defined": defined,
+            "codes": [list(x) for x in lines]}
+
+
+def extract(body: str, title: str, abstract: str = "", attached: list[str] | tuple[str, ...] = ()) -> dict:
+    """What a document's text states. Times are ISO strings (UTC) so rows serialise as they are. `attached`: the texts
+    of the files it links, read for goods only."""
     full = " ".join(filter(None, [title, abstract, body]))
     starts = tx.effective_starts(full)
     transit = tx.in_transit_until(full)
     ends = tx.expiry(full)
-    hs, ch99 = tx.hts_codes(full)
+    goods = goods_of(full, attached)
     targets, general = tx.target_countries(body) if body else ([], False)
     investigated = tx.investigated(body)
     return {
@@ -74,7 +100,7 @@ def extract(body: str, title: str, abstract: str = "") -> dict:
         "expires_at": iso(ends["at"]) if ends else None, "expires_span": ends["span"] if ends else None,
         "rates": [r["rate"] for r in tx.rates(full)],
         "rate_spans": [r["span"] for r in tx.rates(full)[:3]],
-        "hs": hs, "ch99": ch99,
+        **goods,
         "cites": sorted(tx.citations(full)),
         "target_countries": targets, "all_partners": general,
     }
@@ -247,7 +273,20 @@ def infer_subtype(body: str) -> str | None:
     return None
 
 
-def wh_rows(raw: Path) -> list[dict]:
+def attachments(raw: Path) -> dict[str, list[dict]]:
+    """Document id ('wh:<id>', 'csms:<number>') -> the files it links that the pull stored (pull.pull_attachments),
+    each with its name and text."""
+    out: dict[str, list[dict]] = {}
+    for p in sorted((raw / "attachments").glob("*.meta.json")):
+        meta = json.loads(p.read_text(encoding="utf-8"))
+        text = _read(p.with_name(p.name[:-len(".meta.json")] + ".txt"))
+        for doc in meta.get("linked_from") or []:
+            out.setdefault(doc, []).append({"name": meta["name"], "url": meta["url"], "text": text})
+    return out
+
+
+def wh_rows(raw: Path, attached: dict[str, list[dict]] | None = None) -> list[dict]:
+    attached = attachments(raw) if attached is None else attached
     rows = []
     for p in sorted((raw / "white_house").glob("*.json")):
         it = json.loads(p.read_text(encoding="utf-8"))
@@ -255,7 +294,8 @@ def wh_rows(raw: Path) -> list[dict]:
         body = wh_body(it.get("html") or "")
         subtype = next((_SUBTYPE[c] for c in it.get("categories") or [] if c in _SUBTYPE), None) or infer_subtype(body)
         cls = classify.presidential(subtype, title, body)
-        ext = extract(body, title)
+        files = attached.get(f"wh:{p.stem}", [])
+        ext = extract(body, title, attached=[f["text"] for f in files])
         key = f"WH:{p.stem}"
         rows.append({
             "doc_id": f"wh:{p.stem}", "source": "white_house", "agency": sources.PRESIDENT, "number": p.stem,
@@ -269,21 +309,23 @@ def wh_rows(raw: Path) -> list[dict]:
             "stage_rule": cls.get("stage_rule"), "product": classify.product_phrase(title),
             "countries": ext["target_countries"] or countries.countries_in(title),
             "keys": [key], "cites": [c for c in ext.pop("cites") if c != key], "text_chars": len(body), **ext,
-            "_search": norm_title(body),
+            "attachments": [f["name"] for f in files], "_search": norm_title(body),
         })
     return rows
 
 
 # ---------------------------------------------------------------- CBP messages
 
-def csms_rows(raw: Path) -> list[dict]:
+def csms_rows(raw: Path, attached: dict[str, list[dict]] | None = None) -> list[dict]:
+    attached = attachments(raw) if attached is None else attached
     rows = []
     for p in sorted((raw / "csms").glob("*.json")):
         it = json.loads(p.read_text(encoding="utf-8"))
         title = re.sub(r"\s+", " ", it.get("title") or "").strip()
         body = tx.clean(it.get("html") or "")
         cls = classify.csms(title, body)
-        ext = extract(body, title)
+        files = attached.get(f"csms:{it['number']}", [])
+        ext = extract(body, title, attached=[f["text"] for f in files])
         key = f"CSMS:{it['number']}"
         short = re.sub(r"^CSMS\s*#\s*\d+\s*-\s*", "", title)
         rows.append({
@@ -297,7 +339,7 @@ def csms_rows(raw: Path) -> list[dict]:
             "stage_rule": cls.get("stage_rule"), "product": classify.product_phrase(short) or short,
             "countries": ext["target_countries"] or countries.countries_in(short),
             "keys": [key], "cites": [c for c in ext.pop("cites") if c != key], "text_chars": len(body), **ext,
-            "_search": norm_title(" ".join([title, body])),
+            "attachments": [f["name"] for f in files], "_search": norm_title(" ".join([title, body])),
         })
     return rows
 
@@ -569,12 +611,14 @@ def link_twins(rows: list[dict]) -> None:
 def cite_titles(rows: list[dict]) -> None:
     """Until the Federal Register numbers it (3 to 11 days after signing), a presidential action is cited by title:
     'the Executive Order of February 1, 2025 (Imposing Duties To Address ...)'. Every in-scope presidential action
-    is known by its normalised title (`TITLE:` key); a text that contains that title cites it."""
+    is known by its whole normalised title (`TITLE:` key); a text that contains that title cites it. Titles can share
+    their first 120 characters and differ after them: the two modifications of 8 September 2026 of the Section 338
+    duties end '... With Respect to Alcoholic Beverages' and '... With Respect to Motor Vehicles'."""
     titles = {}
     for r in rows:
         t = norm_title(r["title"])
         if r["agency"] == sources.PRESIDENT and (r.get("rule") or "").startswith("in.") and len(t) >= MIN_TITLE:
-            titles[t] = f"TITLE:{t[:120]}"
+            titles[t] = f"TITLE:{t}"
             r["keys"] = list(dict.fromkeys([*r["keys"], titles[t]]))
     for r in rows:
         text = r.pop("_search", None)
@@ -612,7 +656,8 @@ def renumber_cases(rows: list[dict]) -> None:
 
 def load(raw: Path, as_of: datetime | None = None, since: date = sources.SINCE) -> list[dict]:
     """Every document in the archive that was public by `as_of` (all of them when None)."""
-    rows = fr_rows(raw) + wh_rows(raw) + csms_rows(raw) + usitc_rows(raw, since) + ustr_rows(raw)
+    attached = attachments(raw)
+    rows = fr_rows(raw) + wh_rows(raw, attached) + csms_rows(raw, attached) + usitc_rows(raw, since) + ustr_rows(raw)
     for r in rows:
         r.setdefault("same_as", [])
     if as_of is not None:

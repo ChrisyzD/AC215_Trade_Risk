@@ -181,6 +181,22 @@ def test_goods_only_shared_documents_list_are_kept_apart():
     assert official.view(old, T0).hs4 == {"0406"}
 
 
+def test_goods_follow_the_registrys_running_list():
+    """As the registry's running list stood at each document: a shared document's codes listed under the measure's
+    own chapter 99 heading are its own (`hs4_own`: CBP's one list for all three Section 338 duties), and a heading a
+    later document took off is gone from then on (`hs4_removed`)."""
+    cars = measure("s338-cars", "s338", "Motor Vehicles", [
+        doc("2026-07-20T21:00:00+00:00", "Motor Vehicles", "passed", ["CA"], ["8703", "3920"]),
+        {**doc("2026-08-25T15:00:00+00:00", "CSMS Section 338 list", "passed", ["CA"], ["0406"], shared=True),
+         "hs4_own": ["8708", "8433"]},
+        {**doc("2026-10-25T15:00:00+00:00", "Further Modifying the Scope", "passed", ["CA"]),
+         "hs4_removed": ["3920", "8433"]}], countries=["CA"])
+    v = official.view(cars, datetime(2026, 9, 1, tzinfo=UTC))
+    assert v.hs4 == {"8703", "3920", "8708", "8433"} and v.hs4_shared == {"0406"}
+    v = official.view(cars, datetime(2026, 11, 1, tzinfo=UTC))
+    assert v.hs4 == {"8703", "8708"} and v.hs4_shared == {"0406"}
+
+
 # --- linking ----------------------------------------------------------------------------------------------------------
 
 def test_a_report_links_to_the_measure_its_basis_countries_and_goods_point_to():

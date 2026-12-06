@@ -56,6 +56,15 @@ class Archive:
                                  "guid": number, "published_at": at, "categories": [], "html": f"<p>{body}</p>",
                                  "number": number, "first_seen_at": at}))
 
+    def attachment(self, doc_id: str, name: str, text: str) -> None:
+        """A file a post or a CBP message links, as the attachments source stores it (its text, its meta)."""
+        folder = self.raw / "attachments"
+        folder.mkdir(parents=True, exist_ok=True)
+        stem = f"{name[:-4]}-{len(list(folder.glob('*.meta.json'))):08x}"
+        (folder / f"{stem}.txt").write_text(text)
+        (folder / f"{stem}.meta.json").write_text(json.dumps({"url": f"https://example/{name}", "name": name,
+                                                              "linked_from": [doc_id], "text_by": "pdftotext -layout"}))
+
     def ustr_press(self, slug: str, title: str, day: str, first_seen: str = "2026-12-05T22:04:33+00:00") -> str:
         """A release as the archive holds it: listed under its day, first seen when the source was added."""
         from trade_risk_registry.official.pull import ustr_id
@@ -252,6 +261,64 @@ def test_section_338_siblings_share_documents_not_details(tmp_path):
     assert "goods_only_in_shared_documents" not in mv["review_reasons"]
     meas = pd.read_parquet(tmp_path / f"as-of-{DEC1:%Y%m%dT%H%M}" / "measures.parquet")
     assert list(meas.set_index("title").loc[MV_TITLE, "hs_shared"]) == ["0404.10"]
+
+
+def test_section_338_goods_are_the_running_list_of_its_annexes_and_cbps_list(tmp_path):
+    """Each duty's goods are what its annex lists under its chapter 99 heading; CBP's one list for all three duties
+    gives each the codes under its own heading (`hs4_own` on the shared entry); a later list takes codes off first
+    ('Products No Longer Covered'), then adds; a code an exemption lists is not goods."""
+    from trade_risk_registry.official.pull import wh_id
+    a = Archive(tmp_path)
+    start = ("articles of Canada shall be subject to an additional 50 percent ad valorem rate of duty, effective with "
+             "respect to goods entered for consumption on or after 12:01 a.m. eastern daylight time on August 19, 2026.")
+    annex = {"Alcoholic Beverages": ("9903.03.12", ["2204.21.50"]), "Dairy": ("9903.03.13", ["0406.10.04", "0402.10.10"]),
+             "Motor Vehicles": ("9903.03.14", ["8433.11.00", "3920.10.00", "8708.29.50"])}
+    for i, (what, (heading, codes)) in enumerate(annex.items()):
+        slug = f"imposing-additional-duties-{what.lower().replace(' ', '-')}"
+        a.white_house(slug, MV_TITLE.replace("Motor Vehicles", what), f"2026-07-20T22:0{i}:00+00:00", AUTH_338 + start)
+        post = "wh:" + wh_id(f"https://www.whitehouse.gov/presidential-actions/2026/07/{slug}/")
+        a.attachment(post, f"Annex-{i}.pdf", f"Annex {'I' * (i + 1)}\nA. Effective ... Heading {heading} applies to "
+                                             "articles classifiable in the following provisions:\n" + "\n".join(codes))
+        a.fr_doc("president", _fr(f"2026-1499{i}", MV_TITLE.replace("Motor Vehicles", what), "2026-07-23",
+                                  signing_date="2026-07-20", presidential_document_number=f"1104{6 + i}"),
+                 AUTH_338 + start)
+    a.csms("70054007", "Section 338 Additional Duties on Certain Goods of Canada", "2026-08-25T15:00:00+00:00",
+           "Pursuant to Proclamations 11046, 11047, and 11048, see the attached list. Section 338 HTS LIST.pdf")
+    a.attachment("csms:70054007", "Section 338 HTS LIST.pdf",
+                 "9903.03.12\n2208.30.60\n9903.03.13\n0406.10.04\n9903.03.14\n8708.29.50\n8708.99.81\n"
+                 "The duties imposed by headings 9903.03.12 to 9903.03.14 shall not apply to articles of civil aircraft "
+                 "classifiable in the following provisions:\n8708.29.50 4011.30.00\n")
+    a.csms("70314289", "Further Modifying Section 338 Additional Duties on Motor Vehicles", "2026-10-29T14:03:25+00:00",
+           "Pursuant to Proclamation 11048, see the attached list. Further Modified HTS LIST.pdf")
+    a.attachment("csms:70314289", "Further Modified HTS LIST.pdf",
+                 "Part A. - Products No Longer Covered\n9903.03.14\n8433.11.00\n3920.10.00\n"
+                 "Part B. - New Products Covered\n9903.03.14\n8716.39.00\n")
+    a.save()
+    ms = {m["title"].split("Respect to ")[-1]: m for m in _built(tmp_path).values() if m["instrument"] == "s338"}
+    alcohol, dairy, mv = ms["Alcoholic Beverages"], ms["Dairy"], ms["Motor Vehicles"]
+    assert alcohol["hs"] == ["2204.21", "2208.30"] and dairy["hs"] == ["0402.10", "0406.10"]
+    assert mv["hs"] == ["8708.29", "8708.99", "8716.39"] and mv["hs_removed"] == ["3920.10", "8433.11"]
+    assert "4011.30" not in alcohol["hs"] + alcohol["hs_shared"] + mv["hs"] + mv["hs_shared"]     # civil aircraft
+    assert alcohol["hs_shared"] == [] and "goods_only_in_shared_documents" not in alcohol["review_reasons"]
+    cbp = next(e for e in alcohol["timeline"] if e["doc_id"] == "csms:70054007")
+    assert (cbp["shared"], cbp["hs4"], cbp["hs4_own"]) == (True, [], ["2208"])
+    later = next(e for e in mv["timeline"] if e["doc_id"] == "csms:70314289")
+    assert (later["hs4"], later["hs4_removed"]) == (["8716"], ["3920", "8433"])
+    docs = pd.read_parquet(tmp_path / f"as-of-{DEC1:%Y%m%dT%H%M}" / "documents.parquet").set_index("doc_id")
+    assert list(docs.loc["csms:70054007", "attachments"]) == ["Section 338 HTS LIST.pdf"]
+
+
+def test_titles_that_share_their_start_are_two_keys():
+    """The two modifications of 8 September 2026 share their first 120 characters: each is its own key, and a text
+    that cites one cites that one only."""
+    base = ("Further Modifying the Scope of Products of Canada Subject to the Additional Duties Imposed To Offset "
+            "Canadian Discrimination Against the Commerce of the United States With Respect to ")
+    rows = [{"title": base + w, "agency": sources.PRESIDENT, "rule": "in.president", "keys": [], "cites": []}
+            for w in ("Alcoholic Beverages", "Motor Vehicles")]
+    rows.append({"title": "CSMS # 1", "agency": "cbp", "rule": "out.csms", "keys": [], "cites": [],
+                 "_search": documents.norm_title(f"Pursuant to the Proclamation of September 8, 2026 ({base}Motor Vehicles)")})
+    documents.cite_titles(rows)
+    assert rows[0]["keys"] != rows[1]["keys"] and rows[2]["cites"] == rows[1]["keys"]
 
 
 def test_a_cbp_message_that_cites_an_action_by_title_joins_it(tmp_path):

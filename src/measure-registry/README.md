@@ -259,9 +259,11 @@ watch loop into `data/official`, and the API serves it at `/v2/official`
 | USITC HTS | The release list; chapter 99 of each current release | `hts/` | Confirmation only. Older releases are PDFs, so a heading's first release is known only from the first snapshot on |
 | USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties; their votes, and the scheduled conference, hearing, vote and determination days | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day, and again when the code keeps more of a record (`IDS_REDUCER`) |
 | USTR press releases | Every release listed on the press office's year pages (day, title, link); the page of each one whose headline announces a Section 301 step | `ustr_press/`, `ustr_press/text/`, `ustr_press/listings/` | USTR announces an investigation or an action days before its Federal Register notice. The listing gives only a day, so a release counts as public from the end of that day in Washington, or from our first sighting when that is earlier |
+| Attachments | The PDFs a stored White House post links (its annexes, not its own print `eo-NNNNN.pdf`) and the files a CSMS message attaches (CBP's lists), each fetched once, with its text | `attachments/<name>-<hash>.pdf`, `.txt`, `.meta.json` (`linked_from`: the documents that link it); `csms/pages/` | A message only names its files ("ANNEX-I-DAIRY.pdf"): its bulletin page, which links them, is fetched once for a message that names a PDF. Text by poppler's `pdftotext -layout` (the Docker image installs `poppler-utils`; run locally, install it too): it keeps an annex's labels with their lists. A file's text is read again, offline, when the extractor changes (`TEXT_BY`) |
 
 Every stored item carries when it was fetched; `raw/pulls.jsonl` has one line per pull. A source that fails is
-reported and the others still run.
+reported and the others still run. Attachments runs after the White House and CSMS sources, from what they stored;
+it needs `pdftotext` only when it has a file to read.
 
 ### Outputs
 
@@ -270,19 +272,24 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
 - `documents.parquet`: one row per document, in scope or not. `doc_id` (`fr:`, `wh:`, `csms:`, `usitc:`, `ustr:`), source,
   agency, number, title, url, `published_on`, `signed_on`, `public_inspection_at`, `available_at` (when it became
   public), `instrument`, `stage`, `role`, the rules that decided them (`rule`, `stage_rule`), `product`,
-  `countries`, `effective_times` (each with the sentence it came from), `in_transit_until`, `rates`, `hs`, `ch99`,
-  `keys` (identifiers it is known by) and `cites` (identifiers it names), `same_as` (its other appearance),
-  `announces` (the notice a USTR release is tied to), `deadlines` (the dates still ahead that it sets: see
-  [the next official date](#the-next-official-date)).
+  `countries`, `effective_times` (each with the sentence it came from), `in_transit_until`, `rates`, `hs` (the codes
+  its lists cover), `hs_removed` (the codes a list takes off), `codes` (each listed code as written, with its role
+  and the chapter 99 heading its list sits under: see [goods](#goods)), `ch99`, `ch99_defined` (the headings whose
+  list of goods it writes), `attachments` (the files read with it), `keys` (identifiers it is known by) and `cites`
+  (identifiers it names), `same_as` (its other appearance), `announces` (the notice a USTR release is tied to),
+  `deadlines` (the dates still ahead that it sets: see [the next official date](#the-next-official-date)).
 - `measures.parquet` and `measures.json`: one row per measure. `measure_id` (stable: instrument plus its first
   document's key, e.g. `s232-fr-2025-13100`, `adcvd-a-570-198`; a safeguard by its investigation, `s201-ta-201-79`),
   `aliases` (ids the measure had or would have had without its earlier steps), `instrument`, `title`, `product`,
   `countries` or `all_partners`, `stage` (proposal, passed, in_force), `status` (active, ended), `in_force_evidence`,
   `proposed_at`, `passed_at`, `effective_at` and the document that states it, `in_transit_until`, `in_force_at`,
   `ended_at`, `next_date` with its kind and label, `passed_date` with its kind and label, `dates`
-  ([the next official date](#the-next-official-date)), `rates`, `hs`, `ch99`, `hts_release`, `needs_review` and the reasons, and
+  ([the next official date](#the-next-official-date)), `rates`, `hs`, `hs_removed` (subheadings taken off, none of
+  their lines left), `ch99`, `hts_release`, `needs_review` and the reasons, and
   the `timeline` (every document and dated USITC step, plus the start time, each with its link). Each document's
-  entry also says what that document names: `countries`, `all_partners`, `hs4` (its HS headings), `rates` (the duty
+  entry also says what that document names: `countries`, `all_partners`, `hs4` (the HS headings it put on the list,
+  or for a shared document the headings it lists), `hs4_own` (a shared document's headings listed under this
+  measure's own chapter 99 heading), `hs4_removed` (headings that left the list with it), `rates` (the duty
   rates a decision or an implementation notice sets), `starts` (the start times a decided document sets) and
   `shared` (it sits on other measures too), and the measure's `schedule` lists its start as known over time
   (`known_at`, `effective_at`), so a reader can see the measure as it stood at any time (the API's linker and
@@ -352,6 +359,40 @@ the FR) exist for it, else `text`. AD/CVD: in force from Commerce's order. Expor
 date. Eastern time is converted to UTC with the US daylight-saving rules (no tz database needed).
 
 **Point in time**: `--as-of` keeps only documents with `available_at` by then (and USITC steps dated by then).
+
+#### Goods
+
+A document's codes come from its text and from each file it links, read on its own (`text.code_lines`,
+`documents.goods_of`):
+
+- **What is a code.** A dotted tariff line ("2208.30.6020"), cut to six digits in `hs`. A heading ("heading 8703")
+  counts too, and so does a whole list stated as HTSUS headings ("HTSUS headings 0404, 1702, 1703, 2202-2208, and
+  8711", a range within one chapter written out).
+- **What is not.**
+  - A section of a regulation or a statute: "5 CFR 1320.13", the Paperwork Reduction Act clearance that
+    "Adjusting Imports of Automobiles" had read as goods.
+  - In an annex, a description's reference written mid-line ("other than of heading 6203.41.25", "not in 4412.33").
+    A code that starts its line is an entry, its description wrapped around it.
+- **What a list does with its codes.** It covers them by default.
+  - **Removed:** "deleting the following", "Products No Longer Covered", "Removed from Scope ... will not be
+    subject to".
+  - **Exempt:** "the duties imposed by ... shall not apply to ... the following", or an annex noted "listed in this
+    Annex are not covered by the duties". Exempt codes are not goods.
+  - **Reach.** A role holds for its list: up to the next one, or a gap of 1,500 characters. An annex's note holds to
+    the next annex, and a line that starts an annex starts afresh.
+  - **Overlaps.** A code a document lists plainly and also exempts is an amendment of the exemption note ("inserting
+    in the new subdivision (v)(iii)(a) the following provisions"), so it is not goods. A code listed under a
+    chapter 99 heading stays (CBP's civil-aircraft carve-out from the motor-vehicle list).
+- **Whose goods.** The chapter 99 heading a list sits under says whose goods they are: a line holding only
+  "9903.03.14" (CBP's lists), "Heading 9903.03.13 applies to articles ...", "corresponding to HTSUS 9903.03.14".
+- **The running list** (`measures.goods`). Each measure takes its documents in the order they became public.
+  - Each document first takes codes off, then puts codes on. A line of 8 digits or more takes its longer lines
+    with it. A shorter code takes only itself.
+  - A code under a heading that another measure's own documents define goes to that measure.
+  - A document shared with other measures puts on the list only the codes under this measure's own heading. The
+    rest is `hs_shared`.
+  - Each timeline entry says what changed (`hs4`, `hs4_own`, `hs4_removed`), so the API rebuilds the list at any
+    time.
 
 ### The next official date
 
@@ -450,9 +491,14 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
 
 - **The CSMS archive starts on 2026-09-15.** Measures that started earlier have `in_force_evidence: cbp` only when CBP
   also put a notice in the Federal Register (it did for the 2025 IEEPA duties); otherwise `text`.
-- **Rates, HS codes and countries are what the texts name**, not what a measure covers: an annex of exempted goods
-  adds its codes, and a rate mentioned as background is listed. Countries come from the title, else from the
-  countries the text keeps returning to after "articles of".
+- **Rates, HS codes and countries are what the texts name.** HS codes are read as [goods](#goods) say: a list the
+  text calls exempt or removed is not goods. An exemption list that does not say so stays covered. A rate mentioned
+  as background is listed. Countries come from the title, else from the countries the text keeps returning to after
+  "articles of".
+- **Annexes printed only in the Federal Register are not read.** The FR prints them as images, and no White House
+  post links them. "Adjusting Imports of Automobiles and Automobile Parts" (Proclamation 10908, Annex I) therefore
+  has no goods of its own. It is flagged `goods_only_in_shared_documents` and matched on country and legal basis.
+  Codes written without dots ("05080000", the April 2025 reciprocal tariff's Annex II) are not read.
 - **Several start times** (phased duties, parts after vehicles) give the earliest; such measures are flagged
   `several_effective_times`.
 - **One order ending many measures** ("Ending Certain Tariff Actions") ends every measure it cites; flagged
@@ -476,12 +522,12 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
 | `cli.py` | `registry fetch-fr`, `registry build`; `registry official-pull`, `registry official-build` |
 | `official/sources.py` | The official record's sources, politeness and folder (refuses the sealed data folder) |
 | `official/net.py` | The official record's only network access: one GET at a time, retries |
-| `official/pull.py` | One function per source into `raw/`; one line per pull in `pulls.jsonl` |
-| `official/text.py` | Effective times (Eastern to UTC), in-transit cutoffs, rates, HTS codes, citations, authorities, target countries (pure) |
+| `official/pull.py` | One function per source into `raw/` (attachments read with `pdftotext`); one line per pull in `pulls.jsonl` |
+| `official/text.py` | Effective times (Eastern to UTC), in-transit cutoffs, rates, HTS codes with their lists' roles and headings, citations, authorities, target countries (pure) |
 | `official/countries.py` | Country names and Commerce country codes to ISO codes |
 | `official/classify.py` | Scope, instrument, stage and role of each document (pure) |
-| `official/documents.py` | Raw archive to one row per document; White House and FR twins; title citations |
-| `official/measures.py` | Acts, grouping into measures, start times, stages, timelines |
+| `official/documents.py` | Raw archive to one row per document, its attachments' codes included; White House and FR twins; title citations |
+| `official/measures.py` | Acts, grouping into measures, start times, stages, timelines, the running list of goods |
 | `official/build.py` | Writes the tables and the manifest, or a point-in-time build |
 
 ### Earlier steps, run on 2026-12-05
@@ -528,3 +574,38 @@ was met by a notice within 12 days of the date (Commerce signs on the day, the F
 later; the grace above measures this per agency). Of the 157 earlier ones, 62 came weeks late, 60 of them due between October 2025 and February 2026: "Due to
 the lapse in appropriations and Federal Government shutdown, on November 14, 2025, Commerce tolled all deadlines in
 administrative proceedings by 47 days", as later notices say in a footnote. No notice per case moved those dates.
+
+### Goods from annexes and CBP's lists, run on 2026-12-05
+
+**Archive.** 58 attachments, 19 MB: White House annexes and CBP's lists, from 4 CSMS bulletin pages. The new build
+has the same 357 measures as the build of the same day without them. One document moved: an October 2026
+modification of the motor-vehicle duty had sat on the alcohol duty too, because the `TITLE:` key kept only 120
+characters.
+
+**Section 338.** Each duty's running list, just before CBP's message 70314289, equals CBP's consolidated list line
+for line:
+
+| Measure | Heading | Lines (ours / CBP's) | Headings now |
+|---|---|---|---|
+| Alcohol duty | 9903.03.12 | 101 / 101 | 24 |
+| Dairy duty | 9903.03.13 | 52 / 52 | 13 |
+| Motor-vehicle duty | 9903.03.14 | 591 / 591 | 214 |
+
+The bans have the headings of their own annexes: dairy 0404, 1702, 1703, 2202; motor vehicles 8711; alcohol
+2203-2208.
+
+**Other measures.**
+- The blanket duties have no goods of their own again, that is all goods: the reciprocal tariff, Section 122, and the
+  Brazil IEEPA duty, which drops from 132 headings to none. The two Section 301 actions on Brazil and on "various
+  economies" drop from 384 to 5 and from 13 to 0. In each case their exemption lists had been read as goods.
+- Section 232 measures gain goods from their annexes: trucks 1 to 42, timber 0 to 5, drones 0 to 4, semiconductors
+  0 to 2.
+- The metals' shared lists now leave out Annex II ("Removed from Scope").
+- Pharmaceuticals and polysilicon lose "1320.13".
+
+**Links**, on the 494 policy reports of the committed seed (each on its own day): 489 are unchanged.
+- **Right:** a report on tariffs on Canadian art now links the motor-vehicle duty, whose list includes chapter 97. A
+  report on Chile loses a Section 301 measure it had matched only through that measure's exemption list.
+- **Losses:** three reports on the three Section 338 bans together keep only the ban whose heading they name (8711
+  or 1703). Layer 3 wrote the other goods as chapters ('22', '04'), and the linker's margin (1.0) drops a sibling
+  that matches by chapter only.
