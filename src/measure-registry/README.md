@@ -390,7 +390,10 @@ A document's codes come from its text and from each file it links, read on its o
     with it. A shorter code takes only itself.
   - A code under a heading that another measure's own documents define goes to that measure.
   - A document shared with other measures puts on the list only the codes under this measure's own heading. The
-    rest is `hs_shared`.
+    rest is `hs_shared`, except codes that another measure holding the document already had on its own list by
+    then: those are that measure's and are not lent. CBP's message on the three Section 338 bans lists "HTSUS
+    headings 0404, 1702, 1703, 2202-2208, and 8711" once. Each ban's annex says which are its own, so none is lent
+    to the other five Section 338 measures.
   - Each timeline entry says what changed (`hs4`, `hs4_own`, `hs4_removed`), so the API rebuilds the list at any
     time.
 

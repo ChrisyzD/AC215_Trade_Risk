@@ -141,8 +141,13 @@ building, to confirm:
     CBP's consolidated list line for line (alcohol 101, dairy 52, motor vehicles 591).
   - **Bans.** Each ban has the headings of its own annex (dairy 0404, 1702, 1703, 2202; motor vehicles 8711; alcohol
     2203-2208).
-  - **Matching.** A dairy importer from Canada now gets the dairy and alcohol duties: the September modification
-    added cheeses to the alcohol list.
+  - **Matching.** A cheese importer from Canada gets the alcohol duty and the motor-vehicle duty, not the dairy duty.
+    CBP's list puts 23 cheese lines under the alcohol duty's 9903.03.12 (added by the September modification) and
+    0406.90.99 under 9903.03.14. The dairy duty's 52 lines include whey (0404) but no cheese. A shared document
+    lends a measure only the codes that none of the other measures holding it already has (2026-12-05, after
+    7ce5fff). Whey, whisky and motorcycles each matched all six measures through CBP's one message on the three
+    bans. Now each matches only the measures whose own lists hold it: whisky the alcohol duty, the alcohol ban and
+    the motor-vehicle duty.
   - **Cleanup.** The same reading drops exemption lists that had been read as goods: the Section 301 Brazil action
     (384 headings to 5) and the Brazil IEEPA duty (132 to none, that is all goods). It also drops "5 CFR 1320.13",
     which "Adjusting Imports of Automobiles" had as its only heading. That measure's list (Proclamation 10908,

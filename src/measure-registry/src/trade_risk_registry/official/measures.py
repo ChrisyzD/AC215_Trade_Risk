@@ -57,6 +57,7 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -753,11 +754,30 @@ def defined_headings(m: Measure, shared: frozenset[int] = frozenset()) -> frozen
     return frozenset(h for a in m.acts if not (split and id(a) in shared) for d in a.docs for h in d.get("ch99_defined") or [])
 
 
+Owned = Callable[[int, str], tuple[frozenset[str], frozenset[str]]]
+
+
+def owned_by(codes: dict[str, str], before: str) -> tuple[frozenset[str], frozenset[str]]:
+    """The codes (digits) that came on a list by `before` (code -> when, from `goods`), and every prefix of them of
+    four digits or more: what `is_theirs` looks codes up in."""
+    full = frozenset(_digits(c) for c, at in codes.items() if at <= before)
+    return full, frozenset(f[:k] for f in full for k in range(4, len(f) + 1))
+
+
+def is_theirs(code: str, owned: tuple[frozenset[str], frozenset[str]]) -> bool:
+    """A code is on a list when it is one of its lines, a heading over them, or a line under one of them."""
+    full, prefixes = owned
+    d = _digits(code)
+    return d in prefixes or any(d[:k] in full for k in range(4, len(d)))
+
+
 def goods(m: Measure, shared: frozenset[int] = frozenset(), mine: frozenset[str] = frozenset(),
-          anyone: frozenset[str] = frozenset()) -> tuple[dict[str, dict], list[str], list[str], list[str]]:
+          anyone: frozenset[str] = frozenset(), theirs: Owned | None = None
+          ) -> tuple[dict[str, dict], list[str], list[str], list[str], dict[str, str]]:
     """The measure's goods as a running list, document by document in the order they became public: (what each
     document did to the list, for its timeline entry; the list at the end, as `hs` writes it; what shared documents
-    list, `hs_shared`; the subheadings that came off the list, none of their lines left on it, as `hs` writes them).
+    list, `hs_shared`; the subheadings that came off the list, none of their lines left on it, as `hs` writes them;
+    when each code first came on the list, for its siblings' `theirs`).
 
     A document's lists (documents.goods_of) first take codes off, then put codes on. A tariff line taken off (eight
     digits or more) takes every longer code under it ('2208.30.60' takes '2208.30.6020' too), so a line replaced by
@@ -766,22 +786,27 @@ def goods(m: Measure, shared: frozenset[int] = frozenset(), mine: frozenset[str]
     chapter 99 heading whose list another measure's own documents write (`anyone`, not `mine`) is that measure's.
     A document this measure shares with others (a tariff instrument's) puts on the list only the codes listed under a
     heading of `mine`; the rest of what it covers is listed as shared, and what it takes off is left to the measure
-    whose list it is. A document without its codes (a USITC record) covers the codes in its `hs`."""
+    whose list it is. A shared code that another measure holding the document already had on its own list by then
+    (`theirs(id(act), when)`) is that measure's and is not lent: CBP's message on the three Section 338 bans lists
+    'HTSUS headings 0404, 1702, 1703, 2202-2208, and 8711' once for all three, and each ban's annex says which are its
+    own. A document without its codes (a USITC record) covers the codes in its `hs`."""
     split = m.instrument in TARIFF
-    docs = sorted(((d, split and id(a) in shared) for a in m.acts for d in a.docs),
+    docs = sorted(((d, a, split and id(a) in shared) for a in m.acts for d in a.docs),
                   key=lambda x: (x[0].get("available_at") or "", x[0]["source"]))
     state: dict[str, None] = {}
     listed: dict[str, None] = {}
     taken: dict[str, None] = {}
+    since: dict[str, str] = {}
     per_doc: dict[str, dict] = {}
-    for d, is_shared in docs:
+    for d, a, is_shared in docs:
         lines = d["codes"] if d.get("codes") is not None else [[h, "covered", ""] for h in d.get("hs") or []]
         add, drop, other = [], [], []
+        owned = theirs(id(a), d.get("available_at") or "") if is_shared and theirs else None
         for code, role, heading in lines:
             if heading and heading in anyone and heading not in mine:
                 continue
             if is_shared and not (heading and heading in mine):
-                if role == "covered":
+                if role == "covered" and not (owned and is_theirs(code, owned)):
                     other.append(code)
                 continue
             (drop if role == "removed" else add).append(code)
@@ -793,6 +818,7 @@ def goods(m: Measure, shared: frozenset[int] = frozenset(), mine: frozenset[str]
                 taken[c] = None
         for c in add:
             state[c] = None
+            since.setdefault(c, d.get("available_at") or "")
         listed.update(dict.fromkeys(other))
         e = {"hs4": sorted({_digits(c)[:4] for c in (other if is_shared else add)})}
         if is_shared and add:
@@ -801,10 +827,11 @@ def goods(m: Measure, shared: frozenset[int] = frozenset(), mine: frozenset[str]
             e["hs4_removed"] = sorted(gone)
         per_doc[d["doc_id"]] = e
     hs = sorted({_cut(c) for c in state})
-    shared_hs = sorted({_cut(c) for c in listed} - set(hs))
+    on_list = owned_by(dict.fromkeys(state, ""), "")       # a shared heading over the measure's own lines adds nothing
+    shared_hs = sorted({_cut(c) for c in listed if not is_theirs(c, on_list)})
     left = [_digits(c) for c in state]       # a subheading counts as taken off only when none of its lines is left
     removed = sorted({_cut(c) for c in taken if not any(x.startswith(_digits(_cut(c))) for x in left)})
-    return per_doc, hs, shared_hs, removed
+    return per_doc, hs, shared_hs, removed, since
 
 
 # ---------------------------------------------------------------- the dates ahead
@@ -940,11 +967,12 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
 
 def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: frozenset[int] = frozenset(),
               borrowed: list[dict] | None = None, voided: list[datetime] | None = None,
-              mine: frozenset[str] = frozenset(), anyone: frozenset[str] = frozenset()) -> dict:
+              mine: frozenset[str] = frozenset(), anyone: frozenset[str] = frozenset(),
+              theirs: Owned | None = None) -> dict:
     """One measure as a row. `shared`: the ids of acts that sit on more than one measure (see the module docstring).
     `borrowed`, `voided`: an aligned countervailing case's dates from its antidumping companion (measure_dates).
     `mine`, `anyone`: the chapter 99 headings whose list of goods this measure's own documents write, and any
-    measure's (`goods`)."""
+    measure's; `theirs`: what the other measures holding a shared act had on their own lists by a time (`goods`)."""
     acts = sorted(m.acts, key=lambda a: a.available_at)
     root = next((a for a in acts if a.role in ("root", "member") and a.stage in ("proposal", "passed")), acts[0])
     if m.instrument == "adcvd":
@@ -1020,7 +1048,7 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     own = [a for a in acts if not (split and id(a) in shared)]
     others = [a for a in acts if split and id(a) in shared]
     rates = sorted(_rates_of(own), reverse=True)
-    per_doc, hs, hs_shared, hs_removed = goods(m, shared, mine, anyone)
+    per_doc, hs, hs_shared, hs_removed, _ = goods(m, shared, mine, anyone, theirs)
     ch99 = sorted(_codes_of(own, "ch99"))
     rates_shared = sorted(_rates_of(others) - set(rates), reverse=True)
     ch99_shared = sorted(_codes_of(others, "ch99") - set(ch99))
@@ -1160,11 +1188,25 @@ def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = 
     companions = _companions(measures)
     defined = {id(m): defined_headings(m, shared) for m in measures}
     anyone = frozenset().union(*defined.values())
+    # each measure's own list first (when each code came on it), so a shared document lends a measure only the codes
+    # none of the others holding it had on their own lists by then (`goods`)
+    since = {id(m): goods(m, shared, defined[id(m)], anyone)[4] for m in measures}
+    holders: dict[int, list[Measure]] = defaultdict(list)
+    for m in measures:
+        for a in m.acts:
+            if id(a) in shared:
+                holders[id(a)].append(m)
+
+    def theirs_of(m: Measure) -> Owned:
+        def theirs(act: int, before: str) -> tuple[frozenset[str], frozenset[str]]:
+            return owned_by({c: t for o in holders.get(act, []) if o is not m for c, t in since[id(o)].items()}, before)
+        return theirs
+
     out = []
     for m in measures:
         lent = [commerce_final_dates(o) for o in companions.get(id(m), [])]
         out.append(summarise(m, as_of, hts_first or {}, shared, [x for found, _ in lent for x in found],
-                             [t for _, silent in lent for t in silent], defined[id(m)], anyone))
+                             [t for _, silent in lent for t in silent], defined[id(m)], anyone, theirs_of(m)))
     seen: dict[str, int] = defaultdict(int)
     for r in out:                       # two measures with one id (rare: a slug collision) get a suffix
         seen[r["measure_id"]] += 1

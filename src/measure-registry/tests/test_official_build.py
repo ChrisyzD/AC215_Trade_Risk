@@ -293,13 +293,21 @@ def test_section_338_goods_are_the_running_list_of_its_annexes_and_cbps_list(tmp
     a.attachment("csms:70314289", "Further Modified HTS LIST.pdf",
                  "Part A. - Products No Longer Covered\n9903.03.14\n8433.11.00\n3920.10.00\n"
                  "Part B. - New Products Covered\n9903.03.14\n8716.39.00\n")
+    # one message for all three, its headings in one list: each duty's own lines are not lent to its siblings
+    a.csms("70050970", "Certain Canadian Products Subject to Section 338 Duties", "2026-09-28T15:00:00+00:00",
+           "Pursuant to Proclamations 11046, 11047, and 11048, products of Canada classified under HTSUS headings "
+           "0402, 2204, 4011 and 8708 are subject to the additional duties.")
     a.save()
     ms = {m["title"].split("Respect to ")[-1]: m for m in _built(tmp_path).values() if m["instrument"] == "s338"}
     alcohol, dairy, mv = ms["Alcoholic Beverages"], ms["Dairy"], ms["Motor Vehicles"]
     assert alcohol["hs"] == ["2204.21", "2208.30"] and dairy["hs"] == ["0402.10", "0406.10"]
     assert mv["hs"] == ["8708.29", "8708.99", "8716.39"] and mv["hs_removed"] == ["3920.10", "8433.11"]
     assert "4011.30" not in alcohol["hs"] + alcohol["hs_shared"] + mv["hs"] + mv["hs_shared"]     # civil aircraft
-    assert alcohol["hs_shared"] == [] and "goods_only_in_shared_documents" not in alcohol["review_reasons"]
+    # 0402 is dairy's, 2204 alcohol's, 8708 the motor vehicles'; 4011 is no duty's own, so it stays shared for all
+    assert alcohol["hs_shared"] == dairy["hs_shared"] == mv["hs_shared"] == ["4011"]
+    assert "goods_only_in_shared_documents" not in alcohol["review_reasons"]
+    lent = next(e for e in dairy["timeline"] if e["doc_id"] == "csms:70050970")
+    assert (lent["shared"], lent["hs4"]) == (True, ["0402", "4011"])          # its own 0402 is listed, not a sibling's
     cbp = next(e for e in alcohol["timeline"] if e["doc_id"] == "csms:70054007")
     assert (cbp["shared"], cbp["hs4"], cbp["hs4_own"]) == (True, [], ["2208"])
     later = next(e for e in mv["timeline"] if e["doc_id"] == "csms:70314289")
