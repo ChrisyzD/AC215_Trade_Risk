@@ -1,7 +1,8 @@
 # Check a report: the verify agent
 
-2026-12-06. Status: draft, not yet confirmed by the team; built and measured on `feat/official-verification`, not
-committed or deployed (see "Status of the build" at the end). It follows [PLAN_V2.md](PLAN_V2.md) and changes none of its steps. Two other lines can run
+2026-12-06. Status: draft, not yet confirmed by the team; built and measured on `feat/official-verification`,
+committed (`2ff0a10`, 2026-12-07), not pushed or deployed (see "Status of the build" at the end). The user settled
+the open questions on 2026-12-07 ("Confirmed"). It follows [PLAN_V2.md](PLAN_V2.md) and changes none of its steps. Two other lines can run
 beside it: [PLAN_READING.md](PLAN_READING.md) (a model reads the official documents) and
 [PLAN_LINKS.md](PLAN_LINKS.md) (links stored once, from the LLM linker).
 
@@ -97,7 +98,7 @@ link or text
 | A site that refuses robots | robots.txt is honoured with the processor's user agent; when the page cannot be read the user is asked to paste the text |
 | Cost and quota (Vertex AI allows about 6,700 calls a day for the project, shared with layer 3) | At most 8 turns and USD 0.25 a run; a daily cap for verify of its own (USD 3 and 200 runs by default), on disk; two runs at a time; the same link or text asked again within 6 hours gets the stored answer |
 | A slow answer (10 to 60 seconds) | The run is a job: the page posts, then polls, and shows the steps as they happen. Runs are stored, so an answer can be opened again by its link |
-| Privacy | A run stores the link or the text given, the steps and the answer; nothing about the user. The text goes to Vertex AI, as the profile assistant's does |
+| Privacy | A run stores the link, or for a pasted text its title, length and hash, the steps and the answer; nothing about the user. A pasted text is never written to disk (2026-12-07). The text goes to Vertex AI, as the profile assistant's does |
 
 ## Steps
 
@@ -150,12 +151,19 @@ gets.
 - **A live search of the Federal Register** as a fifth tool, for documents the hourly record has not read yet.
 - **Other countries' measures.** The record is US only.
 
-## To confirm
+## Confirmed
 
-1. The five verdicts and their wording.
-2. That the page shows a comparison of rate, date and stage at all (subject to the hand check above).
-3. The daily caps (USD 3, 200 runs) and that a run's text is stored.
-4. Whether a card of "Unconfirmed news" gets a "Check this report" link to the page.
+The user, 2026-12-07, on the questions this section listed:
+
+1. **The verdicts and their wording**: as built, the sixth ("Not finished") included, and the model's own reason
+   shown, marked as the model's.
+2. **The comparison of rate, date and stage**: shown.
+3. **The daily caps** stay at USD 3 and 200 runs. **A pasted text is not stored**: a run keeps its title, its length
+   and its hash (for the reuse of an answer within 6 hours), and holds the text in memory only until the run has read
+   it. Built the same day; a run written before then may still hold its text on disk, and the API no longer serves it.
+4. **A "Check this report" link** on a card of "Unconfirmed news", to `/verify?report=<id>`: wanted.
+5. **The judging rule's second consequence** (precision met, recall short: the agent stays, stored links come from
+   the LLM linker), added before the test sets were opened: accepted.
 
 ## Status of the build
 
@@ -213,11 +221,11 @@ The API's whole suite passes (540 tests) and the web app's (82).
 
 - **Docker.** The compose change (the `verify` volume and three settings) was checked as YAML only: Docker was not
   available on the machine the work was done on. The API and the page were run outside containers.
-- **Not committed, not deployed.** The live deployment needs `API_VERIFY_DIR` on a writable volume and the API's
+- **Not pushed, not deployed.** The live deployment needs `API_VERIFY_DIR` on a writable volume and the API's
   service account allowed to call Vertex AI in `us`.
 - **The answers are not always the same twice.** On stored readings the measures were the same for 102 of 102
   reports asked again. On fetched pages they were the same for 13 of 15.
-- **The link from a card** ("To confirm", 4). The page takes `/verify?report=<id>`; no card links to it yet.
+- **The link from a card** ("Confirmed", 4). The page takes `/verify?report=<id>`; no card links to it yet.
 - **The existing measure beside "no document yet for this step"**, which would close most of the recall gap. It
   changes the answer's form and the instructions, so it needs new labelled storylines: all five sets are read.
 

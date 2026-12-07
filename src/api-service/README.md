@@ -653,7 +653,10 @@ two differ. `verify_prompt.fingerprint()` names the instructions and tool descri
 **Runs are jobs** (`v2/verify_runs.py`, routes in `v2/verify_routes.py`). `POST /v2/verify` starts a run and returns
 its id; the page polls `GET /v2/verify/{id}` and shows the steps as they happen. A run is one JSON file,
 `<API_VERIFY_DIR>/runs/<id>.json`, so an answer can be opened again by its link and survives a restart. It stores
-the link or the text given, the steps and the answer, and nothing about who asked.
+the link, or for a pasted text its title and length, the steps and the answer, and nothing about who asked. A pasted
+text is never written: the runner holds it in memory until the run has read it, and keeps only its hash, so the same
+text asked again still gets the stored answer. A restart before then fails the run with `text_gone` ("Paste it
+again").
 
 | Risk | What is done |
 |---|---|

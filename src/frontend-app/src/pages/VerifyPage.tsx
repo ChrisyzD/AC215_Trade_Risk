@@ -149,7 +149,7 @@ export function VerifyPage() {
                 <textarea id="vf-text" className="input" rows={9} value={text} onChange={(e) => setText(e.target.value)} />
                 <span className="small muted">
                   {text.trim().length > max ? `${text.trim().length.toLocaleString()} characters: more than the ${max.toLocaleString()} a check reads. Paste the article only.`
-                    : `At least ${min} characters. The text is sent to the model and stored with the answer.`}
+                    : `At least ${min} characters. The text is sent to the model, not stored: the answer is.`}
                 </span>
               </div>
             </>

@@ -56,12 +56,25 @@ def test_a_pasted_text_is_checked_and_the_run_is_stored(tmp_path):
     assert [s["label"] for s in run["steps"]] == ["Read the report", "Gave the answer"]
     assert run["started_at"] and run["finished_at"] and len(run["id"]) == 12
     assert r.get(run["id"]) == run and r.get("../../etc/passwd") is None and r.get("0" * 12) is None
-    stored = json.loads((tmp_path / "runs" / f"{run['id']}.json").read_text())
-    assert stored["input"] == {"kind": "text", "text": TEXT, "title": "Whey tariff signed"}
+    stored = (tmp_path / "runs" / f"{run['id']}.json").read_text()
+    assert json.loads(stored)["input"] == {"kind": "text", "title": "Whey tariff signed", "chars": len(TEXT)}
+    body = TEXT.split(".")[0][-40:]                                     # a stretch of the text beyond any title
+    assert body not in stored and all(body not in f.read_text() for f in tmp_path.rglob("*") if f.is_file())
+    assert r._texts == {}                                               # nor held once the run has read it
     day = r.ledger.day()
     assert (day["runs"], day["calls"], day["usd"]) == (1, 2, 0.03)
     shown = verify_runs.public(run | {"input": {"kind": "text", "text": "x" * 500, "title": ""}})
-    assert len(shown["input"]["text"]) == 281 and "key" not in shown
+    assert "text" not in shown["input"] and "key" not in shown          # an older run's text is not served
+
+
+def test_a_pasted_text_lost_before_its_run_reads_it_asks_for_it_again(tmp_path):
+    r = runner(tmp_path)
+    r.store.save({"id": "c" * 12, "status": "queued", "key": "k", "input": {"kind": "text", "title": "", "chars": 99},
+                  "created_at": "2026-12-07T00:00:00+00:00", "started_at": None, "finished_at": None, "steps": [],
+                  "result": None, "error": None})
+    r._work("c" * 12)                                                   # as after a restart: the text was in memory
+    run = r.get("c" * 12)
+    assert run["status"] == "failed" and run["error"]["code"] == "text_gone"
 
 
 def test_a_link_is_fetched_once_and_its_page_is_the_report(tmp_path):

@@ -15,7 +15,10 @@ What keeps the cost bounded (the page is open to anyone):
 
 Where the report comes from: a report of our feed is used as stored (by its id, or when the link is one the feed
 holds), with no fetch; another link is fetched once (agent/fetch.py); pasted text is used as given. What a run
-stores: the link or the text given, the steps and the answer. Nothing about who asked.
+stores: the link, or for a pasted text its title and length, the steps and the answer. A pasted text is held in
+memory until its run has read it and is never written (decided 2026-12-07); a restart before then fails the run,
+and the user pastes it again. Only its hash is kept, so the same text asked again still gets the stored answer.
+Nothing about who asked.
 """
 
 from __future__ import annotations
@@ -138,6 +141,7 @@ class Runner:
         self._pool = ThreadPoolExecutor(max_workers=max(1, config.VERIFY_WORKERS), thread_name_prefix="verify")
         self._lock = threading.Lock()
         self._active: set[str] = set()
+        self._texts: dict[str, str] = {}        # run id -> pasted text, until the run has read it; never on disk
 
     # ---- what the page asks
 
@@ -180,7 +184,7 @@ class Runner:
                 raise Refused("too_short", f"Paste the article's text: at least {TEXT_MIN} characters.")
             if len(text) > TEXT_MAX:
                 raise Refused("too_long", f"That is more than {TEXT_MAX:,} characters. Paste the article only.")
-            inp = {"kind": "text", "text": text, "title": title}
+            inp = {"kind": "text", "title": title, "chars": len(text)}
             key = key_of("text", verify.norm(text))
         else:
             raise Refused("nothing", "Give a link or paste the report's text.")
@@ -201,6 +205,8 @@ class Runner:
                    "created_at": _now().isoformat(timespec="seconds"), "started_at": None, "finished_at": None,
                    "steps": [], "result": None, "error": None}
             self._active.add(run["id"])
+            if inp["kind"] == "text":
+                self._texts[run["id"]] = text
         self.store.save(run)
         self.store.index(key, run["id"])
         if self.inline:
@@ -232,7 +238,10 @@ class Runner:
             run["steps"][-1]["detail"] = f"{page.source}: {page.title}"[:300]
             return verify.Report(title=page.title, text=page.text, url=page.url, source=page.source,
                                  seen=page.published, origin="link")
-        text = inp["text"]
+        with self._lock:
+            text = self._texts.pop(run["id"], None)
+        if text is None:
+            raise Refused("text_gone", "The pasted text is not kept on the server. Paste it again.", 410)
         title = inp.get("title") or text.strip().splitlines()[0][:160]
         return verify.Report(title=title, text=text, origin="text")
 
@@ -270,11 +279,10 @@ class Runner:
             finally:
                 with self._lock:
                     self._active.discard(run_id)
+                    self._texts.pop(run_id, None)
 
 
 def public(run: dict) -> dict:
-    """A run as the page gets it: the pasted text is not echoed back in full."""
-    inp = dict(run["input"])
-    if inp.get("text"):
-        inp["text"] = inp["text"][:280] + ("…" if len(inp["text"]) > 280 else "")
+    """A run as the page gets it: no pasted text (a run written before 2026-12-07 may still hold one)."""
+    inp = {k: v for k, v in run["input"].items() if k != "text"}
     return {k: v for k, v in {**run, "input": inp}.items() if k not in ("key", "debug")}
