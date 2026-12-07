@@ -145,11 +145,12 @@ export function StageLegend() {
   );
 }
 
-/** The pictures in the navigation dock: a page of news, a document with a seal, and a question. */
-export function DockIcon({ kind }: { kind: "news" | "measures" | "how" | "trade" }) {
+/** The pictures in the navigation dock: a page of news, a document with a seal, a lens on a page, and a question. */
+export function DockIcon({ kind }: { kind: "news" | "measures" | "how" | "trade" | "check" }) {
   const d = {
     news: <><rect x="2.5" y="3" width="11" height="10" rx="2" /><path d="M5 6.2h6M5 8.5h6M5 10.8h3.5" /></>,
     measures: <><path d="M4 2.5h5.5L12.5 5.5v8H4z" /><path d="M9.5 2.5v3h3" /><path d="M6 9.6l1.4 1.4 2.6-2.8" /></>,
+    check: <><circle cx="7" cy="7" r="4.4" /><path d="M10.3 10.3l3.2 3.2M5.2 7.1l1.3 1.3 2.3-2.5" /></>,
     how: <><circle cx="8" cy="8" r="5.6" /><path d="M6.4 6.5a1.7 1.7 0 113 1.1c-.6.5-1.3.8-1.3 1.6M8.1 11.2v.2" /></>,
     trade: <><path d="M2.5 5.5L8 2.8l5.5 2.7v5L8 13.2 2.5 10.5z" /><path d="M2.5 5.5L8 8.2l5.5-2.7M8 8.2v5" /></>,
   }[kind];

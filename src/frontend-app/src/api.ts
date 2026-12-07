@@ -24,13 +24,16 @@ import type {
   StoryVerdict,
   TrackRecord,
   UserMeasures,
+  VerifyRun,
+  VerifyStatus,
 } from "./types";
 
 /** Same-origin "/api" behind nginx (Docker); VITE_API_URL overrides it (e.g. http://localhost:8000 for `npm run dev`). */
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "/api";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** `code` is set when the API refuses in words of its own: `detail: {code, message}` (the verify routes). */
+  constructor(public status: number, message: string, public code?: string) {
     super(message);
   }
 }
@@ -42,13 +45,18 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     let msg = res.statusText;
+    let code: string | undefined;
     try {
       const body = await res.json();
-      msg = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
+      const d = body.detail;
+      if (d && typeof d === "object" && typeof d.message === "string") {
+        msg = d.message;
+        code = typeof d.code === "string" ? d.code : undefined;
+      } else msg = typeof d === "string" ? d : JSON.stringify(d ?? body);
     } catch {
       /* not JSON */
     }
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, msg, code);
   }
   if (res.status === 204) return undefined as T;   // no body, e.g. feedback
   return res.json() as Promise<T>;
@@ -116,4 +124,9 @@ export const api = {
     for (const k of ["instrument", "country", "stage", "status", "q"] as const) if (q[k]) s.set(k, String(q[k]));
     return call<OfficialList>(`/v2/official?${s}`);
   },
+  /** Check a report against the official record: is the checker there, start a check, read it as it runs. */
+  verifyStatus: () => call<VerifyStatus>("/v2/verify"),
+  verifyStart: (q: { url?: string; text?: string; title?: string; report_id?: string; force?: boolean }) =>
+    post<{ run: VerifyRun; reused: boolean }>("/v2/verify", q),
+  verifyRun: (id: string) => call<VerifyRun>(`/v2/verify/${encodeURIComponent(id)}`),
 };

@@ -387,3 +387,10 @@ def explain(body: ExplainIn) -> dict:
     tr = stories.trace(story_store(), p, config.RELEVANCE_SHORTLIST)
     shown = stories.for_user(story_store(), p, 10, config.RELEVANCE_SHORTLIST)   # answers come from the cache now
     return {"query": body.text, "parsed": r, "user_card": tr["user_card"], "trace": tr, "result": shown}
+
+
+# The verify agent: check one report against the record (docs/official-verification/PLAN_VERIFY.md). Its routes live in
+# their own module; they read the same feed and the same record as the routes above.
+from trade_risk_api.v2 import verify_routes  # noqa: E402
+
+router.include_router(verify_routes.make(story_store, record))

@@ -682,9 +682,12 @@ class Hit:
     x: dict[str, float] = field(default_factory=dict)     # each piece of evidence, before its weight
 
 
-def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
-    """How strongly one report points to one measure, with the reasons; None when something rules it out."""
-    idf, unit = idx.idf, idx.unit if OPT["unit"] else IDF_UNIT
+def score(rep: _Report, v: View, idx: _Index, opt: dict | None = None) -> Hit | None:
+    """How strongly one report points to one measure, with the reasons; None when something rules it out. `opt`
+    replaces the switches (OPT) for this call alone: a shortlist that turns rules off must not change them for the
+    served linker, which other requests are running at the same time."""
+    o = OPT if opt is None else opt
+    idf, unit = idx.idf, idx.unit if o["unit"] else IDF_UNIT
     if v.times[0] > rep.t + AFTER:
         return None                                           # the measure came too long after the report
     ended = ts(v.m.get("ended_at")) if v.ended else None
@@ -693,8 +696,8 @@ def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
     inst = v.instrument
     reasons: list[str] = []
     x: dict[str, float] = {}
-    law = bool(OPT["law"] and v.law and names_law(rep, v))
-    if OPT["bill"] and rep.bill and not law:
+    law = bool(o["law"] and v.law and names_law(rep, v))
+    if o["bill"] and rep.bill and not law:
         return None                # a bill or a law is about the measure that carries it out, and only by name
     if law:
         s = W["law"]
@@ -713,7 +716,7 @@ def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
         x["basis_kind"] = 1.0
     else:
         return None                                           # a kind of measure this basis does not carry
-    if OPT["kind"] and inst == "adcvd" and len(rep.kinds) == 1 and v.m.get("kind") and v.m["kind"] not in rep.kinds:
+    if o["kind"] and inst == "adcvd" and len(rep.kinds) == 1 and v.m.get("kind") and v.m["kind"] not in rep.kinds:
         return None                                           # dumping is the AD case; subsidies, the CVD case
     # countries: the measure's own decide; a country only its documents name, or only the report's text names, helps
     if rep.affected & v.countries and not (v.all_partners and len(v.countries) > MANY):
@@ -803,18 +806,18 @@ def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
     heading = bool(rep.hs4 & (v.hs4 | v.hs4_shared))
     named = bool(law or heading or gw or gw2 or ws or ws2 or ss)          # its name, its goods, its documents' words
     timed = bool(dated or (rate and W["rate"]))
-    if OPT["evidence"] and not (named or rep.basis or timed):
+    if o["evidence"] and not (named or rep.basis or timed):
         return None             # nothing in the report itself points to it: its countries and its timing are not enough
-    if OPT["narrow"] and inst in ("export_control", "adcvd") and not (named or timed):
+    if o["narrow"] and inst in ("export_control", "adcvd") and not (named or timed):
         return None             # one of many rules or cases: the legal basis and a country do not single it out
-    if OPT["weak"] and not (law or rep.basis) and inst not in NAMED_GOODS:
+    if o["weak"] and not (law or rep.basis) and inst not in NAMED_GOODS:
         # A report that names no law and no legal basis, a measure on countries. When the report is about a trade
         # agreement (its talks, its review, a deal), the country and the goods it shares with the measure fit every
         # measure on that partner: the reports on the USMCA review named Canada, dairy and autos, and so do the
         # Section 338 duties. Something must single the measure out: an HS heading, the day of one of its steps or a
         # rate no other measure sets. Asked of every such report ("any", "word", "strict"), the same test also drops
         # the reports of the day a measure is signed, which state its country, its goods and its rate and no more
-        mode = OPT["weak"]
+        mode = o["weak"]
         single = bool(heading or x.get("date") or (rate and rare >= 1.0 - 1e-9))
         word = bool(ws or ws2 or ss)
         if mode is True:

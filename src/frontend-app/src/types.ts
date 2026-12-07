@@ -794,3 +794,122 @@ export interface Explain {
   };
   result: Stories;
 }
+
+/* ---- Check a report (/verify): the verify agent's run and its answer (docs/official-verification/PLAN_VERIFY.md) ---- */
+
+export type VerifyVerdict = "official" | "reported_only" | "outside_record" | "not_us" | "no_specific_measure" | "unclear";
+
+/** One line of the comparison: what the report gives (with its own words) beside what the record holds. */
+export interface VerifyCheck {
+  what: "rate" | "start" | "stage";
+  report: string;
+  quote: string;
+  record: string;
+  result: "agrees" | "differs" | "record_silent" | "report_ahead" | "record_ahead";
+}
+
+export interface VerifyDocument {
+  date: string | null;
+  source_label: string | null;
+  title: string | null;
+  url: string | null;
+  stage: string | null;
+}
+
+/** A measure of the official record the report is about: its facts are the record's, never the model's. */
+export interface VerifyMeasure {
+  measure_id: string;
+  title: string | null;
+  instrument: string;
+  instrument_label: string | null;
+  countries: string[];
+  all_partners: boolean;
+  stage: OfficialStage;
+  status: "active" | "ended";
+  passed_at: string | null;
+  effective_at: string | null;
+  ended_at: string | null;
+  next_date: string | null;
+  next_date_kind: string | null;
+  next_date_label: string | null;
+  documents: VerifyDocument[];
+  n_documents: number;
+  product: string | null;
+  /** the report's own words that tie it to the measure; null when the tie is the rule linker's */
+  evidence: string | null;
+  by: "model" | "rules";
+  checks: VerifyCheck[];
+}
+
+/** Words of an official document the model opened, checked to be in it; `says` is the model's own sentence. */
+export interface VerifyNote {
+  measure_id: string;
+  doc_id: string;
+  quote: string;
+  says: string;
+  doc_title: string | null;
+  doc_url: string | null;
+  doc_date: string | null;
+}
+
+export interface VerifyStep {
+  turn: number;
+  tool: string;
+  label: string;
+  detail: string;
+  ok: boolean;
+  ms: number;
+}
+
+export interface VerifyResult {
+  verdict: VerifyVerdict;
+  /** model: the agent's checked answer; rules: the run did not finish, the rule linker's links; reading: our
+   *  pipeline had read the report as not about a US measure, and no model was asked */
+  verdict_by: "model" | "rules" | "reading";
+  headline: string;
+  explain: string;
+  report: {
+    id: string | null;
+    title: string;
+    url: string | null;
+    source: string | null;
+    origin: "feed" | "link" | "text";
+    seen: string | null;
+    claim: { what: string; quote: string | null } | null;
+  };
+  measures: VerifyMeasure[];
+  notes: VerifyNote[];
+  /** of past storylines with no official document, how many got one within the window: counts, not a chance */
+  history: { k: number; n: number; window_days: number; similar: string } | null;
+  first_document: string | null;
+  outside: string | null;
+  reason: string;
+  dropped: string[];
+  record: { as_of: string; built_at: string | null; measures: number };
+  trail: VerifyStep[];
+  run: { stop: string; turns: number; seconds: number; model: string | null; error: string | null } | null;
+}
+
+export interface VerifyRun {
+  id: string;
+  status: "queued" | "running" | "done" | "failed";
+  input: { kind: "link" | "text" | "report"; url?: string; text?: string; title?: string; report_id?: string };
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  steps: VerifyStep[];
+  result: VerifyResult | null;
+  error: { code: string; message: string } | null;
+}
+
+export interface VerifyStatus {
+  available: boolean;
+  /** false once the day's cap is reached */
+  open: boolean;
+  model: string;
+  today: { day: string; runs: number; usd: number; limit_usd: number; limit_runs: number };
+  active: number;
+  reuse_hours: number;
+  text_min: number;
+  text_max: number;
+}

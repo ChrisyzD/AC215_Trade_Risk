@@ -31,6 +31,13 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
 | `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
+| `API_VERIFY_DIR` | `data/verify` | Where the verify agent writes its runs (`runs/<id>.json`), their index and its cost ledger (`ledger.jsonl`). The only folder the API writes to besides the feedback file; compose mounts `<pipeline data>/verify`. See [Check a report](#check-a-report-the-verify-agent-v2verify). |
+| `API_VERIFY_DAY_USD`, `API_VERIFY_DAY_RUNS` | `3`, `200` | The verify agent's own cap per UTC day, read from the ledger, so it holds across restarts; past it `POST /v2/verify` answers 429 `day_cap`. |
+| `API_VERIFY_MODEL`, `API_VERIFY_LOCATION` | `gemini-3.8-flash`, `us` | The agent's model and its Vertex AI endpoint. `us` is the multi-region endpoint (10% dearer than `global`): on 2026-12-06 `global` took 2 to 68 s a call with gateway timeouts, `us` 1.4 to 3.4 s. |
+| `API_VERIFY_TURNS`, `API_VERIFY_RUN_USD`, `API_VERIFY_RUN_SECONDS` | `8`, `0.25`, `150` | What one run may take: model calls, cost, time. |
+| `API_VERIFY_WORKERS`, `API_VERIFY_QUEUE`, `API_VERIFY_REUSE_H` | `2`, `8`, `6` | Runs at a time, runs waiting (more answer 429 `busy`), and for how many hours the same link or text gets the stored answer. |
+| `API_VERIFY_COMPARE` | `1` | `0` leaves the report's rate, start and stage beside the record's out of the answer. |
+| `API_FETCH_TIMEOUT_S`, `API_FETCH_MAX_BYTES` | `10`, `2000000` | The one page a run may fetch: seconds in all (robots.txt and redirects included) and bytes. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for both calls. Vertex AI has no versioned ids, so each call logs the served `model_version` and a change logs `ALERT gemini model version changed`; `/health` shows the versions seen. |
 | `API_SEED_PATH` | `seed/events.jsonl` | Events to serve |
 | `API_AS_OF` | unset | Default as-of date. Unset means the Monday after the newest real data in the seed. |
@@ -260,6 +267,9 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. `source: "none"` when no record is built |
 | `POST /v2/official/alerts` | The alerts the official record raised for the user's goods over the last `weeks` (12; 1 to 52), the newest first: a first document, a new step, a start date set or changed, a CBP message, each with its documents and the news that followed. Body: a profile, as `/v2/stories` takes it. See [Alerts from the record](#alerts-from-the-record-post-v2officialalerts) |
 | `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number) |
+| `GET /v2/verify` | Whether the verify agent can run here (the record is built and Gemini is reachable), today's runs and cost against its daily cap, and the limits on a pasted text. See [Check a report](#check-a-report-the-verify-agent-v2verify) |
+| `POST /v2/verify` | Start a check of one report against the official record: `{url}`, `{text, title}` or `{report_id}` (a report of the feed); `force` checks again though a recent answer is stored. 202 `{run, reused}`. A refusal is an HTTP error whose `detail` is `{code, message}`: `not_url`, `private_address`, `too_short`, `too_long` (400), `day_cap`, `busy` (429), `no_record`, `no_model` (503) |
+| `GET /v2/verify/{run_id}` | The run as it stands: `queued`, `running` (its `steps` so far), `done` (its `result`) or `failed` (its `error`, `{code, message}`) |
 
 Profiles are not stored: the client sends its profile with each request. Rules: an importer into the US matches a case
 if an origin is one of the case's countries and a product shares an HS prefix or all its words with the case's
@@ -576,6 +586,116 @@ scripts/forecast_step6.sh --open-test    # once, when the record is rebuilt afte
   0.097. The plan's step 6 status has the full table and what was tried and not kept.
 - Tests: `tests/test_replay.py`, `tests/test_forecast_train.py` (the fit itself needs scikit-learn and is skipped
   without it: `uv run --with scikit-learn pytest`).
+
+## Check a report: the verify agent (`/v2/verify`)
+
+[docs/official-verification/PLAN_VERIFY.md](../../docs/official-verification/PLAN_VERIFY.md): the user gives one news
+report, as a link or as pasted text, and gets a checked answer. It says which official US measures the report is
+about and where each stands, and whether the rate, the start date and the stage the report gives agree with the
+record; or that nothing official stands behind the report. A model decides which measures the report is about. Code
+checks what the model says and builds the answer from the record. No probability is given.
+
+| Verdict | When |
+|---|---|
+| `official` | The report is about one or more measures of the record (`measures`) |
+| `reported_only` | It names a specific US measure of a kind the record holds, and no document exists yet (`history`, `first_document`) |
+| `outside_record` | A US measure of a kind the record does not hold; `outside` says which kinds it holds |
+| `not_us` | Another government's measure |
+| `no_specific_measure` | Tariffs in general, commentary, forecasts |
+| `unclear` | The run ended without an accepted answer and the rule linker found no measure either |
+
+**The harness, `trade_risk_api/agent/`.** It knows nothing about trade; the verify task is its first user.
+
+- `loop.py`: sends the model a message, runs the tools it calls and sends their answers back, until the task's final
+  tool accepts an answer or a limit is reached (model calls, USD, seconds). Every call is a step of the trace. The
+  model sits behind a small interface (`Chat`), so the tests run the loop with scripted turns and no network.
+- `gemini.py`: Gemini on Vertex AI with Application Default Credentials. There is no API-key fallback here: a run
+  costs about ten of the API's other calls. Every turn is a tool call (function calling in mode ANY), temperature 0,
+  thinking low. A failed call is tried again (2 and 6 seconds; after a 429: 5, 15 and 30). Each turn is priced at the
+  list price, 10% more on a regional endpoint.
+- `ledger.py`: one line per run in `<API_VERIFY_DIR>/ledger.jsonl`. The daily cap reads it.
+- `fetch.py`: the one guarded fetch of a link a user gives, and the page's text (below).
+
+**The task, `v2/verify.py`** (instructions in `v2/verify_prompt.py`, the documents' text from `v2/official_docs.py`).
+
+1. **The report.** A report of the feed is used as stored, with layer 3's reading and no fetch (by its id, or when the
+   link is one the feed holds). Another link is fetched once. Pasted text is used as given. A feed report that layer 3
+   read as not about a US measure is answered from that reading with no model call (`verdict_by: "reading"`).
+2. **The loop**, at most `API_VERIFY_TURNS` model calls. The tools only read the record as it stood at the time asked:
+
+   | Tool | What it returns |
+   |---|---|
+   | `find_candidates` | The model hands in its reading of the report (who acts, on whom, legal basis, goods, rate, date, stage). `official.score` returns up to 12 candidate measures, with the five rules that drop a measure for want of evidence switched off for this call only (the LLM linker's shortlist). The served linker is not touched |
+   | `search_measures` | Measures by words, legal basis, country or HS heading: at most 8, and twice in a run |
+   | `get_measure` | One measure: stage, dates, rates, headings, and its documents |
+   | `read_document` | Passages of one official document around the words asked for, from the registry's raw files |
+   | `finish` | The answer, in a fixed form |
+
+3. **Checks** (`Session._check`). Every measure id is in the record and was shown to the model. Every quote is in the
+   text it claims to come from (the report, or the document). A failed check goes back to the model once; what still
+   fails is dropped and listed in `dropped`.
+4. **The answer** (`Session.result`). A measure's facts come from the record (`official.View.public`). The model
+   supplies only which measures, the report's words that tie it to each (`evidence`), and the rate, start and stage
+   the report gives, each with its quote. `checks` sets those beside the record's own fields: `agrees`, `differs`,
+   `record_silent`, `report_ahead` or `record_ahead` (`API_VERIFY_COMPARE=0` leaves them out). `differs` is kept for
+   a report that gives the measure the stage the record holds, or a later one: a report of a plan on a measure
+   already further along is about a new step, and its rate or date is `record_silent`. A report older than the
+   step the record holds is told so, by its date. A reported-only answer carries the base rates' count of past
+   reports that got a document (`history`), not a chance for this report.
+   `trail` is every step in the page's words, `reason` the model's own sentence, shown only under "How this was
+   checked". When the run ends without an accepted answer the rule linker's links are given and `verdict_by` is
+   `rules`.
+
+**The instructions hold the labellers' guideline.** `verify_prompt.GUIDELINE` is a copy of the labellers' part of
+`tests/eval/links/GUIDELINE.md` (evidence in the report itself, never timing or context), and a test fails when the
+two differ. `verify_prompt.fingerprint()` names the instructions and tool descriptions; a stored run carries it.
+
+**Runs are jobs** (`v2/verify_runs.py`, routes in `v2/verify_routes.py`). `POST /v2/verify` starts a run and returns
+its id; the page polls `GET /v2/verify/{id}` and shows the steps as they happen. A run is one JSON file,
+`<API_VERIFY_DIR>/runs/<id>.json`, so an answer can be opened again by its link and survives a restart. It stores
+the link or the text given, the steps and the answer, and nothing about who asked.
+
+| Risk | What is done |
+|---|---|
+| Cost: the page is open to anyone | A cap per UTC day in USD and in runs, read from the ledger on disk. `API_VERIFY_WORKERS` runs at a time and `API_VERIFY_QUEUE` waiting; more are refused. The same link or text within `API_VERIFY_REUSE_H` hours gets the stored run unless `force` is set. Each run has its own limits |
+| A link that points inside our network | `fetch.py`: http and https on ports 80 and 443, no user name in the address; an address written out must be public, and a name is resolved first and every address it resolves to must be public; the connection is made to the address that was checked; each redirect is checked again; `API_FETCH_TIMEOUT_S` is one deadline for robots.txt, the redirects and the page together, and the page is read up to `API_FETCH_MAX_BYTES` |
+| A site that refuses robots | robots.txt is honoured under the processor's user agent. When the page cannot be read, the run fails with a sentence that asks the user to paste the text |
+| Instructions hidden in a page's text | The text is passed as data, the tools only read our own record, and the wording of the answer is built by code |
+| An invented measure, document or quote | The checks of step 3 |
+
+**From the command line**, as the page runs it (same store, same ledger, same daily cap):
+
+```bash
+uv run python scripts/verify.py https://example.com/a-report
+uv run python scripts/verify.py --text report.txt --title "The headline"   # "-" reads the text from stdin
+uv run python scripts/verify.py --again --json https://example.com/a-report
+```
+
+It needs `API_OFFICIAL_DIR`, `GOOGLE_CLOUD_PROJECT` and gcloud's application-default credentials. Exit code 0 is an
+answer, 1 a failed run, 2 a refusal.
+
+**Measured** on 2026-12-06 with `scripts/verify_eval.py`, on the linker's labelled storylines, each report checked
+against the record of its own time. The account, with the errors, the hand checks and the cautions, is
+[tests/eval/verify/README.md](tests/eval/verify/README.md).
+
+| | Development (521 reports) | test (220) | test2 (216) |
+|---|---|---|---|
+| Report links, precision / recall | 0.93 / 0.83 | 0.96 / 0.78 | 0.92 / 0.74 |
+| ... the LLM linker's | 0.89 / 0.86 | 0.96 / 0.87 | 0.86 / 0.77 |
+| ... the rule linker's | 0.85 / 0.60 | 0.81 / 0.71 | 0.80 / 0.73 |
+| Storyline pairs, precision / recall | 1.00 / 0.81 | 0.97 / 0.88 | 0.93 / 0.81 |
+| Official or not, per report | 97% | 91% | 86% |
+
+- It is precise and it names fewer measures than the labels do, above all for a report of a plan to change a
+  measure that exists: it answers "reported only" where the labels link the measure.
+- A run takes 2.2 model calls, USD 0.021 and 7 seconds from a stored reading; about USD 0.036 and 15 seconds from a
+  fetched page.
+- The same report asked twice named the same measures for 102 of 102 stored readings and for 13 of 15 fetched pages.
+- The comparison of rate, start and stage was checked by hand and corrected twice; no "differs" is left on the
+  labelled sets, so a "differs" is the least tested line of the answer.
+
+**Tests**, all without network (a scripted model, a stand-in fetcher and resolver): `tests/test_agent_loop.py`,
+`tests/test_agent_gemini.py`, `tests/test_agent_fetch.py`, `tests/test_verify.py`, `tests/test_verify_runs.py`.
 
 ## Rebuild the seed
 

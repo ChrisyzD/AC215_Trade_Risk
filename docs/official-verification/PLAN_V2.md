@@ -376,6 +376,19 @@ the results are in [tests/eval/links/README.md](../../src/api-service/tests/eval
 - **More backfill**, a change to the storyline grouping (`storylines.py`), other countries' measures, and the
   disruption line.
 
+## After this plan: three lines that can run side by side
+
+Written on 2026-12-06, after the LLM linker experiment of step 6 (`src/api-service/tests/eval/links/README.md`). Each
+has its own plan and changes none of the steps above.
+
+| Plan | What | Where it works | Status |
+|---|---|---|---|
+| [PLAN_VERIFY.md](PLAN_VERIFY.md) | "Check a report": a small agent takes any report (a link or its text), finds the official measure it is about and sets the report's rate, date and stage beside the record's | API and web app | built, see its last section |
+| [PLAN_READING.md](PLAN_READING.md) | An experiment: a model reads each official document for the fields the rules miss (goods in annexes, exemptions, dates), checked against the document's own text | the measure registry | not started |
+| [PLAN_LINKS.md](PLAN_LINKS.md) | Links between reports and measures made once by the LLM linker and stored, instead of by rules at each request | the processor and the API | recommended, waits for a decision |
+
+They share one resource, the Vertex AI quota of the project.
+
 ## Alongside the code: user interviews
 
 Still open from PLAN.md, and it matters more now: show a dozen importers, brokers and compliance staff the same real

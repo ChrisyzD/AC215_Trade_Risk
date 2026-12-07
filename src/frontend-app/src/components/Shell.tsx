@@ -53,6 +53,7 @@ function Header() {
         <nav aria-label="Main" className="dock">
           <NavLink to={link("/")} end><DockIcon kind="news" />News</NavLink>
           <NavLink to={link("/explore")} aria-current={section ? "page" : undefined}><DockIcon kind="measures" />US measures</NavLink>
+          <NavLink to={link("/verify")} aria-label="Check a report"><DockIcon kind="check" /><span>Check<span className="dock-more"> a report</span></span></NavLink>
           <NavLink to={link("/how")}><DockIcon kind="how" />How it works</NavLink>
         </nav>
         {profile && <NavLink to={link("/profile")} className="trade-pill"><DockIcon kind="trade" />Your trade</NavLink>}
