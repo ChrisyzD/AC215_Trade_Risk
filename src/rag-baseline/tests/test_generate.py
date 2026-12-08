@@ -1,13 +1,12 @@
 from datetime import date
 from types import SimpleNamespace
 
-import numpy as np
 import pandas as pd
 import pytest
 
-from trade_risk_baseline import config, generate, retrieve
+from trade_risk_baseline import generate
 from trade_risk_baseline.schema import LLMAlertBatch
-from conftest import make_candidates, make_index
+from conftest import make_candidates
 
 
 def alert_dict(**over):

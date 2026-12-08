@@ -4,7 +4,6 @@ import pytest
 from factories import event, profile, version
 
 from trade_risk_api import actions, matching
-from trade_risk_api.models import HSCodeLabel
 from trade_risk_api.vocab import ActionCode, ImpactChannel, InstrumentGroup, Direction, Stage, values
 
 

@@ -139,7 +139,6 @@ def build_v2(root: Path, mid: str = "train-v2", base: str = "train-v1", opus_sha
     both providers get a mixture of every stratum."""
     plan = reference.load_plan(TAG, root)
     M, C = reference.get_mentions(plan, root), reference.candidate_table(TAG, root)
-    by = {m["id"]: m for m in M}
     bm = load_manifest(root, base)
     req, lab = required_pairs(plan, M, C), set(labeled_pairs(plan, M, C, root))
     kept, kept_answered = {}, set()

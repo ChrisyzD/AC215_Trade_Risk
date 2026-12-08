@@ -16,7 +16,7 @@ from typesafe_sdk import Choice, Noul  # noqa: E402
 from test_layer1_eval import WEEK, data, fake_call, freeze_week  # noqa: E402, F401  (data is a fixture)
 from trade_risk_processor.jev_lab import client, questions  # noqa: E402
 from trade_risk_processor.layer1_eval import config as l1  # noqa: E402
-from trade_risk_processor.layer1_eval import frame, manifest, metrics as m1  # noqa: E402
+from trade_risk_processor.layer1_eval import frame, manifest  # noqa: E402
 from trade_risk_processor.layer1_eval import label as l1_label  # noqa: E402
 from trade_risk_processor.layer2_eval import cli, config, evaluate, jev, metrics, report  # noqa: E402
 from trade_risk_processor.layer2_eval import data as l2  # noqa: E402
@@ -171,7 +171,6 @@ def test_eval_math_and_pairing(l2data):
     # borderline: the town-fair-7 titles score 0.9, so at 0.5 every borderline pass row is kept
     bord = (Tp["llm_label"] == "borderline").to_numpy() & en
     assert at5["borderline_kept"] == pytest.approx(Tp.loc[bord, "final_weight"].sum())
-    kept_w = Tp.loc[en & (Tp["score"] >= -1), "final_weight"]                 # every English pass row has score 0.9 or 0.05
     assert 0 <= at5["borderline_share"] <= 1
     # retention from the sample: at 0.5 the kept share is the post-stratified share of 0.9-scorers
     S = l2.load_sample(WEEK)

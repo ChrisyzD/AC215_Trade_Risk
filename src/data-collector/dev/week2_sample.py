@@ -10,7 +10,6 @@ Output: data/dev/gold2/frame.parquet, sample.parquet, batches/batch_XX.jsonl (50
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -19,7 +18,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from gold_tune import EXTRA_KW  # noqa: E402
 from try_jev_all import clean_title, dedupe_key, looks_english  # noqa: E402
-from try_jev_vs_rules import EU_FIPS, LOOSE_KW, MARKET_RE, STRICT_KW, STRONG, WEAK, has_theme  # noqa: E402
+from try_jev_vs_rules import LOOSE_KW, MARKET_RE, STRICT_KW, STRONG, WEAK, has_theme  # noqa: E402
 
 CQIAO_THEMES = frozenset({"WB_698_TRADE", "ECON_TRADE_DISPUTE", "EPU_CATS_TRADE_POLICY",
                           "WB_775_TRADE_POLICY_AND_INTEGRATION", "WB_772_TRADE_FACILITATION_AND_LOGISTICS",

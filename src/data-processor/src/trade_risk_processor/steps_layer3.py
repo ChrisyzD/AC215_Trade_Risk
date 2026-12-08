@@ -20,7 +20,6 @@ Each processed day rewrites its week's record, processed/layer3/weekly/<monday>.
 """
 
 import hashlib
-import json
 import logging
 import time
 from collections import Counter

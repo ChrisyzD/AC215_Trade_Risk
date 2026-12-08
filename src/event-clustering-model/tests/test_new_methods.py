@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 from test_cli_judge import data  # noqa: F401  (fixture: 12 mentions in 3 groups, vectors, reference)
 
-from trade_risk_event_clustering import encoder, mention, represent
+from trade_risk_event_clustering import encoder, mention
 from trade_risk_event_clustering_model import cli, io
 from trade_risk_event_clustering.judge import BudgetStop, CacheMiss, Judge
 from trade_risk_event_clustering.methods import hybrid_pairs, llm_batches
@@ -418,7 +418,7 @@ def test_v2_cli_pretrained_and_finetuned_checkpoint(data, tmp_path, monkeypatch)
             "--budget", "1", "--cache", str(data / "cache"), "--vector-cache", str(data / "vec")]
     cli.main(base + ["--method", "bge_cluster_hybrid", "--out", str(data / "p")])
     cli.main(base + ["--method", "finetuned_bge_cluster_hybrid", "--checkpoint", str(ckpt), "--out", str(data / "f")])
-    (rp, a), (rf, b) = io.current(data / "p"), io.current(data / "f")
+    (_, a), (_, b) = io.current(data / "p"), io.current(data / "f")
     assert a["clusters"] == b["clusters"] == 3 and a["checkpoint"] != b["checkpoint"] and a["prompt_version"] == "batch-cluster-v1"
     assert "cluster_routing.parquet" in a["outputs"] and a["stats"]["routing"]["routed_mentions"] >= 0
     cli.main(["--data", str(data), "evaluate", "--run", str(data / "p"), "--partition", "validation", "--reference", str(data / "ref")])

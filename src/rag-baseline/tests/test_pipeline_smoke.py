@@ -3,10 +3,9 @@
 from datetime import date
 
 import numpy as np
-import pandas as pd
 import pytest
 
-from trade_risk_baseline import config, corpus, embed, generate, report, retrieve, trace
+from trade_risk_baseline import config, embed, generate, report, retrieve, trace
 from conftest import make_candidates, make_index
 from test_generate import FakeClient, alert_dict, batch
 

@@ -8,7 +8,6 @@ policy_validation_v1/ledger.jsonl: the CLI gives each run the aggregate cap minu
 are skipped on a rerun. Nothing here reads a reference or a score."""
 import argparse
 import contextlib
-import hashlib
 import io as _io
 import json
 import time
