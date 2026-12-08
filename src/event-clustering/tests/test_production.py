@@ -1,7 +1,6 @@
 """Production contract tests use daily Extractor-shaped fixtures, with no reference or partition files."""
 
 import json
-from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -166,7 +165,7 @@ def test_all_missing_is_not_a_valid_empty_result(tmp_path):
 
 def test_cross_day_duplicate_is_kept_once_and_conflicting_content_fails(tmp_path):
     daily(tmp_path, day="20261012")
-    second = daily(tmp_path, day="20261013")
+    daily(tmp_path, day="20261013")
     M, inputs, meta = production.load_window(tmp_path, ["20261012", "20261013"])
     assert len(M) == 1 and M[0]["day"] == "20261012" and meta["duplicate_mentions"] == 1
     assert sum(i["mentions"] for i in inputs) == 2

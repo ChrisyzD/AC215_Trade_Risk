@@ -145,7 +145,7 @@ See [data-collector](src/data-collector/README.md#local-development) and [data-p
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) serves the app at https://8-234-132-92.sslip.io/ with the live path, the hourly official record and the daily forecasts (`vm.sh live`), and can run the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
-**Cloud Run service (API).** An earlier build of the API (2026-11-19, before the official record) runs as `trade-risk-api` in `us-east4`, public; `src/api-service/deploy/gcp.sh` builds, deploys and checks it. See [src/api-service/README.md](src/api-service/README.md#cloud-run).
+**Cloud Run service (API), deployed on every merge.** The API runs as `trade-risk-api` in `us-east4`, public. Each push to `milestone4` whose CI passes is built, deployed and smoke-tested by `.github/workflows/deploy.yml`, which logs in through Workload Identity Federation (no key in GitHub) and runs the same `src/api-service/deploy/gcp.sh` a person would. It serves the committed seed; the official record is not on it yet. See [testing.md](docs/milestone4/testing.md#continuous-deployment) and [src/api-service/README.md](src/api-service/README.md#cloud-run).
 
 **The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. Since 2026-11-28 the student scores layer 2 by default (`LAYER2_SCORER=student`, `src/data-processor/src/trade_risk_processor/student.py`); Jev is one setting away (`LAYER2_SCORER=jev`). Its parts:
 
@@ -186,7 +186,7 @@ Never commit `.env` or service account keys (both are gitignored).
 ├── Makefile                  # make app / live / run / status / test / down / clean
 ├── docker-compose.yml        # Pipeline, app (profile "app"), live path (profile "live"), event steps (profile "events"), dev and model containers
 ├── .env.example              # Environment variables template
-├── .github/workflows/ci.yml  # CI: lint, tests, coverage, browser tests
+├── .github/workflows/        # ci.yml: lint, tests, coverage, browser tests; deploy.yml: the API to Cloud Run after CI passes on milestone4
 ├── docs/milestone4/          # Application design, testing, plan and screenshots
 ├── docs/official-verification/ # The official record, the links to it and the forecasts: plans and results
 ├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory

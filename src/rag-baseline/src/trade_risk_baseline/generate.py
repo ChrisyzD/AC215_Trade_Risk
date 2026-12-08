@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 
 import pandas as pd
 
-from trade_risk_baseline import config, fulltext, pit, retrieve, schema, trace
+from trade_risk_baseline import config, fulltext, pit, retrieve, schema
 from trade_risk_baseline.schema import Alert, Citation, LLMAlert, LLMAlertBatch
 
 log = logging.getLogger(__name__)

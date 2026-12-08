@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from trade_risk_baseline import pit, retrieve
-from conftest import make_candidates, make_index, ts
+from conftest import make_candidates, ts
 
 UTC = timezone.utc
 AS_OF = "2026-10-18"

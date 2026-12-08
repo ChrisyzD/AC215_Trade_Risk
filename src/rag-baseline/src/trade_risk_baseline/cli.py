@@ -4,7 +4,6 @@ import argparse
 import logging
 import sys
 import time
-from datetime import date
 
 from trade_risk_baseline import config, corpus, embed, generate, pit, report, retrieve, trace
 

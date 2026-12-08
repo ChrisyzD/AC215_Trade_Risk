@@ -1,9 +1,7 @@
-from datetime import date
 
-from factories import d, event, profile, version
+from factories import d, profile, version
 
 from trade_risk_api import alerts, brief
-from trade_risk_api.store import Store
 
 
 def test_brief_window_is_previous_monday_to_sunday():

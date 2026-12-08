@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 from trade_risk_baseline import config, embed
 

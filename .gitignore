@@ -121,6 +121,7 @@ docker-compose.override.yml
 .pytest_cache/
 .coverage
 htmlcov/
+src/frontend-app/coverage/
 .tox/
 .nox/
 
