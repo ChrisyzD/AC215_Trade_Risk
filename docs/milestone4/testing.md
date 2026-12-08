@@ -120,7 +120,8 @@ per service, and the system job uploads its screenshots.
 
 `.github/workflows/deploy.yml` runs when CI passes on a push to `milestone4` (a merge), or by hand from the Actions
 tab. It builds the API's image from the commit CI tested, pushes it to Artifact Registry tagged with that commit,
-deploys it to Cloud Run (`trade-risk-api`, us-east4), and calls the deployed API (`/health`, `/profiles/parse`,
+deploys it to Cloud Run (`trade-risk-api`, us-east4), sends all traffic to that revision and fails unless it is the
+one serving, and calls the deployed API (`/health`, `/profiles/parse`,
 `/events`); a failed call fails the run. The commands are those of `src/api-service/deploy/gcp.sh`, the same a person
 runs by hand.
 
