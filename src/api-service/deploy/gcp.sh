@@ -3,7 +3,8 @@
 #
 # Usage: deploy/gcp.sh <command>
 #   build          build + push $REPO:<commit sha> from the committed tree (never overwrites a tag)
-#   deploy         deploy $REPO:${TAG:-<commit sha>}; the first deploy creates the service, private, and its account
+#   deploy         deploy $REPO:${TAG:-<commit sha>} and send all traffic to it; the first deploy creates the service,
+#                  private, and its account
 #   public         let anyone on the internet call the service (allUsers gets roles/run.invoker)
 #   private        undo public; accounts granted one by one keep their access
 #   grant <email>  let one Google account call the service
@@ -94,6 +95,26 @@ deploy() {
     --min-instances=0 --max-instances=1 \
     --labels="app=trade-risk,component=api,commit=$tag" \
     ${access:+"$access"}
+  serve "$tag"
+}
+
+# Send all traffic to the newest revision of this commit, then check that it is the one serving.
+# `gcloud run deploy` leaves traffic where it is when it was pinned to a revision (as a manual traffic split or a
+# rollback does), so without this a deploy could create a revision that serves nothing. Revision tags keep their URLs.
+serve() {
+  local tag=$1 rev serving
+  rev=$(gcloud run revisions list --service="$SERVICE" --project="$PROJECT" --region="$REGION" \
+    --filter="metadata.labels.commit=$tag" --sort-by=~metadata.creationTimestamp --limit=1 \
+    --format='value(metadata.name)')
+  if [[ -n ${DRY_RUN:-} ]]; then rev=${rev:-<the new revision>}; fi
+  [[ -n $rev ]] || die "no revision labelled commit=$tag"
+  run gcloud run services update-traffic "$SERVICE" --project="$PROJECT" --region="$REGION" \
+    --to-revisions="$rev=100"
+  [[ -z ${DRY_RUN:-} ]] || return 0
+  serving=$(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" --format=json \
+    | python3 -c 'import json, sys; print(" ".join(t["revisionName"] for t in json.load(sys.stdin)["status"]["traffic"] if t.get("percent") == 100))')
+  [[ $serving == "$rev" ]] || die "traffic goes to ${serving:-nothing}, not to $rev (commit $tag)"
+  echo "serving: $rev (commit $tag), 100% of traffic"
 }
 
 public() {
