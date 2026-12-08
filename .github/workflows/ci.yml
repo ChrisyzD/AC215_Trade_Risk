@@ -1,7 +1,8 @@
 # CI: build, lint, tests and coverage for every service, on every push and pull request (docs/milestone4/testing.md).
 # - python: each Python service in its own locked uv environment, as `make test` does locally; unit and integration
 #   tests, line coverage reported and held to at least 50%.
-# - frontend-app: lint, typecheck, component tests, build.
+# - frontend-app: lint, typecheck, component tests with line coverage, build.
+# Deploying after a green run on milestone4 is in deploy.yml.
 # - system: the API and the web app built and started with Docker Compose, then user flows in a real browser.
 name: CI
 
@@ -45,14 +46,12 @@ jobs:
       - name: Install (locked)
         run: uv sync --frozen $GROUPS
 
-      # Blocking: syntax errors and undefined names only, so CI never fails on style in existing code.
-      - name: Lint (errors)
-        run: uvx ruff check --isolated --select E9,F63,F7,F82 .
-
-      # Report only: unused imports and variables, for cleanup in each owner's own PR.
-      - name: Lint (report)
-        continue-on-error: true
-        run: uvx ruff check --isolated --select F --exclude '**/legacy_rag/**' --output-format github .
+      # Blocking: syntax errors, undefined names, unused imports and variables (all of pyflakes).
+      # F811 is ignored in tests only: importing a pytest fixture and naming it as an argument reads as a redefinition.
+      - name: Lint
+        run: |
+          uvx ruff check --isolated --select E9,F --exclude '**/legacy_rag/**' \
+            --per-file-ignores '**/tests/**:F811' --output-format github .
 
       # pytest-cov is added for the run only, so no service's lockfile changes.
       # The GCS integration test needs a real bucket and is skipped here.
@@ -106,8 +105,18 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
-      - name: Test
-        run: npm test -- --run
+      - name: Test with coverage
+        run: npm run coverage
+      - name: Coverage summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            try {
+              const t = JSON.parse(fs.readFileSync("coverage/coverage-summary.json")).total;
+              console.log(`**frontend-app**: line coverage ${t.lines.pct}% (statements ${t.statements.pct}%, branches ${t.branches.pct}%)`);
+            } catch { console.log("**frontend-app**: no coverage report (tests did not run)"); }
+          ' >> "$GITHUB_STEP_SUMMARY"
       - name: Build
         run: npx vite build
 
