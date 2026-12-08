@@ -1,0 +1,83 @@
+# CD: every push to milestone4 whose CI run passes is deployed to Cloud Run (the API, trade-risk-api in us-east4).
+#
+# The run logs in to GCP with Workload Identity Federation, so no key is stored in GitHub. GCP trusts only this
+# repository's milestone4 (pool `github`, provider `github-actions`, condition on repository_id and ref) and lets it act
+# as trade-risk-deployer, which may:
+#   - push images to the `trade-risk` Artifact Registry repository only (roles/artifactregistry.writer),
+#   - deploy Cloud Run services but not change who may call them (roles/run.developer),
+#   - run them as trade-risk-api only (roles/iam.serviceAccountUser on that account).
+# Build, deploy and smoke are the same commands a person runs (src/api-service/deploy/gcp.sh), so a manual deploy
+# and this one cannot drift apart. Roll back by hand: TAG=<older sha> src/api-service/deploy/gcp.sh deploy
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [milestone4]
+  workflow_dispatch:   # redeploy milestone4's head; GCP refuses any other branch
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false   # never stop a deploy halfway; the next one waits
+
+permissions:
+  contents: read
+  id-token: write   # the OIDC token that Workload Identity Federation exchanges for GCP credentials
+
+env:
+  PROJECT: dulcet-record-511903-t2
+  WIF_PROVIDER: projects/462709302248/locations/global/workloadIdentityPools/github/providers/github-actions
+  DEPLOYER: trade-risk-deployer@dulcet-record-511903-t2.iam.gserviceaccount.com
+
+jobs:
+  api:
+    name: API to Cloud Run
+    # Only a CI run that passed on a push (a merge), not one on a pull request's branch
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/api-service
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # the commit CI tested, not whatever milestone4 points at by now
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image (tagged with the commit)
+        run: |
+          TAG=$(git rev-parse --short=7 HEAD)
+          IMG=us-east4-docker.pkg.dev/$PROJECT/trade-risk/api-service:$TAG
+          if gcloud artifacts docker images describe "$IMG" --project="$PROJECT" >/dev/null 2>&1; then
+            echo "$IMG already pushed (a rerun); deploying it as is"
+          else
+            deploy/gcp.sh build
+          fi
+
+      - name: Deploy
+        run: deploy/gcp.sh deploy
+
+      - name: Smoke test the deployed API
+        run: deploy/gcp.sh smoke
+
+      - name: Summary
+        if: always()
+        run: |
+          deploy/gcp.sh status > "$RUNNER_TEMP/status.txt" 2>&1 || true
+          {
+            echo "### Cloud Run: trade-risk-api"
+            echo '```'
+            sed -n 1,4p "$RUNNER_TEMP/status.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
