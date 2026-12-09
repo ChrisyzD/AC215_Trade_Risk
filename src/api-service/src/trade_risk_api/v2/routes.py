@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
 from trade_risk_api.v2 import (
-    live, matching, official, onboard, record_alerts, stories, track, user_measures, views,
+    landed, live, matching, official, onboard, record_alerts, stories, track, user_measures, views,
 )
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
@@ -321,8 +321,13 @@ def official_list(instrument: str | None = Query(None, pattern=r"^[a-z0-9_]{2,20
                   limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)) -> dict:
     """US trade measures from 2025 on, from the official record (Federal Register, White House, CBP, USITC): each with
     its stage, dates and a timeline of the documents, most recently active first. No model: rules on the documents
-    (src/measure-registry, official-build). `source` is "none" when no record has been built here."""
-    return official.listing(record.get(), instrument, country, stage, status, q or "", limit, offset)
+    (src/measure-registry, official-build). Each measure as the record holds it (its `next_date`, `passed_date` and
+    `due_date` as of the build), with `landed`: what the news had announced beside what was decided, once that line
+    is written (landed.py). `source` is "none" when no record has been built here."""
+    data = record.get()
+    out = official.listing(data, instrument, country, stage, status, q or "", limit, offset)
+    out["items"] = [{**m, "landed": landed.of_measure(m, data.get("as_of"))} for m in out["items"]] if data else []
+    return out
 
 
 @router.post("/official")
@@ -359,10 +364,12 @@ def official_alerts(body: RecordAlertsIn) -> dict:
 
 @router.get("/official/{measure_id}")
 def official_measure(measure_id: str) -> dict:
-    m = official.one(record.get(), measure_id)
+    """One measure as the record holds it, with `landed` as in the list."""
+    data = record.get()
+    m = official.one(data, measure_id)
     if m is None:
         raise HTTPException(404, f"No official measure {measure_id}.")
-    return m
+    return {**m, "landed": landed.of_measure(m, data.get("as_of"))}
 
 
 @router.post("/stories/feedback", status_code=204)

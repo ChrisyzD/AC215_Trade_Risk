@@ -205,7 +205,8 @@ Found = tuple[official.View, list[Match]]
 KINDS = {("AD",): "antidumping duty", ("CVD",): "countervailing duty",
          ("AD", "CVD"): "antidumping and countervailing duty"}
 CASE = ("measure_id", "title", "countries", "stage", "passed_at", "effective_at", "next_date", "next_date_kind",
-        "next_date_label", "n_documents")
+        "next_date_label", "passed_date", "passed_date_kind", "passed_date_label", "due_date", "due_date_kind",
+        "due_date_label", "due_date_note", "due_until", "n_documents")
 
 
 def product_key(m: dict) -> str:
@@ -251,7 +252,7 @@ def row_item(row: list[Found], lines_of) -> dict:
     cases = []
     for v, _ in row:
         pub = v.public()
-        cases.append({**{k: pub.get(k) for k in CASE}, "kind": v.m.get("kind")})
+        cases.append({**{k: pub.get(k) for k in CASE}, "kind": v.m.get("kind"), "landed": landed.of(v)})
     item.update({
         "title": f"{lead.m.get('product')} ({KINDS.get(kinds, 'antidumping or countervailing duty')})",
         "countries": sorted(set().union(*(v.countries for v, _ in row))),

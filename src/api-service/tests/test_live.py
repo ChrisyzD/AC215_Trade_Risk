@@ -143,14 +143,14 @@ def test_what_each_batch_changed(api, folder):
     mine, other = first["storylines"]                        # the one on the user's lane comes first
     assert mine["started"] and mine["reports"] == 2 and mine["stage_before"] is None and mine["stage"] == "proposal"
     assert mine["for_you"]["lane"]["good"] == "steel pipes" and mine["for_you"]["relevance"] == "direct"
-    assert mine["odds"]["next"] == "passed" and 0 < mine["odds"]["p"] < 1 and mine["odds"]["p_before"] is None
-    assert other["started"] and other["for_you"] is None and other["odds"] is None and other["stage"] is None
+    assert "odds" not in mine                                 # the one-week odds are gone (PLAN.md, step 7)
+    assert other["started"] and other["for_you"] is None and other["stage"] is None
     assert [x["title"] for x in other["new"]] == ["Dockworkers strike closes the port of Santos"]
     assert third["for_you"] == 1 and third["stage_changes"] == 1
     (line,) = third["storylines"]                            # the two new reports joined the same storyline
     assert line["storyline"] == mine["storyline"]
     assert not line["started"] and line["reports"] == 4 and line["reports_before"] == 2
-    assert line["stage_before"] == "proposal" and line["stage"] == "passed" and line["odds"]["next"] == "in_force"
+    assert line["stage_before"] == "proposal" and line["stage"] == "passed"
     assert {x["id"] for x in line["new"]} == {b3 + "-0", b3 + "-1"}
 
     web = api.get("/v2/live", params={"batches": 1}).json()  # without a user: the same batches, nothing marked

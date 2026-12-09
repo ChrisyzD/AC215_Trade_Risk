@@ -74,6 +74,24 @@ def test_the_rule_asks_for_a_clear_win_on_new_units_and_no_loss_on_all():
     assert T.verdict(scores(0.99, units=5), scores(0.99))["why"].startswith("only 5 new units")
     assert T.verdict({"units": 40, "brier": {"base": 0.1}}, None)["why"] == "no model was fitted"
     assert T.verdict(None, None)["why"] == "no new units to score"
+    # Q2's model must also not lose to trusting the official date on all units; a tie is not a loss
+    assert T.RULE_FIXED == {"q2": "official_date"}
+    every = scores(0.97)
+    every["brier"]["official_date"] = 0.09
+    lost = T.verdict(scores(0.97), every, "official_date")
+    assert not lost["use_model"] and lost["why"] == "not met: Brier score not higher than the official date's on all units"
+    every["brier"]["official_date"] = 0.10
+    assert T.verdict(scores(0.97), every, "official_date")["use_model"]
+
+
+def test_only_q2_is_held_to_its_fixed_baseline():
+    # the model beats the base rate clearly on new units, but trusting the official date does better on all units
+    rows = [row(f"m:{i}", i % 2, model=0.6 if i % 2 else 0.4, base=0.5, question=q, official_date=float(i % 2),
+                as_announced=float(i % 2)) for q in ("q2", "q3_date") for i in range(40)]
+    got = T.summary(rows, {r["unit"]: r["unit"] for r in rows})
+    assert got["q2"]["new"]["model_minus_base"]["model_better_share"] == 1.0
+    assert not got["q2"]["verdict"]["use_model"] and "official date" in got["q2"]["verdict"]["why"]
+    assert got["q3_date"]["verdict"]["use_model"]             # Q3 is not held to the announcement
 
 
 def test_a_question_with_too_few_cases_gets_no_model():

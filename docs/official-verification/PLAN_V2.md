@@ -2,9 +2,12 @@
 
 2026-12-03. Status: draft, not yet confirmed by the team. It follows [PLAN.md](PLAN.md), whose steps 1 to 5 are
 built and whose step 6 was fitted and validated. It replaces PLAN.md's steps 6 and 7 and changes what the cards of
-steps 3 and 4 show. PLAN.md stays as the record of what was built and why.
+steps 3 and 4 show. PLAN.md stays as the record of what was built and why. Steps 1 to 6 are built on
+`feat/official-verification` (2026-12-05), not deployed. Step 7 is under way (2026-12-09): the record is rebuilt,
+step 6 is validated again, PLAN.md's step 7 is done, and the user confirmed the rule; the test is opened next.
 
-The starting point is `ba5bc4b` on `feat/official-verification`. The VM runs `1338438` (steps 1, 2, 3 and 5).
+The starting point is `ba5bc4b` on `feat/official-verification`. The VM runs `1f2b18d` since 2026-12-04 (PLAN.md's
+steps 1 to 5, and step 6's code unserved); nothing of this plan is deployed.
 
 **In one sentence.** The product stops presenting a probability for every piece of news. It tells the user what
 official documents confirm, what is still only reported, and what the next official date is; it forecasts only where
@@ -201,7 +204,9 @@ card are not part of it.
   writes the delays the grace is chosen from to its manifest (`print_delays`).
 - The API passes it on: `next_date_label`, `passed_date`, `passed_date_kind`, `passed_date_label`, `due_date`,
   `due_date_kind`, `due_date_label`, `due_date_note`, `due_until` on every measure a card or `/v2/official` shows,
-  right for the moment asked (`View.awaited`). The frontend does not read the passed and due dates yet.
+  right for the moment asked (`View.awaited`). Since 2026-12-09 also on each antidumping or countervailing row of
+  `POST /v2/official` (`cases`); Check a report's measures carry them as well. The frontend shows `next_date`; it does
+  not read the passed and due dates yet.
 - Check: from March 2026 on, all 107 deadlines later closed by a determination were met within 12 days. Of the 157
   before, 62 came weeks late, 60 of them due between October 2025 and February 2026: Commerce tolled every deadline
   for the shutdown, without a notice per case.
@@ -344,11 +349,15 @@ the results are in [tests/eval/links/README.md](../../src/api-service/tests/eval
   most of them state, the decided ones what every decision document agrees on. Of the 11 measures decided in the
   fitting weeks two get a line, both right against the documents: "Announced 25%; decided 25%." (Brazil, Section
   301) and "Announced 12.5% from 24 July 2026; decided 10% and 12.5% from 24 July 2026." (forced labour).
-- **In the API.** `landed` on every measure of `POST /v2/official` and on each of a card's `official.links`. The
-  feed forgets a report after a week, so `forecast-live` now keeps the announcing reports each day and writes a
-  measure's line three days after its decision: a measure decided before that is deployed has no line.
+- **In the API.** `landed` on every measure of `POST /v2/official` and on each of a card's `official.links`; since
+  2026-12-09 also on `GET /v2/official` (the list and one measure), on each row of `POST /v2/official`'s `cases`, and
+  on Check a report's measures (named and looked at). A line counts from when it was written (`computed_at`), so a
+  measure seen as of an earlier time has none. The feed forgets a report after a week, so `forecast-live` now keeps
+  the announcing reports each day and writes a measure's line three days after its decision: a measure decided
+  before that is deployed has no line.
 - **For step 7.** The linker changed, so the replay's cached days and the base rates are to be rebuilt before the
-  news model is fitted again and its test opened.
+  news model is fitted again and its test opened. Done for the fitting weeks on 2026-12-09 (the replay and the
+  validation on the rebuilt record); `seed/base_rates.json` is rebuilt once the test is decided.
 - **An LLM linker, tried once (2026-12-05), not served.** Rules shortlist candidates, and one Gemini call per report
   decides under the labellers' guideline. Scored once on `test` and `test2`: storyline pairs precision 0.91 and
   0.87, recall 0.86 and 0.80, against the rules' 0.71 / 0.69 and 0.67 / 0.77; about $0.006 a report. Using it means
@@ -358,6 +367,14 @@ the results are in [tests/eval/links/README.md](../../src/api-service/tests/eval
 **Version V6.**
 
 ## Step 7: close the news-model line
+
+**Status (2026-12-09): under way, test not opened.** The record was rebuilt on 2026-12-09 (5,591 documents, 357
+measures) and step 6 validated again on it, inside the fitting weeks ([PLAN.md](PLAN.md), step 6, "Validated
+again"). Q1 is weaker: the storylines that came true go back to 5 decisions, not 8, mostly because the record now
+starts measures at their first official step, and the view in time fits no model. No result is reversed. Q2's model
+gains on its base rate. PLAN.md's step 7 is done. The user confirmed the rule and the design on 2026-12-09, and
+added one condition: Q2's model must also, on all units, score no worse than trusting the official date. Next: the
+test, opened once.
 
 - Confirm the rule by which a model replaces a base rate (`scripts/forecast_train.py`'s docstring).
 - Rebuild the official record on or after 2026-12-07, when the test period's last forecast has come due, and open the
@@ -396,7 +413,8 @@ measure as "official status and next date" and as "a percentage", and ask which 
 
 ## To decide
 
-1. **The rule for step 7**, before the test is opened.
+1. **The rule for step 7**, before the test is opened. Decided 2026-12-09: as written in `forecast_train.py`'s
+   docstring, with Q2's model also held to the official date on all units.
 2. **Unconfirmed news**: collapsed by default (this plan), or shown in full below the measures.
 3. **The news track record**: off the page and kept in the code (this plan), or removed from the code as well.
 4. **Where the VM deploys from.** The live deployment is in one teammate's home folder, and `vm.sh` deploys into the

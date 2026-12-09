@@ -523,6 +523,11 @@ def test_the_card_and_the_measure_carry_the_line_once_it_is_written(served, tmp_
         data = official.RECORD.get()
         views = {v.id: v for v in official._index(data, T0).views}
         assert landed.of(views["s338-cars"]) is None                 # looked at, nothing announced
+        # point in time: a page read before the line was written does not see it
+        before = official.view(data["by_id"]["s338-dairy"], datetime(2026, 7, 23, 23, tzinfo=UTC))
+        assert landed.of(before) is None and landed.of(official.view(data["by_id"]["s338-dairy"], T0)) is not None
+        assert landed.of_measure(data["by_id"]["s338-dairy"], "2026-07-24T00:00:00+00:00")["text"] == got["text"]
+        assert landed.of_measure(data["by_id"]["s338-dairy"], "2026-07-23T00:00:00+00:00") is None
         from types import SimpleNamespace
         item = user_measures.measure_item(views["s338-dairy"], [SimpleNamespace(public=lambda: {})], [])
         assert item["landed"]["text"] == "Announced 50%; decided 50%."

@@ -28,7 +28,7 @@ on what came before TEST_FROM:
 
 **How the signals and the penalties were chosen** (2026-12-03, on the fitting weeks only; PLAN.md has the numbers).
 The fitting weeks hold few independent decisions: every Q1 forecast that came true goes back to 8 official decisions,
-every Q3 forecast that did not to 3. So each candidate was read in the three views below, and a change was kept only
+every Q3 forecast that did not to 3 (5 and 1 on the record rebuilt 2026-12-09). So each candidate was read in the three views below, and a change was kept only
 when it held in all of them. Choosing the penalty by cross-validation inside the fit was dropped: with so few
 decisions it jumped between the strongest and the weakest value from one fold to the next.
 
@@ -67,7 +67,10 @@ baselines each forecast carries (Q2: trusting the official date; Q3: trusting th
 
 **The rule, fixed before the test is opened** (`verdict`): a question's model replaces its base rate when, on the test
 period's new units, its Brier score is lower in at least RULE_SHARE of the resamples and its log loss is not higher,
-and on all the test period's units its Brier score is not higher. Otherwise the base rate stays.
+and on all the test period's units its Brier score is not higher. Q2's model must also, on all units, have a Brier
+score not higher than trusting the official date (RULE_FIXED: the baseline a reader could use without any model).
+Otherwise the base rate stays. The user confirmed the rule on 2026-12-09, and added Q2's last condition, before the
+test period was opened.
 
 **What this cannot show.** A forecast issued before the cut settles up to 13 weeks later, so the fitting rows' outcomes
 include events after the cut (except for Q2's model). That is the same for the model and the base rates, so the
@@ -116,6 +119,7 @@ BOOT = 1000
 SEED = 6
 RULE_SHARE = 0.95
 RULE_UNITS = 20                       # the rule needs at least this many new units in the test period
+RULE_FIXED = {"q2": "official_date"}  # ... and this question's model must not lose to this baseline on all units
 
 
 def midnight(d: date) -> datetime:
@@ -347,8 +351,9 @@ def compare(rows: list[dict], cols: list[str], events: dict[str, str]) -> dict |
     return out
 
 
-def verdict(new: dict | None, every: dict | None) -> dict:
-    """The rule (module docstring): does a question's model replace its base rate, on these scores?"""
+def verdict(new: dict | None, every: dict | None, fixed: str | None = None) -> dict:
+    """The rule (module docstring): does a question's model replace its base rate, on these scores? `fixed`: a
+    baseline the model must also not lose to on all units (RULE_FIXED)."""
     if not new or "model_minus_base" not in new:
         return {"use_model": False, "why": "no model was fitted" if new else "no new units to score"}
     if new["units"] < RULE_UNITS:
@@ -357,6 +362,9 @@ def verdict(new: dict | None, every: dict | None) -> dict:
     checks = {f"lower Brier score on new units in {RULE_SHARE:.0%} of resamples": d["model_better_share"] >= RULE_SHARE,
               "log loss not higher on new units": new["log_loss"]["model"] <= new["log_loss"]["base"],
               "Brier score not higher on all units": every["brier"]["model"] <= every["brier"]["base"]}
+    if fixed:
+        checks[f"Brier score not higher than the {NAMES[fixed]}'s on all units"] = \
+            every["brier"]["model"] <= every["brier"][fixed]
     failed = [k for k, ok in checks.items() if not ok]
     return {"use_model": not failed, "why": "every condition holds" if not failed else "not met: " + "; ".join(failed)}
 
@@ -391,7 +399,7 @@ def summary(rows: list[dict], events: dict[str, str]) -> dict:
         new = compare(fresh, cols, events)
         out[q] = {"forecasts": len(mine), "outcomes": dict(Counter(r["outcome"] for r in mine)),
                   "no_base_rate": sum(r["y"] is not None and r["base"] is None for r in mine),
-                  "all": every, "new": new, "verdict": verdict(new, every),
+                  "all": every, "new": new, "verdict": verdict(new, every, RULE_FIXED.get(q)),
                   "units_by_model": len({r["unit"] for r in ok if r["by_model"]}),
                   "shared": len({r["unit"] for r in fresh if r["shared"]}),
                   "by_window": {str(w): compare([r for r in ok if r["window"] == w], cols, events)

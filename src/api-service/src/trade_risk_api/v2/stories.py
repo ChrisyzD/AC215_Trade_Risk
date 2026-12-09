@@ -60,7 +60,7 @@ class Stories:
 
     @functools.cached_property
     def now(self):
-        """The newest report's time: the data's "now", which the odds are computed at."""
+        """The newest report's time: the data's "now", at which a card and its official record are read."""
         return max((odds._t(r) for r in self.rows), default=None)
 
     @property
@@ -164,9 +164,6 @@ def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict,
     return out
 
 
-_ODDS: list = []
-
-
 REL_RANK = {"direct": 0, "indirect": 1, "none": 2}
 
 
@@ -181,12 +178,6 @@ def _second(stories: Stories, li: int, shown: str) -> dict | None:
         return None
     r = max(evs, key=lambda e: len(e.members)).members[0]
     return r if r["id"] != shown else None
-
-
-def odds_model() -> odds.Model | None:
-    if not _ODDS:
-        _ODDS.append(odds.Model.load())
-    return _ODDS[0]
 
 
 _INSTRUMENT = {"import_barrier": "tariffs and import limits", "trade_defence": "trade-defence duties",
@@ -349,9 +340,9 @@ def official_of(reps: list[dict], now: datetime | None) -> dict | None:
 
 def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.Hit | None = None) -> dict:
     """What the shown report belongs to, described the same way for every reader: the reports on its thread, how many
-    and from whom, where the thread stands and the dates its reports give, the official measures it is about, the
-    report that stands for it, and how likely its next stage is within a week; as of the newest report in the data
-    (the data's "now")."""
+    and from whom, where the thread stands (the official record's stage when a measure is linked, else the reports')
+    and the dates its reports give, the official measures it is about, the report that stands for it, and what may
+    happen next (the questions of forecast.py); as of the newest report in the data (the data's "now")."""
     sm = stories.lines.summary(li)
     reps = sorted(thread_of(stories, li, shown), key=lambda m: m["crawl_time"])
     srcs = sorted({m["source"] for m in reps})

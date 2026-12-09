@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from trade_risk_api import config
 from trade_risk_api.api import create_app
-from trade_risk_api.v2 import official, routes
+from trade_risk_api.v2 import landed, official, routes
 
 
 def measure(mid: str, instrument: str, title: str, stage: str, countries=(), all_partners=False, status="active",
@@ -103,3 +103,40 @@ def test_a_new_build_is_served_without_a_restart(client):
 def test_listing_without_data():
     assert official.listing(None)["source"] == "none"
     assert official.one(None, "x") is None
+
+
+def test_a_measure_says_what_was_announced_beside_what_was_decided_once_the_line_is_written(client, tmp_path,
+                                                                                            monkeypatch):
+    c, folder = client
+    write(folder, MEASURES)                                      # the record as of 1 December, 18:00
+    monkeypatch.setattr(config, "FORECAST_DIR", str(tmp_path / "forecasts"))
+    monkeypatch.setattr(config, "FORECAST_CHECK_S", 0.0)
+    landed.LANDED.reset()
+    try:
+        assert all(m["landed"] is None for m in c.get("/v2/official").json()["items"])        # no line written
+        (tmp_path / "forecasts").mkdir()
+        poly = {"measure_id": "s232-fr-2025-13100", "decided_at": "2026-11-12T16:38:00+00:00",
+                "computed_at": "2026-11-15T17:00:00+00:00", "announced": {"rates": [25.0], "date": None, "reports": 4},
+                "decided": {"rates": [25.0], "date": "2026-11-15"}, "text": "Announced 25%; decided 25% from 15 "
+                "November 2026."}
+        fence = {**poly, "measure_id": "adcvd-731-ta-1732", "computed_at": "2026-12-01T20:00:00+00:00",
+                 "text": "Announced 50%; decided 25%."}        # under an id the measure had before; after the build
+        (tmp_path / "forecasts" / "landed.jsonl").write_text(json.dumps(poly) + "\n" + json.dumps(fence) + "\n")
+        items = {m["measure_id"]: m for m in c.get("/v2/official").json()["items"]}
+        assert items["s232-fr-2025-13100"]["landed"]["text"].startswith("Announced 25%; decided 25%")
+        assert items["s232-fr-2025-13100"]["landed"]["announced"]["reports"] == 4
+        assert items["adcvd-a-570-198"]["landed"] is None       # written after the time the record is read at
+        assert c.get("/v2/official/s232-fr-2025-13100").json()["landed"]["decided"]["date"] == "2026-11-15"
+        # a newer build: the line written before it is served, and the record's own dates are passed on as it holds them
+        due = {"due_date": "2026-11-30T23:59:00+00:00", "due_date_kind": "commerce_final", "due_date_label":
+               "Commerce's final determination due", "due_date_note": "no notice printed yet",
+               "due_until": "2026-12-08T23:59:00+00:00", "passed_date": None, "next_date": None}
+        write(folder, [*MEASURES[:2], {**MEASURES[2], **due}, MEASURES[3]], built_at="2026-12-01T21:00:00+00:00")
+        fence = c.get("/v2/official/adcvd-731-ta-1732").json()
+        assert fence["landed"]["text"] == "Announced 50%; decided 25%."
+        assert (fence["due_date"], fence["due_date_note"], fence["due_until"]) == (
+            "2026-11-30T23:59:00+00:00", "no notice printed yet", "2026-12-08T23:59:00+00:00")
+        listed = {m["measure_id"]: m for m in c.get("/v2/official").json()["items"]}
+        assert listed["adcvd-a-570-198"]["due_date_kind"] == "commerce_final"
+    finally:
+        landed.LANDED.reset()

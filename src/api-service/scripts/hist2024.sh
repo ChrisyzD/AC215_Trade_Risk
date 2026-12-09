@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# How the odds' training data was built: one month of 2024 GDELT (2024-09-10 .. 2024-10-10, development period; 2025 is
-# the team's sealed period) through the team's layers 1-3, then the stories as the relevance tuner reads them.
+# How the 2024 history was built: one month of 2024 GDELT (2024-09-10 .. 2024-10-10, development period; 2025 is the
+# team's sealed period) through the team's layers 1-3, then the stories as the relevance tuner reads them. It trained
+# the one-week odds, which step 7 of docs/official-verification/PLAN.md removed; kept as the record of how it was made.
 #
 # Layer 3 lives on milestone3 (the processor there); M3 points at a checkout of it. Costs (README of the processor):
 # layer 2 ~$0.77/day (Jev), layer 3 ~$3/day (Gemini, profile "quality"); run each step with --plan first.

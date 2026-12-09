@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 from trade_risk_api import config
 from trade_risk_api.agent import loop
 from trade_risk_api.agent.loop import Tool, ToolError
-from trade_risk_api.v2 import forecast, official, official_docs, verify_prompt
+from trade_risk_api.v2 import forecast, landed, official, official_docs, verify_prompt
 
 VERDICTS = ("official", "reported_only", "outside_record", "not_us", "no_specific_measure")
 STAGE_CLAIMS = ("threatened", "proposed", "decided", "in_force", "suspended", "ended")
@@ -784,8 +784,8 @@ class Session:
 
     def _measure(self, v: official.View, item: dict | None, by: str) -> dict:
         item = item or {"evidence": None}
-        return {**v.public(), "product": v.m.get("product") or None, "evidence": item.get("evidence"),
-                "evidence_checked": bool(item.get("evidence")), "by": by,
+        return {**v.public(), "product": v.m.get("product") or None, "landed": landed.of(v),
+                "evidence": item.get("evidence"), "evidence_checked": bool(item.get("evidence")), "by": by,
                 "checks": self._compare(v, item) if config.VERIFY_COMPARE else []}
 
     def _trail(self, steps: list[loop.Step]) -> list[dict]:
@@ -827,8 +827,8 @@ class Session:
         """The measures the run opened and did not name, each as the record holds it: shown on a reported-only
         answer. Built from the trail alone, no model call."""
         ids = {m["measure_id"] for m in named}
-        return [{**self.views[i].public(), "product": self.views[i].m.get("product") or None}
-                for i in looked_at(trail) if i in self.views and i not in ids]
+        return [{**self.views[i].public(), "product": self.views[i].m.get("product") or None,
+                 "landed": landed.of(self.views[i])} for i in looked_at(trail) if i in self.views and i not in ids]
 
     def result(self, run: loop.Run | None) -> dict:
         """The answer the page shows, built from the accepted answer and the record. When the run did not end with

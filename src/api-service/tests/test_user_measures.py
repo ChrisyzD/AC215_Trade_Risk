@@ -192,11 +192,16 @@ def test_antidumping_and_countervailing_cases_on_one_product_are_one_row():
                "Preliminary Determinations (USITC)", "proposal", ["CA", "MX"])
     prelim = {**doc("2026-08-17T12:00:00+00:00", "Van-Type Trailers and Subassemblies Thereof From Mexico: Preliminary "
                     "Affirmative Countervailing Duty Determination", "proposal", ["MX"]), "rates": [12.5]}
-    ad_mx = case("adcvd-a-201-867", "AD", "MX", "Mexico", start, vote)
+    hearing = {"at": "2026-07-30T12:00:00+00:00", "kind": "itc_hearing", "label": "USITC hearing",  # nothing since
+               "label_passed": "USITC hearing was due", "known_at": "2026-05-04T12:00:00+00:00", "closed_at": None}
+    final = {"at": "2026-09-24T23:59:00+00:00", "kind": "commerce_final", "label": "Commerce's final determination due",
+             "label_passed": "Commerce's final determination was due", "note_due": "no notice printed yet",
+             "due_until": "2026-10-02T23:59:00+00:00", "known_at": "2026-05-04T12:00:00+00:00", "closed_at": None}
+    ad_mx = case("adcvd-a-201-867", "AD", "MX", "Mexico", start, vote, dates=[hearing])
     cvd_mx = case("adcvd-c-201-868", "CVD", "MX", "Mexico", start_cvd, vote, prelim, dates=[
         {"at": "2026-10-20T00:00:00+00:00", "kind": "itc_vote", "label": "USITC vote",
          "known_at": "2026-08-17T12:00:00+00:00", "closed_at": None}])
-    ad_ca = case("adcvd-a-122-875", "AD", "CA", "Canada", start, vote)
+    ad_ca = case("adcvd-a-122-875", "AD", "CA", "Canada", start, vote, dates=[final])
     # the same product under an order already: in force, so a row of the other group
     order = case("adcvd-a-570-135", "AD", "CN", "China", {**doc(
         "2025-06-02T12:00:00+00:00", "Van-Type Trailers and Subassemblies Thereof From China: Antidumping Duty Order",
@@ -222,6 +227,17 @@ def test_antidumping_and_countervailing_cases_on_one_product_are_one_row():
         ("adcvd-c-201-868", "CVD", ["MX"], "proposal"), ("adcvd-a-201-867", "AD", ["MX"], "proposal"),
         ("adcvd-a-122-875", "AD", ["CA"], "proposal")]
     assert row["cases"][0]["title"].endswith("from Mexico (countervailing duty)")
+    # each case says its own dates as of the page's time: one passed with no document, one due with no notice printed
+    by = {c["measure_id"]: c for c in row["cases"]}
+    assert (by["adcvd-a-201-867"]["passed_date"], by["adcvd-a-201-867"]["passed_date_kind"],
+            by["adcvd-a-201-867"]["passed_date_label"]) == ("2026-07-30T12:00:00+00:00", "itc_hearing",
+                                                           "USITC hearing was due")
+    assert (by["adcvd-a-122-875"]["due_date"], by["adcvd-a-122-875"]["due_date_label"],
+            by["adcvd-a-122-875"]["due_date_note"], by["adcvd-a-122-875"]["due_until"]) == (
+        "2026-09-24T23:59:00+00:00", "Commerce's final determination due", "no notice printed yet",
+        "2026-10-02T23:59:00+00:00")
+    assert by["adcvd-c-201-868"]["passed_date"] is None and by["adcvd-c-201-868"]["due_date"] is None
+    assert all(c["landed"] is None for c in row["cases"])           # none of them is decided
     # every case's lanes, documents (a shared one once, the newest first), headings, rates and news
     assert [(m["goods"], m["lane"]["origin"]) for m in [row["match"], *row["also"]]] == [("hs4", "MX"), ("hs4", "CA")]
     assert [d["date"] for d in row["documents"]] == ["2026-08-17", "2026-05-04", "2026-03-17", "2026-03-17"]

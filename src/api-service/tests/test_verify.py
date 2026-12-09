@@ -8,8 +8,9 @@ import pytest
 from test_agent_loop import Script, turn
 from test_links import CARS, DAIRY, GRAHAM, PIPES, POLY, T0, dairy_report, doc, measure, record, report
 
+from trade_risk_api import config
 from trade_risk_api.agent.loop import Limits
-from trade_risk_api.v2 import official, official_docs, verify, verify_prompt
+from trade_risk_api.v2 import landed, official, official_docs, verify, verify_prompt
 
 # a measure whose documents carry a rate and a start, as the registry's timeline does
 WHEY_DOC = doc("2026-07-20T21:00:00+00:00", "Imposing Additional Duties With Respect to Whey", "passed", ["CA"],
@@ -276,6 +277,34 @@ def test_measures_go_only_with_the_verdict_official():
     assert out["history"]["window_days"] == 90 and out["history"]["n"] > 0          # the cards' sentence of history
     assert out["first_document"] == verify.FIRST_DOCUMENT["presidential"]         # it names Section 338
     assert out["outside"] is None
+
+
+def test_the_answer_says_what_was_announced_beside_what_was_decided_as_of_the_time_asked(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(config, "FORECAST_DIR", str(tmp_path))
+    monkeypatch.setattr(config, "FORECAST_CHECK_S", 0.0)
+    landed.LANDED.reset()
+    try:
+        assert verify.check(verify.from_feed(WHEY_NEWS), DATA, T0, chat=play(turn(("finish", OK))))[
+            "measures"][0]["landed"] is None                                            # no line written
+        line = {"measure_id": "s338-whey", "decided_at": "2026-07-20T21:00:00+00:00",
+                "computed_at": "2026-07-24T00:00:00+00:00", "announced": {"rates": [50.0], "date": None, "reports": 3},
+                "decided": {"rates": [50.0], "date": "2026-08-19"}, "text": "Announced 50%; decided 50% from 19 "
+                "August 2026."}
+        (tmp_path / "landed.jsonl").write_text(json.dumps(line) + "\n")
+        out = verify.check(verify.from_feed(WHEY_NEWS), DATA, T0, chat=play(turn(("finish", OK))))
+        assert out["measures"][0]["landed"]["text"] == line["text"]
+        early = {**WHEY_NEWS, "crawl_time": "2026-07-22 12:00:00"}                     # a report checked as of its day
+        said = {**OK, "measures": [{"id": "s338-whey", "evidence": "50% tariff on Canadian whey"}]}
+        got = verify.check(verify.from_feed(early), DATA, datetime(2026, 7, 22, 12, tzinfo=UTC),
+                           chat=play(turn(("finish", said))))
+        assert [m["landed"] for m in got["measures"]] == [None]                          # not yet written then
+        looked = verify.check(verify.from_feed(WHEY_NEWS), DATA, T0, chat=play(
+            turn(("get_measure", {"measure_id": "s338-whey"})),
+            turn(("finish", {"verdict": "reported_only", "reason": "No document yet."}))))["looked_at"]
+        assert looked[0]["landed"]["text"] == line["text"]
+    finally:
+        landed.LANDED.reset()
 
 
 def test_a_reported_only_answer_lists_the_measures_the_run_opened():
