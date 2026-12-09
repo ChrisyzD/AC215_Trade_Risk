@@ -1,0 +1,59 @@
+# Development documents of the PLAN_READING pilot (2026-12-07): read by the model and by hand while the
+# reader was built. Never in the sealed test sample, and neither is a twin (the same act's other printing).
+# doc_id<TAB>stratum<TAB>why  |  twin<TAB>twin-of<TAB>doc_id
+fr:2025-00258	adcvd-ita	AD initiation: scope with HTS numbers; deadlines counted in days
+fr:2025-00657	adcvd-ita	CVD initiation
+fr:2025-03639	adcvd-ita	AD preliminary determination: margins in a table
+fr:2025-18885	adcvd-ita	AD preliminary determination (Vietnam)
+fr:2026-08042	adcvd-ita	final affirmative determination
+fr:2025-04764	adcvd-ita	AD orders on three countries
+fr:2025-02001	adcvd-ita	CVD orders on three countries; its measures are flagged country_unknown
+fr:2025-09690	adcvd-ita	postponement of a preliminary determination
+fr:2026-11349	adcvd-ita	termination of a CVD investigation
+fr:2025-07458	adcvd-itc	USITC institution: five countries, conference
+fr:2025-16339	adcvd-itc	USITC final-phase schedule: hearing and filing deadlines
+fr:2026-24461	adcvd-itc	USITC negative final determinations
+fr:2025-16191	s232	BIS investigation, request for comments (wind turbines)
+fr:2025-07676	s232	BIS inclusions procedures (rule)
+wh:2025-10-adjusting-imports-of-medium-and-heavy-duty-vehicles-medium-a-ab7e3218	s232	trucks proclamation with a 57k-character annex
+fr:2025-05930	s232	automobiles proclamation: Annex I printed as images; measure has goods only in shared documents
+wh:2026-10-adjusting-imports-of-robotics-industrial-machinery-and-their-7e29ba76	s232	robotics proclamation: decided without a start time
+wh:2026-04-adjusting-imports-of-pharmaceuticals-and-pharmaceutical-ingr-5fab50de	s232	pharmaceuticals proclamation with annexes; several start times
+fr:2025-01074	s232	CBP proposed rule, 156k characters
+csms:70054007	s232	CBP message: pharmaceuticals guidance
+fr:2025-13498	s301	USTR initiation (Brazil): hearing, comments
+fr:2026-24543	s301	USTR determination and proposed action: annex printed as images
+fr:2026-15181	s301	USTR notice of actions, 171k characters; several start times
+fr:2025-19873	s301	USTR modification (ships)
+wh:2026-07-actions-by-the-united-states-in-the-investigations-under-sec-b46eb24c	s301	presidential Section 301 action with a 193k-character annex of rates by country
+csms:69990649	s301	CBP message: Section 301 China conforming amendment
+fr:2025-21715	s201	USITC safeguard institution: hearings
+fr:2026-09809	s201	USTR request for comments and hearing on the safeguard remedy
+wh:2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30	s201	quartz safeguard proclamation with annex
+wh:2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661	ieepa	reciprocal tariff order with Annexes I-III (codes without dots); several start times
+wh:2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03	ieepa	first IEEPA order on China
+fr:2025-02512	ieepa	short amendment order (China)
+fr:2025-07325	ieepa	CBP implementation notice (a known miss of the grouping)
+fr:2026-03832	ieepa	Ending Certain Tariff Actions: ends many measures
+wh:2025-04-clarification-of-exceptions-under-executive-order-14257-of-a-7a9a6b74	ieepa	memorandum clarifying exceptions (no FR twin)
+wh:2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6	s338	Section 338 duty on Canada with a 54k-character annex
+fr:2026-17294	s338	temporary suspension: moves the start
+csms:70314289	s338	CBP message with its HTS list attached
+csms:69915227	s338	CBP message the rules hold in scope: an ACE error-dictionary update
+fr:2026-03824	s122	Section 122 surcharge: annexes printed as images in the FR
+wh:2026-02-ensuring-affordable-beef-for-the-american-consumer-cda2dafc	other	beef proclamation with annex: decided without a start time
+fr:2025-19846	export_control	BIS rule suspending an export-control expansion
+fr:2025-19639	twin-of	wh:2025-10-adjusting-imports-of-medium-and-heavy-duty-vehicles-medium-a-ab7e3218
+wh:2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958	twin-of	fr:2025-05930
+fr:2026-22385	twin-of	wh:2026-10-adjusting-imports-of-robotics-industrial-machinery-and-their-7e29ba76
+fr:2026-06956	twin-of	wh:2026-04-adjusting-imports-of-pharmaceuticals-and-pharmaceutical-ingr-5fab50de
+fr:2026-15274	twin-of	wh:2026-07-actions-by-the-united-states-in-the-investigations-under-sec-b46eb24c
+fr:2026-15975	twin-of	wh:2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30
+fr:2025-06063	twin-of	wh:2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661
+fr:2025-02408	twin-of	wh:2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03
+wh:2025-02-amendment-to-duties-addressing-the-synthetic-opioid-supply-c-05d63943	twin-of	fr:2025-02512
+wh:2026-02-ending-certain-tariff-actions-0913a201	twin-of	fr:2026-03832
+fr:2026-14997	twin-of	wh:2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6
+wh:2026-08-temporary-suspension-of-additional-duties-to-offset-canadian-6f70fc32	twin-of	fr:2026-17294
+wh:2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190	twin-of	fr:2026-03824
+fr:2026-03050	twin-of	wh:2026-02-ensuring-affordable-beef-for-the-american-consumer-cda2dafc

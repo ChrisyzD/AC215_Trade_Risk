@@ -82,8 +82,21 @@ A field is adopted from the model only when, on the sealed test set, scored once
 1. the precision of its checked values is at least 0.95 (the record is what the user acts on), and
 2. its recall is at least 10 points above the rules'.
 
+For dates the precision asked is 0.90. The user decided this on 2026-12-09, on the development set's numbers and
+before the test was opened: there, the chosen reading (reading-v4) gave dates at precision 0.92 and recall 0.91, the
+rules 0.80 and 0.26. A model's date is never served in place of a rule's (below): it is stored beside it and marked.
+
 A field that fails stays with the rules, and the experiment's numbers go in the registry's README. Nothing in
 between: no hand-tuned mix per document kind after the test is read.
+
+**Result (2026-12-09, the test scored once; account in
+`src/measure-registry/tests/eval/reading/PILOT.md`).** reading-v4 on 80 test documents: rates P 1.00 R 0.97 (rules
+0.34) and the countries a measure falls on P 0.96 R 1.00 (rules 0.24) meet the rule and are adopted. Dates do not
+(P 0.897 of the 0.90 asked, R 0.91 against the rules' 0.25), nor all partners, exempt countries or codes. The user
+decided the same day, after the test, to take the model's dates as well: a decision against the rule, not a pass of
+it. Step 5 (rates, subject countries and dates into the build) was put off by the user the same day: it needs the
+1,200 in-scope documents read first, about USD 28. The experiment ends here; nothing in the build or the product
+changes, and the reader, its check and the 200 labels stay for a later start.
 
 ## If a field is adopted
 

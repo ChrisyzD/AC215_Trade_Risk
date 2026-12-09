@@ -612,3 +612,26 @@ The bans have the headings of their own annexes: dairy 0404, 1702, 1703, 2202; m
 - **Losses:** three reports on the three Section 338 bans together keep only the ban whose heading they name (8711
   or 1703). Layer 3 wrote the other goods as chapters ('22', '04'), and the linker's margin (1.0) drops a sibling
   that matches by chapter only.
+
+### A model reads the documents: the test of 2026-12-09
+
+An experiment, not part of the build: `official/reading.py` and `scripts/reading_*.py`
+([plan](../../docs/official-verification/PLAN_READING.md), account in `tests/eval/reading/PILOT.md`). gemini-3.8-flash
+on Vertex AI (`us`), prompt `reading-v4`, reads a document's text and gives its countries, goods lists by role, rates
+and dates, each with the words it was read from; a check drops what the text does not bear out. It was tuned on 120
+labelled documents and scored once on 80 others, against blind labels (Opus 5.5 subagents, two readings a document,
+differences settled by a third). The rule, fixed before the test: precision at least 0.95 (dates 0.90) and recall 10
+points above the rules'.
+
+| Field | Model P / R | Rules P / R | Meets the rule |
+|---|---|---|---|
+| Rates | 1.00 / 0.97 | 0.69 / 0.34 | yes |
+| Countries a measure falls on | 0.96 / 1.00 | 0.96 / 0.24 | yes |
+| Dates, day and kind | 0.90 / 0.91 (165 of 184 right: 0.897) | 0.94 / 0.25 | no |
+| All partners (share of documents alike) | 0.91 | 0.88 | no |
+| Countries exempted | 0.62 / 1.00 (one document) | none read | no |
+| Codes, covered | 0.65 / 0.80 | 0.64 / 0.80 | no |
+
+The user chose to take the model's dates as well, against the rule. None of it is in `official-build`: step 5 of
+the plan (the model's values stored beside the rules', marked `read_by: "model"`, the rule's served where both
+exist and differ) was put off on 2026-12-09, since it first needs the 1,200 in-scope documents read (about USD 28).
