@@ -156,6 +156,43 @@ describe("Check a report", () => {
     expect(await screen.findByRole("form", { name: "Check a report" })).toBeInTheDocument();
   });
 
+  it("lists the measures a reported-only check opened, in fixed words, with the record's facts", async () => {
+    const { evidence: _e, by: _b, checks: _c, ...steel } = STEEL;
+    const chips = { ...steel, measure_id: "s232-chips", title: "Adjusting Imports of Semiconductors Into the United States", stage: "passed" as const,
+      passed_at: "2026-01-14T00:00:00+00:00", effective_at: null, next_date: null, all_partners: false, countries: ["CN", "TW"] };
+    const reported = (looked_at?: typeof steel[]) => result({
+      verdict: "reported_only", headline: "No official document yet.", measures: [], notes: [], looked_at,
+      explain: "The report describes a specific US measure, and the official record holds no document for it.",
+      trail: [READ, { ...OPENED, measure_id: "s232-steel" }, { ...OPENED, detail: chips.title, measure_id: "s232-chips" }, GAVE],
+    });
+    stub((_m, p) => (p === `/v2/verify/${ID}` ? run({ result: reported([steel, chips]) }) : undefined));
+    const { unmount } = renderAt(`/verify?run=${ID}`, null);
+    const sheet = await screen.findByRole("article", { name: "Answer: Reported only" });
+    const looked = within(sheet).getByRole("region", { name: "Measures the check looked at" });
+    expect(looked).toHaveTextContent("The check opened these 2 measures of the official record and tied the report to none of them. If the report is "
+      + "about a new step on one of them, such as a new rate, a later start or more goods, the measure is official and the step is not yet.");
+    const [a, b] = within(looked).getAllByRole("listitem");
+    expect(within(a).getByRole("link", { name: STEEL.title! })).toHaveAttribute("href", expect.stringMatching(/^\/explore\?q=Adjusting%20Imports%20Steel/));
+    expect(a).toHaveTextContent("Section 232 (national security) · In force since 4 Jun 2026 · All trading partners · next official date 12 Jan 2027");
+    expect(b).toHaveTextContent("Decided 14 Jan 2026; no start date yet · China and Taiwan");
+    expect(within(sheet).queryByRole("table")).not.toBeInTheDocument();        // no comparison: nothing ties them to the report
+    // it comes after what would make it official, and before how the check was made
+    const order = [...sheet.querySelectorAll(":scope > .vf-row")].map((x) => x.getAttribute("aria-label") ?? x.className);
+    expect(order.indexOf("Measures the check looked at")).toBeGreaterThan(order.indexOf("What would make it official"));
+    unmount();
+
+    // one measure is said in the singular; an answer stored before the list existed has none
+    stub((_m, p) => (p === `/v2/verify/${ID}` ? run({ result: reported([chips]) }) : undefined));
+    const second = renderAt(`/verify?run=${ID}`, null);
+    expect(await screen.findByRole("region", { name: "Measures the check looked at" })).toHaveTextContent(
+      "The check opened this measure of the official record and did not tie the report to it. If the report is about a new step on it,");
+    second.unmount();
+    stub((_m, p) => (p === `/v2/verify/${ID}` ? run({ result: reported(undefined) }) : undefined));
+    renderAt(`/verify?run=${ID}`, null);
+    await screen.findByRole("article", { name: "Answer: Reported only" });
+    expect(screen.queryByRole("region", { name: "Measures the check looked at" })).not.toBeInTheDocument();
+  });
+
   it("takes a pasted text only when it is long enough, and shows a refusal in the API's own words", async () => {
     const calls = stub((m, p) => (m === "POST" && p === "/v2/verify" ? { status: 429, detail: { code: "day_cap", message: "Today's checks are used up. Try again after midnight UTC." } } : undefined));
     renderAt("/verify", null);

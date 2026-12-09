@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { country, fmt, joinNames, plural, stamp } from "../format";
-import type { VerifyCheck, VerifyMeasure, VerifyNote, VerifyResult, VerifyStep, VerifyVerdict } from "../types";
+import type { VerifyCheck, VerifyLooked, VerifyMeasure, VerifyNote, VerifyResult, VerifyStep, VerifyVerdict } from "../types";
 import { exploreLink, middle, short } from "./Measures";
 import { Seal, StageRail, Tally } from "./visual";
 
@@ -157,6 +157,42 @@ function MeasureRow({ m, i, n, notes, feed }: { m: VerifyMeasure; i: number; n: 
   );
 }
 
+/** On a reported-only answer: the measures the check opened and did not tie to the report, listed quietly, as the
+ *  record holds them. A report of a new step on a measure that exists gets "reported only" while the measure itself is
+ *  official, and the run has often opened that measure; it also opens measures that are not the one (counts in
+ *  api-service tests/eval/verify/README.md). So the wording says what the list is and leaves the judgement to the
+ *  reader. Fixed words, built from the run's own steps: no model writes them. */
+export function Looked({ items }: { items: VerifyLooked[] }) {
+  const one = items.length === 1;
+  return (
+    <section className="vf-row" aria-label="Measures the check looked at">
+      <div className="vf-key"><span className="k">Measures the check looked at</span></div>
+      <div className="vf-main">
+        <p className="vf-explain">
+          {one ? "The check opened this measure of the official record and did not tie the report to it."
+            : `The check opened these ${items.length} measures of the official record and tied the report to none of them.`}
+          {" "}If the report is about a new step on {one ? "it" : "one of them"}, such as a new rate, a later start or
+          more goods, the measure is official and the step is not yet.
+        </p>
+        <ul className="vf-looked">
+          {items.map((m) => {
+            const title = m.title ?? m.measure_id;
+            return (
+              <li key={m.measure_id}>
+                <Link className="t" to={exploreLink(title)} title={title}>{middle(title, 140)}</Link>
+                <span className="small muted">
+                  {[m.instrument_label, standing(m), onWhom(m)].filter(Boolean).join(" · ")}
+                  {m.next_date && m.status !== "ended" ? ` · next official date ${fmt(m.next_date)}` : ""}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 /** The steps of a check, as they happen and afterwards: what was fetched, searched, opened and read. */
 export function Trail({ steps, live = false }: { steps: VerifyStep[]; live?: boolean }) {
   return (
@@ -248,6 +284,7 @@ export function Answer({ r, reportLink }: { r: VerifyResult; reportLink?: string
           </div>
         </section>
       )}
+      {r.verdict === "reported_only" && r.looked_at && r.looked_at.length > 0 && <Looked items={r.looked_at} />}
 
       <details className="vf-row vf-how">
         <summary>

@@ -235,6 +235,34 @@ describe("The news page", () => {
     expect(within(b).queryByRole("group", { name: "What may happen next" })).toBeNull();
   });
 
+  it("offers to check the report a card stands for on /verify, on threads about a US measure only", async () => {
+    const measure = {
+      measure_id: "s338-x", title: "Excluding Certain Canadian Products From Importation Into the United States", instrument: "s338",
+      instrument_label: "Section 338 (discrimination)", countries: ["CA"], all_partners: false, stage: "passed", status: "active",
+      in_force_evidence: null, passed_at: "2026-09-08T21:00:00+00:00", effective_at: "2026-09-29T04:01:00+00:00", ended_at: null,
+      next_date: null, next_date_kind: null, n_documents: 0, as_of: "2026-09-27T23:45:00+00:00", score: 9.5, support: 4, reasons: [], documents: [],
+    };
+    const rec = { links: [measure], more: 0, record_built_at: "2026-12-02T02:49:34+00:00" };
+    const lead = (id: string, over: Record<string, unknown> = {}) => ({ ...(story(id).storyline.lead as Record<string, unknown>), ...over });
+    // the card stands for its lead report: that is the one checked
+    const a = story("k1", {}, { official: rec, topic: "tariffs by {US} on {CA}: whey", lead: lead("k1-lead") });
+    // a lead our pipeline read as another government's: the report matched to the reader is checked instead
+    const b = story("k2", {}, { official: rec, topic: "tariffs by {US} on {CA}: lumber", lead: lead("k2-lead", { implementers: ["CA"] }) });
+    // a thread the official record does not cover: nothing to check there
+    const c = story("k3", {}, { topic: "tariffs by {US} on {CA}: maple syrup" });
+    stubApi(api([a, b, c]));
+    renderAt("/", TRADER);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const card = (topic: string) => rows().find((r) => r.querySelector(".upd-title")?.textContent?.endsWith(topic))!;
+    for (const [topic, id] of [["whey", "k1-lead"], ["lumber", "k2"]]) {
+      await userEvent.click(within(card(topic)).getByText("Details and reports"));
+      const foot = card(topic).querySelector<HTMLElement>(".upd-foot")!;
+      expect(within(foot).getByRole("link", { name: "Check this report" })).toHaveAttribute("href", `/verify?report=${id}`);
+    }
+    await userEvent.click(within(card("maple syrup")).getByText("Details and reports"));
+    expect(within(card("maple syrup")).queryByRole("link", { name: "Check this report" })).toBeNull();
+  });
+
   it("keeps a single report apart, marked unconfirmed, with one thing to do: find a second source", async () => {
     const one = story("s3", { consider: ["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."] },
       { reports: 1, sources_n: 1, upcoming: null });

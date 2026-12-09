@@ -641,10 +641,13 @@ checks what the model says and builds the answer from the record. No probability
    a report that gives the measure the stage the record holds, or a later one: a report of a plan on a measure
    already further along is about a new step, and its rate or date is `record_silent`. A report older than the
    step the record holds is told so, by its date. A reported-only answer carries the base rates' count of past
-   reports that got a document (`history`), not a chance for this report.
-   `trail` is every step in the page's words, `reason` the model's own sentence, shown only under "How this was
-   checked". When the run ends without an accepted answer the rule linker's links are given and `verdict_by` is
-   `rules`.
+   reports that got a document (`history`), not a chance for this report, and the measures the run opened
+   (`looked_at`, each as the record holds it): a report of a new step on a measure that exists is answered
+   reported only while the measure itself is official, and the run has often opened that measure. The list is built
+   from the run's steps by code (`verify.looked_at`), with no model call; with other verdicts it is empty.
+   `trail` is every step in the page's words (a step that opened a measure carries its `measure_id`), `reason` the
+   model's own sentence, shown only under "How this was checked". When the run ends without an accepted answer the
+   rule linker's links are given and `verdict_by` is `rules`.
 
 **The instructions hold the labellers' guideline.** `verify_prompt.GUIDELINE` is a copy of the labellers' part of
 `tests/eval/links/GUIDELINE.md` (evidence in the report itself, never timing or context), and a test fails when the
@@ -696,6 +699,32 @@ against the record of its own time. The account, with the errors, the hand check
 - The same report asked twice named the same measures for 102 of 102 stored readings and for 13 of 15 fetched pages.
 - The comparison of rate, start and stage was checked by hand and corrected twice; no "differs" is left on the
   labelled sets, so a "differs" is the least tested line of the answer.
+- "Measures the check looked at" (`looked_at`), measured from the cache with no call
+  (`scripts/verify_eval.py looked`): on the test sets 23 of 51 reported-only answers list one or two measures; 18
+  of the 28 listed are the labelled measure (13 of 15 on test, 5 of 13 on test2), and they hold 18 of the 23 links
+  those answers missed. With the other verdicts none of the 38 measures runs opened was labelled, so the list is
+  shown on reported-only answers alone.
+
+**In containers** (checked 2026-12-07 with compose, the `app` profile): the API writes its runs and ledger to the
+`/verify` volume (`<pipeline data>/verify`; the image runs as root, so the files it writes there are root's), reads
+the ADC file from the read-only `~/.config/gcloud` mount, and a check ran end to end through the web app's nginx: a
+feed report from a card's "Check this report", and a fetched link. After a restart the day's runs and cost are read
+back from the ledger, a stored run is served again and the same report asked again gets the stored answer. The
+compose file names its containers (`mlops-api-service`, `trade-risk-frontend-app`) and the local `.env` sets the
+project name, so a second copy beside a running stack needs a project, names and ports of its own; with
+`API_RELOAD=false`, an edit to the mounted code does not restart the API in the middle of a run:
+
+```yaml
+# side.yml
+services:
+  api-service: {container_name: side-api-service, image: side/api-service:local, environment: [API_RELOAD=false]}
+  frontend-app: {container_name: side-frontend-app, image: side/frontend-app:local}
+```
+
+```bash
+API_PORT=18090 WEB_PORT=13090 docker compose -p side -f docker-compose.yml -f side.yml --profile app \
+  up -d --build api-service frontend-app        # http://localhost:13090/verify; `down` with the same flags
+```
 
 **Tests**, all without network (a scripted model, a stand-in fetcher and resolver): `tests/test_agent_loop.py`,
 `tests/test_agent_gemini.py`, `tests/test_agent_fetch.py`, `tests/test_verify.py`, `tests/test_verify_runs.py`.

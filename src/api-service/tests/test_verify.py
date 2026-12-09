@@ -278,6 +278,56 @@ def test_measures_go_only_with_the_verdict_official():
     assert out["outside"] is None
 
 
+def test_a_reported_only_answer_lists_the_measures_the_run_opened():
+    said = {"verdict": "reported_only", "reason": "A plan for a new step; no document yet."}
+    make = play(turn(("get_measure", {"measure_id": "s338-whey"})),
+                turn(("get_measure", {"measure_id": "s338-cheese"}),            # no such measure: not listed
+                     ("get_measure", {"measure_id": "[s338-dairy]"})),          # an id copied with its brackets
+                turn(("get_measure", {"measure_id": "s338-whey"})),             # opened again: listed once
+                turn(("finish", said)))
+    out = verify.check(verify.from_feed(WHEY_NEWS), DATA, T0, chat=make)
+    assert (out["verdict"], out["measures"]) == ("reported_only", [])
+    assert [m["measure_id"] for m in out["looked_at"]] == ["s338-whey", "s338-dairy"]       # in the order opened
+    whey = out["looked_at"][0]
+    assert (whey["stage"], whey["effective_at"][:10], whey["n_documents"], whey["title"]) == (
+        "in_force", "2026-08-19", 1, WHEY["title"])                                      # the record's own facts
+    assert not {"evidence", "checks", "by"} & set(whey)                                 # nothing ties it to the report
+    opened = [t for t in out["trail"] if t["tool"] == "get_measure"]
+    assert [t.get("measure_id") for t in opened] == ["s338-whey", None, "s338-dairy", "s338-whey"]
+    assert opened[1]["ok"] is False and "measure_id" not in out["trail"][-1]
+    # a reply cut for length carries no id: the step still names the measure the tool answered for
+    cut = verify.check(verify.from_feed(WHEY_NEWS), DATA, T0, lim=Limits(reply_chars=40),
+                       chat=play(turn(("get_measure", {"measure_id": "s338-whey"})), turn(("finish", said))))
+    assert cut["trail"][0]["measure_id"] == "s338-whey" and [m["measure_id"] for m in cut["looked_at"]] == ["s338-whey"]
+    # with any other verdict nothing is listed, though the step keeps its id
+    for verdict in ("official", "outside_record", "no_specific_measure"):
+        answer = OK if verdict == "official" else {"verdict": verdict, "reason": "r"}
+        out = verify.check(verify.from_feed(WHEY_NEWS), DATA, T0,
+                           chat=play(turn(("get_measure", {"measure_id": "s338-dairy"})), turn(("finish", answer))))
+        assert out["verdict"] == verdict and out["looked_at"] == [] and out["trail"][0]["measure_id"] == "s338-dairy"
+    # a trail stored before the steps carried an id lists nothing
+    assert verify.looked_at([{"tool": "get_measure", "ok": True, "detail": WHEY["title"]}]) == []
+
+
+def test_the_evaluation_finds_the_ids_of_measures_opened_before_the_steps_carried_them():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "verify_eval", Path(__file__).resolve().parents[1] / "scripts" / "verify_eval.py")
+    ve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ve)
+    twin = measure("s338-whey-2", "s338", WHEY["title"], [WHEY_DOC], countries=["CA"])     # the same title
+    data = record(DAIRY, WHEY, twin)
+    old = [{"tool": "get_measure", "ok": True, "detail": DAIRY["title"]},
+           {"tool": "get_measure", "ok": True, "detail": "s338-whey-2"},                  # a measure with no title kept
+           {"tool": "get_measure", "ok": True, "detail": WHEY["title"]},                   # two measures have it
+           {"tool": "get_measure", "ok": False, "detail": "No measure 's338-cheese' in the record"},
+           {"tool": "get_measure", "ok": True, "detail": "x", "measure_id": "s338-dairy"}]  # a new step: as it is
+    trail, unsure = ve.trail_ids(old, data, T0)
+    assert [t.get("measure_id") for t in trail] == ["s338-dairy", "s338-whey-2", None, None, "s338-dairy"]
+    assert unsure == 1 and verify.looked_at(trail) == ["s338-dairy", "s338-whey-2"]
+
+
 def test_the_other_verdicts_carry_their_fixed_texts():
     for verdict, key in (("outside_record", "outside"), ("not_us", None), ("no_specific_measure", None)):
         out = verify.check(verify.from_feed(WHEY_NEWS), DATA, T0,

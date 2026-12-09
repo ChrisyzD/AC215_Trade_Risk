@@ -957,6 +957,10 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
 .vf-notes .vf-says { margin: 4px 0 0 14px; font-size: 13.5px; line-height: 20px; }
 .vf-history { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
 .vf-history p { margin: 0; flex: 1 1 320px; max-width: 64ch; font-size: 14.5px; line-height: 22px; }
+.vf-looked { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; max-width: 80ch; }
+.vf-looked li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); }
+.vf-looked li:last-child { padding-bottom: 0; }
+.vf-looked .t { font-weight: 600; font-size: 14.5px; line-height: 21px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .vf-how { display: block; padding: 0; }
 .vf-how > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 18px; padding: 14px 18px; border-radius: 0 0 16px 16px; }
 .vf-how > summary::-webkit-details-marker { display: none; }

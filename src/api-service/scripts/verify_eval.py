@@ -5,6 +5,7 @@ LLM linker experiment (scripts/links_llm.py). docs/official-verification/PLAN_VE
     uv run python scripts/verify_eval.py run --set tune,dev,dev2 [--sample 80] [--errors]
     uv run python scripts/verify_eval.py run --set test,test2 --open-test   # once, logged
     uv run python scripts/verify_eval.py score --set tune,dev,dev2          # from the cache, no call
+    uv run python scripts/verify_eval.py looked --set test                  # what reported-only answers list; no call
     uv run python scripts/verify_eval.py spend                              # what every run so far cost
 
 What is run: every report of the named sets that layer 3 read as a US policy report, with the record its labellers
@@ -17,7 +18,9 @@ What is scored:
   the same reports;
 - the verdict: official or not, per report; and on the storylines whose labels are all empty, the verdict beside the
   labelled reason (not_in_record, not_yet_official, no_specific_measure);
-- what a run took: model calls, tool calls beyond the first answer, answers sent back, quotes dropped, USD, seconds.
+- what a run took: model calls, tool calls beyond the first answer, answers sent back, quotes dropped, USD, seconds;
+- (`looked`) the measures a reported-only answer lists because the run opened them (verify.looked_at): how many per
+  answer, and how often a listed measure is one the report is labelled with.
 
 Answers are cached by the model, the instructions' fingerprint and the message sent (CACHE, outside git), so a rerun
 costs nothing; every paid run is also a line in LEDGER. The test sets are scored apart, once: the openings are logged
@@ -278,6 +281,75 @@ def score(rows: list[dict], asked: dict, later: bool = False, errors: bool = Fal
     return out
 
 
+def trail_ids(trail: list[dict], data: dict, at: datetime) -> tuple[list[dict], int]:
+    """The trail with each opened measure's id: as the step carries it, or, for an answer cached before the steps
+    carried it, the measure of that title (or id) in the record at the time asked. A title more than one measure has
+    is left without an id, and counted."""
+    titles: dict[str, set[str]] = {}
+    for v in official._index(data, at).views:
+        titles.setdefault(str(v.m.get("title") or v.id).strip()[:600], set()).add(v.id)
+        titles.setdefault(v.id, set()).add(v.id)
+    out, unsure = [], 0
+    for st in trail:
+        if st.get("tool") == "get_measure" and st.get("ok") and not st.get("measure_id"):
+            ids = titles.get(str(st.get("detail") or ""), set())
+            if len(ids) == 1:
+                st = {**st, "measure_id": next(iter(ids))}
+            else:
+                unsure += 1
+        out.append(st)
+    return out, unsure
+
+
+def looked(rows: list[dict], asked: dict) -> dict:
+    """What the answers list under "Measures the check looked at" (verify.looked_at: the measures the run opened and
+    did not name), from the cache, no call. The page shows the list on reported-only answers; the same counts for the
+    other verdicts say what it would hold there."""
+    cache, labels = read_cache(), le.labels()
+    per: dict[str, Counter] = {}
+    sizes: dict[str, Counter] = {}
+    unsure = 0
+    for s in rows:
+        data, lab = le.record(set_=s["set"]), labels[s["storyline"]]
+        reps = {r["id"]: r for r in s["reports"]}
+        for rid, k in asked[s["storyline"]].items():
+            rec = cache.get(k)
+            if rec is None:
+                continue
+            res = rec["result"]
+            t = when_of(s, reps[rid], data, False)
+            want = {m for m in lab["reports"].get(rid) or [] if le.visible(data, m, t)}
+            named = _ids(rec)
+            trail, n = trail_ids(res.get("trail") or [], data, t)
+            unsure += n
+            listed = [m for m in verify.looked_at(trail) if m not in named]
+            c = per.setdefault(res["verdict"], Counter())
+            sizes.setdefault(res["verdict"], Counter())[min(len(listed), 3)] += 1
+            c["answers"] += 1
+            c["with_a_list"] += 1 if listed else 0
+            c["listed"] += len(listed)
+            c["listed_labelled"] += len(set(listed) & want)
+            c["labelled"] += 1 if want else 0
+            c["labelled_and_listed"] += 1 if set(listed) & want else 0
+            c["missed_links"] += len(want - named)
+            c["missed_links_listed"] += len((want - named) & set(listed))
+    out = {}
+    for verdict in sorted(per, key=lambda v: (v != "reported_only", v)):
+        c = per[verdict]
+        out[verdict] = {**c, "listed_per_answer": round(c["listed"] / max(c["answers"], 1), 2),
+                        "answers_by_measures_listed": {("3+" if k == 3 else str(k)): v
+                                                       for k, v in sorted(sizes[verdict].items())},
+                        "share_listed_labelled": round(c["listed_labelled"] / c["listed"], 3) if c["listed"] else None}
+    return {"verdicts": out, "titles_not_resolved": unsure}
+
+
+def cmd_looked(a) -> None:
+    sets = a.set.split(",")
+    rows = rows_of(sets)
+    _, asked = plan(rows)
+    print(json.dumps({"sets": sets, "storylines": len(rows), **looked(rows, asked)}, indent=1))
+
+
 def cmd_run(a) -> None:
     sets = a.set.split(",")
     rows = rows_of(sets)
@@ -344,12 +416,16 @@ def main() -> None:
     p = sub.add_parser("one")
     p.add_argument("report")
     p.add_argument("--later", action="store_true")
+    p = sub.add_parser("looked")
+    p.add_argument("--set", default=",".join(TUNE_SETS))
     sub.add_parser("spend")
     a = ap.parse_args()
     if a.cmd == "spend":
         print(json.dumps({"ledger": str(LEDGER.path), **LEDGER.total()}))
     elif a.cmd == "one":
         cmd_one(a)
+    elif a.cmd == "looked":
+        cmd_looked(a)
     else:
         cmd_run(a)
 

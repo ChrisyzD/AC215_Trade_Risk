@@ -1,8 +1,9 @@
 # Check a report: the verify agent
 
 2026-12-06. Status: draft, not yet confirmed by the team; built and measured on `feat/official-verification`,
-committed (`2ff0a10`, 2026-12-07), not pushed or deployed (see "Status of the build" at the end). The user settled
-the open questions on 2026-12-07 ("Confirmed"). It follows [PLAN_V2.md](PLAN_V2.md) and changes none of its steps. Two other lines can run
+committed and pushed (2026-12-09), not deployed (see "Status of the build" at the end). The user settled the open
+questions on 2026-12-07 and kept that day's additions (measures a run opened, the card link, the check in
+containers) as built on 2026-12-09 ("Confirmed"). It follows [PLAN_V2.md](PLAN_V2.md) and changes none of its steps. Two other lines can run
 beside it: [PLAN_READING.md](PLAN_READING.md) (a model reads the official documents) and
 [PLAN_LINKS.md](PLAN_LINKS.md) (links stored once, from the LLM linker).
 
@@ -165,23 +166,32 @@ The user, 2026-12-07, on the questions this section listed:
 5. **The judging rule's second consequence** (precision met, recall short: the agent stays, stored links come from
    the LLM linker), added before the test sets were opened: accepted.
 
+The user, 2026-12-09, on the three points the additions of 2026-12-07 left open: all kept as built.
+
+6. **"Measures the check looked at"**: the row and its wording as built.
+7. **The card link** on every card about a US measure, not only on the cards of "Unconfirmed news".
+8. **The `/verify` volume** stays written as root by the API container; the API does not run as the host's user.
+   A command-line run pointed at the same folder (`API_VERIFY_DIR`) needs the folder's owner changed first.
+
 ## Status of the build
 
-2026-12-06. Steps 1 to 6 are built on `feat/official-verification`, in the working tree: nothing is committed or
-deployed. The full account of what was measured is
+2026-12-06, updated 2026-12-07 and 2026-12-09. Steps 1 to 6 are built on `feat/official-verification`, committed
+and pushed (2026-12-09), not deployed; the additions of 2026-12-07 below were kept as built ("Confirmed", 6 to 8).
+The full account of
+what was measured is
 [tests/eval/verify/README.md](../../src/api-service/tests/eval/verify/README.md); how the code is laid out is in
 the API's README ("Check a report").
 
 | Step | Built | Checked by |
 |---|---|---|
 | 1. The harness | `trade_risk_api/agent/`: `loop.py`, `gemini.py`, `ledger.py` | 15 unit tests with a scripted model |
-| 2. The verify task | `v2/verify.py`, `v2/verify_prompt.py`, `v2/official_docs.py`, `scripts/verify.py` | 23 unit tests: each check, each verdict, the comparison |
+| 2. The verify task | `v2/verify.py`, `v2/verify_prompt.py`, `v2/official_docs.py`, `scripts/verify.py` | 25 unit tests: each check, each verdict, the comparison, the measures a run opened |
 | 3. Measured | `scripts/verify_eval.py`; the development sets; `test` and `test2` run once (`tests/eval/verify/TEST_OPENED.jsonl`) | See "Judged" below |
 | 4. Any report | `agent/fetch.py`; the model's own reading of a page or a pasted text | 38 unit tests of the address rules and the extraction; 84 of 90 real pages fetched; 15 live links by hand |
-| 5. Served | `v2/verify_runs.py`, `v2/verify_routes.py`; the compose volume `<data>/verify` | 13 unit tests; runs started from the page |
-| 6. The page | `/verify`, in the dock ("Check a report") | 12 web tests; looked at in a browser at 1280 and 390 px, light and dark |
+| 5. Served | `v2/verify_runs.py`, `v2/verify_routes.py`; the compose volume `<data>/verify` | 14 unit tests; runs started from the page; run in containers (2026-12-07) |
+| 6. The page | `/verify`, in the dock ("Check a report"); a "Check this report" link on the feed's cards | 13 web tests and one for the card's link; looked at in a browser at 1280 and 390 px, light and dark |
 
-The API's whole suite passes (540 tests) and the web app's (82).
+On 2026-12-07 the API's whole suite passes (543 tests, 2 skipped) and the web app's (84).
 
 **Judged, by the rule above.**
 
@@ -217,17 +227,39 @@ The API's whole suite passes (540 tests) and the web app's (82).
 - **An old report.** The comparison reads the record as it stood on the report's day too, so a report older than
   the step the record holds is not told it differs.
 
+**Added on 2026-12-07** (the instructions and tools are unchanged, fingerprint `75393ac6f049`).
+
+- **Measures the check looked at.** A reported-only answer lists the measures the run opened (its `get_measure`
+  steps, which now carry the measure's id), each with the record's facts, under fixed words: the check opened them
+  and tied the report to none; if the report is about a new step on one of them, the measure is official and the
+  step is not yet. Code builds it from the run's steps; no model call. From the cache: on the test sets 23 of 51
+  reported-only answers list one or two measures, 18 of the 28 listed are the labelled measure, and they hold 18 of
+  the 23 links those answers missed (test 13 of 15 listed are labelled, test2 5 of 13; development 3 of 3, in 3 of
+  108 answers). With the other verdicts none of the 38 measures runs opened was labelled, so it is not shown there.
+  The sets were read before, so the figures describe the list; they do not test it.
+- **"Check this report" on the feed's cards** ("Confirmed", 4 and 7): in a card's footer, to `/verify?report=<id>`, with
+  the report the card stands for, or the one matched to the reader when that one is not about a US measure. It is on
+  every card about a US measure (those that carry the official record's block): the cards of "Unconfirmed news", as
+  confirmed, and also those linked to a measure, as the brief for the day asked ("each card of the feed"). Not on a
+  disruption or another government's measure, which the check answers from our reading alone.
+- **Containers.** The API and the web app ran under compose (`app` profile, a project of its own beside a running
+  stack). The API writes its runs and ledger to the `/verify` volume (as root: the files are root's on the host),
+  the ADC file reaches it through the read-only gcloud mount, and three checks ran end to end through the web app's
+  nginx: a feed report by its id, the same from a card's link in a browser, and a fetched link (a Korea Times report
+  of a "targeted" semiconductor tariff policy: reported only, with the Section 232 semiconductor measure under
+  "Measures the check looked at"). After a restart the day's runs and cost came back from the ledger, and the same
+  report asked again got the stored answer. USD 0.08.
+
 **What is not done.**
 
-- **Docker.** The compose change (the `verify` volume and three settings) was checked as YAML only: Docker was not
-  available on the machine the work was done on. The API and the page were run outside containers.
-- **Not pushed, not deployed.** The live deployment needs `API_VERIFY_DIR` on a writable volume and the API's
+- **Not deployed.** The live deployment needs `API_VERIFY_DIR` on a writable volume and the API's
   service account allowed to call Vertex AI in `us`.
 - **The answers are not always the same twice.** On stored readings the measures were the same for 102 of 102
   reports asked again. On fetched pages they were the same for 13 of 15.
-- **The link from a card** ("Confirmed", 4). The page takes `/verify?report=<id>`; no card links to it yet.
-- **The existing measure beside "no document yet for this step"**, which would close most of the recall gap. It
-  changes the answer's form and the instructions, so it needs new labelled storylines: all five sets are read.
+- **The model naming the existing measure beside "no document yet for this step"**, which would close most of the
+  recall gap. It changes the answer's form and the instructions, so it needs new labelled storylines: all five sets
+  are read. The list of the measures a run opened (above) is the part of it that needs neither.
 
-**Spend.** About USD 28.40 of the 100, all on Vertex AI: 15.34 on the development sets, 9.15 on the two test sets,
-2.17 on asking 102 reports twice, 1.16 on the page and the live links, about 0.60 before the ledger existed.
+**Spend.** About USD 28.48 of the 100, all on Vertex AI: 15.34 on the development sets, 9.15 on the two test sets,
+2.17 on asking 102 reports twice, 1.16 on the page and the live links, about 0.60 before the ledger existed, 0.08 on
+the check in containers.

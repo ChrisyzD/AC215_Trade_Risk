@@ -14,8 +14,9 @@ Who says what:
   dropped and listed (`dropped`).
 - Code builds the answer (Session.result): the measures' facts come from the record (official.View.public), the
   comparison of rate, date and stage sets the model's reading of the report beside the record's own fields, the
-  sentence of history comes from the base rates the cards use. The model's sentence of reasoning is kept apart
-  (`reason`) and no probability is given.
+  sentence of history comes from the base rates the cards use. A reported-only answer also lists the measures the
+  run opened (`looked_at`, from the trail). The model's sentence of reasoning is kept apart (`reason`) and no
+  probability is given.
 
 Candidates are the linker experiment's shortlist (scripts/links_llm.py): official.score with the five rules that drop
 a measure for want of evidence switched off, score 0 or more, the best 12. The switches are passed to official.score
@@ -273,6 +274,16 @@ def history() -> dict | None:
         return None
     return {"k": c["k"], "n": c["n"], "window_days": forecast.HISTORY_WINDOW,
             "similar": "past storylines about US measures of any kind that had no official document"}
+
+
+def looked_at(trail: list[dict]) -> list[str]:
+    """The measures a run opened (its get_measure steps that answered), once each, in the order it opened them."""
+    out: list[str] = []
+    for st in trail:
+        mid = st.get("measure_id")
+        if st.get("tool") == "get_measure" and st.get("ok") and mid and mid not in out:
+            out.append(mid)
+    return out
 
 
 # --- one run ----------------------------------------------------------------------------------------------------------
@@ -778,10 +789,12 @@ class Session:
                 "checks": self._compare(v, item) if config.VERIFY_COMPARE else []}
 
     def _trail(self, steps: list[loop.Step]) -> list[dict]:
-        """The run's steps in words, for "How this was checked"."""
+        """The run's steps in words, for "How this was checked". A measure that was opened carries its id, as the
+        record has it, so the answer can list what the run looked at (looked_at)."""
         out = []
         for s in steps:
             a, r = s.args, s.result
+            opened = None
             if s.tool == "find_candidates":
                 label = "Read the report"
                 detail = f"{a.get('summary') or ''} Rules drew {r.get('candidates', 0)} candidate measures."
@@ -791,6 +804,9 @@ class Session:
                 label, detail = "Searched the record", f"{what}: {r.get('found', 0)} found."
             elif s.tool == "get_measure":
                 label, detail = "Opened a measure", str(r.get("title") or a.get("measure_id") or "")
+                if s.ok:            # the id the tool answered for; a reply cut for length has none, so ask again
+                    v = self.views.get(str(r.get("id") or "")) or self._view(a.get("measure_id"))
+                    opened = v.id if v is not None else None
             elif s.tool == "read_document":
                 label = "Read an official document"
                 detail = f"{r.get('source') or ''}, {r.get('date') or ''}: {r.get('title') or a.get('doc_id') or ''}"
@@ -804,8 +820,15 @@ class Session:
             if not s.ok:
                 detail = str(r.get("error") or detail)
             out.append({"turn": s.turn, "tool": s.tool, "label": label, "detail": detail.strip()[:600], "ok": s.ok,
-                        "ms": s.ms})
+                        "ms": s.ms, **({"measure_id": opened} if opened else {})})
         return out
+
+    def _looked(self, trail: list[dict], named: list[dict]) -> list[dict]:
+        """The measures the run opened and did not name, each as the record holds it: shown on a reported-only
+        answer. Built from the trail alone, no model call."""
+        ids = {m["measure_id"] for m in named}
+        return [{**self.views[i].public(), "product": self.views[i].m.get("product") or None}
+                for i in looked_at(trail) if i in self.views and i not in ids]
 
     def result(self, run: loop.Run | None) -> dict:
         """The answer the page shows, built from the accepted answer and the record. When the run did not end with
@@ -829,6 +852,7 @@ class Session:
                                                  "stage", "products", "hs_codes", "effective_date", "announced_rate",
                                                  "measure_name")}
         rep = self.report
+        trail = self._trail(run.steps) if run else []
         return {
             "verdict": verdict, "verdict_by": by, "headline": HEADLINES[verdict],
             "explain": EXPLAIN["official_rules" if verdict == "official" and by == "rules" else verdict],
@@ -839,10 +863,15 @@ class Session:
             "history": history() if verdict == "reported_only" else None,
             "first_document": _first_document(fields) if verdict == "reported_only" else None,
             "outside": OUTSIDE if verdict == "outside_record" else None,
+            # what a reported-only run opened: a report of a new step on a measure that exists is answered reported
+            # only, and the run had opened the measure the labels name for 18 of 23 such links on the test sets
+            # (tests/eval/verify/README.md, "Measures the check looked at"). Not shown with other verdicts, where
+            # what was opened was not the labelled measure
+            "looked_at": self._looked(trail, measures) if verdict == "reported_only" else [],
             "reason": ans.get("reason") or "", "dropped": list(self.dropped),
             "record": {"as_of": self.as_of.isoformat(), "built_at": self.data.get("built_at"),
                        "measures": len(self.views)},
-            "trail": self._trail(run.steps) if run else [],
+            "trail": trail,
             "run": {"stop": run.stop, "turns": run.turns, "seconds": run.seconds, "model": run.model,
                     "error": run.error, "usage": run.usage.public(), "model_ms": run.model_ms} if run else None,
         }

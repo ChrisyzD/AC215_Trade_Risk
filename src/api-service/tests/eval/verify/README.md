@@ -14,6 +14,7 @@ and the instructions of fingerprint `75393ac6f049`.
 | Does it work on a link from the open web? | 84 of 90 pages fetched; 13 and 14 of 15 answers right in two passes | [Live links](#any-report-live-links) |
 | Does it give the same answer twice? | The same measures for 102 of 102 stored readings, and for 13 of 15 fetched pages | [Asked twice](#asked-twice) |
 | What does a run take? | 2.2 model calls, USD 0.021, 7 seconds | [What a run takes](#what-a-run-takes) |
+| On a "reported only" answer, are the measures the run opened worth listing? | On the test sets 23 of 51 such answers list one or two; 18 of the 28 listed are the labelled measure, and they hold 18 of the 23 links those answers missed | [Measures the check looked at](#measures-the-check-looked-at) |
 
 ## What is run
 
@@ -104,7 +105,9 @@ The pattern is the one seen on the development sets. The agent reads the guideli
 labellers do, above all when a report is about a plan to change a measure that already exists: the labels link the
 measure, and the agent answers that the plan has no document yet. Both readings are defensible for a user who asks
 "is this official?". A page that showed the existing measure beside "no document yet for this step" would serve
-both; it is not built (it changes the answer's form and the instructions, and so needs new labels).
+both. Its full form, where the model names the existing measure, is not built: it changes the answer's form and the
+instructions, and so needs new labels. A form that needs neither is shown since 2026-12-07: the measures the run
+opened ([below](#measures-the-check-looked-at)).
 
 ## The verdict
 
@@ -211,6 +214,48 @@ the page itself.
 - Three of the 15 links were reports the development feed holds, so they were answered from the stored reading with
   no fetch, as designed.
 
+## Measures the check looked at
+
+Added on 2026-12-07. A "reported only" answer lists the measures the run opened (its `get_measure` steps) under
+"Measures the check looked at", in fixed words, each with the record's facts: "The check opened these measures of the
+official record and tied the report to none of them. If the report is about a new step on one of them, such as a new
+rate, a later start or more goods, the measure is official and the step is not yet." It is presentation only: code
+builds it from the run's steps (`verify.looked_at`), with no model call, and the instructions and tools are unchanged
+(fingerprint `75393ac6f049`). The reason was read from the test sets: of the 23 links that "reported only" answers
+missed there, the run had itself opened the measure in 18.
+
+Measured from the cache, no call (`uv run python scripts/verify_eval.py looked --set test`). The cached answers
+predate the steps carrying the measure's id, so a step's measure is found by its title in the record at the report's
+time; every title named exactly one measure.
+
+| "Reported only" answers | tune, dev, dev2 | test | test2 |
+|---|---|---|---|
+| Answers | 108 | 25 | 26 |
+| ... that list a measure | 3 | 13 | 10 |
+| ... listing none / one / two measures | 105 / 3 / 0 | 12 / 11 / 2 | 16 / 7 / 3 |
+| Measures listed per answer | 0.03 | 0.60 | 0.50 |
+| Listed measures that are labelled for the report | 3 of 3 | 13 of 15 | 5 of 13 |
+| Answers labelled with a measure where the list holds one | 3 of 4 | 11 of 12 | 4 of 7 |
+| Links missed by these answers whose measure is listed | 3 of 5 | 13 of 14 | 5 of 9 |
+
+- **Both test sets together:** 23 of 51 answers list a measure, 28 measures in all, never more than two; 18 of the 28
+  are the labelled measure (64%), and they hold 18 of the 23 missed links.
+- **The other 10** were opened and set aside: in test, the proclamation that extends AGOA (two reports); in test2,
+  the Brazil IEEPA order, the critical-minerals and timber Section 232 measures, two antidumping cases on rail
+  couplers, the Syria sanctions revocation and its export rule, and the AI diffusion export rule. test2 is the weaker
+  set (5 of 13), so the list is a pointer for the reader, not a link, and the wording says the check did not tie the
+  report to these measures.
+- **Not shown with the other verdicts.** There the measures a run opened are not the labelled ones: on the test sets
+  25 opened in "outside the record" answers and 13 in "no specific measure" answers, none labelled (development: 5,
+  none labelled). An "official" answer already names its measures.
+- **A caution.** The sets were read before the list was designed, and the reason for it came from them: these
+  figures describe the list, they do not test it. The development sets list a measure in only 3 of 108 answers, so
+  how often a user sees the list depends on the reports asked.
+
+One check through the containers on 2026-12-07 shows it on a live link: a Korea Times report of a "targeted"
+semiconductor tariff policy was answered "reported only", and the list holds the Section 232 semiconductor measure,
+in force since 15 January 2026.
+
 ## Not built: the rule linker as a hint
 
 On the development sets, giving the rule linker's links when the agent names none would raise recall over report
@@ -238,4 +283,7 @@ All on Vertex AI, from the ledgers. The budget for this plan is USD 100.
 | 102 development reports asked a second time | 102 | 2.17 |
 | The development API: the page end to end, the 15 live links twice | 33 | 1.16 |
 | First trials before the ledger existed | | about 0.60 |
-| **Total** | | **about 28.40** |
+| The API and the page in containers, 2026-12-07 (ledger in `<data>/verify`) | 3 | 0.08 |
+| **Total** | | **about 28.48** |
+
+"Measures the check looked at" was measured from the cache, with no call.

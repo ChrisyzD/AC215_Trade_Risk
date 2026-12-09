@@ -859,7 +859,12 @@ export interface VerifyStep {
   detail: string;
   ok: boolean;
   ms: number;
+  /** on a step that opened a measure: its id in the record (runs stored before 2026-12-07 have none) */
+  measure_id?: string;
 }
+
+/** A measure the check opened and did not tie to the report, as the record holds it. */
+export type VerifyLooked = Omit<VerifyMeasure, "evidence" | "by" | "checks">;
 
 export interface VerifyResult {
   verdict: VerifyVerdict;
@@ -883,6 +888,9 @@ export interface VerifyResult {
   history: { k: number; n: number; window_days: number; similar: string } | null;
   first_document: string | null;
   outside: string | null;
+  /** on a reported-only answer, the measures the run opened (from its steps, no model call); empty otherwise, and
+   *  absent from answers stored before 2026-12-07 */
+  looked_at?: VerifyLooked[];
   reason: string;
   dropped: string[];
   record: { as_of: string; built_at: string | null; measures: number };

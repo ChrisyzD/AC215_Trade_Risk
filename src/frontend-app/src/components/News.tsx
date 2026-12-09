@@ -211,6 +211,16 @@ function officialOf(s: Story): OfficialLink | null {
   return s.storyline.official?.links?.[0] ?? null;
 }
 
+/** The report a card's "Check this report" opens on /verify: the one the card stands for, or else the one matched
+ *  to the reader, whichever our pipeline read as about a US measure. None on a thread the official record does not
+ *  cover (another government's measure, a disruption): the check would only repeat that reading. */
+export function checkable(s: Story): string | null {
+  if (s.storyline.official == null) return null;
+  const us = (r: { category?: string; implementers?: string[] | null }) => r.category === "policy" && (r.implementers ?? []).includes("US");
+  const L = lead(s);
+  return us(L) ? L.id : us(s) ? s.id : null;
+}
+
 const NEXT_KIND: Record<string, string> = {
   scheduled_effective: "duties start", scheduled_end: "duties end", comments_close: "comments close", itc_vote: "USITC vote",
 };
@@ -757,6 +767,7 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
   const route = s.match.channel === "route" || s.match.channel === "local_disruption";
   const press = reports.filter((r) => isPress(r.source)).length;
   const todo = checks(s);
+  const check = checkable(s);
   const [all, setAll] = useState(false);
   // beside the list there is room for a few: the ones a reader would cite, then the rest on request
   const few = brief ? 3 : 8;
@@ -869,6 +880,10 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
 
       <div className="upd-foot">
         <button type="button" className="btn-outline sm" onClick={copy}>{copied ? "Copied" : "Copy as text"}</button>
+        {check && (
+          <Link className="btn-outline sm" to={`/verify?report=${encodeURIComponent(check)}`}
+            title="Look for the official document behind the report this card stands for">Check this report</Link>
+        )}
         <span className="sp" />
         <span role="group" aria-label="Was this useful?" className="chips">
           {sent ? (
