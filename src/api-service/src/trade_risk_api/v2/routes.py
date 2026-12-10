@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import live, matching, official, onboard, stories, track, views
+from trade_risk_api.v2 import live, matching, official, onboard, stories, summaries, track, views
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -277,6 +277,19 @@ def stories_for_user(body: StoriesIn) -> dict:
     urgency, what of theirs it touches and why. Without the model configured, the overlap shortlist alone."""
     p = matching.Profile.from_read(body.matching) if body.matching else _user(body.profile, body.text)
     return stories.for_user(story_store(), p, body.limit, config.RELEVANCE_SHORTLIST, body.show_none)
+
+
+@router.get("/storylines/{storyline_id}/summary")
+def storyline_summary(storyline_id: str) -> dict:
+    """How one storyline developed, each sentence citing its events and reports: written once by the model and cached
+    (the same for every reader), or a timeline from its events when the model is off or fails."""
+    if not re.fullmatch(r"sl-[0-9a-f]{12}", storyline_id):
+        raise HTTPException(422, "not a storyline id")
+    L = story_store().lines
+    li = L.find(storyline_id)
+    if li is None:
+        raise HTTPException(404, "no such storyline in the stories served now")
+    return summaries.for_storyline(L, li, storyline_id)
 
 
 @router.get("/live")

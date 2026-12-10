@@ -27,7 +27,7 @@ import logging
 import os
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -36,6 +36,8 @@ SCHEMA = "event-membership-v1"
 POINTER_SCHEMA = "event-grouping-pointer-v1"
 EXPORT = "event-membership-v1"
 ROW_KEYS = ("story_id", "scope", "cluster_id", "mention_id", "mention_index")
+STORE_SCHEMA = STORE_EXPORT = "event-store-v1"   # Session C's persistent events, beside the membership in the pointer
+HISTORY_SHOWN = 5
 
 
 class MembershipError(ValueError):
@@ -56,12 +58,54 @@ def _sha256(p: Path) -> str:
 
 
 @dataclass(frozen=True)
+class EventStore:
+    """Persistent events (event-store-v1, written by the grouping pipeline): a stable id for each current cluster,
+    its lifecycle, its members outside the current window and its related events."""
+
+    meta: dict
+    events: dict[str, dict]                    # event id -> its "event" row
+    by_cluster: dict[tuple[str, str], str]     # (scope, snapshot cluster id) -> event id
+    history: dict[str, list[dict]]             # event id -> its members outside the window, newest first
+    sha256: str
+
+    def describe(self) -> dict:
+        return {"schema": self.meta.get("schema"), "sha256": self.sha256, "as_of": self.meta.get("as_of"),
+                "events": len(self.events)}
+
+
+def read_store(path: Path | str, expected_sha256: str | None = None) -> EventStore:
+    p = Path(path)
+    try:
+        digest = _sha256(p)
+        if expected_sha256 and digest != expected_sha256:
+            raise MembershipError(f"{p}: sha256 {digest[:12]} does not match the published {expected_sha256[:12]}")
+        with gzip.open(p, "rt", encoding="utf-8") as fh:
+            lines = [json.loads(x) for x in fh if x.strip()]
+    except (OSError, EOFError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise MembershipError(f"{p}: unreadable ({type(exc).__name__}: {exc})") from exc
+    if not lines or "meta" not in lines[0] or lines[0]["meta"].get("schema") != STORE_SCHEMA:
+        raise MembershipError(f"{p}: not an {STORE_SCHEMA} file")
+    events, by_cluster, history = {}, {}, {}
+    for r in lines[1:]:
+        if r.get("kind") == "event" and r.get("event_id"):
+            events[r["event_id"]] = r
+            if r.get("snapshot_cluster_id"):
+                by_cluster[(r.get("scope"), r["snapshot_cluster_id"])] = r["event_id"]
+        elif r.get("kind") == "member" and r.get("event_id") and r.get("in_window") is False:
+            history.setdefault(r["event_id"], []).append(r)
+    for ms in history.values():
+        ms.sort(key=lambda m: str(m.get("crawl_time") or m.get("date") or ""), reverse=True)
+    return EventStore(meta=lines[0]["meta"], events=events, by_cluster=by_cluster, history=history, sha256=digest)
+
+
+@dataclass(frozen=True)
 class Membership:
     meta: dict
     by_story: dict[str, tuple[dict, ...]]      # story id -> its mentions, mention_index order
     file: str
     sha256: str
     revision: str | None = None                # the grouping revision, when read through a pointer
+    events: EventStore | None = None           # the persistent events of the same pointer, when it has them
 
     @property
     def story_ids(self) -> frozenset[str]:
@@ -73,7 +117,8 @@ class Membership:
                 "created_at": self.meta.get("created_at"), "stories_ids_sha256": (self.meta.get("stories") or {}).get("ids_sha256"),
                 "runs": {s: {k: r.get(k) for k in ("run_id", "method", "model_version", "complete_window", "window")}
                          for s, r in runs.items()},
-                "largest": (self.meta.get("guards") or {}).get("largest", [])}
+                "largest": (self.meta.get("guards") or {}).get("largest", []),
+                "event_store": self.events.describe() if self.events else None}
 
 
 def read(path: Path | str, expected_sha256: str | None = None, revision: str | None = None) -> Membership:
@@ -101,6 +146,20 @@ def read(path: Path | str, expected_sha256: str | None = None, revision: str | N
     return Membership(meta=lines[0]["meta"], file=str(p), sha256=digest, revision=revision,
                       by_story={s: tuple(sorted(ms, key=lambda m: (m["mention_index"], m["mention_id"])))
                                 for s, ms in by.items()})
+
+
+def store_export(root: Path | str) -> tuple[Path, str] | None:
+    """The event-store-v1 file a grouping root's current revision publishes, with its sha256; None when it has none."""
+    p = Path(root).expanduser()
+    try:
+        c = json.loads((p / "CURRENT.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    exp = (c.get("exports") or {}).get(STORE_EXPORT)
+    if not exp or not exp.get("file") or not exp.get("sha256"):
+        return None
+    f = (p / exp["file"]).resolve()
+    return (f, exp["sha256"]) if f.is_relative_to(p.resolve()) else None
 
 
 def resolve(path: Path | str) -> tuple[Path, str | None, str | None, Path]:
@@ -144,6 +203,7 @@ class Store:
     _sig: tuple | None = None
     _checked: float = float("-inf")
     _pinned: bool = False
+    _events: EventStore | None = None          # the last good event store
 
     @classmethod
     def from_env(cls) -> Store:
@@ -157,7 +217,7 @@ class Store:
 
     def reset(self) -> None:
         with self._lock:
-            self._good = self._error = self._sig = None
+            self._good = self._error = self._sig = self._events = None
             self._checked, self._pinned = float("-inf"), False
             self.path = os.environ.get("API_EVENT_MEMBERSHIP_PATH") or None
 
@@ -190,8 +250,18 @@ class Store:
         except MembershipError as exc:
             self._reject(str(exc), sig)
             return
-        self._good, self._error, self._sig = m, None, sig
+        self._good, self._error, self._sig = replace(m, events=self._event_store()), None, sig
         log.info("event membership %s (revision %s, %d stories)", m.sha256[:12], rev, len(m.by_story))
+
+    def _event_store(self) -> EventStore | None:
+        """The event store of the pointer's revision; the last good one when this revision has none or a bad one."""
+        exp = store_export(self.path) if self.path and Path(self.path).expanduser().is_dir() else None
+        if exp:
+            try:
+                self._events = read_store(*exp)
+            except MembershipError as exc:
+                log.warning("event store refused: %s%s", exc, "; keeping the last good one" if self._events else "")
+        return self._events
 
     def _reject(self, error: str, sig) -> None:
         if error != self._error:

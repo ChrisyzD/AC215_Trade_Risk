@@ -58,3 +58,12 @@ def no_event_membership():
     membership.STORE.pin(None)
     yield
     membership.STORE.reset()
+
+
+@pytest.fixture(autouse=True)
+def storyline_cards(monkeypatch):
+    """Tests written before milestone 5 read one card per storyline; event cards (the default) are tested in
+    test_event_cards.py, which sets the unit itself."""
+    from trade_risk_api.v2 import stories
+
+    monkeypatch.setattr(stories, "UNIT", "storyline")

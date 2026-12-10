@@ -59,6 +59,14 @@ class Event:
     all_members: list[dict] = field(default_factory=list)  # every story with a mention in it, crawl order
     primary_ids: set[str] = field(default_factory=set)     # ... those for which it is the primary event
     members: list[dict] = field(default_factory=list)      # all_members, each story once per storyline (counting)
+    mentions: dict[str, list[dict]] = field(default_factory=dict)   # story id -> its mentions in this event
+    cluster_id: str | None = None                          # the snapshot's cluster (id is the persistent one when known)
+    stored: dict | None = None                             # its event-store-v1 row: lifecycle, related
+    history: list[dict] = field(default_factory=list)      # its members before the window (event-store-v1), newest first
+
+    @property
+    def secondary(self) -> list[dict]:
+        return [m for m in self.all_members if m["id"] not in self.primary_ids]
 
     @property
     def primary(self) -> list[dict]:
@@ -75,9 +83,42 @@ class Event:
 
     @property
     def representative(self) -> dict:
-        """The report that names the event: its first primary member, else its first member."""
-        p = self.primary
-        return p[0] if p else self.all_members[0]
+        """The report that stands for the event (`lead`)."""
+        return self.lead()[0]
+
+    def lead(self) -> tuple[dict, dict | None]:
+        """The event's representative article and mention, the same for every reader. Among its primary members (all
+        members when it has none): those layer 3 kept as relevant, then a mention that reports what happened
+        (modality `actual`), then the most salient; among those, the mention whose description shares most words with
+        the others' (the medoid), so the event is described by what its reports agree on. The mention is None for an
+        unassigned story. Computed once, after the grouping is built."""
+        if "_lead" in self.__dict__:
+            return self.__dict__["_lead"]
+        self.__dict__["_lead"] = out = self._choose()
+        return out
+
+    def _choose(self) -> tuple[dict, dict | None]:
+        pool = self.primary or self.all_members
+        cands = [(s, m) for s in pool for m in self.mentions.get(s["id"], ())[:1]] or [(s, None) for s in pool]
+
+        def key(c: tuple[dict, dict | None]) -> tuple:
+            s, m = c
+            return (s.get("label") == "relevant", bool(m) and m.get("modality") == "actual",
+                    (m or {}).get("salience_score") or 0)
+        best = max(key(c) for c in cands)
+        top = sorted((c for c in cands if key(c) == best), key=lambda c: str(c[0]["crawl_time"]), reverse=True)[:60]
+        if len(top) <= 2:
+            return top[0]
+        toks = [_tokens((m or {}).get("description") or s.get("summary") or s.get("title")) for s, m in top]
+        score = [sum(_j(a, b) for b in toks) for a in toks]
+        return top[max(range(len(top)), key=lambda i: (score[i], str(top[i][0]["crawl_time"])))]
+
+    @property
+    def description(self) -> str:
+        """What happened, in one sentence: the representative mention's description (the article's summary for an
+        unassigned story)."""
+        s, m = self.lead()
+        return (m or {}).get("description") or s.get("summary") or s.get("title") or ""
 
 
 @dataclass
@@ -89,6 +130,23 @@ class Storylines:
     events_of: dict[str, list[int]] = field(default_factory=dict)       # story id -> all its events, primary first
     storylines_of: dict[str, list[int]] = field(default_factory=dict)   # story id -> all its storylines, primary first
     grouping: dict = field(default_factory=dict)                         # method, membership status and coverage
+    line_of: dict[int, int] = field(default_factory=dict)                # event -> its storyline
+    witnesses: set[str] = field(default_factory=set)                     # stories whose fields speak for their event
+
+    def line_id(self, i: int) -> str:
+        """Storyline i's id: from its events' ids, so the same events make the same id."""
+        return "sl-" + hashlib.sha256("\n".join(sorted(self.events[j].id for j in self.lines[i])).encode()).hexdigest()[:12]
+
+    def find(self, storyline_id: str) -> int | None:
+        """The storyline with this id, in the stories served now."""
+        if "_ids" not in self.__dict__:
+            self.__dict__["_ids"] = {self.line_id(i): i for i in range(len(self.lines))}
+        return self.__dict__["_ids"].get(storyline_id)
+
+    def related_of(self, i: int) -> list[int]:
+        """The events linked to event i directly (RELATED_EVENT), oldest first."""
+        out = {b if a == i else a for a, b in self.related if i in (a, b)}
+        return sorted(out, key=lambda j: (_t(self.events[j].all_members[0]), j))
 
     def summary(self, i: int) -> dict:
         """One storyline for the user: its events oldest first with their stage, its size and time span. Reports and
@@ -97,9 +155,12 @@ class Storylines:
         ms = sorted({m["id"]: m for e in evs for m in e.all_members}.values(), key=_t)
         ladder = []
         for e in sorted(evs, key=lambda e: _t(e.all_members[0])):
+            rep = e.representative
             ladder.append({"event_id": e.id, "stage": e.stage, "first_seen": str(e.all_members[0]["crawl_time"]),
-                           "reports": len(e.all_members), "title": e.representative["title"], "source": e.source})
-        return {"id": "sl-" + hashlib.sha256("\n".join(sorted(e.id for e in evs)).encode()).hexdigest()[:12],
+                           "last_seen": str(e.all_members[-1]["crawl_time"]), "reports": len(e.all_members),
+                           "title": rep["title"], "url": rep.get("url"), "description": e.description,
+                           "scope": e.scope, "source": e.source})
+        return {"id": self.line_id(i),
                 "reports": len(ms), "events": ladder, "first_seen": str(ms[0]["crawl_time"]),
                 "last_seen": str(ms[-1]["crawl_time"]), "sources": sorted({m["source"] for m in ms})[:12],
                 "sources_n": len({m["source"] for m in ms})}
@@ -113,6 +174,7 @@ def _events(rows: list[dict], m: membership_.Membership | None) -> tuple[list[Ev
     """Events from the membership, in crawl order of their first member; every story in at least one."""
     events: list[Event] = []
     by_cluster: dict[str, int] = {}
+    store = m.events if m else None
     events_of: dict[str, list[int]] = {}
     for s in rows:
         mentions = m.by_story.get(s["id"], ()) if m else ()
@@ -126,9 +188,14 @@ def _events(rows: list[dict], m: membership_.Membership | None) -> tuple[list[Ev
         for c in clusters:
             if c not in by_cluster:
                 by_cluster[c] = len(events)
-                events.append(Event(id=c, scope=s["category"], source="bge"))
+                scope = next(x["scope"] for x in mentions if x["cluster_id"] == c)
+                pid = store.by_cluster.get((scope, c)) if store else None     # the persistent id, when published
+                events.append(Event(id=pid or c, scope=s["category"], source="bge", cluster_id=c,
+                                    stored=store.events.get(pid) if pid else None,
+                                    history=store.history.get(pid, []) if pid else []))
             i = by_cluster[c]
             events[i].all_members.append(s)
+            events[i].mentions[s["id"]] = [x for x in mentions if x["cluster_id"] == c]
             mine.append(i)
         events[mine[0]].primary_ids.add(s["id"])
         events_of[s["id"]] = mine
@@ -152,10 +219,10 @@ def witnesses(rows: list[dict], events: list[Event], events_of: dict[str, list[i
     return out
 
 
-def _relations(rows: list[dict], events: list[Event], events_of: dict[str, list[int]]) -> set[tuple[int, int]]:
+def _relations(rows: list[dict], events: list[Event], events_of: dict[str, list[int]],
+               ok: set[str]) -> set[tuple[int, int]]:
     """RELATED_EVENT pairs from the relation rules, on primary memberships, in crawl order (option R1), with the
-    stories that may speak for their event (`witnesses`)."""
-    ok = witnesses(rows, events, events_of)
+    stories that may speak for their event (`ok`, from `witnesses`)."""
     rows = [s for s in rows if s["id"] in ok]
     related: set[tuple[int, int]] = set()
     seen: dict[int, list[dict]] = {}                      # event -> its primary members so far
@@ -234,7 +301,8 @@ def build(rows: list[dict], membership: membership_.Membership | None | bool = T
     else:
         status = {"status": "ok", "error": None, **membership.describe()}
     events, events_of = _events(rows, membership)
-    related = _relations(rows, events, events_of)
+    ok = witnesses(rows, events, events_of)
+    related = _relations(rows, events, events_of, ok)
     lines = _components(len(events), related, events)
     line_of = {i: li for li, c in enumerate(lines) for i in c}
     of_story = {sid: line_of[evs[0]] for sid, evs in events_of.items()}
@@ -260,4 +328,5 @@ def build(rows: list[dict], membership: membership_.Membership | None | bool = T
                 "membership": status, "story_match": match, "coverage": _coverage(rows, events, events_of),
                 "largest_event": max(sizes, default=0), "storylines": len(lines)}
     return Storylines(events=events, related=sorted(related), of_story=of_story, lines=lines,
-                      events_of=events_of, storylines_of=storylines_of, grouping=grouping)
+                      events_of=events_of, storylines_of=storylines_of, grouping=grouping, line_of=line_of,
+                      witnesses=ok)
