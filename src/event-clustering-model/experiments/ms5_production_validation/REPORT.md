@@ -7,6 +7,9 @@ here cost **$0**: cache-only replay, no provider client, containers run with `--
 
 Labels are LLM silver references (Opus, Grok, and their unified Train labels), not human ground truth. Test was not read.
 
+The paid seven-day production run (B6/B7, 2026-11-30 .. 2026-12-06) is reported separately in
+[RESULTS_7DAY.md](RESULTS_7DAY.md); the $0 statement above covers this report only.
+
 ## 1. Snapshots delivered (single day, both scopes)
 
 Location (gitignored, read-only, with `SHA256SUMS` and `HANDOFF.md`):
@@ -95,6 +98,26 @@ a product decision: an oversized flag, or a display cap per card.
 
 `online_best` is single-link: every link is ≥ 0.75, but a chain of 4–9 links connects mentions whose own similarity is
 0.40–0.60. This hits Disruption harder because incident reports share places and vocabulary (Hormuz, tanker, drone).
+
+### 3.3 Integration finding (reported by the API integration session, 2026-12-10)
+
+Session A's membership export reproduces the coverage and cluster sizes above. With BGE membership and the unchanged
+rule relations (audit 01, option R1), the largest Policy **storyline** grows to about 290–297 stories and 70 events.
+The archived rules gave 213 stories and 10 events.
+
+- **Cause.** Thread and cross-stage links come from Layer 3 article fields, which describe the article's main
+  development. The primary event comes from BGE `mention_index` 0. On multi-topic articles the two disagree. For
+  example, a markets wrap whose BGE primary is the diesel cluster carries EU→CN `import_barrier` Layer 3 fields, so it
+  threads the China–EU hybrid-car event into the diesel storyline.
+- **Large clusters become link hubs.** Degree 57 for the Policy diesel cluster, 68 for the Disruption Hormuz cluster.
+- **Witness gate.** A story creates links for its primary event only when its Layer 3 fields agree with that event's
+  representative or majority. With the gate, the largest Policy storyline is 234–240 stories. Disruption is about
+  245–250 stories with or without the gate, as with the rules.
+- **Shortlist gap.** 73 Policy and 40 Disruption BGE events have only secondary members, so a primary-only shortlist
+  never shows them.
+
+The gate is the API session's decision. For ML quality this means cluster size alone underestimates the storyline
+effect of large clusters.
 
 ## 4. Disruption Validation (pretrained BGE, production profile)
 
