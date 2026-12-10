@@ -3,6 +3,8 @@
 #
 # Usage: src/deployment/k8s/k8s.sh <command>
 #   cluster        one time: enable GKE, create the Autopilot cluster, reserve the web app's address
+#   serving        one time: the serving bucket the API mounts (the VM's live data, vm.sh publish) and what the
+#                  API's pods may do in GCP: read that bucket, call Vertex AI (Gemini, the tuned relevance model)
 #   creds          point kubectl at the cluster (every other command does this itself)
 #   build          build + push api-service and frontend-app tagged with the commit (from the committed tree;
 #                  an image that already exists is reused, so a rerun deploys exactly what was tested)
@@ -26,6 +28,8 @@ NS=trade-risk
 ADDRESS=trade-risk-gke-web
 REGISTRY=$REGION-docker.pkg.dev/$PROJECT/trade-risk
 APPS=(api-service frontend-app)
+SERVING_BUCKET=$PROJECT-serving
+VM_SA=trade-risk-vm@$PROJECT.iam.gserviceaccount.com
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -75,6 +79,26 @@ cluster() {
       --description="Public IP of the web app on GKE ($CLUSTER cluster)"
   fi
   echo "web app address: $(address) (base/frontend.yaml loadBalancerIP must match)"
+}
+
+# The API's pods act in GCP as their Kubernetes service account (api-service in trade-risk), granted roles directly
+# through Workload Identity Federation for GKE: no Google service account, no key.
+serving() {
+  local number pod
+  number=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+  pod=principal://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/$PROJECT.svc.id.goog/subject/ns/$NS/sa/api-service
+  if ! gcloud storage buckets describe "gs://$SERVING_BUCKET" >/dev/null 2>&1; then
+    run gcloud storage buckets create "gs://$SERVING_BUCKET" --project="$PROJECT" --location="$REGION" \
+      --uniform-bucket-level-access --public-access-prevention
+  fi
+  # The VM writes it (vm.sh publish), the API's pods read it, nobody else is given anything
+  run gcloud storage buckets add-iam-policy-binding "gs://$SERVING_BUCKET" \
+    --member="serviceAccount:$VM_SA" --role=roles/storage.objectAdmin --condition=None
+  run gcloud storage buckets add-iam-policy-binding "gs://$SERVING_BUCKET" \
+    --member="$pod" --role=roles/storage.objectViewer --condition=None
+  # Gemini and the relevance endpoint; API_DAY_BUDGET_USD in base/api.yaml caps what each pod spends a day
+  run gcloud projects add-iam-policy-binding "$PROJECT" --member="$pod" --role=roles/aiplatform.user --condition=None \
+    --format=none
 }
 
 # Push with a throwaway Docker config whose only setting hands this registry's auth to gcloud (as api-service's
@@ -189,6 +213,7 @@ undo() {
 
 case "${1:-}" in
   cluster) cluster ;;
+  serving) serving ;;
   creds) creds ;;
   build) build ;;
   deploy) deploy ;;

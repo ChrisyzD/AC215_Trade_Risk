@@ -64,6 +64,19 @@ jobs:
       - name: Smoke test the public URL
         run: src/deployment/k8s/k8s.sh smoke
 
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: src/api-service/uv.lock
+
+      # The integration tests CI ran on the containers, now on the deployed app through its load balancer
+      - name: Integration tests against the deployed app
+        working-directory: src/api-service
+        run: |
+          WEB_URL=$(../deployment/k8s/k8s.sh ip | tail -1)
+          export WEB_URL API_URL=$WEB_URL/api
+          uv run --frozen pytest -q tests/test_running_api.py
+
       - name: Summary
         if: always()
         run: |
