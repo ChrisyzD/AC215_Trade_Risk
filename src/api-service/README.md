@@ -264,9 +264,9 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `official`: the measures it is linked to, `questions`, `history`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
 | `POST /v2/explain` | `{text}`: one query taken apart for the how-it-works page: the matching profile, its lanes, the stories that touch them and how, every model call with its input and answer, the result |
 | `POST /v2/stories/feedback` | `{story_id, verdict, profile, text, shown}`, verdict `useful`, `not_relevant` or `already_knew`: appended to `API_FEEDBACK_PATH` with the exact input the model saw (204) |
-| `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. Each measure as the record holds it, with its dates (below) and `landed`. `source: "none"` when no record is built |
+| `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. Each measure as the record holds it, with its dates (below), `landed` and `read` (what a model read from its documents, shown beside the rules' values). `source: "none"` when no record is built |
 | `POST /v2/official/alerts` | The alerts the official record raised for the user's goods over the last `weeks` (12; 1 to 52), the newest first: a first document, a new step, a start date set or changed, a CBP message, each with its documents and the news that followed. Body: a profile, as `/v2/stories` takes it. See [Alerts from the record](#alerts-from-the-record-post-v2officialalerts) |
-| `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number), with `landed` |
+| `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number), with `landed` and `read` |
 | `GET /v2/verify` | Whether the verify agent can run here (the record is built and Gemini is reachable), today's runs and cost against its daily cap, and the limits on a pasted text. See [Check a report](#check-a-report-the-verify-agent-v2verify) |
 | `POST /v2/verify` | Start a check of one report against the official record: `{url}`, `{text, title}` or `{report_id}` (a report of the feed); `force` checks again though a recent answer is stored. 202 `{run, reused}`. A refusal is an HTTP error whose `detail` is `{code, message}`: `not_url`, `private_address`, `too_short`, `too_long` (400), `day_cap`, `busy` (429), `no_record`, `no_model` (503) |
 | `GET /v2/verify/{run_id}` | The run as it stands: `queued`, `running` (its `steps` so far), `done` (its `result`) or `failed` (its `error`, `{code, message}`) |
@@ -341,7 +341,8 @@ again when a new batch arrives. Tests: `tests/test_live.py`.
 With `API_OFFICIAL_DIR` set to the folder `registry official-build` writes (`<pipeline data>/official`, see
 [measure-registry](../measure-registry/README.md#official-record-2025-on)), `/v2/official` serves its `measures.json`:
 every US trade measure from 2025 on that the Federal Register, the White House, CBP and the USITC show, built by rules
-from those documents alone (no news, no model). The API looks at `manifest.json`, which each build writes last, every
+from those documents alone (no news; a model's readings are set beside the rules' values, below). The API looks at
+`manifest.json`, which each build writes last, every
 `API_OFFICIAL_CHECK_S` (60) seconds and reads the measures again when it has changed, so the hourly rebuild is served
 without a restart. Unset, or before the first build, the endpoints answer `"source": "none"` with no items.
 
@@ -362,6 +363,36 @@ them, read for the moment it is shown at (`View.public`, from the registry's `da
 
 All are null where the record has none, and for a measure in force or ended no date is due or passed. `landed` is
 the line of [Announced against decided](#announced-against-decided).
+
+**What a model read from the documents: `read`** (step 5 of
+[PLAN_READING.md](../../docs/official-verification/PLAN_READING.md); the registry's side:
+[The model's readings in the record](../measure-registry/README.md#the-models-readings-in-the-record-step-5-built-2026-12-09-in-dataofficial-since-2026-12-10)).
+The registry sets a model's rates, countries and dates beside the rules' on each measure (`read`), where the rules
+read none in a document. `official.read_shown` shapes them for the pages. It is display only: matching, alerts,
+`next_date`, the linker, forecasts and settlement read the rules' fields alone, and a test runs them on the same
+record with and without the readings (`tests/test_official_read.py`).
+
+`read` is null without a reading, else it has:
+
+- `read_by: "model"`, the model, the prompt and its fingerprint;
+- `rates` (`rate`, `status`, `applies_to`, `applies_to_kind`) and `countries` (`country`, ISO). Each value, and each
+  date below, also has `quote`, `doc_id`, `date_of_document`, `measure_id`, `source_label`, `url` and `read_by`;
+- `dates` (`kind`, `date`, `time`, `what`), what a reader plans by: `ahead` (every kind from the view's day on,
+  soonest first; none once the measure has ended), `starts` (effective, in-transit cutoff) and `ends` before it,
+  newest first, and `more`, how many other dates are left out;
+- `review`: the fields where the model read other values than the rules in a document; the rules' stand.
+
+It is read for the moment shown, from the documents public then. It appears:
+
+- on every measure of `GET /v2/official`, list and one. This is the shaped block: the record's own, with `held` and
+  `elsewhere`, stays in `measures.json`;
+- on every row of `POST /v2/official`. A row of AD/CVD cases has one block for all its cases, each value naming
+  its case;
+- on every alert, as of its moment;
+- on each of a card's `official.links`;
+- on the measures of a Check a report answer, but not in the agent's tools, which are unchanged.
+
+The page's hand-over: [HANDOVER_READING.md](../../docs/official-verification/HANDOVER_READING.md).
 
 ### Your measures (`POST /v2/official`)
 

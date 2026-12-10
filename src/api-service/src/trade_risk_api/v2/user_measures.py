@@ -199,6 +199,8 @@ def measure_item(v: official.View, ms: list[Match], lines: list[dict]) -> dict:
     """A measure on the user's goods: as it stood (View.public), how it meets their lanes, and the news about it."""
     cbp = next((d for d in reversed(v.docs) if d.get("source") == "csms"), None)
     return {**v.public(), "product": v.m.get("product"), "rates": sorted(v.rates),
+            # what a model read from its documents, shown beside the rules' values and read by nothing here
+            "read": official.read_shown(v),
             "headings": sorted(v.hs4)[:HEADINGS], "n_headings": len(v.hs4), "n_headings_shared": len(v.hs4_shared),
             "changed_at": v.times[-1].isoformat(),
             # CBP's own message to the trade (CSMS), when the record holds one: the duties are being collected
@@ -272,6 +274,7 @@ def row_item(row: list[Found], lines_of) -> dict:
                        "url": d.get("url"), "stage": d.get("stage")} for d in newest[:DOCS]],
         "n_documents": len(newest),
         "rates": sorted(set().union(*(v.rates for v, _ in row))),
+        "read": official.read_shown([v for v, _ in row]),         # every case's, each value naming its case
         "headings": sorted(own)[:HEADINGS], "n_headings": len(own),
         "n_headings_shared": len(set().union(*(v.hs4_shared for v, _ in row)) - own),
         "changed_at": max(v.times[-1] for v, _ in row).isoformat(),

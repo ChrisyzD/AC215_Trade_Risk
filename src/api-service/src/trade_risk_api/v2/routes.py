@@ -320,14 +320,21 @@ def official_list(instrument: str | None = Query(None, pattern=r"^[a-z0-9_]{2,20
                   status: Literal["active", "ended"] | None = None, q: str | None = Query(None, max_length=200),
                   limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)) -> dict:
     """US trade measures from 2025 on, from the official record (Federal Register, White House, CBP, USITC): each with
-    its stage, dates and a timeline of the documents, most recently active first. No model: rules on the documents
+    its stage, dates and a timeline of the documents, most recently active first. No model call: rules on the documents
     (src/measure-registry, official-build). Each measure as the record holds it (its `next_date`, `passed_date` and
     `due_date` as of the build), with `landed`: what the news had announced beside what was decided, once that line
-    is written (landed.py). `source` is "none" when no record has been built here."""
+    is written (landed.py), and `read`: the rates, countries and dates a model read from its documents, shown beside
+    the rules' and read by nothing else (official.read_shown; the record's whole block stays in measures.json).
+    `source` is "none" when no record has been built here."""
     data = record.get()
     out = official.listing(data, instrument, country, stage, status, q or "", limit, offset)
-    out["items"] = [{**m, "landed": landed.of_measure(m, data.get("as_of"))} for m in out["items"]] if data else []
+    out["items"] = [_as_held(m, data) for m in out["items"]] if data else []
     return out
+
+
+def _as_held(m: dict, data: dict) -> dict:
+    """A measure as the record holds it, with `landed` and the model's values as the pages show them."""
+    return {**m, "landed": landed.of_measure(m, data.get("as_of")), "read": official.read_of(m, data.get("as_of"))}
 
 
 @router.post("/official")
@@ -364,12 +371,12 @@ def official_alerts(body: RecordAlertsIn) -> dict:
 
 @router.get("/official/{measure_id}")
 def official_measure(measure_id: str) -> dict:
-    """One measure as the record holds it, with `landed` as in the list."""
+    """One measure as the record holds it, with `landed` and `read` as in the list."""
     data = record.get()
     m = official.one(data, measure_id)
     if m is None:
         raise HTTPException(404, f"No official measure {measure_id}.")
-    return {**m, "landed": landed.of_measure(m, data.get("as_of"))}
+    return _as_held(m, data)
 
 
 @router.post("/stories/feedback", status_code=204)

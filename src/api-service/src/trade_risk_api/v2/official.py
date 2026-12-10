@@ -356,6 +356,79 @@ def view(m: dict, as_of: datetime) -> View | None:
                 frozenset(float(r) for r in rates), law=law_tokens(law.group(1)) if law else frozenset(), start=eff)
 
 
+# --- what a model read from the documents: shown, never used --------------------------------------------------------
+
+READ_STARTS = ("effective", "in_transit_cutoff")     # the model's date kinds shown as starts ...
+READ_ENDS = ("end",)                                  # ... and as ends
+
+
+def _read_value(v: View, doc: dict, x: dict) -> dict:
+    """One value as the page shows it: the registry's item, its measure, and where its document can be read."""
+    return {**{k: y for k, y in x.items() if k != "read_by"}, "measure_id": v.id,
+            "source_label": doc.get("source_label"), "url": doc.get("url"), "read_by": "model"}
+
+
+def read_shown(views: View | list[View] | None) -> dict | None:
+    """The values a model read from a measure's documents (the registry's `read`, step 5 of
+    docs/official-verification/PLAN_READING.md), as a page shows them beside the rules' own. Display only: the
+    matching of a measure to a user's lanes, alerts, `next_date`, the linker, forecasts and their settlement read
+    the rules' fields alone, and nothing here is read back by them. Only the documents public by each view's as_of
+    count. Several views (the cases on one product, the measures of one alert) give one block, each value naming its
+    measure. None when the record holds no reading for any of them.
+
+    - `rates`, `countries`: what the model added where the rules read nothing in that document, each with its
+      measure, its document and the words it was read from, marked `read_by: "model"`. A country is given once.
+    - `dates`: what a reader plans by, not the whole list (an antidumping case carries about 14). `ahead`: every
+      date on or after the view's day, soonest first, none for a measure that has ended. `starts` (kinds effective
+      and in_transit_cutoff) and `ends` (kind end): those before that day, newest first. `more`: how many of its
+      other dates are left out (past comment deadlines, hearings and the ITC's steps). A date is what its document
+      said: a later notice may have moved it, which the record's `next_date` follows and these do not.
+    - `review`: the fields where the model read other values than the rules in a document the field draws on; the
+      values shown for them are the rules'."""
+    vs = [v for v in (views if isinstance(views, list) else [views]) if v is not None and v.m.get("read")]
+    if not vs:
+        return None
+    first = vs[0].m["read"]
+    dates: dict = {"ahead": [], "starts": [], "ends": [], "more": 0}
+    out = {"read_by": "model", "model": first.get("model"), "prompt": first.get("prompt"),
+           "fingerprint": first.get("fingerprint"), "rates": [], "countries": [], "dates": dates, "review": []}
+    seen: set = set()
+    review: set[str] = set()
+    for v in vs:
+        r, day = v.m["read"], v.as_of.date().isoformat()
+        docs = {d["doc_id"]: d for d in v.docs if d.get("doc_id")}
+        for x in r["rates"]["added"]:                       # a rate is its case's: AD margins, CVD subsidy rates
+            if x["doc_id"] in docs and (k := ("rate", v.id, x["rate"])) not in seen:
+                seen.add(k)
+                out["rates"].append(_read_value(v, docs[x["doc_id"]], x))
+        for x in r["countries"]["added"]:
+            if x["doc_id"] in docs and (k := ("country", x["country"])) not in seen:
+                seen.add(k)
+                out["countries"].append(_read_value(v, docs[x["doc_id"]], x))
+        for x in r["dates"]["added"]:
+            if x["doc_id"] not in docs or (k := ("date", x["kind"], x["date"])) in seen:
+                continue
+            seen.add(k)
+            to = (("ahead" if not v.ended else None) if x["date"] >= day else
+                  "starts" if x["kind"] in READ_STARTS else "ends" if x["kind"] in READ_ENDS else None)
+            if to:
+                dates[to].append(_read_value(v, docs[x["doc_id"]], x))
+            else:
+                dates["more"] += 1
+        review |= {x["field"] for x in r.get("review") or [] if x["doc_id"] in docs}
+    dates["ahead"].sort(key=lambda x: (x["date"], x.get("time") or "", x["kind"]))
+    for k in ("starts", "ends"):
+        dates[k].sort(key=lambda x: x["date"], reverse=True)
+    out["review"] = sorted(review)
+    return out
+
+
+def read_of(m: dict, as_of: str | datetime | None) -> dict | None:
+    """read_shown for a measure as the record holds it (GET /v2/official), as of the record's time."""
+    t = ts(as_of)
+    return read_shown(view(m, t)) if t is not None and m.get("read") else None
+
+
 # --- words ---------------------------------------------------------------------------------------------------------
 
 _STOP = frozenset("""

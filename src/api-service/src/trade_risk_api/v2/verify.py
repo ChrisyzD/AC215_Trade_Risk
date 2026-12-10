@@ -785,6 +785,7 @@ class Session:
     def _measure(self, v: official.View, item: dict | None, by: str) -> dict:
         item = item or {"evidence": None}
         return {**v.public(), "product": v.m.get("product") or None, "landed": landed.of(v),
+                "read": official.read_shown(v),
                 "evidence": item.get("evidence"), "evidence_checked": bool(item.get("evidence")), "by": by,
                 "checks": self._compare(v, item) if config.VERIFY_COMPARE else []}
 
@@ -828,7 +829,8 @@ class Session:
         answer. Built from the trail alone, no model call."""
         ids = {m["measure_id"] for m in named}
         return [{**self.views[i].public(), "product": self.views[i].m.get("product") or None,
-                 "landed": landed.of(self.views[i])} for i in looked_at(trail) if i in self.views and i not in ids]
+                 "landed": landed.of(self.views[i]), "read": official.read_shown(self.views[i])}
+                for i in looked_at(trail) if i in self.views and i not in ids]
 
     def result(self, run: loop.Run | None) -> dict:
         """The answer the page shows, built from the accepted answer and the record. When the run did not end with

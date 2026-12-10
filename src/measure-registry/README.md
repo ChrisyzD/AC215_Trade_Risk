@@ -632,6 +632,69 @@ points above the rules'.
 | Countries exempted | 0.62 / 1.00 (one document) | none read | no |
 | Codes, covered | 0.65 / 0.80 | 0.64 / 0.80 | no |
 
-The user chose to take the model's dates as well, against the rule. None of it is in `official-build`: step 5 of
-the plan (the model's values stored beside the rules', marked `read_by: "model"`, the rule's served where both
-exist and differ) was put off on 2026-12-09, since it first needs the 1,200 in-scope documents read (about USD 28).
+The user chose to take the model's dates as well, against the rule (a decision, not a pass). Step 5 of the plan,
+first put off, was restarted the same day: the next section.
+
+### The model's readings in the record (step 5, built 2026-12-09, in `data/official` since 2026-12-10)
+
+`official/readings.py`. reading-v4 as scored (fingerprint `a9c6e05c9afe2b46`, pinned in a test): gemini-3.8-flash
+on Vertex AI's `us` endpoint, ADC, temperature 0, thinking LOW, at most 4 calls at a time. Only rates, the countries
+a measure falls on and dates are taken from it; everything else stays with the rules.
+
+```bash
+cd src/measure-registry
+uv run registry official-read --seed-from tests/eval/reading/pilot/cache    # the pilot's 200 readings, no call
+uv run registry official-read --dry-run [--active] [--instruments s232,s301] [--since 2026-01-01] [--one-per-act]
+export GOOGLE_CLOUD_PROJECT=...                                             # Vertex AI, Application Default Credentials
+uv run --with google-genai==2.32.0 registry official-read --cap 5 [scope options]
+uv run registry official-build                                              # merges what the cache holds
+```
+
+- **The folder.** `<data>/official/readings/` holds `cache/` (one file per part), `ledger.jsonl` (every call and its
+  price) and `runs.jsonl` (one line per run). Keep it with the data volume: it is what has been paid for.
+- **Caps.** A run needs `--cap` (USD for the run), `--daily-cap` (USD for the UTC day on the ledger) or both. Each
+  call holds 1.5 times its estimate against them while it runs.
+- **Failures.** A part whose calls failed twice waits for `--retry-failed`. A quota error or a timeout is not held
+  against a document. A public-inspection filing is read once the Federal Register prints it.
+- **Price.** By the pilot's measure: USD 0.0087 a call plus 0.733 a million characters, doubled from 2027-01-01.
+  The live archive brings about two in-scope documents a day (USD 0.05; 20 on the busiest day of the last 90).
+  `official-pull --read-daily-cap USD` reads them after each pull; it is off by default. google-genai is not a
+  dependency of the registry or its image.
+- **The build.** `official-build` merges what the cache holds, offline. Each document is checked again against its
+  text (reading.check2) and its values counted as `scripts/reading_score.py` counted them. With no readings, the
+  tables are byte for byte the tables without the step.
+- **On each measure: `read`.** The model, the prompt and its fingerprint; the documents a reading covers and how
+  many are read. Per field (`rates`, `countries`, `dates`):
+  - `added`: the values the page shows beside the rules', each with `read_by: "model"`, its document and its words;
+  - `agrees`: the values the rules hold too;
+  - `held`: the model's values in a document where the rules read others (the rules' stand, `review` lists the
+    document);
+  - `elsewhere`: values from documents the field does not draw on.
+- **Which documents a field draws on.** The same as the rules' fields: rates from the own documents of decided acts,
+  countries from the root act (an AD/CVD case keeps its case number's country, or takes the model's when the rules
+  have none and the model names exactly one), dates from every document. One exception: an AD/CVD case takes the
+  model's rates only from acts that are its alone. A notice shared by several cases (AD and CVD orders in one
+  notice, several countries' orders) lists each case's rates, and the reading does not say whose; its rates are
+  `elsewhere` on every case. The hand check found 5 of 15 sampled AD/CVD rates on the wrong case before this.
+- **A measure on every partner keeps its reach.** When the rules read a measure as reaching every partner
+  (`all_partners`), the countries a model reads in it are `held`, not added. A proclamation names partners for other
+  reasons: the ones whose exemptions end (steel, aluminum), the ones with rates of their own (the reciprocal tariff),
+  or the ones it exempts (the Section 122 surcharge, where the model read Canada, Mexico and six others as subject).
+  Five measures, 88 countries, found when the API showed them.
+- **Not read by anything else.** The rules' fields, `needs_review`, `next_date`, the timeline, the API's matching,
+  alerts, the linker and the forecasts are unchanged. The manifest's `readings` counts what the model added. The API
+  shows the values (`official.read_shown`; the hand-over is `docs/official-verification/HANDOVER_READING.md`).
+- **In `data/official` (2026-12-10).** The cache read into a staging folder (1,026 documents, USD 22.88) was moved in
+  and the record rebuilt from the same raw files, with no new pull. Every rules-built field is identical to the
+  record before the readings, which the base rates and the tested news model were built on:
+  - `documents.parquet` is the same file, byte for byte;
+  - `measures.parquet` has the same 49 columns and the new `read`;
+  - each `measures.json` row is the same, `read` left out;
+  - the manifest differs only in its times, its code version and `readings`.
+
+  The model added rates to 133 measures (327 values), countries to 23 (156), dates to 301 (4,070; taken by the
+  user's decision against the rule).
+- **Known limits.** A case whose final rates are printed only in a shared notice gets none from the model (16 of the
+  147 cases with model rates before the exception). Dates still come from every document, shared ones too: the
+  ITC's schedule and Commerce's initiation dates hold for every case of a joint investigation. The model's values
+  are per document: a later document's rate is listed beside an earlier one's, with its date.

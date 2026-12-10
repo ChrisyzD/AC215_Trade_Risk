@@ -334,7 +334,9 @@ def official_of(reps: list[dict], now: datetime | None) -> dict | None:
         return None
     links = official.link(reps, data, now)
     # `landed`: for a measure decided or in force, what had been announced beside what was decided (landed.py)
-    return {"links": [{**k.public(), "landed": landed.of(k.view)} for k in links[:LINKS_SHOWN]],
+    # `read`: what a model read from the measure's documents, shown beside the rules' values (official.read_shown)
+    return {"links": [{**k.public(), "landed": landed.of(k.view), "read": official.read_shown(k.view)}
+                      for k in links[:LINKS_SHOWN]],
             "more": max(0, len(links) - LINKS_SHOWN), "record_built_at": data.get("built_at")}
 
 

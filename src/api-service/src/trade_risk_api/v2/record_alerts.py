@@ -228,6 +228,8 @@ def item(a: Alert, rows: dict[str, str]) -> dict:
         "countries": sorted(set().union(*(r.after.countries for r in rs))),
         "all_partners": any(r.after.all_partners for r in rs),
         "rates": sorted(set().union(*(r.after.rates for r in rs))),
+        # what a model read from their documents public then: shown, never what raises an alert
+        "read": official.read_shown([r.after for r in rs]),
         "measures": [_side(r, rows) for r in rs],
         "documents": [_doc(d) for d in docs.values()],
         "match": ms[0].public(), "also": [x.public() for x in ms[1:]],

@@ -61,7 +61,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from . import classify, countries
+from . import classify, countries, readings
 
 TARIFF = ("s232", "s301", "s122", "s338", "s201", "ieepa", "other")
 LABELS = {
@@ -968,11 +968,13 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
 def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: frozenset[int] = frozenset(),
               borrowed: list[dict] | None = None, voided: list[datetime] | None = None,
               mine: frozenset[str] = frozenset(), anyone: frozenset[str] = frozenset(),
-              theirs: Owned | None = None) -> dict:
+              theirs: Owned | None = None, read: dict[str, dict | None] | None = None) -> dict:
     """One measure as a row. `shared`: the ids of acts that sit on more than one measure (see the module docstring).
     `borrowed`, `voided`: an aligned countervailing case's dates from its antidumping companion (measure_dates).
     `mine`, `anyone`: the chapter 99 headings whose list of goods this measure's own documents write, and any
-    measure's; `theirs`: what the other measures holding a shared act had on their own lists by a time (`goods`)."""
+    measure's; `theirs`: what the other measures holding a shared act had on their own lists by a time (`goods`).
+    `read`: a model's readings of the documents (readings.load); with them the row gains `read`, the model's values
+    beside the rules' (readings.block), and nothing else changes."""
     acts = sorted(m.acts, key=lambda a: a.available_at)
     root = next((a for a in acts if a.role in ("root", "member") and a.stage in ("proposal", "passed")), acts[0])
     if m.instrument == "adcvd":
@@ -1095,7 +1097,7 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         for d in a.docs:
             sources_count[d["source"]] += 1
     title = measure_title(m, root, acts)
-    return {
+    row = {
         "measure_id": mid, "aliases": aliases, "instrument": m.instrument, "instrument_label": LABELS[m.instrument],
         "title": title, "product": root.product, "kind": m.kind, "countries": cs, "all_partners": bool(general),
         "stage": stage, "status": "ended" if ended_at else "active", "in_force_evidence": evidence,
@@ -1120,6 +1122,20 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         "sources": dict(sources_count), "needs_review": bool(reasons), "review_reasons": reasons,
         "timeline": timeline,
     }
+    if read is not None:
+        # the documents each field of the row is drawn from by the rules above: rates from the own documents of
+        # decided acts (_rates_of), countries from the root act (an AD/CVD case: its case number's country), dates
+        # from every document (measure_dates). An AD/CVD case's rates come only from acts that are its alone: a
+        # notice shared by several cases (AD and CVD orders in one notice, several countries' orders) lists each
+        # case's rates and the reading does not say whose (readings module docstring)
+        adcvd = m.instrument == "adcvd"
+        drawn = {"rates": {d["doc_id"] for a in own if a.stage in ("passed", "in_force")
+                           and not (adcvd and id(a) in shared) for d in a.docs},
+                 "countries": set() if adcvd and m.country else {d["doc_id"] for d in root.docs},
+                 "dates": {d["doc_id"] for a in acts for d in a.docs}}
+        row["read"] = readings.block([d for a in acts for d in a.docs], drawn, readings.measure_rules(row, rates), read,
+                                     one_country=adcvd and not m.country, every_partner=row["all_partners"])
+    return row
 
 
 def _companions(measures: list[Measure]) -> dict[int, list[Measure]]:
@@ -1172,8 +1188,10 @@ def print_delays(rows: list[dict], docs: list[dict]) -> dict:
     return out
 
 
-def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = None) -> tuple[list[dict], dict]:
-    """(measures, counts). Only documents that are in scope (an instrument, or a CBP message about duties) take part."""
+def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = None,
+          read: dict[str, dict | None] | None = None) -> tuple[list[dict], dict]:
+    """(measures, counts). Only documents that are in scope (an instrument, or a CBP message about duties) take part.
+    `read`: a model's readings of the documents (readings.load), set beside the rules' values (summarise)."""
     inside = {d["doc_id"] for d in docs if (d.get("rule") or "").startswith("in.")}
     # a document in scope brings its other appearances, even unclassified ones (an FR publication whose body has
     # not been fetched yet still carries the proclamation number that later documents cite)
@@ -1206,7 +1224,7 @@ def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = 
     for m in measures:
         lent = [commerce_final_dates(o) for o in companions.get(id(m), [])]
         out.append(summarise(m, as_of, hts_first or {}, shared, [x for found, _ in lent for x in found],
-                             [t for _, silent in lent for t in silent], defined[id(m)], anyone, theirs_of(m)))
+                             [t for _, silent in lent for t in silent], defined[id(m)], anyone, theirs_of(m), read))
     seen: dict[str, int] = defaultdict(int)
     for r in out:                       # two measures with one id (rare: a slug collision) get a suffix
         seen[r["measure_id"]] += 1
