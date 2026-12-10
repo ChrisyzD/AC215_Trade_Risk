@@ -99,9 +99,23 @@ def _compatible(a: dict, b: dict) -> bool:
 # ---------------------------------------------------------------- lifecycle
 
 
+CONFLICT_WINDOW = 5     # recent known statuses checked for a resolved -> not-resolved flip (a chained cluster does this)
+
+
+def _flipped(statuses: list[str]) -> bool:
+    seen = False
+    for st in statuses:
+        if st == "resolved":
+            seen = True
+        elif seen:
+            return True
+    return False
+
+
 def lifecycle(scope: str, members: list[dict], prior: dict | None) -> tuple[str, str | None, str]:
     """(lifecycle, resolved_at, basis). Policy has no end evidence: unknown. Disruption: resolved needs the latest known
-    status to be resolved and at least two of the last three known statuses (or the only one) to agree."""
+    status to be resolved and at least two of the last three known statuses (or the only one) to agree, and no
+    resolved -> ongoing/threatened flip among the last five (that is conflicting evidence: unknown)."""
     if scope != "disruption":
         return "unknown", None, "none"
     known = sorted((m for m in members if m.get("disruption_status") in ("threatened", "ongoing", "resolved")),
@@ -111,6 +125,8 @@ def lifecycle(scope: str, members: list[dict], prior: dict | None) -> tuple[str,
     last = known[-3:]
     resolved = [m for m in last if m["disruption_status"] == "resolved"]
     if last[-1]["disruption_status"] == "resolved" and (len(last) == 1 or len(resolved) >= 2):
+        if _flipped([m["disruption_status"] for m in known[-CONFLICT_WINDOW:]]):
+            return "unknown", None, "conflicting_status"     # reported over, then ongoing again: the whole event is not known to be over
         if prior and prior.get("lifecycle") == "resolved" and prior.get("resolved_at"):
             return "resolved", prior["resolved_at"], "disruption_status"
         return "resolved", last[-1]["crawl_time"], "disruption_status"

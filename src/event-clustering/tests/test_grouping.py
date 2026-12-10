@@ -104,6 +104,8 @@ def test_a_closed_day_with_a_terminal_invalid_output_article_still_publishes(sna
                            pipeline_start="20261012")
     flags = ptr["scopes"]["policy"]["flags"]
     assert "invalid_output_tolerated" in flags and "partial_days" in flags
+    man = grouping.verify(snap["grouping"], ptr["revision"])["scopes"]["policy"]
+    assert man["invalid_output_days"] == ["20261012"] and man["complete_window"] is False
     assert grouping._invalid_only({"article_status": {"ok": 98, "invalid_output": 2}, "eligible_articles": 100})
     assert not grouping._invalid_only({"article_status": {"ok": 97, "invalid_output": 3}, "eligible_articles": 100})
     assert not grouping._invalid_only({"article_status": {"ok": 98, "invalid_output": 1, "api_error": 1},

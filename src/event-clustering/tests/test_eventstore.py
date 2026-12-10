@@ -135,6 +135,17 @@ def test_disruption_is_resolved_only_with_explicit_and_consistent_end_evidence()
     assert _disruption(["resolved"])[0]["events"].popitem()[1]["lifecycle"] == "resolved"
 
 
+def test_a_recent_resolved_then_ongoing_conflict_is_unknown_not_resolved():
+    """A chained cluster (the Hormuz case) reports over and ongoing again; its last three statuses alone said resolved."""
+    for seq in (["resolved", "ongoing", "resolved"], ["ongoing", "resolved", "ongoing", "ongoing", "resolved", "resolved"]):
+        e = _disruption(seq)[0]["events"].popitem()[1]
+        assert e["lifecycle"] == "unknown" and e["status"] == "active" and e["resolved_at"] is None
+        assert e["lifecycle_basis"] == "conflicting_status"
+    # a flip older than the five most recent statuses does not count; ongoing -> resolved is a normal ending
+    e = _disruption(["resolved", "ongoing"] + ["resolved"] * 5)[0]["events"].popitem()[1]
+    assert e["lifecycle"] == "resolved"
+
+
 def test_policy_without_end_evidence_stays_unknown_and_quiet_is_not_resolved():
     s, _ = es.reconcile(None, [cl("c", [1, 2], A, "20261001")], "20261012", "policy")
     [e] = s["events"].values()
