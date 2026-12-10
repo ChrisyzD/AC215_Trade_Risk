@@ -33,7 +33,7 @@ function card(id: string, over: Record<string, unknown> = {}) {
     storyline: {
       id, storyline_id: "sl-0123456789ab", reports: 7, sources: ["reuters.com"], sources_n: 7, first_seen: "2026-09-26 00:15:00+00:00",
       last_seen: "2026-09-27 17:15:00+00:00", as_of: "2026-09-27T23:45:00+00:00", stage: "passed", topic: "tariffs by {US} on {CA}: auto parts",
-      upcoming: null, since: null, lead, questions: [], distinct: 7,
+      upcoming: null, since: null, lead, questions: [], distinct: 7, events_total: 9,
       events: [
         { event_id: "ev-old", stage: "proposal", first_seen: "2026-09-20 00:00:00+00:00", reports: 3, title: "t", description: "The US proposed duties on Canadian parts.", url: "https://example.com/old" },
         { event_id: id, stage: "passed", first_seen: "2026-09-26 00:15:00+00:00", reports: 7, title: "t", description: "The US adopted duties on Canadian parts.", url: "https://example.com/rep" },
@@ -43,7 +43,7 @@ function card(id: string, over: Record<string, unknown> = {}) {
     event: {
       id, scope: "policy", source: "bge", description: "The US adopted duties on Canadian auto parts.",
       representative: { article_id: `${id}-rep`, mention_id: "m0" }, best_match: `${id}-match`, primary: 6, secondary: 1,
-      supporting_n: 7, related: ["ev-old"],
+      supporting_n: 7, related: ["ev-old"], related_total: 1,
       also_mentioned: [{ event_id: "ev-side", description: "Mexico raised steel duties.", reports: 1, title: "x", url: "https://example.com/side" }],
     },
     consider: [],
@@ -63,7 +63,7 @@ const page = (summary: unknown) => (_m: string, p: string) => {
       as_of: "2026-09-27T23:45:00+00:00", unit: "event", items: [card("ev-1")],
       others: [other("o1", "policy"), other("o2", "disruption"), other("o3", "disruption")] };
   }
-  if (p.startsWith("/v2/storylines/")) return summary;
+  if (p.startsWith("/v2/events/")) return summary;
   if (p === "/v2/brief") return { changed: [], watching: [], settled: [] };
   return undefined;
 };
@@ -72,7 +72,7 @@ const news = () => screen.getByRole("region", { name: "From the news" });
 
 describe("An event card", () => {
   it("says what happened, and opens on its representative, its supporting articles five to a page and its storyline", async () => {
-    const llm = { storyline_id: "sl-0123456789ab", events: 2, events_used: 2, method: "llm", model: "m", cached: true,
+    const llm = { event_id: "ev-1", events: 2, linked: 1, method: "llm", model: "m", cached: true,
       sentences: [{ text: "The US proposed duties, then adopted them.", cites: [{ kind: "event", id: "ev-old", title: "t", url: "https://example.com/old" }, { kind: "article", id: "a", title: "Report a", url: "https://example.com/a", source: "a.com" }] }] };
     const calls = stubApi(page(llm));
     renderAt("/", TRADER);
@@ -90,23 +90,25 @@ describe("An event card", () => {
     expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual(["Report e", "Report f"]);
     expect(sup).toHaveTextContent("Page 2 of 2");
     expect(sup).toHaveTextContent("6 articles are mainly about this event; 1 mention it beside another. Each article is counted once.");
-    const story = within(row).getByText(/^The storyline: 2 events/).closest("section")!;
+    const story = within(row).getByText(/^Related events \(1\)/).closest("section")!;
     expect(await within(story).findByText(/The US proposed duties, then adopted them\./)).toBeInTheDocument();
-    expect(story).toHaveTextContent("AI-assisted summary of the 2 largest of its 2 events");
+    expect(story).toHaveTextContent("AI-assisted summary of this event and the 1 linked event below");
+    expect(story).toHaveTextContent("Linked events are similar developments, not causes of one another.");
     expect(within(story).getByRole("link", { name: "[a.com]" })).toHaveAttribute("href", "https://example.com/a");
-    const events = within(story).getByRole("list", { name: "Events of the storyline, oldest first" });
+    const events = within(story).getByRole("list", { name: "This event and its closest linked events, oldest first" });
     expect(within(events).getAllByRole("listitem").map((li) => li.textContent?.split(" · ")[0].replace(/^.*UTC/, ""))).toEqual(["Linked", "This event"]);
     expect(story).toHaveTextContent("These reports also mention, in passing:");
-    expect(calls.some((c) => c.path === "/v2/storylines/sl-0123456789ab/summary")).toBe(true);
+    expect(story).toHaveTextContent("Linked in turn to others: 9 events in all. Only the closest are shown.");
+    expect(calls.some((c) => c.path === "/v2/events/ev-1/summary")).toBe(true);
   });
 
   it("without an AI summary lists the storyline's events and says so", async () => {
-    stubApi(page({ storyline_id: "sl-0123456789ab", events: 2, events_used: 2, method: "timeline", model: null, cached: false, sentences: [{ text: "x", cites: [] }] }));
+    stubApi(page({ event_id: "ev-1", events: 2, linked: 1, method: "timeline", model: null, cached: false, sentences: [{ text: "x", cites: [] }] }));
     renderAt("/", TRADER);
     const row = (await within(await screen.findByRole("region", { name: "From the news" })).findAllByText("Explore event"))[0].closest("details")!;
     await userEvent.click(within(row).getByText("Explore event"));
-    const story = within(row).getByText(/^The storyline: 2 events/).closest("section")!;
-    expect(await within(story).findByText("Its events in time order, from their reports (no AI summary yet):")).toBeInTheDocument();
+    const story = within(row).getByText(/^Related events \(1\)/).closest("section")!;
+    expect(await within(story).findByText("The 1 closest linked event, in time order (no AI summary yet):")).toBeInTheDocument();
     expect(story).not.toHaveTextContent("AI-assisted");
   });
 });

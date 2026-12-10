@@ -458,8 +458,11 @@ export interface NewsEvent {
   secondary: number;
   /** Every article with a mention in it, each once; `similar` lists them, newest first. */
   supporting_n: number;
-  /** Events of its storyline linked to it directly. */
+  /** Its title, from its description (the representative mention). */
+  title?: string;
+  /** The events linked to it most closely (at most five); `related_total` how many are linked in all. */
   related: string[];
+  related_total?: number;
   /** Events its reports mention only in passing (no article is mainly about them). */
   also_mentioned: { event_id: string; description: string; reports: number; title: string; url: string | null }[];
   /** The snapshot's cluster; `id` is the persistent event's when the grouping publishes one (event-store-v1). */
@@ -476,11 +479,13 @@ export interface NewsEvent {
   store_related?: { event_id: string; type: string }[];
 }
 
-/** A storyline told in a few sentences, each citing the events and reports it rests on. */
-export interface StorylineSummary {
-  storyline_id: string;
+/** An event and its closest linked events told in a few sentences, each citing the events and reports it rests on. */
+export interface EventSummary {
+  event_id: string;
+  /** events it was written from: the event and its closest linked ones */
   events: number;
-  events_used: number;
+  /** events linked to it in all */
+  linked: number;
   /** "llm": written by the model and cached; "timeline": built from the events, no model. */
   method: "llm" | "timeline";
   model: string | null;
@@ -498,8 +503,11 @@ export interface Storyline {
   sources: string[];
   events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string;
     last_seen?: string; url?: string | null; description?: string; scope?: string; source?: string }[];
-  /** On an event card: the storyline the event belongs to (`id` is then the event's). */
+  /** On an event card: the storyline the event belongs to (`id` is then the event's); `events` are then the event
+   *  and its closest linked events only, `events_total` the storyline's size; `kind` the layer-3 reading. */
   storyline_id?: string;
+  events_total?: number;
+  kind?: string;
   /** How likely the next stage is within `days`, as a comparison with the usual for the stage; null when there is no
    *  ladder to climb. */
   /** How many sources in all; `sources` lists at most twelve. */

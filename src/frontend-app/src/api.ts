@@ -2,6 +2,7 @@ import type {
   AlertItem,
   Brief,
   Country,
+  EventSummary,
   Explain,
   ListResult,
   Live,
@@ -20,7 +21,6 @@ import type {
   Status,
   Stories,
   Story,
-  StorylineSummary,
   StoryVerdict,
   TrackRecord,
 } from "./types";
@@ -96,7 +96,7 @@ export const api = {
         shown: { relevance: s.relevance, urgency: s.urgency, why: s.why } }),
     }),
   explain: (text: string) => post<Explain>("/v2/explain", { text }),
-  storylineSummary: (id: string) => call<StorylineSummary>(`/v2/storylines/${encodeURIComponent(id)}/summary`),
+  eventSummary: (id: string) => call<EventSummary>(`/v2/events/${encodeURIComponent(id)}/summary`),
   trackRecord: (asOf: string) => call<TrackRecord>(`/v2/track-record?as_of=${asOf}`),
   newsTrack: (q: { question?: NewsQuestionKey | ""; outcome?: NewsOutcomeFilter | ""; limit?: number; offset?: number }) => {
     const s = new URLSearchParams({ limit: String(q.limit ?? 30), offset: String(q.offset ?? 0) });

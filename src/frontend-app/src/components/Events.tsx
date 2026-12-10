@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { plural, stamp } from "../format";
 import { useAsync } from "../state";
-import type { Story, StorylineSummary } from "../types";
+import type { EventSummary, Story } from "../types";
 
 /* The parts of a news card that are about its event (milestone 5): the event's representative and supporting
  * articles, the storyline it belongs to with its summary and timeline, and the stories no event holds ("other
@@ -26,9 +26,13 @@ function Part({ brief, open, title, children }: { brief?: boolean; open?: boolea
   return <details className="fold" open={open}><summary><h4>{title}</h4></summary>{children}</details>;
 }
 
-/** The event's own line on a card: what happened, as its representative report says. */
+/** The event's own line on a card: what happened, as its representative report says; nothing when the title
+ *  already says all of it. */
 export function eventDeck(s: Story): string | null {
-  return s.event?.description || null;
+  const d = s.event?.description?.trim();
+  if (!d) return null;
+  const title = (s.storyline.topic ?? "").replace(/ \([^)]*\)$/, "");
+  return d.replace(/\.$/, "") === title ? null : d;
 }
 
 /** The article that stands for the event, and every article with a mention in it, five to a page. */
@@ -91,23 +95,22 @@ export function EventArticles({ s, brief }: { s: Story; brief?: boolean }) {
   );
 }
 
-/** The storyline the event belongs to: a summary that cites its events and reports, its events in time order with
- *  this one marked, and the events its reports mention only in passing. */
+/** The events linked to this one most closely (at most five, oldest first, this one marked), a summary of them that
+ *  cites its events and reports, and the events its reports mention only in passing. Not the whole storyline: chains
+ *  of links can make one of a hundred events. */
 export function EventStoryline({ s, brief }: { s: Story; brief?: boolean }) {
   const e = s.event;
   const sl = s.storyline;
-  const [all, setAll] = useState(false);
-  const id = sl.storyline_id;
-  const { data, loading } = useAsync<StorylineSummary | null>(
-    () => (id && e ? api.storylineSummary(id).catch(() => null) : Promise.resolve(null)), [id]);
+  const { data, loading } = useAsync<EventSummary | null>(
+    () => (e ? api.eventSummary(e.id).catch(() => null) : Promise.resolve(null)), [e?.id]);
   if (!e) return null;
   const events = sl.events ?? [];
   const related = new Set(e.related);
-  const near = events.filter((x) => x.event_id === e.id || related.has(x.event_id));
-  const shown = all || events.length <= 8 ? events : (near.length ? near : events).slice(0, 8);
+  const linked = e.related_total ?? e.related.length;
+  const total = sl.events_total ?? events.length;
   return (
-    <Part brief={brief} open title={events.length > 1 ? `The storyline: ${events.length} events` : "The storyline"}>
-      {data?.method === "llm" && data.sentences.length > 0 ? (
+    <Part brief={brief} open title={linked ? `Related events (${e.related.length}${linked > e.related.length ? ` of ${linked}` : ""})` : "Related events"}>
+      {data?.method === "llm" && data.sentences.length > 0 && (
         <div className="stack" style={{ gap: 6, marginBottom: 10 }}>
           <p style={{ margin: 0 }}>
             {data.sentences.map((x, i) => (
@@ -121,20 +124,21 @@ export function EventStoryline({ s, brief }: { s: Story; brief?: boolean }) {
             ))}
           </p>
           <p className="small muted" style={{ margin: 0 }}>
-            AI-assisted summary of the {data.events_used} largest of its {data.events} {plural(data.events, "event")}, written from their reports' descriptions; each sentence links what it rests on. Check the reports before you act.
+            AI-assisted summary of this event{data.events > 1 ? ` and the ${data.events - 1} linked ${plural(data.events - 1, "event")} below` : ""}, written from their reports' descriptions; each sentence links what it rests on. Linked events are similar developments, not causes of one another. Check the reports before you act.
           </p>
         </div>
-      ) : events.length > 1 ? (
-        <p className="small muted" style={{ margin: "0 0 8px" }}>
-          {loading ? "Summarising the storyline…" : "Its events in time order, from their reports (no AI summary yet):"}
-        </p>
-      ) : (
-        <p className="small muted" style={{ margin: "0 0 8px" }}>No other event is linked to this one yet.</p>
       )}
-      {events.length > 1 && (
+      {!linked ? (
+        <p className="small muted" style={{ margin: "0 0 8px" }}>No other event is linked to this one yet.</p>
+      ) : (
         <>
-          <ol className="reports" aria-label="Events of the storyline, oldest first">
-            {shown.map((x) => {
+          {!(data?.method === "llm") && (
+            <p className="small muted" style={{ margin: "0 0 8px" }}>
+              {loading ? "Summarising…" : `The ${e.related.length} closest linked ${plural(e.related.length, "event")}, in time order (no AI summary yet):`}
+            </p>
+          )}
+          <ol className="reports" aria-label="This event and its closest linked events, oldest first">
+            {events.map((x) => {
               const me = x.event_id === e.id;
               return (
                 <li key={x.event_id} aria-current={me ? "true" : undefined}>
@@ -149,11 +153,9 @@ export function EventStoryline({ s, brief }: { s: Story; brief?: boolean }) {
               );
             })}
           </ol>
-          {events.length > shown.length || all ? (
-            <button type="button" className="linkish small" style={{ marginTop: 8 }} onClick={() => setAll(!all)}>
-              {all ? "Show the linked events only" : `Show all ${events.length} events`}
-            </button>
-          ) : null}
+          {total > events.length && (
+            <p className="small muted" style={{ marginTop: 6 }}>Linked in turn to others: {total.toLocaleString()} events in all. Only the closest are shown.</p>
+          )}
         </>
       )}
       {e.also_mentioned.length > 0 && (
