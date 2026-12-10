@@ -128,15 +128,18 @@ def select(data: dict, mode: str, ids: list[str] | None, tiers: tuple[str, ...] 
         if not tiers or not ctx.exists():
             raise SystemExit("selection tiers needs tiers and a dataset run with l3_context.parquet (l3input)")
         X = pd.read_parquet(ctx, columns=["article_id", "tier"]).set_index("article_id")["tier"]
-        unknown = set(tiers) - set(X)
+        from trade_risk_event_extractor import l3input      # here: l3input imports this module
+        unknown = set(tiers) - set(l3input.TIERS)
         if unknown:
-            raise SystemExit(f"tiers not in this dataset run: {sorted(unknown)}")
+            raise SystemExit(f"unknown tiers: {sorted(unknown)} (known: {', '.join(l3input.TIERS)})")
+        # a known tier that no article of this day reached is empty, not an error: a day's first hours and its quiet
+        # hours have none (H2). The run is then an empty, valid run.
         chosen = sorted((a for a in X.index[X.isin(tiers)] if el.get(a) == "eligible"), key=_order)
         why = {a: X[a] for a in chosen}
     else:
         raise SystemExit(f"unknown selection {mode!r}")
     bad = {a: el.get(a, "not_in_dataset") for a in chosen if el.get(a) != "eligible"}
-    if not chosen or bad:
+    if bad or (not chosen and mode != "tiers"):     # only the tier route (the pipeline's) may select nothing
         raise SystemExit(f"selection empty or not eligible: {bad}")
     return chosen, why
 

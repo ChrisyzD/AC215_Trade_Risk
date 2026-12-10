@@ -26,7 +26,7 @@ def day(day: str, live: bool = False, scopes: tuple[str, ...] = ("policy", "disr
     d = l3input.dirs(day, E / "l3_event", VERSION)
     done = {}
     for s in scopes:
-        kw = extract if s == "disruption" else {k: v for k, v in extract.items() if k != "model"}   # policy: frozen
+        kw = extract if s == "disruption" else {k: v for k, v in extract.items() if k not in ("model", "accept")}   # policy: frozen
         m = extractrun.run("tiers", tiers=TIERS[s], scope=s, allow_live=live, allow_large=True, allow_cost=live,
                            dataset_dir=d["dataset"], text_dir=d["text"], out_dir=d[OUT[s]], **kw)
         done[s] = runs.run_dir(d[OUT[s]], m["run_id"])

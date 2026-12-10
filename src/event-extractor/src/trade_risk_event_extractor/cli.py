@@ -1,6 +1,6 @@
 """event-extractor (or python -m trade_risk_event_extractor.cli):
 
-event-extractor day DAY [--scopes policy,disruption] [--live [--max-cost USD] [--ledger FILE --ledger-cap USD]]
+event-extractor day DAY [--scopes policy,disruption] [--allow-uncached | --live [--max-cost USD] [--ledger FILE --ledger-cap USD]]
     [--endpoint global|us] [--model deepseek]
 event-extractor pins check PINS_FILE
 event-extractor input DAY [--version event-input-v1|policy-input-v1]
@@ -63,6 +63,11 @@ def main(argv: list[str] | None = None) -> None:
     dy.add_argument("day", help="YYYYMMDD")
     dy.add_argument("--scopes", default="policy,disruption")
     dy.add_argument("--live", action="store_true", help="send paid requests for articles not in the cache")
+    dy.add_argument("--accept-models", help="disruption: comma-separated fallback models whose cached answers count "
+                                            "(e.g. deepseek); never sends to them unless --model is given")
+    dy.add_argument("--allow-uncached", action="store_true",
+                    help="without --live: an article with no cached answer is recorded as api_error (a partial day) "
+                         "instead of refusing the day; nothing is sent")
     dy.add_argument("--max-cost", type=float, help=f"each extraction run's budget (default {config.LLM_MAX_COST_USD})")
     dy.add_argument("--ledger", type=Path)
     dy.add_argument("--ledger-cap", type=float)
@@ -140,7 +145,9 @@ def main(argv: list[str] | None = None) -> None:
         from trade_risk_event_extractor import pipeline
 
         out = pipeline.day(args.day, live=args.live, scopes=tuple(args.scopes.split(",")), max_cost_usd=args.max_cost,
-                           ledger=args.ledger, ledger_cap_usd=args.ledger_cap, endpoint=args.endpoint, model=args.model)
+                           ledger=args.ledger, ledger_cap_usd=args.ledger_cap, endpoint=args.endpoint, model=args.model,
+                           allow_uncached=args.allow_uncached,
+                           accept=tuple(m for m in (args.accept_models or "").split(",") if m))
         print(json.dumps(out, indent=2, default=str))
         return
     if args.cmd == "pins":
