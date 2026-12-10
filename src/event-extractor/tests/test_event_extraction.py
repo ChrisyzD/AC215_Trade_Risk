@@ -220,6 +220,24 @@ def test_ask_retries_caches_and_fails_explicitly(tmp_path):
     assert llm.request_key(req) != llm.request_key(req | {"settings": {"model": "other"}})
 
 
+def test_a_request_timeout_is_set_on_the_client_and_a_timeout_is_retried_a_bounded_number_of_times(tmp_path):
+    import httpx
+
+    assert config.LLM["request_timeout_s"] > 0 and "request_timeout_s" not in extractrun.GEN_KEYS   # not in the cache key
+    g = llm.GeminiClient(api_key="k", timeout_s=7.5)
+    assert g.client._api_client._http_options.timeout == 7500                                       # milliseconds
+    assert llm.GeminiClient(api_key="k").client._api_client._http_options.timeout is None           # unchanged without it
+    assert llm.retryable(httpx.ReadTimeout("The read operation timed out")) and llm.retryable(httpx.ConnectTimeout("x"))
+    req = {"provider": "gemini", "settings": {}, "system": "s", "prompt": "title: T\n", "schema_sha256": "x"}
+    cache, sleeps = llm.Cache(tmp_path), []
+    rec, _ = llm.ask(FakeClient({"T": [httpx.ReadTimeout("t"), answer()]}), req, None, cache, config.LLM, sleeps.append)
+    assert rec["attempts"] == 2 and sleeps == [2.0]
+    hung = FakeClient({"T": [httpx.ReadTimeout("t")]})                                              # never answers
+    with pytest.raises(httpx.ReadTimeout):
+        llm.ask(hung, req | {"prompt": "title: T\nother"}, None, cache, config.LLM, sleeps.append)
+    assert len(hung.calls) == config.LLM["api_attempts"]                                            # bounded, then it fails
+
+
 # ---------------------------------------------------------------- runs
 
 

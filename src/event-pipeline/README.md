@@ -98,7 +98,9 @@ Between clustering and publication the tick runs `python -m trade_risk_event_clu
 the rules). It gives each cluster of the rolling window a persistent event id (shared mentions first, then a conservative
 BGE similarity to stored events), keeps the mentions of an event after they leave the window (with story id, title, URL,
 source and date), derives `quiet` from the newest mention and `resolved` from Disruption's `disruption_status` only, and
-drops a resolved event 30 days after its `resolved_at`. Nothing expires otherwise; Policy stays `unknown`.
+drops a resolved event 30 days after its `resolved_at`. Nothing expires otherwise; Policy stays `unknown`. A Disruption event whose latest
+status says resolved but whose last five known statuses went resolved -> ongoing/threatened again (a chained cluster)
+is `unknown` (`lifecycle_basis` `conflicting_status`), not resolved.
 
 The state lives inside each grouping revision, as two exports hashed like every other file: `event-store-v1` (what the API
 reads: event rows and member rows) and `event-store-vectors-v1` (representative vectors, internal). The next run reads the
@@ -168,6 +170,7 @@ Real `event-extractor` and `event-clustering` images through `docker compose --p
 | first tick | `ok`, 0 USD; 731 Policy + 495 Disruption mentions, 190 / 120 clusters, 1226 export rows |
 | clustering vs the reference snapshots of the same day | identical mention-to-cluster assignment, same config hash |
 | repeated tick | `skipped`, `no_change`, no container started |
+| a step hangs (model call, container) | the extractor's genai client times out each request after 120 s (`request_timeout_s`, not in the cache key) and retries 5 times with backoff; a step over its timeout has its own container removed (`docker rm -f`, containers are named `events-<data dir hash>-...`); a tick killed from outside leaves containers that the next tick removes and reports in `alerts` |
 | late batch (new layer-3 run id for the same day) | `ok`, new revision; clustering embedded 0 and reused 731 / 495 vectors |
 | one clustering scope fails | `partial`, other scope published, failed scope carried with `carried_from`, `carried_since`, `stale_batches`; watermark not moved; next tick published both |
 | rollback | pointer moved to the previous revision, hashes verified |

@@ -397,13 +397,13 @@ def make_client(endpoint: str | None = None) -> llm.GeminiClient:
         if not project:
             raise SystemExit("GOOGLE_CLOUD_PROJECT is not set (environment or repo-root .env)")
         where = config.VERTEX_ENDPOINTS[endpoint] if endpoint else {"location": config.LLM["location"]}
-        return llm.GeminiClient(vertex={"project": project, **where})
+        return llm.GeminiClient(vertex={"project": project, **where}, timeout_s=config.LLM["request_timeout_s"])
     if endpoint:
         raise SystemExit("--endpoint is a Vertex AI setting")
     key = _setting("GEMINI_API_KEY")
     if not key:
         raise SystemExit("GEMINI_API_KEY is not set (environment or repo-root .env)")
-    return llm.GeminiClient(api_key=key)
+    return llm.GeminiClient(api_key=key, timeout_s=config.LLM["request_timeout_s"])
 
 
 def run(mode: str = "pilot", ids: list[str] | None = None, allow_live: bool = False, allow_large: bool = False,

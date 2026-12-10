@@ -38,7 +38,7 @@ def retryable(e: Exception) -> bool:
     if code is not None:
         return code in RETRY_STATUS
     text = f"{type(e).__name__} {e}".lower()
-    return any(s in text for s in ("connect", "read timeout", "transport", "temporarily"))
+    return any(s in text for s in ("connect", "timeout", "timed out", "transport", "temporarily"))
 
 
 def request_key(request: dict) -> str:
@@ -80,14 +80,17 @@ class GeminiClient:
     retries are the caller's (ask). Gemini API with an api_key, or Vertex AI (vertex={project, location}) with
     application default credentials."""
 
-    def __init__(self, api_key: str | None = None, vertex: dict | None = None):
+    def __init__(self, api_key: str | None = None, vertex: dict | None = None, timeout_s: float | None = None):
         from google import genai  # the SDK, only for live runs
         from google.genai import types
 
         self.types = types
-        opts = types.HttpOptions(base_url=vertex["base_url"]) if vertex and vertex.get("base_url") else None
+        # the SDK has no request timeout of its own: without one a stalled connection blocks the run for good
+        kw = {k: v for k, v in (("base_url", (vertex or {}).get("base_url")),
+                                ("timeout", int(timeout_s * 1000) if timeout_s else None)) if v}   # timeout in ms
+        opts = types.HttpOptions(**kw) if kw else None
         self.client = genai.Client(vertexai=True, project=vertex["project"], location=vertex["location"],
-                                   http_options=opts) if vertex else genai.Client(api_key=api_key)
+                                   http_options=opts) if vertex else genai.Client(api_key=api_key, http_options=opts)
         self.endpoint = str(self.client._api_client._http_options.base_url)     # the host requests actually go to
 
     def generate(self, system: str, prompt: str, schema, settings: dict) -> dict:

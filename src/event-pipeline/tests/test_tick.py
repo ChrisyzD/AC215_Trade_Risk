@@ -467,3 +467,10 @@ def test_accepted_fallback_models_reach_the_extractor_for_the_disruption_scope_o
     go(replace(cfg, extract_scopes=("policy", "disruption"), accept_models=("deepseek",)), world, runner, minutes=65)
     a = [c for c in runner.calls if c[0] == "extract"][-1][2]
     assert a[a.index("--accept-models") + 1] == "deepseek"
+
+
+def test_a_tick_removes_containers_a_killed_tick_left_and_says_so(cfg, world, runner):
+    world.live()
+    runner.cleanup_stale = lambda: ["events-ab12cd34-event-clustering-9-9"]
+    rec = go(cfg, world, runner)
+    assert any("left by a killed tick" in a and "events-ab12cd34-event-clustering-9-9" in a for a in rec["alerts"])

@@ -245,6 +245,9 @@ def tick(cfg: Settings, runner, now: datetime | None = None, *, plan: bool = Fal
     with ticklog.lock(cfg.state_dir / "tick.lock") as got:
         if not got:
             return end("skipped", "locked", detail="another tick is running")
+        stale = runner.cleanup_stale() if not plan and hasattr(runner, "cleanup_stale") else []
+        if stale:
+            rec["alerts"].append(f"removed {len(stale)} container(s) left by a killed tick: {', '.join(stale)}")
         r = readiness(cfg, t0)
         if not r["ready"]:
             if r.get("alert"):
