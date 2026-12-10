@@ -12,7 +12,7 @@ count is of past cases replayed through the same code the live path runs, so a r
   set within the window, after it, or not at all.
 - **Q1 (news to official) and Q3 (landing as announced)**, from news (`--stories`, files of story rows as
   `processor stories` writes them; each file is one stretch of days), replayed day by day as the live path would have
-  seen it (replay.run: the feed of the last API_LIVE_DAYS days, storylines.build): for each storyline about a US
+  seen it (replay.run: the feed of the last API_LIVE_DAYS days, baselines/rules_v2.build): for each storyline about a US
   measure on the day it first appears (replay.follow), the questions forecast.questions asks, settled by
   settle.settle against the record. By layer 3's instrument (Q1) and by whether the storyline was linked to an
   official measure (Q3). Only questions due by the record's build are counted.

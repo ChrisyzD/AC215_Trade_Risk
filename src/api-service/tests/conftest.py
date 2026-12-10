@@ -48,3 +48,13 @@ def client(small_store, monkeypatch) -> TestClient:
 @pytest.fixture(scope="session")
 def seed_store() -> Store:
     return Store.from_jsonl(config.SEED_PATH)
+
+
+@pytest.fixture(autouse=True)
+def no_event_membership():
+    """Tests never read a membership file from the shell's API_EVENT_MEMBERSHIP_PATH; a test pins its own."""
+    from trade_risk_api.v2 import membership
+
+    membership.STORE.pin(None)
+    yield
+    membership.STORE.reset()

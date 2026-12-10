@@ -23,7 +23,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from trade_risk_api.v2 import storylines
+from trade_risk_api.baselines import rules_v2 as storylines  # method switch: milestone 5 integration
 
 EVAL = Path(__file__).resolve().parents[1] / "tests" / "eval" / "storylines"
 

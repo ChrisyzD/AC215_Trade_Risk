@@ -21,7 +21,8 @@ import math
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
-from trade_risk_api.v2 import odds, storylines
+from trade_risk_api.baselines import rules_v2 as storylines  # the grouping the odds were fitted on
+from trade_risk_api.v2 import odds
 
 H = 7
 
