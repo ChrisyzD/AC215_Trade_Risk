@@ -175,22 +175,22 @@ A country (`export_control-rin-0694-ak59`, Additions to the Entity List; one of 
 ## How many measures gained something
 
 On the record rebuilt 2026-12-10 (357 measures, 1,225 of 1,228 in-scope documents read). These counts come after the
-two fixes to the merge described under "Known doubts":
+three fixes to the merge described under "Known doubts" (the third, for a shared notice's dates, on 2026-12-10):
 
 | Field | Measures that gained one | Of which the rules had none | Values |
 |---|---|---|---|
 | Rates | 133: 131 AD/CVD, 1 safeguard, 1 Section 301 | 126 | 327 (318 of them one company's) |
 | Countries | 23: 20 export controls | 23 | 156 |
-| Dates | 301: 271 AD/CVD | 12 | 4,070 |
+| Dates | 301: 271 AD/CVD | 12 | 3,966 |
 
 The dates are served by the user's decision against the adoption rule (precision 0.897 of the 0.90 asked).
 
 Shaped as the API sends them at the record's time (2026-12-10):
 
 - 54 measures have dates ahead (232 dates);
-- 274 have starts (758);
-- 171 have ends (272);
-- 2,808 dates are only counted in `more`;
+- 274 have starts (707);
+- 170 have ends (237);
+- 2,790 dates are only counted in `more`;
 - 220 measures have a `review` mark.
 
 `read` is about 2.6 KB per measure at the median and 24 KB at most.
@@ -207,10 +207,15 @@ A hand check found two country readings doubtful. Both are served as read:
    "Venezuelan politician Nicolás Maduro (Maduro Regime)". The rule names the regime as a foreign adversary, not
    Venezuela as a country.
 
-The hand check also found two problems in the merge, which are fixed:
+The hand check also found two problems in the merge, and a look at the page a third; all are fixed:
 
 - **Joint notices.** AD and CVD orders printed in one notice lent each case the other's rates. An AD/CVD case now
   takes rates only from documents that are its own.
 - **All-partner measures.** On a measure that reaches every partner, the model read the partners a proclamation
   names as subject countries. In the Section 122 surcharge, these were the countries it exempts. Such a measure now
   keeps its reach, and those countries are held, not shown.
+- **Dates on shared notices.** An AD and CVD order notice states both cases' provisional periods, and a notice on
+  several countries' cases gives each country's deadlines; every case got all of them (the fencing CVD case showed
+  the AD case's provisional period). A case now gets a shared notice's date only when the model's words for it
+  (`what`) do not name only the other kind (for a start or an end) or only other cases' countries. 104 dates on 62
+  cases moved out; none was still ahead. A date whose words name no case still goes to every case on the notice.

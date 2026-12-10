@@ -140,6 +140,45 @@ def test_a_measure_on_every_partner_keeps_its_reach():
     assert [x["country"] for x in named["countries"]["added"]] == ["CA", "MX"]
 
 
+def test_a_shared_document_gives_a_case_only_the_dates_that_are_not_plainly_another_cases():
+    """A notice an AD/CVD case shares with other cases: a start or end that names only the other kind, or a day that
+    names only another case's country, is that case's. Hearings, votes and deadlines that name neither stay, and a
+    deadline naming the other kind stays too (an aligned CVD final falls on the AD final's day)."""
+    def day(kind, date, what):
+        return {"kind": kind, "date": date, "time": "", "what": what, "quote": date}
+    kept = {"rates": [], "countries": [], "dates": [
+        day("end", "2025-10-18", "end of CVD provisional measures"),
+        day("end", "2026-02-14", "end of AD provisional measures period"),
+        day("effective", "2025-06-20", "provisional measures suspension of liquidation began"),
+        day("other", "2026-05-13", "Q&V questionnaire responses for Chinese producers/exporters"),
+        day("other", "2026-05-14", "Q&V questionnaire responses for Taiwan and China"),
+        day("determination_due", "2026-10-05", "final AD determination due"),
+        day("hearing", "2026-06-02", "ITC hearing"),
+        day("end", "2026-03-01", "ad valorem duty period ends")]}
+    read = {"a": {"values": readings.values(kept), "dropped": 0, "read_at": "", "model_version": "x"}}
+    docs, rules = [_doc("a")], {"rates": set(), "countries": set(), "dates": set()}
+    drawn = {"rates": set(), "countries": set(), "dates": {"a"}}
+
+    def days(b, bucket):
+        return sorted(x["date"] for x in b["dates"][bucket])
+    cvd = readings.block(docs, drawn, rules, read,
+                         case=readings.Case("CVD", "TW", {"a": (frozenset({"AD"}), frozenset({"CN"}))}))
+    assert days(cvd, "elsewhere") == ["2026-02-14", "2026-05-13"]
+    assert days(cvd, "added") == ["2025-06-20", "2025-10-18", "2026-03-01", "2026-05-14", "2026-06-02", "2026-10-05"]
+    ad = readings.block(docs, drawn, rules, read,
+                        case=readings.Case("AD", "TW", {"a": (frozenset({"CVD"}), frozenset({"CN"}))}))
+    assert days(ad, "elsewhere") == ["2025-10-18", "2026-05-13"]
+    # a case whose country the rules do not know keeps the days that name countries ("from Germany and Qatar" may be
+    # its own); the other kind's provisional period is still not its
+    unknown = readings.block(docs, drawn, rules, read,
+                             case=readings.Case("AD", None, {"a": (frozenset({"CVD"}), frozenset({"CN"}))}))
+    assert days(unknown, "elsewhere") == ["2025-10-18"]
+    # a document the case holds alone, or no case at all: every date is added, as before
+    alone = readings.block(docs, drawn, rules, read, case=readings.Case("AD", "TW", {}))
+    assert alone["dates"]["elsewhere"] == [] and len(alone["dates"]["added"]) == 8
+    assert readings.block(docs, drawn, rules, read)["dates"] == alone["dates"]
+
+
 # ---------------------------------------------------------------- official-build
 
 WIDGETS = ("widget articles shall be subject to an additional 25 percent ad valorem duty, effective with respect to "
@@ -297,6 +336,44 @@ def test_a_notice_shared_by_ad_and_cvd_cases_lends_neither_its_rates(tmp_path, m
     for m in (ad, cvd):
         assert {(x["rate"], x["doc_id"]) for x in m["read"]["rates"]["elsewhere"]} == {
             (31.5, "fr:2026-09001"), (98.9, "fr:2026-09001"), (12.0, "fr:2026-09001")}
+
+
+ORDERS_PERIODS = (ORDERS + " The four-month period of the countervailing duty provisional measures ended on October "
+                  "18, 2025. The six-month period of the antidumping duty provisional measures ended on February 14, "
+                  "2026. The ITC will hold its hearing on June 2, 2026.")
+
+
+def test_a_notice_shared_by_ad_and_cvd_cases_gives_each_its_own_provisional_period(tmp_path, monkeypatch):
+    """AD and CVD orders in one notice state both cases' provisional periods; the model's words for each date say
+    whose it is. A date that names neither (the hearing) stays on both."""
+    a = Archive(tmp_path)
+    a.fr_doc("ita", _fr("2025-08001", f"{FENCE}: Initiation of Less-Than-Fair-Value Investigation", "2025-05-01",
+                        type="Notice", subtype=None, docket_ids=["A-570-198"]))
+    a.fr_doc("ita", _fr("2025-08002", f"{FENCE}: Initiation of Countervailing Duty Investigation", "2025-05-01",
+                        type="Notice", subtype=None, docket_ids=["C-570-199"]))
+    a.fr_doc("ita", _fr("2026-09001", f"{FENCE}: Antidumping Duty Order and Countervailing Duty Order", "2026-05-13",
+                        type="Notice", subtype=None, docket_ids=["A-570-198, C-570-199"]), ORDERS_PERIODS)
+    a.save()
+    _frozen(monkeypatch)
+    raw, store = tmp_path / "raw", readings.Store(tmp_path)
+    docs = {d["doc_id"]: d for d in readings.in_scope(documents.load(raw))}
+    orders = readings.prepare(docs["fr:2026-09001"], raw)
+
+    def day(kind, date, what, quote):
+        return {"kind": kind, "date": date, "time": "", "what": what, "quote": quote}
+    store.cache.put(orders.keys[0], _answer(orders, dates=[
+        day("end", "2025-10-18", "end of CVD provisional measures", "ended on October 18, 2025"),
+        day("end", "2026-02-14", "end of AD provisional measures period", "ended on February 14, 2026"),
+        day("hearing", "2026-06-02", "ITC hearing", "hold its hearing on June 2, 2026")]))
+    build.build(tmp_path)
+    ms = {m["measure_id"]: m for m in json.loads((tmp_path / "measures.json").read_text())["measures"]}
+    ad, cvd = ms["adcvd-a-570-198"], ms["adcvd-c-570-199"]
+
+    def days(m, bucket):
+        return sorted(f"{x['kind']} {x['date']}" for x in m["read"]["dates"][bucket])
+    assert days(ad, "added") == ["end 2026-02-14", "hearing 2026-06-02"]
+    assert days(cvd, "added") == ["end 2025-10-18", "hearing 2026-06-02"]
+    assert days(ad, "elsewhere") == ["end 2025-10-18"] and days(cvd, "elsewhere") == ["end 2026-02-14"]
 
 
 # ---------------------------------------------------------------- the runner

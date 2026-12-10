@@ -681,6 +681,14 @@ uv run registry official-build                                              # me
   reasons: the ones whose exemptions end (steel, aluminum), the ones with rates of their own (the reciprocal tariff),
   or the ones it exempts (the Section 122 surcharge, where the model read Canada, Mexico and six others as subject).
   Five measures, 88 countries, found when the API showed them.
+- **A shared notice's dates go to the case they are about.** A document an AD/CVD case shares with other cases gives
+  it the dates that are not plainly another case's, by the model's words for each date (`what`;
+  `readings.Case`): a start or end that names only the other kind (an AD and CVD order notice states both cases'
+  provisional periods), or a day that names only another case's country ("Q&V questionnaire responses for Chinese
+  producers" on the Taiwan case). Hearings, votes and deadlines that name neither stay on every case; a deadline
+  naming the other kind stays too (an aligned CVD final falls on the AD final's day). A case whose country the rules
+  do not know keeps the days that name countries. Found by looking at the page (2026-12-10): the fencing CVD case
+  showed the AD case's provisional period. 104 dates on 62 cases moved to `elsewhere`, none of them still ahead.
 - **Not read by anything else.** The rules' fields, `needs_review`, `next_date`, the timeline, the API's matching,
   alerts, the linker and the forecasts are unchanged. The manifest's `readings` counts what the model added. The API
   shows the values (`official.read_shown`; the hand-over is `docs/official-verification/HANDOVER_READING.md`).
@@ -693,8 +701,10 @@ uv run registry official-build                                              # me
   - the manifest differs only in its times, its code version and `readings`.
 
   The model added rates to 133 measures (327 values), countries to 23 (156), dates to 301 (4,070; taken by the
-  user's decision against the rule).
+  user's decision against the rule). Rebuilt again on 2026-12-10 with the rule for a shared notice's dates, from the
+  same raw files: every rules-built field identical, dates 3,966.
 - **Known limits.** A case whose final rates are printed only in a shared notice gets none from the model (16 of the
   147 cases with model rates before the exception). Dates still come from every document, shared ones too: the
-  ITC's schedule and Commerce's initiation dates hold for every case of a joint investigation. The model's values
+  ITC's schedule and Commerce's initiation dates hold for every case of a joint investigation. A shared notice's
+  date whose words name no case stays on all of them, even when it is one case's. The model's values
   are per document: a later document's rate is listed beside an earlier one's, with its date.

@@ -968,13 +968,15 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
 def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: frozenset[int] = frozenset(),
               borrowed: list[dict] | None = None, voided: list[datetime] | None = None,
               mine: frozenset[str] = frozenset(), anyone: frozenset[str] = frozenset(),
-              theirs: Owned | None = None, read: dict[str, dict | None] | None = None) -> dict:
+              theirs: Owned | None = None, read: dict[str, dict | None] | None = None,
+              beside: dict[str, tuple[frozenset[str], frozenset[str]]] | None = None) -> dict:
     """One measure as a row. `shared`: the ids of acts that sit on more than one measure (see the module docstring).
     `borrowed`, `voided`: an aligned countervailing case's dates from its antidumping companion (measure_dates).
     `mine`, `anyone`: the chapter 99 headings whose list of goods this measure's own documents write, and any
     measure's; `theirs`: what the other measures holding a shared act had on their own lists by a time (`goods`).
     `read`: a model's readings of the documents (readings.load); with them the row gains `read`, the model's values
-    beside the rules' (readings.block), and nothing else changes."""
+    beside the rules' (readings.block), and nothing else changes. `beside`: for an AD/CVD case, the other cases on
+    each document it shares, their kinds and countries (readings.Case)."""
     acts = sorted(m.acts, key=lambda a: a.available_at)
     root = next((a for a in acts if a.role in ("root", "member") and a.stage in ("proposal", "passed")), acts[0])
     if m.instrument == "adcvd":
@@ -1133,8 +1135,11 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
                            and not (adcvd and id(a) in shared) for d in a.docs},
                  "countries": set() if adcvd and m.country else {d["doc_id"] for d in root.docs},
                  "dates": {d["doc_id"] for a in acts for d in a.docs}}
+        # a date a shared document gives for another case (the other kind's provisional measures, another country's
+        # questionnaires) is not this case's: readings.Case
+        case = readings.Case(m.kind, m.country, beside or {}) if adcvd else None
         row["read"] = readings.block([d for a in acts for d in a.docs], drawn, readings.measure_rules(row, rates), read,
-                                     one_country=adcvd and not m.country, every_partner=row["all_partners"])
+                                     one_country=adcvd and not m.country, every_partner=row["all_partners"], case=case)
     return row
 
 
@@ -1215,6 +1220,16 @@ def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = 
             if id(a) in shared:
                 holders[id(a)].append(m)
 
+    def beside_of(m: Measure) -> dict[str, tuple[frozenset[str], frozenset[str]]]:
+        """For an AD/CVD case: document id -> the kinds and countries of the other AD/CVD cases holding it."""
+        out: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
+        for a in m.acts:
+            others = [o for o in holders.get(id(a), []) if o is not m and o.instrument == "adcvd"]
+            if others:
+                them = (frozenset(o.kind for o in others if o.kind), frozenset(o.country for o in others if o.country))
+                out.update({d["doc_id"]: them for d in a.docs})
+        return out
+
     def theirs_of(m: Measure) -> Owned:
         def theirs(act: int, before: str) -> tuple[frozenset[str], frozenset[str]]:
             return owned_by({c: t for o in holders.get(act, []) if o is not m for c, t in since[id(o)].items()}, before)
@@ -1224,7 +1239,8 @@ def build(docs: list[dict], as_of: datetime, hts_first: dict[str, str] | None = 
     for m in measures:
         lent = [commerce_final_dates(o) for o in companions.get(id(m), [])]
         out.append(summarise(m, as_of, hts_first or {}, shared, [x for found, _ in lent for x in found],
-                             [t for _, silent in lent for t in silent], defined[id(m)], anyone, theirs_of(m), read))
+                             [t for _, silent in lent for t in silent], defined[id(m)], anyone, theirs_of(m), read,
+                             beside_of(m) if read is not None and m.instrument == "adcvd" else None))
     seen: dict[str, int] = defaultdict(int)
     for r in out:                       # two measures with one id (rare: a slug collision) get a suffix
         seen[r["measure_id"]] += 1

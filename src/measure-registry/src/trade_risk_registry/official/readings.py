@@ -38,16 +38,23 @@ A measure's field draws on the documents its rules draw on:
   rules know from the case number. When they do not, the model's country is used if it names exactly one. A measure
   the rules read as reaching every partner keeps that reach: the countries a model reads in it (the partners whose
   exemptions end, the ones with rates of their own, the ones it exempts) are held, not added.
-- dates: all its documents.
+- dates: all its documents. A document an antidumping or countervailing case shares with other cases (`Case`)
+  gives it the dates that are not plainly another case's. The model's own words for a date (`what`) decide: the
+  start or end of the other kind's provisional measures (one notice carries the AD and the CVD orders, with both
+  cases' provisional periods), or a date that names only another case's country (one notice on several countries'
+  cases: "Q&V questionnaire responses for Chinese producers" is not the Taiwan case's). Hearings, votes and
+  deadlines that name neither stay on every case: the USITC's schedule is the same for all of them, and an aligned
+  CVD final determination falls on its AD companion's day.
 
-A value from another document is kept as `elsewhere`. Examples: a proposal's rates, a preliminary determination's
-margins, a later document's countries.
+A value from another document, or one a shared document gives for another case, is kept as `elsewhere`. Examples:
+a proposal's rates, a preliminary determination's margins, a later document's countries.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
 import threading
 import time
@@ -59,6 +66,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import reading as rd
+from .countries import countries_in
 
 log = logging.getLogger(__name__)
 
@@ -271,15 +279,45 @@ def load(docs: list[dict], raw: Path, store: Store) -> dict[str, dict | None] | 
 
 # ---------------------------------------------------------------- a measure's block
 
+# A date's words that name one kind of case. "AD" only in capitals: "ad valorem" is not a case.
+_AD_WORDS = re.compile(r"\bAD\b|(?i:\b(?:antidumping|anti-dumping|dumping|less[- ]than[- ]fair[- ]value|LTFV)\b)")
+_CVD_WORDS = re.compile(r"\bCVD\b|(?i:\b(?:countervailing|subsid\w*)\b)")
+_PERIOD_KINDS = frozenset({"effective", "end", "in_transit_cutoff"})   # where an AD and a CVD case differ
+
+
+@dataclass(frozen=True)
+class Case:
+    """An antidumping or countervailing case, for the dates of the documents it shares with other cases (module
+    docstring). `beside`: document id -> the kinds (AD, CVD) and countries of the other cases holding it."""
+    kind: str | None
+    country: str | None
+    beside: dict[str, tuple[frozenset[str], frozenset[str]]]
+
+    def not_mine(self, doc_id: str, v: dict) -> bool:
+        """A date a shared document gives for another case on it, by the model's words for it: the start or end
+        of the other kind's provisional measures, or a day that names only other cases' countries (for a case whose
+        own country the rules know)."""
+        if doc_id not in self.beside:
+            return False
+        kinds, places = self.beside[doc_id]
+        what = v.get("what") or ""
+        if v.get("kind") in _PERIOD_KINDS:
+            ad, cvd = bool(_AD_WORDS.search(what)), bool(_CVD_WORDS.search(what))
+            if ad != cvd and ("AD" if ad else "CVD") != self.kind and ("AD" if ad else "CVD") in kinds:
+                return True
+        named = set(countries_in(what))     # a case whose country the rules do not know cannot tell: it keeps them
+        return self.country is not None and bool(named & places) and self.country not in named
+
 def block(docs: list[dict], drawn: dict[str, set[str]], rules: dict[str, set], read: dict[str, dict | None],
-          one_country: bool = False, every_partner: bool = False) -> dict:
+          one_country: bool = False, every_partner: bool = False, case: Case | None = None) -> dict:
     """The model's values on one measure, beside the rules' (see the module docstring).
 
     `docs`: the measure's documents, oldest first. `drawn`: field -> the ids of the documents the measure's field
     draws on. `rules`: field -> the measure's own values (measure_rules). `read`: what `load` gave. `one_country`: an
     antidumping or countervailing case whose country the rules do not know; it takes the model's only if the model
     names exactly one. `every_partner`: a measure the rules read as reaching every partner; that reach stands, and
-    the countries the model names are held."""
+    the countries the model names are held. `case`: an antidumping or countervailing case; a date a document it
+    shares gives for another case is kept apart (Case.not_mine)."""
     covered = [d for d in docs if d["doc_id"] in read]
     got = [(d, read[d["doc_id"]]) for d in covered if read[d["doc_id"]] is not None]
     out: dict = {"read_by": "model", "model": rd.MODEL, "prompt": VERSION, "fingerprint": FINGERPRINT,
@@ -301,6 +339,8 @@ def block(docs: list[dict], drawn: dict[str, set[str]], rules: dict[str, set], r
                     agrees.add(k)
                 elif not on:
                     elsewhere.append(item)
+                elif f == "dates" and case is not None and case.not_mine(d["doc_id"], v):
+                    elsewhere.append(item)  # another case's date on a notice it shares with this one
                 elif f == "countries" and every_partner:
                     held.append(item)       # the partners a document names, or exempts, are not the measure's reach
                 elif not theirs:

@@ -144,7 +144,11 @@ registry README has the detail):
   check found this (5 of 15 sampled AD/CVD rates were the companion case's). A measure the rules read as reaching
   every partner keeps that reach: the countries a model reads in it are held. A proclamation names partners for
   other reasons (exemptions that end, rates of their own, exemptions: the Section 122 surcharge's exempt partners
-  were read as subject). This was found when the API showed them (5 measures, 88 countries).
+  were read as subject). This was found when the API showed them (5 measures, 88 countries). A document an AD/CVD
+  case shares with other cases gives it only the dates that are not plainly another case's, by the model's words for
+  each (`readings.Case`): a start or end naming only the other kind (an order notice states both cases' provisional
+  periods), or a day naming only another case's country. Found on the page (2026-12-10): 104 dates on 62 cases,
+  none still ahead.
 
 **The reading (2026-12-09).** The user chose the full scope and a cap of USD 26.
 
@@ -155,13 +159,14 @@ registry README has the detail):
   another agent built and scored against `data/official`. It was copied into `data/official/readings/` on
   2026-12-10 (below).
 - **In the record.** 1,225 of 1,228 documents read, 116 values dropped by the check, 354 of 357 measures with a
-  reading. With both merge rules above (record of 2026-12-10):
+  reading. With the merge rules above (record rebuilt on 2026-12-10 with the third, for a shared notice's dates;
+  4,070 dates before it):
 
   | Field | Measures added to | Of which had none | Values added | Measures for review |
   |---|---|---|---|---|
   | rates | 133 | 126 | 327 | 50 |
   | countries | 23 | 23 | 156 | 2 |
-  | dates (the user's decision against the rule) | 301 | 12 | 4,070 | 209 |
+  | dates (the user's decision against the rule) | 301 | 12 | 3,966 | 209 |
 
   Rates are almost all AD/CVD margins and subsidy rates, which the rules do not read (131 of 133 measures; 318 of the
   327 values are one company's). Countries are mostly export controls (20 of 23), which have none from the rules.
