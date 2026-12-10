@@ -10,6 +10,8 @@
 #   open      let the internet reach the web app on ports 80 and 443 (a firewall rule for this VM's tag only)
 #   live      start the app and the live path on the VM (after deploy): http://<external IP>/
 #   logs      the live path's last lines
+#   publish   every 2 minutes, copy what the live path serves to the serving bucket, for the API on Kubernetes
+#             (publish.sh, as the systemd timer trade-risk-publish); `publish off` removes the timer
 #   status    VM state and the containers on it
 #   stop      stop the VM (disk and data kept; no compute charges while stopped)
 #   start     start it again
@@ -27,6 +29,7 @@ SA=trade-risk-vm@$PROJECT.iam.gserviceaccount.com
 REMOTE_DIR=trade-risk
 BUCKET=trade-risk-data  # the collector's
 FIREWALL=trade-risk-web
+SERVING_BUCKET=dulcet-record-511903-t2-serving  # read by the API on Kubernetes (src/deployment/k8s/k8s.sh serving)
 
 run() {
   if [[ -n ${DRY_RUN:-} ]]; then printf '+'; printf ' %q' "$@"; printf '\n'; else "$@"; fi
@@ -99,6 +102,25 @@ live() {
   echo "https://$host/"
 }
 
+# The VM's service account writes the serving bucket (k8s.sh serving grants it); nothing else changes on the VM
+publish() {
+  if [[ ${1:-} == off ]]; then
+    on_vm "sudo systemctl disable --now trade-risk-publish.timer; sudo rm -f /etc/systemd/system/trade-risk-publish.* \
+      /usr/local/bin/trade-risk-publish && sudo systemctl daemon-reload"
+    return
+  fi
+  run gcloud compute scp publish.sh "$VM:~/trade-risk-publish" --project="$PROJECT" --zone="$ZONE"
+  on_vm "sudo install -m 755 ~/trade-risk-publish /usr/local/bin/trade-risk-publish && rm ~/trade-risk-publish \
+    && printf '%s\n' '[Unit]' 'Description=Copy the live app data to gs://$SERVING_BUCKET' 'After=docker.service' \
+      '[Service]' 'Type=oneshot' 'ExecStart=/usr/local/bin/trade-risk-publish $SERVING_BUCKET' \
+      | sudo tee /etc/systemd/system/trade-risk-publish.service >/dev/null \
+    && printf '%s\n' '[Unit]' 'Description=Publish the live app data every 2 minutes' \
+      '[Timer]' 'OnBootSec=2min' 'OnUnitActiveSec=2min' '[Install]' 'WantedBy=timers.target' \
+      | sudo tee /etc/systemd/system/trade-risk-publish.timer >/dev/null \
+    && sudo systemctl daemon-reload && sudo systemctl enable --now trade-risk-publish.timer \
+    && sudo systemctl start trade-risk-publish.service && sudo journalctl -u trade-risk-publish -n 5 --no-pager"
+}
+
 status() {
   gcloud compute instances describe "$VM" --project="$PROJECT" --zone="$ZONE" \
     --format='table(name,status,machineType.basename(),networkInterfaces[0].accessConfigs[0].natIP)'
@@ -114,6 +136,7 @@ case "${1:-}" in
   grant) grant ;;
   open) open_web ;;
   live) live ;;
+  publish) publish "${2:-}" ;;
   logs) on_vm "sudo docker logs --tail ${LINES_N:-30} trade-risk-processor-live" ;;
   status) status ;;
   stop) run gcloud compute instances stop "$VM" --project="$PROJECT" --zone="$ZONE" ;;

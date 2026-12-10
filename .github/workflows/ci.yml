@@ -120,8 +120,9 @@ jobs:
       - name: Build
         run: npx vite build
 
-  # System tests: the two containers the app ships as, started the way `make app` starts them, and the user flows
-  # of e2e/ in the runner's Chrome. No credentials: profiles and searches are read by the rule-based parser and the
+  # System tests: the two containers the app ships as, started the way `make app` starts them; integration tests that
+  # call the running API over HTTP, directly and through the web app's /api proxy (src/api-service/tests/
+  # test_running_api.py); then the user flows of e2e/ in the runner's Chrome. No credentials: profiles and searches are read by the rule-based parser and the
   # news is the matched shortlist, as for a teammate without GCP access. The official record Explore opens on is the
   # ten-measure fixture in e2e/fixtures/official/, put where `registry official-build` writes the real one.
   system:
@@ -142,6 +143,16 @@ jobs:
         run: mkdir -p data/official && cp src/frontend-app/e2e/fixtures/official/*.json data/official/
       - name: Build and start the app
         run: docker compose --profile app up --build --detach --wait api-service frontend-app
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: src/api-service/uv.lock
+      - name: API integration tests over HTTP
+        working-directory: src/api-service
+        env:
+          API_URL: http://localhost:8000
+          WEB_URL: http://localhost:3000
+        run: uv run --frozen pytest -q tests/test_running_api.py --junitxml=junit-http.xml
       - name: Install the test runner
         working-directory: src/frontend-app
         run: npm ci --no-audit --no-fund

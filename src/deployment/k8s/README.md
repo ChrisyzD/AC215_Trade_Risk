@@ -9,13 +9,33 @@ Every merge to `milestone5` that passes CI is deployed there by [`.github/workfl
 internet ──► Service frontend-app (LoadBalancer, 8.234.166.203:80)
                └─► Deployment frontend-app (nginx: the built app; /api/* proxied)
                      └─► Service api-service (ClusterIP :8000)
-                           └─► Deployment api-service (FastAPI, the committed seed)
+                           └─► Deployment api-service (FastAPI)
+                                 └─► /serving: gs://dulcet-record-511903-t2-serving (read-only Cloud Storage mount)
+                                       ▲ every 2 minutes: live news, official record, forecasts
+                                 pipeline VM (src/deployment/vm: processor-live, official-live, forecast-live)
 ```
+
+## Live data
+
+The live path stays on the pipeline VM, which has the disk, memory and budgets it was built with. Every 2 minutes a
+systemd timer on the VM (`vm.sh publish`, [`../vm/publish.sh`](../vm/publish.sh)) copies what the VM's API serves to
+the bucket `dulcet-record-511903-t2-serving`:
+
+| Folder | Written by (on the VM) | Served at |
+|---|---|---|
+| `live/` | `processor-live`, after each 15-minute GDELT batch | `/v2/live`, `/v2/stories` |
+| `official/` (`measures.json`, `manifest.json`) | `official-live`, hourly | `/v2/official`, `/v2/measures` |
+| `forecasts/` | `forecast-live` | `/v2/track-record/news` |
+
+Each API pod mounts the bucket read-only at `/serving` (Cloud Storage FUSE, metadata cached 10 s) and reloads the
+feed when `live/LATEST.json` changes and the record when `official/manifest.json` changes, so a new batch reaches the
+page within a few minutes, without a deploy. If the VM stops, the cluster keeps serving the last copy. With an empty
+bucket the API serves the seed baked into its image.
 
 | File | What it defines |
 |---|---|
 | `base/namespace.yaml` | the `trade-risk` namespace |
-| `base/api.yaml` | the API: Deployment (2 replicas, readiness and liveness on `/health`, zero-downtime rolling updates) and an internal Service |
+| `base/api.yaml` | the API: its service account, Deployment (2 replicas, readiness and liveness on `/health`, zero-downtime rolling updates, the serving bucket mounted at `/serving`) and an internal Service |
 | `base/frontend.yaml` | the web app: Deployment (2 replicas, probes on `/healthz`) and the public LoadBalancer Service |
 | `base/kustomization.yaml` | puts it all in the namespace; `k8s.sh deploy` sets the image tags of one commit |
 | `k8s.sh` | every command a person or CI runs |
@@ -24,6 +44,8 @@ internet ──► Service frontend-app (LoadBalancer, 8.234.166.203:80)
 
 ```bash
 src/deployment/k8s/k8s.sh cluster   # one time: enable GKE, create the Autopilot cluster, reserve the address
+src/deployment/k8s/k8s.sh serving   # one time: the serving bucket, and the API pods' access to it and to Vertex AI
+src/deployment/vm/vm.sh publish     # one time: the VM's timer that copies the live data to the bucket
 src/deployment/k8s/k8s.sh build     # build + push api-service and frontend-app tagged with the commit
 src/deployment/k8s/k8s.sh deploy    # apply base/ with those images, wait for both rollouts
 src/deployment/k8s/k8s.sh smoke     # curl the public URL: the web app, then the API through /api
@@ -58,13 +80,19 @@ replicas a profile is found only by the pod that created it. A deploy resets the
   this repository's `refs/heads/milestone5`) as `trade-risk-deployer`, which holds `roles/container.developer` on the
   project (objects inside the cluster, not the cluster itself, IAM or RBAC) and `roles/artifactregistry.writer` on the
   `trade-risk` repository. No key is stored anywhere.
-- **The pods** have no GCP identity. The API serves the seed baked into its image and makes no model calls
-  (`API_DAY_BUDGET_USD=0`), as the Cloud Run service does; the live feed and Gemini run on the pipeline VM (`../vm/`).
+- **The API's pods** act as their Kubernetes service account `api-service`, granted roles directly through Workload
+  Identity Federation for GKE (no Google service account, no key): `roles/storage.objectViewer` on the serving bucket
+  and `roles/aiplatform.user` on the project, for Gemini (reading a visitor's description) and the tuned relevance
+  model (judging the news for them). Past `API_DAY_BUDGET_USD` ($1.50 a day per pod) the rule-based paths answer.
+- **The web app's pods** have no GCP identity.
+- **The VM** (`trade-risk-vm@`) may write the serving bucket (`roles/storage.objectAdmin` on it only).
 - **Nodes** pull images as the project's default compute service account.
 
 ## Cost
 
 Autopilot bills the pods' requests: 2 × (250m CPU, 512 MiB) for the API and 2 × (100m CPU, 128 MiB) for the web app,
-plus the regional load balancer and the reserved address. The cluster fee is covered by GKE's free tier for one
+plus the Cloud Storage FUSE sidecar in each API pod, the regional load balancer and the reserved address. Model calls
+from visitors are capped at $1.50 per API pod per day. The cluster fee is covered by GKE's free tier for one
 cluster. To stop paying after the course: `gcloud container clusters delete trade-risk --region=us-east4` and
-`gcloud compute addresses delete trade-risk-gke-web --region=us-east4`.
+`gcloud compute addresses delete trade-risk-gke-web --region=us-east4`; `vm.sh publish off` and
+`gcloud storage rm -r gs://dulcet-record-511903-t2-serving`.
