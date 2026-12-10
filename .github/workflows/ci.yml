@@ -1,6 +1,6 @@
 # CI: build, lint, tests and coverage for every service, on every push and pull request (docs/milestone4/testing.md).
 # - python: each Python service in its own locked uv environment, as `make test` does locally; unit and integration
-#   tests, line coverage reported and held to at least 50%.
+#   tests, line coverage reported and held to at least 70%.
 # - frontend-app: lint, typecheck, component tests with line coverage, build.
 # Deploying after a green run on milestone4 is in deploy.yml.
 # - system: the API and the web app built and started with Docker Compose, then user flows in a real browser.
@@ -59,7 +59,7 @@ jobs:
         run: |
           uv run --frozen $GROUPS --with pytest-cov pytest -q \
             --ignore=tests/test_gcs_integration.py \
-            --cov=src --cov-report=term --cov-report=xml:coverage.xml --cov-fail-under=50 \
+            --cov=src --cov-report=term --cov-report=xml:coverage.xml --cov-fail-under=70 \
             --junitxml=junit.xml
 
       - name: Coverage summary
