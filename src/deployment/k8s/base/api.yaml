@@ -1,0 +1,53 @@
+# The API (src/api-service). Reached only from inside the cluster, through the web app's /api proxy.
+# Same image and settings as the Cloud Run service: it serves the seed baked into the image, with no GCP identity and
+# no model calls (GOOGLE_GENAI_USE_VERTEXAI and RELEVANCE_ENDPOINT unset), so its rule-based paths answer.
+# Each replica keeps its own in-memory v1 profiles and its own day budget. The web app uses only /v2, which is
+# stateless, so the replica count can change freely (k8s.sh scale).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-service
+  labels: {app: api-service}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5   # what `kubectl rollout undo` can go back to
+  selector:
+    matchLabels: {app: api-service}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # a new pod serves before an old one stops
+  template:
+    metadata:
+      labels: {app: api-service}
+    spec:
+      containers:
+        - name: api
+          image: api-service   # repository and tag are set by k8s.sh deploy (kustomize images)
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: API_DAY_BUDGET_USD, value: "0"}   # no paid model calls from the cluster
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service
+  labels: {app: api-service}
+spec:
+  type: ClusterIP
+  selector: {app: api-service}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
