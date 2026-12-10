@@ -198,10 +198,17 @@ def _ids_in(path: Path) -> set[str]:
     return set().union(*(set(T[c].dropna()) for c in cols))
 
 
+def _is_policy_id(mention_id: str) -> bool:
+    _, _, tail = mention_id.rpartition(":")
+    return tail[:1] == extraction.ID_PREFIX and tail[1:].isdigit()
+
+
 def check_frozen(mentions_run: Path, events_dir: Path, reference_dir: Path | None = None) -> dict:
     """The frozen mention table (event_identity mentions run) against the unified rows of the extraction runs its
     manifest names: the same ids, the same fields, content_sha256 recomputed equal to the stored one, and every
-    mention id in a reference annotation file under reference_dir (assignments, pairs, constraints) among them.
+    policy mention id (<article_id>:m<NN>) in a reference annotation file under reference_dir (assignments, pairs,
+    constraints) among them. The frozen table is policy only, so ids of another scope in a mixed reference (such as
+    the Policy + Disruption v3 exports) are counted as other_scope_ids and left to that scope's frozen table.
     Read only."""
     mentions_run = Path(mentions_run)
     mm = json.loads((mentions_run / runs.MANIFEST).read_text())
@@ -227,7 +234,9 @@ def check_frozen(mentions_run: Path, events_dir: Path, reference_dir: Path | Non
         for p in sorted(Path(reference_dir).glob("**/*.parquet")):
             if p.name in ("assignments.parquet", "pairs.parquet", "constraints.parquet"):
                 ids = _ids_in(p)
-                ref[str(p.relative_to(reference_dir))] = {"mention_ids": len(ids),
+                other = {i for i in ids if not _is_policy_id(i)}
+                ids -= other
+                ref[str(p.relative_to(reference_dir))] = {"mention_ids": len(ids), "other_scope_ids": len(other),
                                                           "not_in_frozen": len(ids - set(F["mention_id"])),
                                                           "not_in_unified": len(ids - set(U["mention_id"]))}
     ok = (not missing and not any(diffs.values()) and all(pins_ok.values())
