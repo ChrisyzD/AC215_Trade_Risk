@@ -1,24 +1,25 @@
-# CD: every push to milestone4 whose CI run passes is deployed to Cloud Run (the API, trade-risk-api in us-east4).
+# CD: every push to milestone5 whose CI run passes is deployed to Kubernetes (the GKE Autopilot cluster `trade-risk`
+# in us-east4): the API and the web app, both tagged with the commit CI tested.
 #
 # The run logs in to GCP with Workload Identity Federation, so no key is stored in GitHub. GCP trusts only this
-# repository's milestone4 (pool `github`, provider `github-actions`, condition on repository_id and ref) and lets it act
+# repository's milestone5 (pool `github`, provider `github-actions`, condition on repository_id and ref) and lets it act
 # as trade-risk-deployer, which may:
 #   - push images to the `trade-risk` Artifact Registry repository only (roles/artifactregistry.writer),
-#   - deploy Cloud Run services but not change who may call them (roles/run.developer),
-#   - run them as trade-risk-api only (roles/iam.serviceAccountUser on that account).
-# Build, deploy and smoke are the same commands a person runs (src/api-service/deploy/gcp.sh), so a manual deploy
-# and this one cannot drift apart. Roll back by hand: TAG=<older sha> src/api-service/deploy/gcp.sh deploy
+#   - change objects inside the project's GKE clusters but not the clusters, IAM or RBAC (roles/container.developer).
+# Build, deploy and smoke are the same commands a person runs (src/deployment/k8s/k8s.sh), so a manual deploy and
+# this one cannot drift apart. Roll back by hand: TAG=<older sha> src/deployment/k8s/k8s.sh deploy
+# The API's Cloud Run service is no longer deployed here; src/api-service/deploy/gcp.sh still deploys it by hand.
 name: Deploy
 
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [milestone4]
-  workflow_dispatch:   # redeploy milestone4's head; GCP refuses any other branch
+    branches: [milestone5]
+  workflow_dispatch:   # redeploy milestone5's head; GCP refuses any other branch
 
 concurrency:
-  group: deploy-api
+  group: deploy-gke
   cancel-in-progress: false   # never stop a deploy halfway; the next one waits
 
 permissions:
@@ -31,21 +32,18 @@ env:
   DEPLOYER: trade-risk-deployer@dulcet-record-511903-t2.iam.gserviceaccount.com
 
 jobs:
-  api:
-    name: API to Cloud Run
+  gke:
+    name: API and web app to GKE
     # Only a CI run that passed on a push (a merge), not one on a pull request's branch
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: src/api-service
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
-          # the commit CI tested, not whatever milestone4 points at by now
+          # the commit CI tested, not whatever milestone5 points at by now
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: google-github-actions/auth@v3
@@ -54,30 +52,24 @@ jobs:
           service_account: ${{ env.DEPLOYER }}
 
       - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin   # kubectl itself is on the runner
 
-      - name: Build and push the image (tagged with the commit)
-        run: |
-          TAG=$(git rev-parse --short=7 HEAD)
-          IMG=us-east4-docker.pkg.dev/$PROJECT/trade-risk/api-service:$TAG
-          if gcloud artifacts docker images describe "$IMG" --project="$PROJECT" >/dev/null 2>&1; then
-            echo "$IMG already pushed (a rerun); deploying it as is"
-          else
-            deploy/gcp.sh build
-          fi
+      - name: Build and push the images (tagged with the commit; reused on a rerun)
+        run: src/deployment/k8s/k8s.sh build
 
-      - name: Deploy
-        run: deploy/gcp.sh deploy
+      - name: Deploy and wait for the rollouts
+        run: src/deployment/k8s/k8s.sh deploy
 
-      - name: Smoke test the deployed API
-        run: deploy/gcp.sh smoke
+      - name: Smoke test the public URL
+        run: src/deployment/k8s/k8s.sh smoke
 
       - name: Summary
         if: always()
         run: |
-          deploy/gcp.sh status > "$RUNNER_TEMP/status.txt" 2>&1 || true
           {
-            echo "### Cloud Run: trade-risk-api"
+            echo "### GKE: trade-risk ($(git rev-parse --short=7 HEAD))"
             echo '```'
-            sed -n 1,4p "$RUNNER_TEMP/status.txt"
+            src/deployment/k8s/k8s.sh status 2>&1 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
