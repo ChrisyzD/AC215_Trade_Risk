@@ -38,6 +38,9 @@ MENTION_COLUMNS = ("mention_id", "cluster_id", "article_id", "story_id", "day", 
               "mention_index", "is_primary", "salience_score")
 OVERSIZED_SHARE = 0.25          # a cluster holding this share of the covered stories is flagged (not refused)
 OVERSIZED_MENTIONS = 100        # or this many mentions
+INVALID_TOLERANCE = 0.02        # a closed day whose only unanswered articles are invalid_output (the model answered, and
+                                # kept answering, outside the schema: a retry gives the same) may publish when they are
+                                # at most this share of its eligible articles; api_error / budget_stopped never may
 
 
 class Refused(ValueError):
@@ -106,6 +109,13 @@ def _served(data: Path, day: str, scope: str) -> set[str] | None:
     return out
 
 
+def _invalid_only(info: dict) -> bool:
+    """A partial day whose unanswered articles are all invalid_output and few (INVALID_TOLERANCE of the eligible ones)."""
+    open_ = {k: int(v) for k, v in (info.get("article_status") or {}).items() if k not in ("ok", "no_events") and v}
+    n = int(info.get("eligible_articles") or 0)
+    return bool(open_) and set(open_) == {"invalid_output"} and open_["invalid_output"] <= max(1, int(INVALID_TOLERANCE * n))
+
+
 def _scope(data: Path, out: Path, scope: str, method: str, as_of: str, *, pipeline_start: str | None,
            partial_days: set[str], allow_empty: bool) -> tuple[pd.DataFrame, dict]:
     """Gate and describe one scope's selected clustering run. Returns its membership frame and manifest block."""
@@ -131,7 +141,8 @@ def _scope(data: Path, out: Path, scope: str, method: str, as_of: str, *, pipeli
         raise Refused(f"{scope}: days with no extraction run after the pipeline started"
                       f"{'' if pipeline_start else ' (no pipeline start given)'}: {late}")
     partial = [i["day"] for i in m["inputs"] if i["status"] == "partial"]
-    stale = [d for d in partial if d not in partial_days]
+    terminal = [i["day"] for i in m["inputs"] if i["status"] == "partial" and _invalid_only(i)]
+    stale = [d for d in partial if d not in partial_days and d not in terminal]
     if stale:
         raise Refused(f"{scope}: partial extraction on days that should be final: {stale}")
 
@@ -172,6 +183,8 @@ def _scope(data: Path, out: Path, scope: str, method: str, as_of: str, *, pipeli
         flags.append("oversized_cluster")
     if partial:
         flags.append("partial_days")
+    if set(terminal) & set(partial):
+        flags.append("invalid_output_tolerated")
     status: dict = {}
     for i in m["inputs"]:
         for k, v in (i.get("article_status") or {}).items():

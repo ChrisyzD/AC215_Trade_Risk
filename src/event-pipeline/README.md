@@ -127,8 +127,10 @@ stale input. The exporter joins each scope's own selected clustering run (a carr
 
 `event-clustering publish` (src/event-clustering, `grouping.py`) validates each scope's selected clustering run and only
 then moves `<data>/grouping/CURRENT.json`: window ends on the tick's day; assignment coverage 1.0; no days without an
-extraction run from the pipeline's start on; partial days only for today and yesterday; not older than the published
-revision; at least one mention. A revision is an immutable folder (`revisions/<rev>/manifest.json`,
+extraction run from the pipeline's start on; partial days only for today and yesterday (a closed day whose only
+unanswered articles are a few `invalid_output` ones, at most 2% of its eligible articles, also publishes: the model's
+answer will not change on a retry; it is flagged `invalid_output_tolerated`, and `api_error` / `budget_stopped` days stay
+refused); not older than the published revision; at least one mention. A revision is an immutable folder (`revisions/<rev>/manifest.json`,
 `mentions.<scope>.jsonl`, optional exports); a rollback is a pointer move; old revisions are pruned except the current and
 its predecessor. The clustering job itself also refuses to replace its own `CURRENT.json` with a sparser or older window
 (`--allow-regression` overrides). The API reads the pointer; the field names are in `grouping.py`.

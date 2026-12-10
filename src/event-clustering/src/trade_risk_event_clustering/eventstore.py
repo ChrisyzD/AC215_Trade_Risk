@@ -55,7 +55,9 @@ import numpy as np
 SCHEMA = "event-store-v1"
 VECTORS = "event-store-vectors-v1"
 SCOPES = ("policy", "disruption")
-PARAMS = {"hist_threshold": 0.82, "hist_margin": 0.03, "related_threshold": 0.72, "related_per_event": 3,
+# hist_threshold 0.90: on the seven-day data (3-day sliding windows) matches at 0.82-0.90 joined unrelated stories under
+# one persistent event about as often as not, while all 14 at 0.90 or above were the same event; a miss only founds a new one
+PARAMS = {"hist_threshold": 0.90, "hist_margin": 0.03, "related_threshold": 0.72, "related_per_event": 3,
           "quiet_days": 7, "resolved_retention_days": 30}
 
 
@@ -183,8 +185,10 @@ def reconcile(prior: dict | None, clusters: list[dict], as_of: str, scope: str, 
                 taken_c.add(i)
                 taken_e.add(j)
                 rep["matched_by_similarity"] += 1
+                conflicts.append({"type": "similarity_match", "event_id": open_e[j], "score": round(float(sim), 4)})
             else:
                 ambiguous.append((open_c[i], open_e[j], float(sim)))
+                conflicts.append({"type": "ambiguous_match", "event_id": open_e[j], "score": round(float(sim), 4)})
                 rep["ambiguous_matches"] += 1
 
     # 3. everything else founds an event, named after its earliest mention

@@ -92,6 +92,24 @@ def test_a_partial_day_is_allowed_for_today_and_yesterday_only(snap):
     assert "partial_days" in ptr["scopes"]["policy"]["flags"]
 
 
+def test_a_closed_day_with_a_terminal_invalid_output_article_still_publishes(snap):
+    """invalid_output is the model's final answer (a retry gives the same), so it must not block a closed day forever
+    the way api_error does. It is flagged, and over the tolerance it is refused again."""
+    kw = {k: v for k, v in snap["setup"].items() if k != "day"}
+    daily(snap["data"], day="20261012", status="invalid_output")
+    daily(snap["data"], day="20261013", article="b" * 16)
+    daily(snap["data"], day="20261014", article="c" * 16)
+    job.run_job(**kw, start="20261012", end="20261014", accept_partial=True)
+    ptr = grouping.publish(snap["data"], snap["grouping"], snap["out"], as_of="20261014", scopes=["policy"],
+                           pipeline_start="20261012")
+    flags = ptr["scopes"]["policy"]["flags"]
+    assert "invalid_output_tolerated" in flags and "partial_days" in flags
+    assert grouping._invalid_only({"article_status": {"ok": 98, "invalid_output": 2}, "eligible_articles": 100})
+    assert not grouping._invalid_only({"article_status": {"ok": 97, "invalid_output": 3}, "eligible_articles": 100})
+    assert not grouping._invalid_only({"article_status": {"ok": 98, "invalid_output": 1, "api_error": 1},
+                                       "eligible_articles": 100})
+
+
 def test_an_empty_window_needs_to_be_expected(snap):
     daily(snap["data"], day="20261013", status="no_events", article="b" * 16)
     kw = {k: v for k, v in snap["setup"].items() if k != "day"}
