@@ -177,6 +177,20 @@ def export_args(cfg: Settings, runs: dict[str, str], out: str) -> list[str]:
     return a
 
 
+def store_args(cfg: Settings, day: str, runs: dict[str, str], carry: list[str], out_dir: str) -> list[str]:
+    """The persistent event step (`python -m trade_risk_event_clustering.eventstore`): gives each cluster of the fresh scopes
+    a persistent event id against the previous published store, and copies a carried scope's store over unchanged."""
+    a = ["-m", "trade_risk_event_clustering.eventstore", "--data", C_DATA, "--grouping-dir", C_GROUPING, "--as-of", day,
+         "--method", cfg.method, "--outputs", "/outputs", "--vector-cache", f"{C_VECTORS}/{{scope}}", "--out-dir", out_dir]
+    if cfg.stories_file:
+        a += ["--stories", f"{C_DATA}/{cfg.stories_file}"]
+    for scope, run_id in runs.items():
+        a += ["--scope", f"{scope}={run_id}"]
+    for scope in carry:
+        a += ["--carry", scope]
+    return a
+
+
 def pipeline_start(cfg: Settings, day: str) -> str:
     """The first UTC day of operation: from settings, else the file the first tick wrote. Days before it may be missing
     from a window; days from it on may not."""
@@ -309,6 +323,22 @@ def tick(cfg: Settings, runner, now: datetime | None = None, *, plan: bool = Fal
                     rec["alerts"].append(f"published without a membership export: {info.get('error')}")
             else:
                 rec["export"] = {"status": "skipped", "error": "a carried scope has no recorded clustering run"}
+        # 3b. persistent events, once per revision. A refusal or failure publishes the revision without the store files; the
+        # next run reads the last published store, so event ids never restart.
+        if cfg.event_store:
+            res, info = _attempt("eventstore", lambda: runner.run(
+                cfg.services["cluster"], store_args(cfg, day, {s: m_runs[s] for s in done}, carry,
+                                                    "/work/exports"), cfg.publish_timeout_s, entrypoint="python"), cfg, sleep)
+            rec["steps"].append(info)
+            x = _json(res.stdout) if res.ok else {}
+            if res.ok and x.get("out") and x.get("vectors_out"):
+                exports["event-store-v1"] = {"path": x["out"], "rows": x.get("rows")}
+                exports["event-store-vectors-v1"] = {"path": x["vectors_out"]}
+                info |= {"rows": x.get("rows"), "base_revision": x.get("base_revision"),
+                         "new_events": {s: (b or {}).get("new_events") for s, b in (x.get("scopes") or {}).items()}}
+            else:
+                rec["event_store"] = {"status": "refused" if info.get("refused") else "failed", "error": info.get("error")}
+                rec["alerts"].append(f"published without the persistent event store: {info.get('error')}")
         # a scope that failed keeps its old grouping, so the publication must not claim it consumed the new layer-3
         # runs: the watermark stays where it was and the next tick (after the retry pause) tries again
         l3 = {d: run for d, run in r["consumed"].items() if d in window(day)} if failed else _tracked(r)
@@ -321,10 +351,30 @@ def tick(cfg: Settings, runner, now: datetime | None = None, *, plan: bool = Fal
                        usd=_spent(cfg, t0, spent_before))
         p = _json(res.stdout)
         rec |= {"revision": p.get("revision"), "published": done, "carried_forward": carry}
+        if cfg.gcs_uri and p.get("revision"):
+            ok, info = sync_gcs(cfg, runner, p["revision"], sleep)
+            rec["steps"].append(info)
+            if not ok:
+                rec["alerts"].append(f"the published revision was not copied to GCS: {info.get('error')}")
         if failed:
             rec["failed_scopes"] = failed
             return end("partial", "scope_carried_forward", usd=_spent(cfg, t0, spent_before))
         return end("ok", usd=_spent(cfg, t0, spent_before))
+
+
+def sync_gcs(cfg: Settings, runner, revision: str, sleep) -> tuple[bool, dict]:
+    """Copy a published revision to GCS: the immutable revision folder first, the pointer last, so a reader of the bucket
+    never sees a pointer whose files are missing. A failure is reported, never fatal: the local grouping is already live."""
+    src = cfg.data_dir / "grouping"
+    steps = [["gcloud", "storage", "rsync", "--recursive", str(src / "revisions" / revision),
+              f"{cfg.gcs_uri}/revisions/{revision}"],
+             ["gcloud", "storage", "cp", str(src / "CURRENT.json"), f"{cfg.gcs_uri}/CURRENT.json"]]
+    info = {}
+    for cmd in steps:
+        res, info = _attempt("gcs_sync", lambda cmd=cmd: runner.host(cmd, cfg.publish_timeout_s), cfg, sleep)
+        if not res.ok:
+            return False, info
+    return True, info
 
 
 def _tracked(r: dict) -> dict:

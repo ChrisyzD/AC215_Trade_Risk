@@ -42,6 +42,10 @@ class ComposeRunner:
                *(["--entrypoint", entrypoint] if entrypoint else []), service, *args]
         return self._run(cmd, timeout)
 
+    def host(self, cmd: list[str], timeout: int) -> Result:
+        """A command on the host (the GCS copy of a published revision), not in a container."""
+        return self._run(cmd, timeout)
+
     def _run(self, cmd: list[str], timeout: int) -> Result:
         t = time.monotonic()
         try:

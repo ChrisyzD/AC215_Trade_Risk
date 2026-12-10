@@ -395,6 +395,70 @@ def test_no_stories_file_means_no_export_step(cfg, world, runner):
     assert "export" not in runner.kinds()
 
 
+# ---------------------------------------------------------------- persistent events
+
+
+def test_the_event_store_step_runs_between_clustering_and_publication_and_its_files_join_the_revision(cfg, world, runner):
+    two = replace(cfg, event_store=True, stories_file="live/s.jsonl.gz", cluster_scopes=("policy", "disruption")).validate()
+    world.live()
+    r = go(two, world, runner)
+    assert runner.kinds() == ["extract", "cluster", "cluster", "export", "store", "publish"] and r["status"] == "ok"
+    _, svc, a = runner.calls[4]
+    assert svc == "event-clustering" and a[:2] == ["-m", "trade_risk_event_clustering.eventstore"]
+    assert a[a.index("--grouping-dir") + 1] == "/grouping" and a[a.index("--as-of") + 1] == r["day"]
+    assert a[a.index("--vector-cache") + 1] == "/work/vectors/{scope}" and a[a.index("--stories") + 1] == "/data/live/s.jsonl.gz"
+    assert [a[i + 1] for i, x in enumerate(a) if x == "--scope"] == ["policy=c-policy", "disruption=c-disruption"]
+    pub = runner.calls[-1][2]
+    exp = [pub[i + 1] for i, x in enumerate(pub) if x == "--export"]
+    assert any(e.startswith("event-store-v1=/work/exports/event-store-x") for e in exp)
+    assert any(e.startswith("event-store-vectors-v1=") for e in exp) and "event-membership-v1" in " ".join(exp)
+    assert [step for step in r["steps"] if step["step"] == "eventstore"][0]["new_events"] == {"policy": 4}
+
+
+def test_a_carried_scope_keeps_its_store_and_a_refused_store_step_publishes_without_store_files(cfg, world, runner):
+    two = replace(cfg, event_store=True, cluster_scopes=("policy", "disruption")).validate()
+    world.live()
+    go(two, world, runner)
+    world.live(finished=world.now + timedelta(minutes=64))
+    runner.script["cluster"] = [lambda a: Result(1, "", "oom", 1.0) if "disruption" in a else
+                                Result(0, json.dumps({"run_id": "c-new"}), "", 1.0)]
+    runner.script["store"] = [Result(2, "", "refused: the daily inputs changed since this run", 1.0)]
+    runner.calls.clear()
+    r = go(two, world, runner, minutes=65)
+    a = [c for c in runner.calls if c[0] == "store"][-1][2]
+    assert r["status"] == "partial" and a[a.index("--carry") + 1] == "disruption" and "--scope" in a
+    assert [a[i + 1] for i, x in enumerate(a) if x == "--scope"] == ["policy=c-new"]
+    assert r["event_store"]["status"] == "refused" and any("persistent event store" in x for x in r["alerts"])
+    assert "--export" not in runner.calls[-1][2] and runner.kinds().count("store") == 1       # a refusal is not retried
+
+
+def test_a_published_revision_is_copied_to_gcs_files_first_and_the_pointer_last(cfg, world, runner):
+    world.live()
+    r = go(replace(cfg, gcs_uri="gs://bucket/grouping"), world, runner)
+    gcs = [c[2] for c in runner.calls if c[0] == "gcs"]
+    assert r["status"] == "ok" and runner.kinds()[-3:] == ["publish", "gcs", "gcs"]
+    assert gcs[0][:4] == ["gcloud", "storage", "rsync", "--recursive"] and gcs[0][-1] == "gs://bucket/grouping/revisions/rev1"
+    assert gcs[1][:3] == ["gcloud", "storage", "cp"] and gcs[1][-1] == "gs://bucket/grouping/CURRENT.json"
+
+
+def test_a_failed_gcs_copy_is_an_alert_not_a_failed_tick_and_never_copies_the_pointer(cfg, world, runner):
+    world.live()
+    runner.script["gcs"] = [Result(1, "", "AccessDenied", 1.0)]
+    r = go(replace(cfg, gcs_uri="gs://bucket/grouping"), world, runner)
+    assert r["status"] == "ok" and any("not copied to GCS" in a for a in r["alerts"])
+    assert not any(c[0] == "gcs" and c[2][2] == "cp" for c in runner.calls)
+    runner.calls.clear()
+    world.live()
+    go(cfg, world, runner, minutes=70)
+    assert "gcs" not in runner.kinds()                                           # off unless EVENTS_GCS_URI is set
+
+
+def test_the_event_store_can_be_switched_off(cfg, world, runner):
+    world.live()
+    go(replace(cfg, event_store=False), world, runner)
+    assert "store" not in runner.kinds()
+
+
 def test_accepted_fallback_models_reach_the_extractor_for_the_disruption_scope_only(cfg, world, runner):
     world.live()
     go(replace(cfg, extract_scopes=("policy",), accept_models=("deepseek",)), world, runner)

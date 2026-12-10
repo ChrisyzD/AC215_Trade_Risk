@@ -55,7 +55,8 @@ class FakeRunner:
         self.ledger_rows = 0.0
 
     def _kind(self, args):
-        return "extract" if args[0] == "day" else "export" if args[0] == "-m" else "rollback" if "rollback" in args \
+        return "extract" if args[0] == "day" else ("store" if "eventstore" in args[1] else "export") if args[0] == "-m" \
+            else "rollback" if "rollback" in args \
             else "publish" if "publish" in args else "cluster"
 
     def run(self, service, args, timeout, entrypoint=None):
@@ -69,6 +70,19 @@ class FakeRunner:
 
     def default_export(self, args):
         return Result(0, json.dumps({"status": "ok", "out": args[args.index("--out") + 1], "rows": 3}), "", 1.0)
+
+    def host(self, cmd, timeout):
+        self.calls.append(("gcs", "host", list(cmd)))
+        queue = self.script.get("gcs")
+        if queue:
+            r = queue.pop(0) if len(queue) > 1 else queue[0]
+            return r(cmd) if callable(r) else r
+        return Result(0, "", "", 2.0)
+
+    def default_store(self, args):
+        out = args[args.index("--out-dir") + 1]
+        return Result(0, json.dumps({"out": f"{out}/event-store-x.jsonl.gz", "vectors_out": f"{out}/event-store-vectors-x.npz",
+                                     "rows": 9, "base_revision": None, "scopes": {"policy": {"new_events": 4}}}), "", 2.0)
 
     def default_extract(self, args):
         if "--ledger" in args:       # a paid run: the extractor writes its spend to the ledger
@@ -107,7 +121,7 @@ class FakeRunner:
 
 @pytest.fixture
 def cfg(tmp_path):
-    return config.Settings(data_dir=tmp_path / "data", repo_dir=tmp_path, backoff_s=(0.0, 0.0)).validate()
+    return config.Settings(data_dir=tmp_path / "data", repo_dir=tmp_path, backoff_s=(0.0, 0.0), event_store=False).validate()
 
 
 @pytest.fixture

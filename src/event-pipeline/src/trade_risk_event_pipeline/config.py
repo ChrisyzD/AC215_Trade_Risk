@@ -34,6 +34,8 @@ class Settings:
     publish_timeout_s: int = 600
     stories_file: str | None = None                   # story export the membership exporter joins to, relative to the data
                                                       # folder (e.g. live/stories.jsonl.gz); unset: no export step
+    gcs_uri: str | None = None                        # gs://bucket/prefix: copy each published revision there (off by default)
+    event_store: bool = True                          # persistent events (event-store-v1) between clustering and publication
     accept_models: tuple[str, ...] = ()               # disruption: fallback models whose cached answers count (deepseek)
     alert_after_failures: int = 3
     services: dict = field(default_factory=lambda: {"extract": "event-extractor", "cluster": "event-clustering"})
@@ -53,6 +55,8 @@ class Settings:
             bad = set(getattr(self, name)) - set(SCOPES)
             if bad or not getattr(self, name):
                 raise ValueError(f"{name}: expected a non-empty subset of {SCOPES}, got {getattr(self, name)}")
+        if self.gcs_uri and not self.gcs_uri.startswith("gs://"):
+            raise ValueError(f"EVENTS_GCS_URI must start with gs://, got {self.gcs_uri!r}")
         if self.live and self.day_cap_usd <= 0:
             raise ValueError("live extraction needs a positive EVENTS_DAY_CAP_USD")
         if self.max_cost_usd > self.day_cap_usd and self.live:
@@ -72,5 +76,5 @@ def from_env(env=None, **override) -> Settings:
         max_cost_usd=float(g("EVENTS_MAX_COST_USD", "1.0")), day_cap_usd=float(g("EVENTS_DAY_CAP_USD", "6.0")),
         pipeline_start=g("EVENTS_PIPELINE_START") or None, keep_revisions=int(g("EVENTS_KEEP_REVISIONS", "8")),
         retries=int(g("EVENTS_RETRIES", "2")), stories_file=g("EVENTS_STORIES_FILE") or None,
-        accept_models=_csv(g("EVENTS_ACCEPT_MODELS", "")))
+        gcs_uri=(g("EVENTS_GCS_URI") or "").rstrip("/") or None, event_store=g("EVENTS_EVENT_STORE", "1") != "0", accept_models=_csv(g("EVENTS_ACCEPT_MODELS", "")))
     return replace(s, **{k: v for k, v in override.items() if v is not None}).validate()

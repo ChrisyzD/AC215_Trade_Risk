@@ -74,6 +74,8 @@ Run it as `PYTHONPATH=src python3 -m trade_risk_event_pipeline <command>` from `
 | `EVENTS_PIPELINE_START` | first tick's day | days before it may be missing from a window |
 | `EVENTS_RETRIES`, `EVENTS_KEEP_REVISIONS` | `2`, `8` | step retries; revisions kept besides the current and its predecessor |
 | `EVENTS_ACCEPT_MODELS` | empty | models whose cached answers count besides the extractor's primary one (`deepseek` for Disruption fallbacks) |
+| `EVENTS_EVENT_STORE` | `1` | `0` turns the persistent event step off |
+| `EVENTS_GCS_URI` | unset | `gs://bucket/prefix`: copy each published revision there after publication (see below) |
 | `EVENTS_STORIES_FILE` | unset | story export, relative to the data folder (e.g. `live/stories-export.jsonl.gz`), the membership exporter joins; unset = no exporter step, no export |
 
 ## Cache-only mode (`EVENTS_LIVE=0`, the default)
@@ -89,6 +91,28 @@ After clustering, the tick runs Session A's membership exporter
 scope, fresh or carried, joined to the story export. Exit code 2 means the exporter refused: the revision is published
 without an export (an export is never carried over from an older revision, so mentions and stories cannot be mixed from
 different inputs). The publisher records the export's sha256 and row count in the pointer and manifest.
+
+## Persistent events (`event-store-v1`)
+
+Between clustering and publication the tick runs `python -m trade_risk_event_clustering.eventstore` (see its docstring for
+the rules). It gives each cluster of the rolling window a persistent event id (shared mentions first, then a conservative
+BGE similarity to stored events), keeps the mentions of an event after they leave the window (with story id, title, URL,
+source and date), derives `quiet` from the newest mention and `resolved` from Disruption's `disruption_status` only, and
+drops a resolved event 30 days after its `resolved_at`. Nothing expires otherwise; Policy stays `unknown`.
+
+The state lives inside each grouping revision, as two exports hashed like every other file: `event-store-v1` (what the API
+reads: event rows and member rows) and `event-store-vectors-v1` (representative vectors, internal). The next run reads the
+newest published revision that has both. If the step is refused or fails, the revision is published without them and an alert is
+recorded; ids do not restart because the next run reads the last good store. A carried scope carries its store block too
+(`meta.scopes.<scope>.source` is `carried_forward`). Rollback is a pointer move, so it restores the store of that revision
+with its mentions.
+
+## GCS copy
+
+With `EVENTS_GCS_URI` set, after a revision is published the tick copies its folder to `<uri>/revisions/<revision>` and then
+`CURRENT.json` to `<uri>/CURRENT.json` (`gcloud storage`, on the host; credentials from the VM). A failed copy is an alert, not a
+failed tick, and the pointer is never copied before the files. Old revisions on GCS are not pruned: use a bucket lifecycle
+rule. Not enabled by default and not exercised against a real bucket.
 
 ## Freshness of carried scopes
 

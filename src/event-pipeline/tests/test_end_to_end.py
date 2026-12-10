@@ -21,7 +21,7 @@ import numpy as np  # noqa: E402
 from conftest import DAY, PREV, FakeRunner  # noqa: E402
 from test_production import daily  # noqa: E402
 
-from trade_risk_event_clustering import grouping, production_cli as job  # noqa: E402
+from trade_risk_event_clustering import eventstore, grouping, production_cli as job  # noqa: E402
 from trade_risk_event_pipeline import markers  # noqa: E402
 from trade_risk_event_pipeline.runner import Result  # noqa: E402
 from trade_risk_event_pipeline.tick import tick  # noqa: E402
@@ -45,7 +45,8 @@ class Containers(FakeRunner):
     def host(self, a):
         a = str(a)
         return (a.replace("/data", str(self.w.data)).replace("/grouping", str(self.w.data / "grouping"))
-                .replace("/work/vectors", str(self.tmp / "vectors")))
+                .replace("/work/vectors", str(self.tmp / "vectors")).replace("/work/exports", str(self.tmp / "exports"))
+                .replace("/outputs", str(self.w.data / "clusters")))
 
     def default_extract(self, args):
         day = args[1]
@@ -69,6 +70,13 @@ class Containers(FakeRunner):
 
     def default_publish(self, args):
         return self._main(args)
+
+    def default_store(self, args):
+        buf, err = stdio.StringIO(), stdio.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
+            code = eventstore.main([self.host(a) for a in args[2:]])
+        out = buf.getvalue().replace(str(self.tmp / "exports"), "/work/exports")      # the paths the container would print
+        return Result(code, out, err.getvalue(), 5.0)
 
     def default_rollback(self, args):
         return self._main(args)
@@ -152,3 +160,42 @@ def test_a_quiet_hour_after_an_empty_day_publishes_with_the_empty_day_allowed_in
     r = go(replace(cfg), world, real)
     assert r["status"] == "failed" and "no mentions" in r["steps"][-1]["error"]            # a window with nothing: refused
     assert not (cfg.data_dir / "grouping/CURRENT.json").exists()
+
+
+def _store(cfg, ptr=None):
+    ptr = ptr or grouping.pointer(cfg.data_dir / "grouping")
+    state, base = eventstore.read_prior(cfg.data_dir / "grouping")
+    return state["policy"], base
+
+
+def test_persistent_event_ids_survive_hourly_ticks_a_late_batch_and_repeated_runs(cfg, world, real):
+    cfg = replace(cfg, event_store=True)
+    world.live(day=PREV, batch=f"{PREV}234500")
+    first = go(cfg, world, real)
+    assert first["status"] == "ok", first
+    ptr = grouping.pointer(cfg.data_dir / "grouping")
+    assert {"event-store-v1", "event-store-vectors-v1"} <= set(ptr["exports"])
+    s1, base = _store(cfg)
+    [eid] = s1["events"]
+    assert base == ptr["revision"] and len(s1["members"]) == 1
+
+    world.live(day=DAY, batch=f"{DAY}000000", finished=world.now + timedelta(minutes=70))
+    second = go(cfg, world, real, minutes=70)
+    assert second["status"] == "ok", second
+    s2, _ = _store(cfg)
+    assert list(s2["events"]) == [eid] and len(s2["members"]) == 2 and s2["events"][eid]["n_mentions_total"] == 2
+    assert next(x for x in second["steps"] if x["step"] == "eventstore")["base_revision"] == ptr["revision"]
+
+    again = go(cfg, world, real, minutes=5)                                     # nothing new: nothing runs
+    assert again["reason"] in ("cadence", "no_change")
+
+    world.late(PREV)                                                            # a late batch re-extracts yesterday
+    world.live(day=DAY, batch=f"{DAY}011500", finished=world.now + timedelta(minutes=70))
+    third = go(cfg, world, real, minutes=70)
+    assert third["status"] == "ok", third
+    s3, _ = _store(cfg)
+    assert list(s3["events"]) == [eid] and len(s3["members"]) == 2              # same event, no duplicated memberships
+    assert len({m["mention_id"] for m in s3["members"].values()}) == 2
+    rows = [json.loads(x) for x in __import__("gzip").open(
+        cfg.data_dir / "grouping" / grouping.pointer(cfg.data_dir / "grouping")["exports"]["event-store-v1"]["file"], "rt")]
+    assert sum(1 for r in rows if r.get("kind") == "event") == 1 and sum(1 for r in rows if r.get("kind") == "member") == 2
