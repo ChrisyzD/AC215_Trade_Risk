@@ -22,6 +22,10 @@ It has four parts:
   alerts, the measure explorer (the official record, and the US duty cases to 2024) and the track record.
 - **An ML workflow.** Training, evaluation and registration of the models the pipeline uses, on Vertex AI.
 
+**Live app: http://8.234.166.203/** (Kubernetes on GKE, deployed on every merge to `milestone5`).
+
+Milestone 5 documents: [Kubernetes deployment and scaling](docs/milestone5/kubernetes.md),
+[testing and coverage](docs/milestone5/testing.md), [deploying the app](src/deployment/k8s/README.md).
 Milestone 4 documents: [application design](docs/milestone4/design.md) (architecture, data flow, sequence diagram, API
 contract, code organization), [testing](docs/milestone4/testing.md) (strategy, how to run, CI), and the
 [plan and progress](docs/milestone4/README.md) of the live path. The official record, the links to it and the
@@ -29,9 +33,24 @@ forecasts: [docs/official-verification/PLAN.md](docs/official-verification/PLAN.
 disruptions ([docs/policy-and-disruption.md](docs/policy-and-disruption.md)); the news line is the main one
 ([docs/ambition/PLAN.md](docs/ambition/PLAN.md), top section).
 
-## Run the app
+## Prerequisites and setup
 
-Prerequisites: Docker with Compose v2.24+ and `make`. Nothing else: no credentials, no data download, no `.env`.
+| To | You need |
+|---|---|
+| run the app locally (`make app`) | Docker with Compose v2.24+ and `make`. No credentials, no data download, no `.env` |
+| run the pipeline (`make run`) | the same, with at least 2 GB of memory for Docker (4 GB is comfortable) and internet access |
+| run the tests (`make test`) | [uv](https://docs.astral.sh/uv/) for the Python services, Node 22 for the web app |
+| use Gemini, the tuned relevance model or the live path | Google Cloud credentials: `gcloud auth application-default login`, and `GOOGLE_CLOUD_PROJECT` in `.env` |
+| deploy | `gcloud` logged in with access to the project `dulcet-record-511903-t2`, `kubectl`, `gke-gcloud-auth-plugin` (see [Deployment](#deployment)) |
+
+```bash
+git clone https://github.com/ChrisyzD/AC215_Trade_Risk.git && cd AC215_Trade_Risk
+cp .env.example .env      # optional: only to change a default
+```
+
+## Usage
+
+### Run the app
 
 ```bash
 make app            # builds and starts the API and the web app
@@ -43,6 +62,20 @@ make app            # builds and starts the API and the web app
 | API | http://localhost:8000 (interactive docs at http://localhost:8000/docs) |
 
 Open the web app, describe a business (or press "Try the worked example"), and confirm the profile to get a brief.
+For example: *"We import flat-rolled steel and aluminum sheet from China and Vietnam for auto parts, next order in two
+months."* The brief lists the measures and news on those lanes; Explore searches the official record; Track Record
+shows how past forecasts turned out.
+
+The API can be called directly (here the deployed one; locally use `http://localhost:8000`, docs at `/docs`):
+
+```bash
+curl -s http://8.234.166.203/api/health
+curl -s 'http://8.234.166.203/api/v2/measures?country=CN&limit=3'          # US measures on China
+curl -s -X POST http://8.234.166.203/api/v2/profile/parse -H 'Content-Type: application/json' \
+  -d '{"text": "We import flat-rolled steel from China and Vietnam"}'           # the business, read
+curl -s http://8.234.166.203/api/v2/live                                    # where the live news feed stands
+```
+
 The app serves committed data, so it works offline. With Google Cloud credentials on the machine
 (`gcloud auth application-default login`) profiles are read by Gemini and the news is judged by the fine-tuned
 relevance model; without them a rule-based parser and the matched shortlist are used.
@@ -52,6 +85,8 @@ record is empty and the cards show no official stage. `docker compose --profile 
 it from the public sources, with no credentials (about 30 minutes the first time, then again every hour); the API picks
 it up without a restart. The Track Record page's news forecasts are read from `data/forecasts/`, which `forecast-live`
 (`make live`) writes once a day.
+
+### Live path and tests
 
 ```bash
 make live           # the app, the live path (each new batch in data/clean/gkg reaches the page), the official record and the forecasts
@@ -63,6 +98,50 @@ make down           # stop the containers
 `LIVE_DAY_BUDGET_USD`, default $12 a day, and at `LIVE_TOTAL_BUDGET_USD`, default $150 in all) and needs Google Cloud
 credentials. With `LIVE_SOURCE=gs://trade-risk-data/clean/gkg` it copies the week's batches from the cloud collector
 itself; a week is read from its Monday (UTC), so start it on a Monday or collect the earlier days first. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
+
+## Deployment
+
+**The app on Kubernetes** ([src/deployment/k8s/README.md](src/deployment/k8s/README.md)). The API and the web app run
+on the GKE Autopilot cluster `trade-risk` (us-east4), 2 replicas each, behind a load balancer on the reserved address
+8.234.166.203. Every merge to `milestone5` whose CI passes is deployed by `.github/workflows/deploy.yml`: it builds
+both images tagged with the commit, applies the manifests, waits for the rollouts, then smoke-tests and runs the
+integration tests against the public URL. It logs in through Workload Identity Federation, with no key in GitHub.
+The same commands, by hand:
+
+```bash
+src/deployment/k8s/k8s.sh build && src/deployment/k8s/k8s.sh deploy   # this commit, to the cluster
+src/deployment/k8s/k8s.sh status                                      # URL, deployments, pods
+src/deployment/k8s/k8s.sh scale api-service 5                         # manual scaling (docs/milestone5/kubernetes.md)
+TAG=<older sha> src/deployment/k8s/k8s.sh deploy                      # roll back to a commit
+```
+
+**Live data.** The live path (news every 15 minutes, the hourly official record, the daily forecasts) runs on the
+pipeline VM `trade-risk-vm` ([src/deployment/README.md](src/deployment/README.md)), which copies what it serves to
+`gs://dulcet-record-511903-t2-serving` every 2 minutes (`vm.sh publish`). The API's pods mount that bucket read-only
+and pick up each change without a deploy; they call Gemini and the tuned relevance model as their own Kubernetes
+service account.
+
+**Other cloud pieces.** The collector runs every 15 minutes as a Cloud Run Job
+([src/data-collector](src/data-collector/README.md)). The ML workflow trains and registers models on Vertex AI
+([src/ml-workflow](src/ml-workflow/README.md)). The API's earlier Cloud Run service (`trade-risk-api`) is no longer
+deployed automatically; `src/api-service/deploy/gcp.sh` still deploys it by hand.
+
+## Known issues and limitations
+
+- **The live news depends on the VM.** If `processor-live` on the VM stops, the app keeps serving the last stories it
+  copied and `/v2/live` shows how old they are. Reading the news costs about $7 a day in model calls, capped at
+  `LIVE_DAY_BUDGET_USD` ($12) and `LIVE_TOTAL_BUDGET_USD` ($150); past a cap it stops until someone raises it.
+- **Plain HTTP on the cluster.** No domain and no certificate; the VM's copy of the app has HTTPS through sslip.io.
+- **Per-pod state.** Each API replica has its own model budget ($1.50 a day), its own in-memory `/profiles` (the older
+  v1 routes; the web app uses only `/v2`) and its own story feedback file, which a restart loses. Nothing is stored in
+  a database.
+- **Model fallbacks.** Past the day's budget, or when Vertex AI answers 429 (rate limit), profiles are read by rules
+  and the news is the matched shortlist; the answer says which (`method`).
+- **Scope of the data.** The official record covers US measures from 2025 on; the duty cases end in 2024 (2025 on is
+  sealed for evaluation). A live week is read from its Monday (UTC).
+- **Not built yet.** `mcp-service` has no code; the app does not read `event-extractor` and `event-clustering`'s events.
+- **Untested code.** What the tests do not cover, per service: [docs/milestone5/testing.md](docs/milestone5/testing.md).
+- **Branch.** Deploys follow `milestone5`, the repository's default branch; there is no `main`.
 
 ## Pipeline
 
@@ -145,7 +224,7 @@ See [data-collector](src/data-collector/README.md#local-development) and [data-p
 
 **Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) serves the app at https://8-234-132-92.sslip.io/ with the live path, the hourly official record and the daily forecasts (`vm.sh live`), and can run the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
 
-**Cloud Run service (API), deployed on every merge.** The API runs as `trade-risk-api` in `us-east4`, public. Each push to `milestone4` whose CI passes is built, deployed and smoke-tested by `.github/workflows/deploy.yml`, which logs in through Workload Identity Federation (no key in GitHub) and runs the same `src/api-service/deploy/gcp.sh` a person would. It serves the committed seed; the official record is not on it yet. See [testing.md](docs/milestone4/testing.md#continuous-deployment) and [src/api-service/README.md](src/api-service/README.md#cloud-run).
+**Kubernetes (the app), deployed on every merge.** See [Deployment](#deployment) and [src/deployment/k8s/README.md](src/deployment/k8s/README.md).
 
 **The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. Since 2026-11-28 the student scores layer 2 by default (`LAYER2_SCORER=student`, `src/data-processor/src/trade_risk_processor/student.py`); Jev is one setting away (`LAYER2_SCORER=jev`). Its parts:
 
@@ -174,7 +253,8 @@ Data, metrics and decision rules are in [experiments/student](src/data-processor
 No credentials are needed for the default pipeline: GDELT is public and data stays on local disk. Where GCP is used, nothing relies on key files:
 
 - **Laptop**: `gcloud auth application-default login`; client libraries read those Application Default Credentials.
-- **Cloud Run Job** (collector), **Cloud Run service** (API) and **VM**: each runs as its own service account and gets short-lived tokens from the metadata server. The collector's account only has `roles/storage.objectUser` on `gs://trade-risk-data`; the VM's and the API's accounts have no roles.
+- **Cloud Run Job** (collector), **Cloud Run service** (API) and **VM**: each runs as its own service account and gets short-lived tokens from the metadata server. The collector's account only has `roles/storage.objectUser` on `gs://trade-risk-data`; the Cloud Run API's account has no roles; the VM's may read `gs://trade-risk-data`, call Vertex AI and write the serving bucket.
+- **Kubernetes**: the API's pods act as the Kubernetes service account `api-service` through Workload Identity Federation for GKE (read on the serving bucket, Vertex AI use); the web app's pods have no GCP identity. GitHub Actions deploys as `trade-risk-deployer` through Workload Identity Federation, accepted only for this repository's `milestone5`.
 - **The Jev student**: its Vertex AI jobs and pipeline steps run as `trade-risk-train`, which has Vertex AI use (jobs, pipelines, the Model Registry), read/write on `gs://trade-risk-ml`, read on `gs://trade-risk-data`, read on the `trade-risk-ml` image repository, and read on the `wandb-api-key` secret (the only copy of the W&B key in GCP). The student API runs as `trade-risk-student-api`, which may read the registered models (`gs://trade-risk-ml/models/student/`, through an IAM condition) and nothing else.
 
 Never commit `.env` or service account keys (both are gitignored).
@@ -186,7 +266,8 @@ Never commit `.env` or service account keys (both are gitignored).
 ├── Makefile                  # make app / live / run / status / test / down / clean
 ├── docker-compose.yml        # Pipeline, app (profile "app"), live path (profile "live"), event steps (profile "events"), dev and model containers
 ├── .env.example              # Environment variables template
-├── .github/workflows/        # ci.yml: lint, tests, coverage, browser tests; deploy.yml: the API to Cloud Run after CI passes on milestone4
+├── .github/workflows/        # ci.yml: lint, tests, coverage, integration tests over HTTP, browser tests; deploy.yml: the app to GKE after CI passes on milestone5
+├── docs/milestone5/          # Kubernetes deployment and scaling, testing and coverage
 ├── docs/milestone4/          # Application design, testing, plan and screenshots
 ├── docs/official-verification/ # The official record, the links to it and the forecasts: plans and results
 ├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
@@ -198,7 +279,7 @@ Never commit `.env` or service account keys (both are gitignored).
     ├── event-extractor/      # Event mentions (policy and disruption) from layer 3's articles
     ├── event-clustering/     # Event mentions grouped into events (batch inference)
     ├── event-clustering-model/ # The clustering model: datasets, training, evaluation
-    ├── deployment/           # GCP: the team VM (pipeline, app, live path)
+    ├── deployment/           # GCP: Kubernetes (k8s/: manifests, k8s.sh) and the team VM (vm/: pipeline, live path)
     ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
     ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, official record, links, forecasts, track record (an earlier build on Cloud Run)
     ├── mcp-service/          # MCP server (not built yet)
