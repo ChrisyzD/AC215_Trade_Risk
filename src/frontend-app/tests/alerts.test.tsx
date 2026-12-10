@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { brought, casesText } from "../src/components/RecordAlerts";
 import type { AlertMeasure, MatchingProfile, Profile, RecordAlert, RecordAlerts } from "../src/types";
+import user1201 from "./fixtures/official-user-2026-12-01.json";
 import { PROFILE, renderAt, stubApi } from "./helpers";
 
 /** Alerts from the official record (PLAN_V2, step 5): the Alerts page starts from what the record gained for the
@@ -163,6 +164,16 @@ describe("Alerts from the official record", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "No official record is served here, so no alert can be raised." })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "How far back" })).toBeNull();
     expect(screen.getByRole("link", { name: "Alerts of the duty cases, to 2024" })).toBeInTheDocument();
+  });
+
+  it("leaves what a model read off the alerts: an alert is raised by a document, and read whole", async () => {
+    // the values a model read on the wooden fence cases, as the API sends them (tests/fixtures/official-user-2026-12-01.json)
+    const read = user1201.in_process.items[0].read as RecordAlert["read"];
+    stubApi(api(served([{ ...PRELIM, read }])));
+    renderAt("/alerts", TRADER);
+    const [row] = await waitFor(() => { const r = rows(); expect(r).toHaveLength(1); return r; });
+    expect(row).toHaveTextContent("Commerce's preliminary determination");
+    expect(document.body).not.toHaveTextContent(/Read by a model|scope rebuttal comments deadline/);
   });
 
   it("keeps the duty cases' alerts behind the link, as they were", async () => {

@@ -1,0 +1,889 @@
+{
+ "20260927171500-92": {
+  "topic": "Tariffs and import limits by {US} on {CA}: alcohol, whey, molasses, motorcycles",
+  "stage": "passed",
+  "stage_source": "official",
+  "reported_stage": "in_force",
+  "questions": [
+   {
+    "question": "q2",
+    "text": "Duties collected by 22 Nov 2026",
+    "window_days": 56,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-11-29T23:45:00+00:00",
+    "by": "2026-11-22T23:45:00+00:00",
+    "p": 0.99,
+    "word": "Very likely",
+    "k": 38,
+    "n": 38,
+    "m": 12,
+    "few": false,
+    "cell": "q2|presidential|passed|due|56",
+    "similar": "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)",
+    "priced_by": "base_rate",
+    "measure_id": "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "measure_title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Alcoholic Beverages",
+    "baselines": {
+     "official_date": 1.0,
+     "instrument_stage_rate": 0.99
+    },
+    "event": {
+     "anchor": "20260926001500-580",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+     "instrument_official": "s338",
+     "stage": "passed",
+     "start_at_issue": "2026-09-29T04:01:00+00:00",
+     "by": "2026-11-22T23:45:00+00:00"
+    },
+    "step": "Other presidential action decided, not yet in force, its start set within the 8 weeks",
+    "said": "12 measures have stood at this step since 2025; in 38 of their 38 weeks there, the measure was in force within 8 weeks.",
+    "enough": true
+   },
+   {
+    "question": "q2",
+    "text": "Duties collected by 20 Dec 2026",
+    "window_days": 84,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-12-27T23:45:00+00:00",
+    "by": "2026-12-20T23:45:00+00:00",
+    "p": null,
+    "word": null,
+    "k": 29,
+    "n": 29,
+    "m": 9,
+    "few": true,
+    "cell": "q2|presidential|passed|due|84",
+    "similar": "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)",
+    "priced_by": null,
+    "measure_id": "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "measure_title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Alcoholic Beverages",
+    "baselines": {
+     "official_date": 1.0,
+     "instrument_stage_rate": null
+    },
+    "event": {
+     "anchor": "20260926001500-580",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+     "instrument_official": "s338",
+     "stage": "passed",
+     "start_at_issue": "2026-09-29T04:01:00+00:00",
+     "by": "2026-12-20T23:45:00+00:00"
+    },
+    "step": "Other presidential action decided, not yet in force, its start set within the 12 weeks",
+    "said": "9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+    "enough": false
+   },
+   {
+    "question": "q2",
+    "text": "Duties collected by 22 Nov 2026",
+    "window_days": 56,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-11-29T23:45:00+00:00",
+    "by": "2026-11-22T23:45:00+00:00",
+    "p": 0.99,
+    "word": "Very likely",
+    "k": 38,
+    "n": 38,
+    "m": 12,
+    "few": false,
+    "cell": "q2|presidential|passed|due|56",
+    "similar": "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)",
+    "priced_by": "base_rate",
+    "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "measure_title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Motor Vehicles",
+    "baselines": {
+     "official_date": 1.0,
+     "instrument_stage_rate": 0.99
+    },
+    "event": {
+     "anchor": "20260926001500-580",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+     "instrument_official": "s338",
+     "stage": "passed",
+     "start_at_issue": "2026-09-29T04:01:00+00:00",
+     "by": "2026-11-22T23:45:00+00:00"
+    },
+    "step": "Other presidential action decided, not yet in force, its start set within the 8 weeks",
+    "said": "12 measures have stood at this step since 2025; in 38 of their 38 weeks there, the measure was in force within 8 weeks.",
+    "enough": true
+   },
+   {
+    "question": "q2",
+    "text": "Duties collected by 20 Dec 2026",
+    "window_days": 84,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-12-27T23:45:00+00:00",
+    "by": "2026-12-20T23:45:00+00:00",
+    "p": null,
+    "word": null,
+    "k": 29,
+    "n": 29,
+    "m": 9,
+    "few": true,
+    "cell": "q2|presidential|passed|due|84",
+    "similar": "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)",
+    "priced_by": null,
+    "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "measure_title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Motor Vehicles",
+    "baselines": {
+     "official_date": 1.0,
+     "instrument_stage_rate": null
+    },
+    "event": {
+     "anchor": "20260926001500-580",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+     "instrument_official": "s338",
+     "stage": "passed",
+     "start_at_issue": "2026-09-29T04:01:00+00:00",
+     "by": "2026-12-20T23:45:00+00:00"
+    },
+    "step": "Other presidential action decided, not yet in force, its start set within the 12 weeks",
+    "said": "9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+    "enough": false
+   },
+   {
+    "question": "q2",
+    "text": "Duties collected by 22 Nov 2026",
+    "window_days": 56,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-11-29T23:45:00+00:00",
+    "by": "2026-11-22T23:45:00+00:00",
+    "p": 0.99,
+    "word": "Very likely",
+    "k": 38,
+    "n": 38,
+    "m": 12,
+    "few": false,
+    "cell": "q2|presidential|passed|due|56",
+    "similar": "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)",
+    "priced_by": "base_rate",
+    "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "measure_title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Dairy",
+    "baselines": {
+     "official_date": 1.0,
+     "instrument_stage_rate": 0.99
+    },
+    "event": {
+     "anchor": "20260926001500-580",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+     "instrument_official": "s338",
+     "stage": "passed",
+     "start_at_issue": "2026-09-29T04:01:00+00:00",
+     "by": "2026-11-22T23:45:00+00:00"
+    },
+    "step": "Other presidential action decided, not yet in force, its start set within the 8 weeks",
+    "said": "12 measures have stood at this step since 2025; in 38 of their 38 weeks there, the measure was in force within 8 weeks.",
+    "enough": true
+   },
+   {
+    "question": "q2",
+    "text": "Duties collected by 20 Dec 2026",
+    "window_days": 84,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-12-27T23:45:00+00:00",
+    "by": "2026-12-20T23:45:00+00:00",
+    "p": null,
+    "word": null,
+    "k": 29,
+    "n": 29,
+    "m": 9,
+    "few": true,
+    "cell": "q2|presidential|passed|due|84",
+    "similar": "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)",
+    "priced_by": null,
+    "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "measure_title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Dairy",
+    "baselines": {
+     "official_date": 1.0,
+     "instrument_stage_rate": null
+    },
+    "event": {
+     "anchor": "20260926001500-580",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+     "instrument_official": "s338",
+     "stage": "passed",
+     "start_at_issue": "2026-09-29T04:01:00+00:00",
+     "by": "2026-12-20T23:45:00+00:00"
+    },
+    "step": "Other presidential action decided, not yet in force, its start set within the 12 weeks",
+    "said": "9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+    "enough": false
+   }
+  ],
+  "official": {
+   "links": [
+    {
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+     "title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Alcoholic Beverages",
+     "instrument": "s338",
+     "instrument_label": "Section 338 (discrimination)",
+     "countries": [
+      "CA"
+     ],
+     "all_partners": false,
+     "stage": "passed",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": "2026-09-08T22:50:00+00:00",
+     "effective_at": "2026-09-29T04:01:00+00:00",
+     "ended_at": null,
+     "next_date": "2026-09-29T04:01:00+00:00",
+     "next_date_kind": "scheduled_effective",
+     "next_date_label": "duties start",
+     "passed_date": null,
+     "passed_date_kind": null,
+     "passed_date_label": null,
+     "due_date": null,
+     "due_date_kind": null,
+     "due_date_label": null,
+     "due_date_note": null,
+     "due_until": null,
+     "documents": [
+      {
+       "date": "2026-09-11",
+       "source_label": "Federal Register",
+       "title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Alcoholic Beverages",
+       "url": "https://www.federalregister.gov/documents/2026/09/14/2026-18835/excluding-certain-canadian-products-from-importation-into-the-united-states-in-response-to-continued",
+       "stage": "passed"
+      },
+      {
+       "date": "2026-09-08",
+       "source_label": "White House",
+       "title": "Excluding Certain Canadian Alcoholic Beverages from Importation into the United States in Response to Continued Discrimination Against the Commerce of the United States with Respect to Alcoholic Beverages",
+       "url": "https://www.whitehouse.gov/presidential-actions/2026/09/excluding-certain-canadian-alcoholic-beverages-from-importation-into-the-united-states-in-response-to-continued-discrimination-against-the-commerce-of-the-united-states-with-respect-to-alcoholic-bever/",
+       "stage": "passed"
+      }
+     ],
+     "n_documents": 2,
+     "as_of": "2026-09-27T23:45:00+00:00",
+     "score": 10.21,
+     "support": 5,
+     "reasons": [
+      "legal basis named",
+      "countries: CA",
+      "goods: beverage, alcohol",
+      "words: exclude",
+      "rate: 50%"
+     ],
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [],
+       "starts": [],
+       "ends": [],
+       "more": 0
+      },
+      "review": [
+       "dates"
+      ]
+     }
+    },
+    {
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+     "title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Motor Vehicles",
+     "instrument": "s338",
+     "instrument_label": "Section 338 (discrimination)",
+     "countries": [
+      "CA"
+     ],
+     "all_partners": false,
+     "stage": "passed",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": "2026-09-08T22:50:00+00:00",
+     "effective_at": "2026-09-29T04:01:00+00:00",
+     "ended_at": null,
+     "next_date": "2026-09-29T04:01:00+00:00",
+     "next_date_kind": "scheduled_effective",
+     "next_date_label": "duties start",
+     "passed_date": null,
+     "passed_date_kind": null,
+     "passed_date_label": null,
+     "due_date": null,
+     "due_date_kind": null,
+     "due_date_label": null,
+     "due_date_note": null,
+     "due_until": null,
+     "documents": [
+      {
+       "date": "2026-09-11",
+       "source_label": "Federal Register",
+       "title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Motor Vehicles",
+       "url": "https://www.federalregister.gov/documents/2026/09/14/2026-18837/excluding-certain-canadian-products-from-importation-into-the-united-states-in-response-to-continued",
+       "stage": "passed"
+      },
+      {
+       "date": "2026-09-08",
+       "source_label": "White House",
+       "title": "Excluding Certain Canadian Products from Importation into the United States in Response to Continued Discrimination Against the Commerce of the United States with Respect to Motor Vehicles",
+       "url": "https://www.whitehouse.gov/presidential-actions/2026/09/excluding-certain-canadian-products-from-importation-into-the-united-states-in-response-to-continued-discrimination-against-the-commerce-of-the-united-states-with-respect-to-motor-vehicles/",
+       "stage": "passed"
+      }
+     ],
+     "n_documents": 2,
+     "as_of": "2026-09-27T23:45:00+00:00",
+     "score": 9.8,
+     "support": 7,
+     "reasons": [
+      "legal basis named",
+      "countries: CA",
+      "goods: motor",
+      "words: exclude",
+      "rate: 50%"
+     ],
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [],
+       "starts": [],
+       "ends": [],
+       "more": 0
+      },
+      "review": [
+       "dates"
+      ]
+     }
+    },
+    {
+     "measure_id": "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+     "title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Dairy",
+     "instrument": "s338",
+     "instrument_label": "Section 338 (discrimination)",
+     "countries": [
+      "CA"
+     ],
+     "all_partners": false,
+     "stage": "passed",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": "2026-09-08T22:50:00+00:00",
+     "effective_at": "2026-09-29T04:01:00+00:00",
+     "ended_at": null,
+     "next_date": "2026-09-29T04:01:00+00:00",
+     "next_date_kind": "scheduled_effective",
+     "next_date_label": "duties start",
+     "passed_date": null,
+     "passed_date_kind": null,
+     "passed_date_label": null,
+     "due_date": null,
+     "due_date_kind": null,
+     "due_date_label": null,
+     "due_date_note": null,
+     "due_until": null,
+     "documents": [
+      {
+       "date": "2026-09-11",
+       "source_label": "Federal Register",
+       "title": "Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Dairy",
+       "url": "https://www.federalregister.gov/documents/2026/09/14/2026-18836/excluding-certain-canadian-products-from-importation-into-the-united-states-in-response-to-continued",
+       "stage": "passed"
+      },
+      {
+       "date": "2026-09-08",
+       "source_label": "White House",
+       "title": "Excluding Certain Canadian Products from Importation into the United States in Response to Continued Discrimination Against the Commerce of the United States with Respect to Dairy",
+       "url": "https://www.whitehouse.gov/presidential-actions/2026/09/excluding-certain-canadian-products-from-importation-into-the-united-states-in-response-to-continued-discrimination-against-the-commerce-of-the-united-states-with-respect-to-dairy/",
+       "stage": "passed"
+      }
+     ],
+     "n_documents": 2,
+     "as_of": "2026-09-27T23:45:00+00:00",
+     "score": 9.8,
+     "support": 7,
+     "reasons": [
+      "legal basis named",
+      "countries: CA",
+      "goods: dairy",
+      "words: exclude",
+      "rate: 50%"
+     ],
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [],
+       "starts": [],
+       "ends": [],
+       "more": 0
+      },
+      "review": [
+       "dates"
+      ]
+     }
+    }
+   ],
+   "more": 2,
+   "record_built_at": "2026-12-10T03:01:06+00:00"
+  }
+ },
+ "20260926064500-307": {
+  "topic": "Tariffs and import limits by {US} on {CL}: farmed salmon, fruits, berries, wines, meats, wood products",
+  "stage": "proposal",
+  "stage_source": "official",
+  "reported_stage": "in_force",
+  "questions": [
+   {
+    "question": "q2",
+    "text": "Duties collected by 22 Nov 2026",
+    "window_days": 56,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-11-29T23:45:00+00:00",
+    "by": "2026-11-22T23:45:00+00:00",
+    "p": null,
+    "word": null,
+    "k": 6,
+    "n": 50,
+    "m": 2,
+    "few": true,
+    "cell": "q2|s201|proposal|none|56",
+    "similar": "Section 201 measures proposed, with no start set (weekly, from 2025 on)",
+    "priced_by": null,
+    "measure_id": "s201-ta-201-80",
+    "measure_title": "Section 201 investigation of imports of Lamb Meat",
+    "baselines": {
+     "official_date": 0.0,
+     "instrument_stage_rate": null
+    },
+    "event": {
+     "anchor": "20260926064500-307",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s201-ta-201-80",
+     "instrument_official": "s201",
+     "stage": "proposal",
+     "start_at_issue": null,
+     "by": "2026-11-22T23:45:00+00:00"
+    },
+    "step": "Section 201 safeguard proposed, no start set",
+    "said": "2 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+    "enough": false
+   },
+   {
+    "question": "q2",
+    "text": "Duties collected by 20 Dec 2026",
+    "window_days": 84,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-12-27T23:45:00+00:00",
+    "by": "2026-12-20T23:45:00+00:00",
+    "p": null,
+    "word": null,
+    "k": 10,
+    "n": 46,
+    "m": 2,
+    "few": true,
+    "cell": "q2|s201|proposal|none|84",
+    "similar": "Section 201 measures proposed, with no start set (weekly, from 2025 on)",
+    "priced_by": null,
+    "measure_id": "s201-ta-201-80",
+    "measure_title": "Section 201 investigation of imports of Lamb Meat",
+    "baselines": {
+     "official_date": 0.0,
+     "instrument_stage_rate": null
+    },
+    "event": {
+     "anchor": "20260926064500-307",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s201-ta-201-80",
+     "instrument_official": "s201",
+     "stage": "proposal",
+     "start_at_issue": null,
+     "by": "2026-12-20T23:45:00+00:00"
+    },
+    "step": "Section 201 safeguard proposed, no start set",
+    "said": "2 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+    "enough": false
+   }
+  ],
+  "official": {
+   "links": [
+    {
+     "measure_id": "s201-ta-201-80",
+     "title": "Section 201 investigation of imports of Lamb Meat",
+     "instrument": "s201",
+     "instrument_label": "Section 201 (safeguard)",
+     "countries": [],
+     "all_partners": true,
+     "stage": "proposal",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": null,
+     "effective_at": null,
+     "ended_at": null,
+     "next_date": "2026-10-16T12:00:00+00:00",
+     "next_date_kind": "itc_hearing",
+     "next_date_label": "USITC hearing",
+     "passed_date": null,
+     "passed_date_kind": null,
+     "passed_date_label": null,
+     "due_date": null,
+     "due_date_kind": null,
+     "due_date_label": null,
+     "due_date_note": null,
+     "due_until": null,
+     "documents": [
+      {
+       "date": "2026-07-17",
+       "source_label": "Federal Register",
+       "title": "Lamb Meat; Institution of Investigation, Scheduling of Public Hearings, and Determination That the Investigation Is Extraordinarily Complicated",
+       "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-07-13",
+       "source_label": "USITC",
+       "title": "ITC safeguard investigation instituted",
+       "url": "https://ids.usitc.gov/case/8394/investigation/8974",
+       "stage": "proposal"
+      }
+     ],
+     "n_documents": 2,
+     "as_of": "2026-09-27T23:45:00+00:00",
+     "score": 4.5,
+     "support": 1,
+     "reasons": [
+      "applies to all partners",
+      "goods: meat",
+      "the month the report states, 2026-07"
+     ],
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [
+        {
+         "kind": "comments_close",
+         "date": "2026-10-08",
+         "time": "",
+         "what": "prehearing briefs on injury",
+         "quote": "The deadline for filing prehearing briefs on injury is October 8, 2026",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "hearing_requests_close",
+         "date": "2026-10-08",
+         "time": "",
+         "what": "requests to appear at injury hearing",
+         "quote": "Requests to appear at the hearings should be filed electronically with the Secretary to the Commission on or before October 8, 2026, for the injury hearing",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "other",
+         "date": "2026-10-15",
+         "time": "",
+         "what": "prehearing conference for injury hearing",
+         "quote": "prehearing conferences to be held on October 15, 2026, for the injury hearing",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "comments_close",
+         "date": "2026-10-23",
+         "time": "",
+         "what": "posthearing briefs for injury phase and nonparty statements",
+         "quote": "The deadline for filing posthearing briefs for the injury phase of the investigation is October 23, 2026",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "determination_due",
+         "date": "2026-11-13",
+         "time": "",
+         "what": "injury determination",
+         "quote": "will make its injury determination within 123 days after the petition was filed, or by November 13, 2026.",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "comments_close",
+         "date": "2026-11-23",
+         "time": "",
+         "what": "prehearing briefs on remedy",
+         "quote": "that for filing prehearing briefs on remedy, including any commitments pursuant to 19 U.S.C. 2252(a)(6)(B), is November 23, 2026.",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "hearing_requests_close",
+         "date": "2026-11-23",
+         "time": "",
+         "what": "requests to appear at remedy hearing",
+         "quote": "on or before November 23, 2026, for the remedy hearing.",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "other",
+         "date": "2026-11-30",
+         "time": "",
+         "what": "prehearing conference for remedy hearing",
+         "quote": "and November 30, 2026, for the remedy hearing, if deemed necessary.",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "hearing",
+         "date": "2026-12-01",
+         "time": "9:30 a.m.",
+         "what": "hearing on remedy",
+         "quote": "a hearing on the question of remedy will be held beginning at 9:30 a.m. on December 1, 2026.",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "comments_close",
+         "date": "2026-12-08",
+         "time": "",
+         "what": "posthearing briefs for remedy phase and nonparty statements",
+         "quote": "the deadline for filing posthearing briefs for the remedy phase of the investigation, if any, is December 8, 2026.",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        },
+        {
+         "kind": "other",
+         "date": "2027-01-11",
+         "time": "",
+         "what": "report to the President",
+         "quote": "The Commission will submit to the President the report required under section 202(f) of the Act within 180 days after the date on which the petition was filed, or by January 11, 2027.",
+         "doc_id": "fr:2026-14602",
+         "date_of_document": "2026-07-17",
+         "measure_id": "s201-ta-201-80",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14602/lamb-meat-institution-of-investigation-scheduling-of-public-hearings-and-determination-that-the",
+         "read_by": "model"
+        }
+       ],
+       "starts": [],
+       "ends": [],
+       "more": 0
+      },
+      "review": []
+     }
+    }
+   ],
+   "more": 0,
+   "record_built_at": "2026-12-10T03:01:06+00:00"
+  }
+ },
+ "20260927193000-492": {
+  "topic": "U.S.-China trade truce extension ({CN} and {US})",
+  "stage": "proposal",
+  "stage_source": "official",
+  "reported_stage": "in_force",
+  "questions": [
+   {
+    "question": "q2",
+    "text": "In force by 22 Nov 2026",
+    "window_days": 56,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-11-29T23:45:00+00:00",
+    "by": "2026-11-22T23:45:00+00:00",
+    "p": 0.059,
+    "word": "Very unlikely",
+    "k": 33,
+    "n": 559,
+    "m": 13,
+    "few": false,
+    "cell": "q2|s232|proposal|none|56",
+    "similar": "Section 232 measures proposed, with no start set (weekly, from 2025 on)",
+    "priced_by": "base_rate",
+    "measure_id": "s232-fr-2026-13663",
+    "measure_title": "Section 232 investigation of imports of Anthracite Coal",
+    "baselines": {
+     "official_date": 0.0,
+     "instrument_stage_rate": 0.0589
+    },
+    "event": {
+     "anchor": "20260926000000-277",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s232-fr-2026-13663",
+     "instrument_official": "s232",
+     "stage": "proposal",
+     "start_at_issue": null,
+     "by": "2026-11-22T23:45:00+00:00"
+    },
+    "step": "Section 232 measure proposed, no start set",
+    "said": "13 measures have stood at this step since 2025; in 33 of their 559 weeks there, the measure was in force within 8 weeks.",
+    "enough": true
+   },
+   {
+    "question": "q2",
+    "text": "In force by 20 Dec 2026",
+    "window_days": 84,
+    "issued_at": "2026-09-27T23:45:00+00:00",
+    "due": "2026-12-27T23:45:00+00:00",
+    "by": "2026-12-20T23:45:00+00:00",
+    "p": 0.098,
+    "word": "Very unlikely",
+    "k": 53,
+    "n": 543,
+    "m": 13,
+    "few": false,
+    "cell": "q2|s232|proposal|none|84",
+    "similar": "Section 232 measures proposed, with no start set (weekly, from 2025 on)",
+    "priced_by": "base_rate",
+    "measure_id": "s232-fr-2026-13663",
+    "measure_title": "Section 232 investigation of imports of Anthracite Coal",
+    "baselines": {
+     "official_date": 0.0,
+     "instrument_stage_rate": 0.0976
+    },
+    "event": {
+     "anchor": "20260926000000-277",
+     "instrument": "import_barrier",
+     "kind": "q2",
+     "measure_id": "s232-fr-2026-13663",
+     "instrument_official": "s232",
+     "stage": "proposal",
+     "start_at_issue": null,
+     "by": "2026-12-20T23:45:00+00:00"
+    },
+    "step": "Section 232 measure proposed, no start set",
+    "said": "13 measures have stood at this step since 2025; in 53 of their 543 weeks there, the measure was in force within 12 weeks.",
+    "enough": true
+   }
+  ],
+  "official": {
+   "links": [
+    {
+     "measure_id": "s232-fr-2026-13663",
+     "title": "Section 232 investigation of imports of Anthracite Coal",
+     "instrument": "s232",
+     "instrument_label": "Section 232 (national security)",
+     "countries": [],
+     "all_partners": true,
+     "stage": "proposal",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": null,
+     "effective_at": null,
+     "ended_at": null,
+     "next_date": null,
+     "next_date_kind": null,
+     "next_date_label": null,
+     "passed_date": "2026-07-21T23:59:00+00:00",
+     "passed_date_kind": "comments_close",
+     "passed_date_label": "comments closed",
+     "due_date": null,
+     "due_date_kind": null,
+     "due_date_label": null,
+     "due_date_note": null,
+     "due_until": null,
+     "documents": [
+      {
+       "date": "2026-07-02",
+       "source_label": "Federal Register",
+       "title": "Notice of Request for Public Comments on Section 232 National Security Investigation of Anthracite Coal",
+       "url": "https://www.federalregister.gov/documents/2026/07/07/2026-13663/notice-of-request-for-public-comments-on-section-232-national-security-investigation-of-anthracite",
+       "stage": "proposal"
+      }
+     ],
+     "n_documents": 1,
+     "as_of": "2026-09-27T23:45:00+00:00",
+     "score": 5.0,
+     "support": 1,
+     "reasons": [
+      "applies to all partners",
+      "HS 2701",
+      "goods: coal"
+     ],
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [],
+       "starts": [],
+       "ends": [],
+       "more": 0
+      },
+      "review": []
+     }
+    }
+   ],
+   "more": 0,
+   "record_built_at": "2026-12-10T03:01:06+00:00"
+  }
+ }
+}

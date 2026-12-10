@@ -209,8 +209,9 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
         <LiveStrip live={feed.live} now={feed.now} />
         <h1 className="h1-onboard">{initial ? "Change your trade." : "Tell us what you trade."}</h1>
         <p className="lede" style={{ margin: 0 }}>
-          We read trade news and show you only what affects your goods and routes: tariffs, sanctions, export limits,
-          port and shipping-lane disruptions.
+          We list the official US measures on your goods, from the documents themselves, and check the trade news against
+          them. You also see the news that affects your goods and routes: tariffs, sanctions, export limits, port and
+          shipping-lane disruptions.
         </p>
         <div className="form">
           <label htmlFor="imports" className="label">What do you buy or sell, from where to where, and when is your next order?</label>
@@ -247,7 +248,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
             <ol className="how-use-steps">
               <li><span className="semibold">Describe your business</span> in a sentence or two: what you buy or sell, from where, to where.</li>
               <li><span className="semibold">Check what we understood.</span> Your goods, countries and next order appear as you type; drop anything wrong.</li>
-              <li><span className="semibold">Read the updates that affect you.</span> When the feed is live, new reports from around the world are checked against your trade every 15 minutes.</li>
+              <li><span className="semibold">See what affects you.</span> The official US measures on your goods come first, from their own documents; then the news, checked against them. When the feed is live, new reports from around the world are checked against your trade every 15 minutes.</li>
             </ol>
             <div className="stack" style={{ gap: 8 }}>
               <div className="label">Or start from one of these</div>

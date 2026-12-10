@@ -1,0 +1,1152 @@
+{
+ "source": "official",
+ "built_at": "2026-12-10T03:01:06+00:00",
+ "as_of": "2026-09-27T23:45:00+00:00",
+ "news": {
+  "source": "seed",
+  "as_of": "2026-09-27T23:45:00+00:00",
+  "storylines": 319
+ },
+ "in_process": {
+  "total": 3,
+  "measures": 3,
+  "items": [
+   {
+    "measure_id": "s232-fr-2026-13663",
+    "title": "Section 232 investigation of imports of Anthracite Coal",
+    "instrument": "s232",
+    "instrument_label": "Section 232 (national security)",
+    "countries": [],
+    "all_partners": true,
+    "stage": "proposal",
+    "status": "active",
+    "in_force_evidence": null,
+    "passed_at": null,
+    "effective_at": null,
+    "ended_at": null,
+    "next_date": null,
+    "next_date_kind": null,
+    "next_date_label": null,
+    "passed_date": "2026-07-21T23:59:00+00:00",
+    "passed_date_kind": "comments_close",
+    "passed_date_label": "comments closed",
+    "due_date": null,
+    "due_date_kind": null,
+    "due_date_label": null,
+    "due_date_note": null,
+    "due_until": null,
+    "documents": [
+     {
+      "date": "2026-07-02",
+      "source_label": "Federal Register",
+      "title": "Notice of Request for Public Comments on Section 232 National Security Investigation of Anthracite Coal",
+      "url": "https://www.federalregister.gov/documents/2026/07/07/2026-13663/notice-of-request-for-public-comments-on-section-232-national-security-investigation-of-anthracite",
+      "stage": "proposal"
+     }
+    ],
+    "n_documents": 1,
+    "as_of": "2026-09-27T23:45:00+00:00",
+    "product": "Anthracite Coal",
+    "rates": [],
+    "read": {
+     "read_by": "model",
+     "model": "gemini-3.8-flash",
+     "prompt": "reading-v4",
+     "fingerprint": "a9c6e05c9afe2b46",
+     "rates": [],
+     "countries": [],
+     "dates": {
+      "ahead": [],
+      "starts": [],
+      "ends": [],
+      "more": 0
+     },
+     "review": []
+    },
+    "headings": [
+     "2701"
+    ],
+    "n_headings": 1,
+    "n_headings_shared": 0,
+    "changed_at": "2026-07-02T15:15:09+00:00",
+    "cbp": null,
+    "match": {
+     "goods": "hs4",
+     "headings": [
+      "2701"
+     ],
+     "lane": {
+      "good": "anthracite coal",
+      "use": "resale",
+      "origin": "VN",
+      "dest": "US",
+      "side": "buy"
+     }
+    },
+    "also": [
+     {
+      "goods": "hs4",
+      "headings": [
+       "2701"
+      ],
+      "lane": {
+       "good": "anthracite coal",
+       "use": "resale",
+       "origin": "CN",
+       "dest": "US",
+       "side": "buy"
+      }
+     },
+     {
+      "goods": "hs4",
+      "headings": [
+       "2701"
+      ],
+      "lane": {
+       "good": "anthracite coal",
+       "use": "resale",
+       "origin": "ZA",
+       "dest": "US",
+       "side": "buy"
+      }
+     }
+    ],
+    "landed": null,
+    "questions": [
+     {
+      "question": "q2",
+      "text": "In force by 22 Nov 2026",
+      "window_days": 56,
+      "issued_at": "2026-09-27T23:45:00+00:00",
+      "due": "2026-11-29T23:45:00+00:00",
+      "by": "2026-11-22T23:45:00+00:00",
+      "p": 0.059,
+      "word": "Very unlikely",
+      "k": 33,
+      "n": 559,
+      "m": 13,
+      "few": false,
+      "cell": "q2|s232|proposal|none|56",
+      "similar": "Section 232 measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": "base_rate",
+      "measure_id": "s232-fr-2026-13663",
+      "measure_title": "Section 232 investigation of imports of Anthracite Coal",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": 0.0589
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "s232-fr-2026-13663",
+       "instrument_official": "s232",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2026-11-22T23:45:00+00:00"
+      },
+      "step": "Section 232 measure proposed, no start set",
+      "said": "13 measures have stood at this step since 2025; in 33 of their 559 weeks there, the measure was in force within 8 weeks.",
+      "enough": true
+     },
+     {
+      "question": "q2",
+      "text": "In force by 20 Dec 2026",
+      "window_days": 84,
+      "issued_at": "2026-09-27T23:45:00+00:00",
+      "due": "2026-12-27T23:45:00+00:00",
+      "by": "2026-12-20T23:45:00+00:00",
+      "p": 0.098,
+      "word": "Very unlikely",
+      "k": 53,
+      "n": 543,
+      "m": 13,
+      "few": false,
+      "cell": "q2|s232|proposal|none|84",
+      "similar": "Section 232 measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": "base_rate",
+      "measure_id": "s232-fr-2026-13663",
+      "measure_title": "Section 232 investigation of imports of Anthracite Coal",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": 0.0976
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "s232-fr-2026-13663",
+       "instrument_official": "s232",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2026-12-20T23:45:00+00:00"
+      },
+      "step": "Section 232 measure proposed, no start set",
+      "said": "13 measures have stood at this step since 2025; in 53 of their 543 weeks there, the measure was in force within 12 weeks.",
+      "enough": true
+     }
+    ],
+    "storylines": [
+     {
+      "storyline": "sl-6af3950e461e",
+      "title": "easing or removal of US-China trade truce extension ({CN} and {US})",
+      "reports": 110,
+      "sources_n": 92,
+      "first_seen": "2026-09-26 00:00:00+00:00",
+      "last_seen": "2026-09-27 23:00:00+00:00",
+      "latest": [
+       {
+        "id": "20260927230000-194",
+        "title": "China and U.S. agree to establish AI safety channel and continue trade and military talks",
+        "source": "butlereagle.com",
+        "url": "https://www.butlereagle.com/20260927/china-and-u-s-agree-to-establish-ai-safety-channel-and-continue-trade-and-military-talks/",
+        "crawl_time": "2026-09-27 23:00:00+00:00"
+       },
+       {
+        "id": "20260927214500-26",
+        "title": "China agrees to buy 10 million tons of U.S. coal in 2027 and 2028 | Hellenic Shipping News Worldwide",
+        "source": "hellenicshippingnews.com",
+        "url": "https://www.hellenicshippingnews.com/china-agrees-to-buy-10-million-tons-of-u-s-coal-in-2027-and-2028/",
+        "crawl_time": "2026-09-27 21:45:00+00:00"
+       },
+       {
+        "id": "20260927204500-357",
+        "title": "Trump-Xi summit yields coal pledge as tariff talks extend",
+        "source": "chicagotribune.com",
+        "url": "https://www.chicagotribune.com/2026/09/26/trump-xi-summit-yields-coal-pledge/",
+        "crawl_time": "2026-09-27 20:45:00+00:00"
+       }
+      ]
+     }
+    ],
+    "n_storylines": 1,
+    "reports": 110,
+    "cases": null
+   },
+   {
+    "measure_id": "s301-ustr-2026-0364",
+    "title": "Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+    "instrument": "s301",
+    "instrument_label": "Section 301 (unfair trade practices)",
+    "countries": [
+     "VN"
+    ],
+    "all_partners": false,
+    "stage": "proposal",
+    "status": "active",
+    "in_force_evidence": null,
+    "passed_at": null,
+    "effective_at": null,
+    "ended_at": null,
+    "next_date": null,
+    "next_date_kind": null,
+    "next_date_label": null,
+    "passed_date": "2026-07-02T23:59:00+00:00",
+    "passed_date_kind": "comments_close",
+    "passed_date_label": "comments closed",
+    "due_date": null,
+    "due_date_kind": null,
+    "due_date_label": null,
+    "due_date_note": null,
+    "due_until": null,
+    "documents": [
+     {
+      "date": "2026-06-02",
+      "source_label": "Federal Register",
+      "title": "Initiation of Section 301 Investigation and Request for Public Comments: Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+      "url": "https://www.federalregister.gov/documents/2026/06/03/2026-11043/initiation-of-section-301-investigation-and-request-for-public-comments-vietnams-acts-policies-and",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-05-29",
+      "source_label": "USTR",
+      "title": "USTR Announces Section 301 Investigation of Vietnam’s Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+      "url": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/may/ustr-announces-section-301-investigation-vietnams-acts-policies-and-practices-related-intellectual",
+      "stage": "proposal"
+     }
+    ],
+    "n_documents": 2,
+    "as_of": "2026-09-27T23:45:00+00:00",
+    "product": "",
+    "rates": [],
+    "read": {
+     "read_by": "model",
+     "model": "gemini-3.8-flash",
+     "prompt": "reading-v4",
+     "fingerprint": "a9c6e05c9afe2b46",
+     "rates": [],
+     "countries": [],
+     "dates": {
+      "ahead": [],
+      "starts": [],
+      "ends": [],
+      "more": 0
+     },
+     "review": [
+      "dates"
+     ]
+    },
+    "headings": [],
+    "n_headings": 0,
+    "n_headings_shared": 0,
+    "changed_at": "2026-06-02T12:45:10+00:00",
+    "cbp": null,
+    "match": {
+     "goods": "unstated",
+     "headings": [],
+     "lane": {
+      "good": "anthracite coal",
+      "use": "resale",
+      "origin": "VN",
+      "dest": "US",
+      "side": "buy"
+     }
+    },
+    "also": [
+     {
+      "goods": "unstated",
+      "headings": [],
+      "lane": {
+       "good": "furniture",
+       "use": "resale",
+       "origin": "VN",
+       "dest": "US",
+       "side": "buy"
+      }
+     }
+    ],
+    "landed": null,
+    "questions": [
+     {
+      "question": "q2",
+      "text": "In force by 22 Nov 2026",
+      "window_days": 56,
+      "issued_at": "2026-09-27T23:45:00+00:00",
+      "due": "2026-11-29T23:45:00+00:00",
+      "by": "2026-11-22T23:45:00+00:00",
+      "p": null,
+      "word": null,
+      "k": 20,
+      "n": 227,
+      "m": 9,
+      "few": true,
+      "cell": "q2|s301|proposal|none|56",
+      "similar": "Section 301 measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": null,
+      "measure_id": "s301-ustr-2026-0364",
+      "measure_title": "Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": null
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "s301-ustr-2026-0364",
+       "instrument_official": "s301",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2026-11-22T23:45:00+00:00"
+      },
+      "step": "Section 301 measure proposed, no start set",
+      "said": "9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+      "enough": false
+     },
+     {
+      "question": "q2",
+      "text": "In force by 20 Dec 2026",
+      "window_days": 84,
+      "issued_at": "2026-09-27T23:45:00+00:00",
+      "due": "2026-12-27T23:45:00+00:00",
+      "by": "2026-12-20T23:45:00+00:00",
+      "p": null,
+      "word": null,
+      "k": 30,
+      "n": 207,
+      "m": 9,
+      "few": true,
+      "cell": "q2|s301|proposal|none|84",
+      "similar": "Section 301 measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": null,
+      "measure_id": "s301-ustr-2026-0364",
+      "measure_title": "Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": null
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "s301-ustr-2026-0364",
+       "instrument_official": "s301",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2026-12-20T23:45:00+00:00"
+      },
+      "step": "Section 301 measure proposed, no start set",
+      "said": "9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+      "enough": false
+     }
+    ],
+    "storylines": [],
+    "n_storylines": 0,
+    "reports": 0,
+    "cases": null
+   },
+   {
+    "measure_id": "adcvd-c-570-239",
+    "title": "Certain Choline Salts (antidumping and countervailing duty)",
+    "instrument": "adcvd",
+    "instrument_label": "Antidumping / countervailing duty",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "stage": "proposal",
+    "status": "active",
+    "in_force_evidence": null,
+    "passed_at": null,
+    "effective_at": null,
+    "ended_at": null,
+    "next_date": "2026-11-23T23:59:00+00:00",
+    "next_date_kind": "commerce_preliminary",
+    "next_date_label": "Commerce's preliminary determination due",
+    "passed_date": null,
+    "passed_date_kind": null,
+    "passed_date_label": null,
+    "due_date": null,
+    "due_date_kind": null,
+    "due_date_label": null,
+    "due_date_note": null,
+    "due_until": null,
+    "documents": [
+     {
+      "date": "2026-08-31",
+      "source_label": "Federal Register",
+      "title": "Certain Choline Salts From the People's Republic of China: Postponement of Preliminary Determination in the Countervailing Duty Investigation",
+      "url": "https://www.federalregister.gov/documents/2026/09/01/2026-17794/certain-choline-salts-from-the-peoples-republic-of-china-postponement-of-preliminary-determination",
+      "stage": "procedural"
+     },
+     {
+      "date": "2026-08-12",
+      "source_label": "Federal Register",
+      "title": "Choline Salts From China; Determinations",
+      "url": "https://www.federalregister.gov/documents/2026/08/13/2026-16469/choline-salts-from-china-determinations",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-07-17",
+      "source_label": "Federal Register",
+      "title": "Certain Choline Salts From the People's Republic of China: Initiation of Countervailing Duty Investigation",
+      "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14519/certain-choline-salts-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-07-17",
+      "source_label": "Federal Register",
+      "title": "Certain Choline Salts From the People's Republic of China: Initiation of Less-Than-Fair-Value Investigation",
+      "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14518/certain-choline-salts-from-the-peoples-republic-of-china-initiation-of-less-than-fair-value",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-06-26",
+      "source_label": "Federal Register",
+      "title": "Choline Salts From China; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+      "url": "https://www.federalregister.gov/documents/2026/06/29/2026-12996/choline-salts-from-china-institution-of-antidumping-and-countervailing-duty-investigations-and",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-06-24",
+      "source_label": "USITC",
+      "title": "Petition filed; ITC investigation instituted",
+      "url": "https://ids.usitc.gov/case/8388/investigation/8966",
+      "stage": "proposal"
+     }
+    ],
+    "n_documents": 6,
+    "as_of": "2026-09-27T23:45:00+00:00",
+    "product": "Certain Choline Salts",
+    "rates": [],
+    "read": {
+     "read_by": "model",
+     "model": "gemini-3.8-flash",
+     "prompt": "reading-v4",
+     "fingerprint": "a9c6e05c9afe2b46",
+     "rates": [],
+     "countries": [],
+     "dates": {
+      "ahead": [],
+      "starts": [
+       {
+        "kind": "effective",
+        "date": "2026-07-14",
+        "time": "",
+        "what": "effective date",
+        "quote": "DATES: Applicable July 14, 2026.",
+        "doc_id": "fr:2026-14519",
+        "date_of_document": "2026-07-17",
+        "measure_id": "adcvd-c-570-239",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14519/certain-choline-salts-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+        "read_by": "model"
+       }
+      ],
+      "ends": [],
+      "more": 7
+     },
+     "review": [
+      "dates"
+     ]
+    },
+    "headings": [
+     "2309",
+     "2923",
+     "3824"
+    ],
+    "n_headings": 3,
+    "n_headings_shared": 0,
+    "changed_at": "2026-08-31T12:45:10+00:00",
+    "cbp": null,
+    "match": {
+     "goods": "hs4",
+     "headings": [
+      "2923"
+     ],
+     "lane": {
+      "good": "choline chloride",
+      "use": "resale",
+      "origin": "CN",
+      "dest": "US",
+      "side": "buy"
+     }
+    },
+    "also": [],
+    "landed": null,
+    "questions": [
+     {
+      "question": "q2",
+      "text": "In force by 22 Nov 2026",
+      "window_days": 56,
+      "issued_at": "2026-09-27T23:45:00+00:00",
+      "due": "2026-11-29T23:45:00+00:00",
+      "by": "2026-11-22T23:45:00+00:00",
+      "p": 0.024,
+      "word": "Very unlikely",
+      "k": 189,
+      "n": 7929,
+      "m": 244,
+      "few": false,
+      "cell": "q2|adcvd|proposal|none|56",
+      "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": "base_rate",
+      "measure_id": "adcvd-c-570-239",
+      "measure_title": "Certain Choline Salts from China (countervailing duty)",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": 0.0238
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "adcvd-c-570-239",
+       "instrument_official": "adcvd",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2026-11-22T23:45:00+00:00"
+      },
+      "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+      "said": "244 measures have stood at this step since 2025; in 189 of their 7,929 weeks there, the measure was in force within 8 weeks.",
+      "enough": true
+     },
+     {
+      "question": "q2",
+      "text": "In force by 20 Dec 2026",
+      "window_days": 84,
+      "issued_at": "2026-09-27T23:45:00+00:00",
+      "due": "2026-12-27T23:45:00+00:00",
+      "by": "2026-12-20T23:45:00+00:00",
+      "p": 0.083,
+      "word": "Very unlikely",
+      "k": 631,
+      "n": 7608,
+      "m": 234,
+      "few": false,
+      "cell": "q2|adcvd|proposal|none|84",
+      "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": "base_rate",
+      "measure_id": "adcvd-c-570-239",
+      "measure_title": "Certain Choline Salts from China (countervailing duty)",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": 0.0829
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "adcvd-c-570-239",
+       "instrument_official": "adcvd",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2026-12-20T23:45:00+00:00"
+      },
+      "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+      "said": "234 measures have stood at this step since 2025; in 631 of their 7,608 weeks there, the measure was in force within 12 weeks.",
+      "enough": true
+     }
+    ],
+    "storylines": [],
+    "n_storylines": 0,
+    "reports": 0,
+    "cases": [
+     {
+      "measure_id": "adcvd-c-570-239",
+      "title": "Certain Choline Salts from China (countervailing duty)",
+      "countries": [
+       "CN"
+      ],
+      "stage": "proposal",
+      "passed_at": null,
+      "effective_at": null,
+      "next_date": "2026-11-23T23:59:00+00:00",
+      "next_date_kind": "commerce_preliminary",
+      "next_date_label": "Commerce's preliminary determination due",
+      "passed_date": null,
+      "passed_date_kind": null,
+      "passed_date_label": null,
+      "due_date": null,
+      "due_date_kind": null,
+      "due_date_label": null,
+      "due_date_note": null,
+      "due_until": null,
+      "n_documents": 6,
+      "kind": "CVD",
+      "landed": null,
+      "questions": [
+       {
+        "question": "q2",
+        "text": "In force by 22 Nov 2026",
+        "window_days": 56,
+        "issued_at": "2026-09-27T23:45:00+00:00",
+        "due": "2026-11-29T23:45:00+00:00",
+        "by": "2026-11-22T23:45:00+00:00",
+        "p": 0.024,
+        "word": "Very unlikely",
+        "k": 189,
+        "n": 7929,
+        "m": 244,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|56",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-c-570-239",
+        "measure_title": "Certain Choline Salts from China (countervailing duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0238
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-c-570-239",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2026-11-22T23:45:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "244 measures have stood at this step since 2025; in 189 of their 7,929 weeks there, the measure was in force within 8 weeks.",
+        "enough": true
+       },
+       {
+        "question": "q2",
+        "text": "In force by 20 Dec 2026",
+        "window_days": 84,
+        "issued_at": "2026-09-27T23:45:00+00:00",
+        "due": "2026-12-27T23:45:00+00:00",
+        "by": "2026-12-20T23:45:00+00:00",
+        "p": 0.083,
+        "word": "Very unlikely",
+        "k": 631,
+        "n": 7608,
+        "m": 234,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|84",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-c-570-239",
+        "measure_title": "Certain Choline Salts from China (countervailing duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0829
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-c-570-239",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2026-12-20T23:45:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "234 measures have stood at this step since 2025; in 631 of their 7,608 weeks there, the measure was in force within 12 weeks.",
+        "enough": true
+       }
+      ]
+     },
+     {
+      "measure_id": "adcvd-a-570-238",
+      "title": "Certain Choline Salts from China (antidumping duty)",
+      "countries": [
+       "CN"
+      ],
+      "stage": "proposal",
+      "passed_at": null,
+      "effective_at": null,
+      "next_date": "2026-12-01T23:59:00+00:00",
+      "next_date_kind": "commerce_preliminary",
+      "next_date_label": "Commerce's preliminary determination due",
+      "passed_date": null,
+      "passed_date_kind": null,
+      "passed_date_label": null,
+      "due_date": null,
+      "due_date_kind": null,
+      "due_date_label": null,
+      "due_date_note": null,
+      "due_until": null,
+      "n_documents": 5,
+      "kind": "AD",
+      "landed": null,
+      "questions": [
+       {
+        "question": "q2",
+        "text": "In force by 22 Nov 2026",
+        "window_days": 56,
+        "issued_at": "2026-09-27T23:45:00+00:00",
+        "due": "2026-11-29T23:45:00+00:00",
+        "by": "2026-11-22T23:45:00+00:00",
+        "p": 0.024,
+        "word": "Very unlikely",
+        "k": 189,
+        "n": 7929,
+        "m": 244,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|56",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-a-570-238",
+        "measure_title": "Certain Choline Salts from China (antidumping duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0238
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-a-570-238",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2026-11-22T23:45:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "244 measures have stood at this step since 2025; in 189 of their 7,929 weeks there, the measure was in force within 8 weeks.",
+        "enough": true
+       },
+       {
+        "question": "q2",
+        "text": "In force by 20 Dec 2026",
+        "window_days": 84,
+        "issued_at": "2026-09-27T23:45:00+00:00",
+        "due": "2026-12-27T23:45:00+00:00",
+        "by": "2026-12-20T23:45:00+00:00",
+        "p": 0.083,
+        "word": "Very unlikely",
+        "k": 631,
+        "n": 7608,
+        "m": 234,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|84",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-a-570-238",
+        "measure_title": "Certain Choline Salts from China (antidumping duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0829
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-a-570-238",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2026-12-20T23:45:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "234 measures have stood at this step since 2025; in 631 of their 7,608 weeks there, the measure was in force within 12 weeks.",
+        "enough": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "in_force": {
+  "total": 1,
+  "measures": 1,
+  "items": [
+   {
+    "measure_id": "adcvd-c-570-199",
+    "title": "Temporary Steel Fencing (antidumping and countervailing duty)",
+    "instrument": "adcvd",
+    "instrument_label": "Antidumping / countervailing duty",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "stage": "in_force",
+    "status": "active",
+    "in_force_evidence": "order",
+    "passed_at": "2026-03-13T12:45:09+00:00",
+    "effective_at": "2026-05-13T12:00:00+00:00",
+    "ended_at": null,
+    "next_date": null,
+    "next_date_kind": null,
+    "next_date_label": null,
+    "passed_date": null,
+    "passed_date_kind": null,
+    "passed_date_label": null,
+    "due_date": null,
+    "due_date_kind": null,
+    "due_date_label": null,
+    "due_date_note": null,
+    "due_until": null,
+    "documents": [
+     {
+      "date": "2026-05-12",
+      "source_label": "Federal Register",
+      "title": "Temporary Steel Fencing From the People's Republic of China: Antidumping Duty Order and Countervailing Duty Order",
+      "url": "https://www.federalregister.gov/documents/2026/05/13/2026-09460/temporary-steel-fencing-from-the-peoples-republic-of-china-antidumping-duty-order-and-countervailing",
+      "stage": "in_force"
+     },
+     {
+      "date": "2026-05-04",
+      "source_label": "Federal Register",
+      "title": "Temporary Steel Fencing From China; Determinations",
+      "url": "https://www.federalregister.gov/documents/2026/05/05/2026-08678/temporary-steel-fencing-from-china-determinations",
+      "stage": "passed"
+     },
+     {
+      "date": "2026-03-13",
+      "source_label": "Federal Register",
+      "title": "Temporary Steel Fencing From the People's Republic of China: Final Affirmative Countervailing Duy Determination and Final Affirmative Determination of Critical Circumstances, in Part",
+      "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05005/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-countervailing-duy",
+      "stage": "passed"
+     },
+     {
+      "date": "2026-03-13",
+      "source_label": "Federal Register",
+      "title": "Temporary Steel Fencing From the People's Republic of China: Final Affirmative Determination of Sales at Less Than Fair Value and Final Affirmative Determination of Critical Circumstances, in Part",
+      "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+      "stage": "passed"
+     },
+     {
+      "date": "2025-12-11",
+      "source_label": "Federal Register",
+      "title": "Temporary Steel Fencing From China; Revised Schedule for the Subject Proceeding",
+      "url": "https://www.federalregister.gov/documents/2025/12/12/2025-22621/temporary-steel-fencing-from-china-revised-schedule-for-the-subject-proceeding",
+      "stage": "procedural"
+     },
+     {
+      "date": "2025-11-25",
+      "source_label": "Federal Register",
+      "title": "Temporary Steel Fencing From China; Revised Schedule for the Subject Proceeding",
+      "url": "https://www.federalregister.gov/documents/2025/11/26/2025-21117/temporary-steel-fencing-from-china-revised-schedule-for-the-subject-proceeding",
+      "stage": "procedural"
+     }
+    ],
+    "n_documents": 18,
+    "as_of": "2026-09-27T23:45:00+00:00",
+    "product": "Temporary Steel Fencing",
+    "rates": [],
+    "read": {
+     "read_by": "model",
+     "model": "gemini-3.8-flash",
+     "prompt": "reading-v4",
+     "fingerprint": "a9c6e05c9afe2b46",
+     "rates": [
+      {
+       "rate": 49.19,
+       "status": "sets",
+       "applies_to": "Hebei Minmetals Co., Ltd.",
+       "applies_to_kind": "company",
+       "quote": "Hebei Minmetals Co., Ltd................................. 49.19",
+       "doc_id": "fr:2026-05005",
+       "date_of_document": "2026-03-13",
+       "measure_id": "adcvd-c-570-199",
+       "source_label": "Federal Register",
+       "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05005/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-countervailing-duy",
+       "read_by": "model"
+      },
+      {
+       "rate": 178.97,
+       "status": "sets",
+       "applies_to": "Shijiazhuang SD Company Ltd.",
+       "applies_to_kind": "company",
+       "quote": "Shijiazhuang SD Company Ltd............................. * 178.97",
+       "doc_id": "fr:2026-05005",
+       "date_of_document": "2026-03-13",
+       "measure_id": "adcvd-c-570-199",
+       "source_label": "Federal Register",
+       "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05005/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-countervailing-duy",
+       "read_by": "model"
+      },
+      {
+       "rate": 129.7,
+       "status": "sets",
+       "applies_to": "non-examine companies that demonstrated eligibility for separate-rate status",
+       "applies_to_kind": "company",
+       "quote": "We have assigned a separate rate of 129.70 percent to the non-examine companies that demonstrated eligibility for separate-rate status.",
+       "doc_id": "fr:2026-05004",
+       "date_of_document": "2026-03-13",
+       "measure_id": "adcvd-a-570-198",
+       "source_label": "Federal Register",
+       "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+       "read_by": "model"
+      },
+      {
+       "rate": 129.68,
+       "status": "sets",
+       "applies_to": "non-selected companies eligible for a separate rate (cash deposit rate adjusted for subsidy offsets)",
+       "applies_to_kind": "company",
+       "quote": "Hebei Minmetals Co., Ltd...................... | Huanghua Wangang Hardware Co., Ltd. | 129.70 | 129.68",
+       "doc_id": "fr:2026-05004",
+       "date_of_document": "2026-03-13",
+       "measure_id": "adcvd-a-570-198",
+       "source_label": "Federal Register",
+       "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+       "read_by": "model"
+      },
+      {
+       "rate": 184.27,
+       "status": "sets",
+       "applies_to": "China-Wide Entity",
+       "applies_to_kind": "company",
+       "quote": "China-Wide Entity............................. | ................................ | * 184.27 | 184.25",
+       "doc_id": "fr:2026-05004",
+       "date_of_document": "2026-03-13",
+       "measure_id": "adcvd-a-570-198",
+       "source_label": "Federal Register",
+       "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+       "read_by": "model"
+      },
+      {
+       "rate": 184.25,
+       "status": "sets",
+       "applies_to": "China-Wide Entity (cash deposit rate adjusted for subsidy offsets)",
+       "applies_to_kind": "company",
+       "quote": "China-Wide Entity............................. | ................................ | * 184.27 | 184.25",
+       "doc_id": "fr:2026-05004",
+       "date_of_document": "2026-03-13",
+       "measure_id": "adcvd-a-570-198",
+       "source_label": "Federal Register",
+       "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+       "read_by": "model"
+      }
+     ],
+     "countries": [],
+     "dates": {
+      "ahead": [],
+      "starts": [
+       {
+        "kind": "effective",
+        "date": "2026-03-16",
+        "time": "",
+        "what": "applicable date of final affirmative determination",
+        "quote": "DATES: Applicable March 16, 2026.",
+        "doc_id": "fr:2026-05005",
+        "date_of_document": "2026-03-13",
+        "measure_id": "adcvd-c-570-199",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05005/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-countervailing-duy",
+        "read_by": "model"
+       },
+       {
+        "kind": "effective",
+        "date": "2025-08-19",
+        "time": "",
+        "what": "start of AD provisional measures suspension of liquidation",
+        "quote": "Antidumping duties will be assessed on unliquidated entries of temporary steel fencing entered, or withdrawn from warehouse, for consumption on or after August 19, 2025",
+        "doc_id": "fr:2026-09460",
+        "date_of_document": "2026-05-12",
+        "measure_id": "adcvd-c-570-199",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/05/13/2026-09460/temporary-steel-fencing-from-the-peoples-republic-of-china-antidumping-duty-order-and-countervailing",
+        "read_by": "model"
+       },
+       {
+        "kind": "effective",
+        "date": "2025-06-20",
+        "time": "",
+        "what": "provisional measures suspension of liquidation began",
+        "quote": "entered, or withdrawn from warehouse, for consumption on or after June 20, 2025, the date of publication of the Preliminary Determination in the Federal Register.",
+        "doc_id": "fr:2026-05005",
+        "date_of_document": "2026-03-13",
+        "measure_id": "adcvd-c-570-199",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05005/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-countervailing-duy",
+        "read_by": "model"
+       },
+       {
+        "kind": "effective",
+        "date": "2025-05-21",
+        "time": "",
+        "what": "suspension of liquidation for China-wide entity (critical circumstances)",
+        "quote": "suspension of liquidation will continue with respect to all applicable entries of subject merchandise from the China-wide entity... which were entered, or withdrawn from warehouse, for consumption on or after May 21, 2025",
+        "doc_id": "fr:2026-05004",
+        "date_of_document": "2026-03-13",
+        "measure_id": "adcvd-a-570-198",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+        "read_by": "model"
+       },
+       {
+        "kind": "effective",
+        "date": "2025-02-04",
+        "time": "",
+        "what": "applicable date of the initiation",
+        "quote": "DATES: Applicable February 4, 2025.",
+        "doc_id": "fr:2025-02443",
+        "date_of_document": "2025-02-10",
+        "measure_id": "adcvd-c-570-199",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2025/02/11/2025-02443/temporary-steel-fencing-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+        "read_by": "model"
+       },
+       {
+        "kind": "effective",
+        "date": "2025-01-15",
+        "time": "",
+        "what": "institution of countervailing and antidumping duty preliminary investigations",
+        "quote": "effective January 15, 2025, the Commission instituted countervailing duty investigation No. 701-TA-754 and antidumping duty investigation No. 731-TA-1732 (Preliminary)",
+        "doc_id": "fr:2025-03625",
+        "date_of_document": "2025-03-05",
+        "measure_id": "adcvd-c-570-199",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2025/03/06/2025-03625/temporary-steel-fencing-from-china",
+        "read_by": "model"
+       }
+      ],
+      "ends": [
+       {
+        "kind": "end",
+        "date": "2026-02-14",
+        "time": "",
+        "what": "end of AD provisional measures period",
+        "quote": "Therefore, the six-month period beginning on the date of publication ended on February 14, 2026.",
+        "doc_id": "fr:2026-09460",
+        "date_of_document": "2026-05-12",
+        "measure_id": "adcvd-c-570-199",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/05/13/2026-09460/temporary-steel-fencing-from-the-peoples-republic-of-china-antidumping-duty-order-and-countervailing",
+        "read_by": "model"
+       },
+       {
+        "kind": "end",
+        "date": "2025-10-18",
+        "time": "",
+        "what": "provisional measures discontinued",
+        "quote": "discontinue the suspension of liquidation of all entries of subject merchandise entered or withdrawn from warehouse, on or after October 18, 2025, the first day provisional measures were no longer in effect",
+        "doc_id": "fr:2026-05005",
+        "date_of_document": "2026-03-13",
+        "measure_id": "adcvd-c-570-199",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05005/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-countervailing-duy",
+        "read_by": "model"
+       }
+      ],
+      "more": 24
+     },
+     "review": [
+      "dates"
+     ]
+    },
+    "headings": [
+     "7308",
+     "7323",
+     "7326"
+    ],
+    "n_headings": 3,
+    "n_headings_shared": 0,
+    "changed_at": "2026-05-13T12:00:00+00:00",
+    "cbp": null,
+    "match": {
+     "goods": "hs4",
+     "headings": [
+      "7308"
+     ],
+     "lane": {
+      "good": "steel fencing",
+      "use": "resale",
+      "origin": "CN",
+      "dest": "US",
+      "side": "buy"
+     }
+    },
+    "also": [],
+    "landed": null,
+    "questions": [],
+    "storylines": [],
+    "n_storylines": 0,
+    "reports": 0,
+    "cases": [
+     {
+      "measure_id": "adcvd-c-570-199",
+      "title": "Temporary Steel Fencing from China (countervailing duty)",
+      "countries": [
+       "CN"
+      ],
+      "stage": "in_force",
+      "passed_at": "2026-03-13T12:45:09+00:00",
+      "effective_at": "2026-05-13T12:00:00+00:00",
+      "next_date": null,
+      "next_date_kind": null,
+      "next_date_label": null,
+      "passed_date": null,
+      "passed_date_kind": null,
+      "passed_date_label": null,
+      "due_date": null,
+      "due_date_kind": null,
+      "due_date_label": null,
+      "due_date_note": null,
+      "due_until": null,
+      "n_documents": 20,
+      "kind": "CVD",
+      "landed": null,
+      "questions": []
+     },
+     {
+      "measure_id": "adcvd-a-570-198",
+      "title": "Temporary Steel Fencing from China (antidumping duty)",
+      "countries": [
+       "CN"
+      ],
+      "stage": "in_force",
+      "passed_at": "2026-03-13T12:45:09+00:00",
+      "effective_at": "2026-05-13T12:00:00+00:00",
+      "next_date": null,
+      "next_date_kind": null,
+      "next_date_label": null,
+      "passed_date": null,
+      "passed_date_kind": null,
+      "passed_date_label": null,
+      "due_date": null,
+      "due_date_kind": null,
+      "due_date_label": null,
+      "due_date_note": null,
+      "due_until": null,
+      "n_documents": 20,
+      "kind": "AD",
+      "landed": null,
+      "questions": []
+     }
+    ]
+   }
+  ]
+ },
+ "unconfirmed": {
+  "total": 0,
+  "items": []
+ }
+}

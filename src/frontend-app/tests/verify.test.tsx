@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { days, onWhom, standing } from "../src/components/Verify";
 import { POLL_MS } from "../src/pages/VerifyPage";
 import type { VerifyMeasure, VerifyResult, VerifyRun, VerifyStatus, VerifyStep } from "../src/types";
+import runs from "./fixtures/verify-runs-2026-12-01.json";
 import { renderAt } from "./helpers";
 
 /** Check a report (docs/official-verification/PLAN_VERIFY.md, step 6): the reader gives a link or a text, sees the
@@ -173,7 +174,7 @@ describe("Check a report", () => {
       + "about a new step on one of them, such as a new rate, a later start or more goods, the measure is official and the step is not yet.");
     const [a, b] = within(looked).getAllByRole("listitem");
     expect(within(a).getByRole("link", { name: STEEL.title! })).toHaveAttribute("href", expect.stringMatching(/^\/explore\?q=Adjusting%20Imports%20Steel/));
-    expect(a).toHaveTextContent("Section 232 (national security) · In force since 4 Jun 2026 · All trading partners · next official date 12 Jan 2027");
+    expect(a).toHaveTextContent("Section 232 (national security) · In force since 4 Jun 2026 · All trading partners · next official date: 12 Jan 2027, comments close");
     expect(b).toHaveTextContent("Decided 14 Jan 2026; no start date yet · China and Taiwan");
     expect(within(sheet).queryByRole("table")).not.toBeInTheDocument();        // no comparison: nothing ties them to the report
     // it comes after what would make it official, and before how the check was made
@@ -283,6 +284,66 @@ describe("Check a report", () => {
     const a = within(nav).getByRole("link", { name: "Check a report" });
     expect(a).toHaveAttribute("href", "/verify");
     expect(a).toHaveAttribute("aria-current", "page");
+  });
+});
+
+/* Answers as GET /v2/verify/{id} serves them, for states today's data lacks (tests/fixtures/verify-runs-2026-12-01.json):
+ * the report, the model's answer and the trail are made up; every measure in them is the API's own, built on the real
+ * record as of 1 December 2026, except the Brazil measure's line of how it landed (no such line exists locally). */
+const RUNS = runs as unknown as Record<string, VerifyRun>;
+
+describe("Check a report, with the record's dates, how a measure landed, and what a model read", () => {
+  it("gives each measure its dates, a notice awaited included, never said as passed", async () => {
+    stub((_m, p) => (p === "/v2/verify/f1a7c0de0001" ? RUNS.f1a7c0de0001 : undefined));
+    renderAt("/verify?run=f1a7c0de0001", null);
+    const sheet = await screen.findByRole("article", { name: "Answer: Official" });
+    const cvd = within(sheet).getByRole("region", { name: "Official measure: Certain Wooden Fence Components from China (countervailing duty)" });
+    expect(cvd.querySelector(".vf-key")).toHaveTextContent("Measure 1 of 2Proposednext date 7 Jan 2027");
+    expect(cvd).toHaveTextContent("Next official date: 7 Jan 2027, Commerce's preliminary determination due. "
+      + "Notice awaited: 30 Nov 2026, USITC determination due: no notice printed yet.");
+    expect(cvd).not.toHaveTextContent(/passed/i);
+    expect(within(sheet).getByRole("region", { name: "Official measure: Certain Wooden Fence Components from China (antidumping duty)" }))
+      .toHaveTextContent("Next official date: 23 Mar 2027, Commerce's preliminary determination due. Notice awaited: 30 Nov 2026");
+  });
+
+  it("marks the values a model read, after the record's facts, a few of them with a count of the rest", async () => {
+    stub((_m, p) => (p === "/v2/verify/f1a7c0de0001" ? RUNS.f1a7c0de0001 : undefined));
+    renderAt("/verify?run=f1a7c0de0001", null);
+    const sheet = await screen.findByRole("article", { name: "Answer: Official" });
+    const cvd = within(sheet).getByRole("region", { name: /countervailing duty\)$/ });
+    const read = within(cvd).getByRole("group", { name: "Read by a model from its documents" });
+    expect(read.querySelector(".lbl")).toHaveTextContent("Read by a model");
+    expect([...read.querySelectorAll("details.mv > summary")].map((s) => s.textContent)).toEqual([
+      "3 Dec 2026, 5:00 p.m. ET: comments or briefs due · scope rebuttal comments deadline",
+      "latest start 3 Nov 2026: applies from · Applicable date of initiation"]);
+    expect(read).toHaveTextContent("And 8 more dates read from its documents.");
+    const value = read.querySelector<HTMLDetailsElement>("details.mv")!;
+    await userEvent.click(value.querySelector("summary")!);
+    expect(value.querySelector("blockquote")).toHaveTextContent("must be filed by 5:00 p.m. ET on December 3, 2026");
+    expect(within(value).getByRole("link", { name: "Federal Register, 6 Nov 2026" })).toBeInTheDocument();
+    // the record's documents come before
+    expect(cvd.querySelector(".vf-docs, ul")!.compareDocumentPosition(read) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says how a decided measure landed against what the reports had announced, and holds back review marks", async () => {
+    stub((_m, p) => (p === "/v2/verify/f1a7c0de0002" ? RUNS.f1a7c0de0002 : undefined));
+    renderAt("/verify?run=f1a7c0de0002", null);
+    const sheet = await screen.findByRole("article", { name: "Answer: Official" });
+    const m = within(sheet).getByRole("region", { name: /^Official measure: Brazil's Acts/ });
+    expect(m.querySelector(".landed")).toHaveTextContent("Announced, then decidedAnnounced 25% from 22 July 2026; decided 25% from 22 July 2026.");
+    // nothing a model read is listed here (only dates past, and a mark for review, which stays off a check)
+    expect(within(m).queryByRole("group", { name: "Read by a model from its documents" })).toBeNull();
+    expect(m).not.toHaveTextContent("A model read other");
+  });
+
+  it("lists a measure the check opened with the date that passed with no document since", async () => {
+    stub((_m, p) => (p === "/v2/verify/f1a7c0de0003" ? RUNS.f1a7c0de0003 : undefined));
+    renderAt("/verify?run=f1a7c0de0003", null);
+    const sheet = await screen.findByRole("article", { name: "Answer: Reported only" });
+    const looked = within(sheet).getByRole("region", { name: "Measures the check looked at" });
+    const [coal] = within(looked).getAllByRole("listitem");
+    expect(coal).toHaveTextContent("Section 232 investigation of imports of Anthracite Coal");
+    expect(coal).toHaveTextContent("Section 232 (national security) · Proposed or under investigation · All trading partners · date passed: 21 Jul 2026, comments closed: no document since");
   });
 });
 

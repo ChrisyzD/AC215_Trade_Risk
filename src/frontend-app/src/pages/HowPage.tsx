@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
-import { StageLegend } from "../components/visual";
+import { Seal, StageLegend } from "../components/visual";
 import { presets } from "../presets";
 import { useApp } from "../state";
 import type { Explain, ExplainCall, StoryMatch } from "../types";
@@ -36,11 +36,11 @@ export function HowPage() {
     <>
       <section className="stack" style={{ gap: 16, paddingTop: 8 }}>
         <h1 className="h1">How it works</h1>
-        <p className="lede">We read the world's trade news every 15 minutes, keep what is about trade policy or supply routes, and show you only what lands on your goods and lanes.</p>
-        <ol className="how-flow" aria-label="From the news to your page">
+        <p className="lede">We start from the official record of US measures on your goods, check the world's trade news against it, and show you what lands on your goods and lanes.</p>
+        <ol className="how-flow" aria-label="From the documents and the news to your page">
           <li>
             <h2 className="h3">What we read</h2>
-            <p>News from around the world as it is published, every 15 minutes, through GDELT: a public index that lists new online news articles in over 100 languages. Not official notices: we do not read the Federal Register or customs messages for the news page.</p>
+            <p>The official documents of US trade measures, every hour: the Federal Register, the White House, USTR, CBP's messages to importers and the USITC. And news from around the world as it is published, every 15 minutes, through GDELT: a public index that lists new online news articles in over 100 languages.</p>
           </li>
           <li>
             <h2 className="h3">What we keep</h2>
@@ -52,7 +52,7 @@ export function HowPage() {
           </li>
           <li>
             <h2 className="h3">What you see</h2>
-            <p>Only what lands on your goods and routes: a measure by or on a country you trade with on goods like yours, or a disruption at one end of your route or on a strait it passes. A model reads each match and writes why it matters to you.</p>
+            <p>First the official US measures on your goods, each with the news about it. Then reports of a US measure that no official document stands behind yet, closed until you open them. Then the rest of the news that lands on your goods and routes: a measure by or on a country you trade with, or a disruption at one end of your route or on a strait it passes. A model reads each match and writes why it matters to you.</p>
           </li>
         </ol>
       </section>
@@ -62,6 +62,7 @@ export function HowPage() {
         <p className="muted" style={{ margin: 0, maxWidth: "72ch" }}>A government measure moves along four stages. The colour warms as it gets closer to being applied at the border.</p>
         <StageLegend />
         <ul className="how-scale">
+          <li><span className="status soon"><Seal />Official: decided</span><span>A US measure in the official record: the stage its own documents give, whatever the reports say.</span></li>
           <li><span className="status act"><i aria-hidden />In force</span><span>Reports say it applies now.</span></li>
           <li><span className="status soon"><i aria-hidden />Adopted, not yet in force</span><span>Decided, with a later effective date.</span></li>
           <li><span className="status watch"><i aria-hidden />Proposed</span><span>Also <b>Rumoured</b> and <b>In talks</b>: not law.</span></li>
@@ -74,7 +75,7 @@ export function HowPage() {
 
       <section className="card" aria-labelledby="how-groups">
         <h2 className="h2" id="how-groups">What the groups mean</h2>
-        <p className="muted" style={{ margin: 0, maxWidth: "72ch" }}>The news page sorts every update into six groups, the strongest first. Law comes before talk.</p>
+        <p className="muted" style={{ margin: 0, maxWidth: "72ch" }}>Below your measures and the unconfirmed news, the other updates are sorted into six groups, the strongest first. Law comes before talk.</p>
         <ul className="how-groups">
           <li className="tier-group now"><i className="tier-mark" aria-hidden="true" /><b>In effect or under way</b><span>In force, or a disruption that is happening.</span></li>
           <li className="tier-group soon"><i className="tier-mark" aria-hidden="true" /><b>Adopted, not yet in force</b><span>Decided, with the date ahead.</span></li>
@@ -93,7 +94,7 @@ export function HowPage() {
           </div>
           <div className="how-card">
             <dt>Which official measures are yours</dt>
-            <dd>The first page starts from the official record of US measures (the Federal Register, the White House, CBP and the USITC), not from the news, so a measure is listed whether or not anyone has written about it. A measure is yours when it names one of your countries, or every trading partner, and your goods: an HS heading of yours is on its list, or on the list of a document it shares with other measures. For a Section 232 action, a safeguard and an antidumping or countervailing case, the product it names counts too; a title's words never do. Each row says which. Antidumping and countervailing cases on the same product are one row. A measure whose documents state no goods is listed on the country and the legal basis alone, and says so. Reports of a US measure with no official document are kept apart, under “Unconfirmed news”.</dd>
+            <dd>The first page starts from the official record of US measures (the Federal Register, the White House, USTR, CBP and the USITC), not from the news, so a measure is listed whether or not anyone has written about it. A measure is yours when it names one of your countries, or every trading partner, and your goods: an HS heading of yours is on its list, or on the list of a document it shares with other measures. For a Section 232 action, a safeguard and an antidumping or countervailing case, the product it names counts too; a title's words never do. Each row says which. Antidumping and countervailing cases on the same product are one row. A measure whose documents state no goods is listed on the country and the legal basis alone, and says so. Reports of a US measure with no official document are kept apart, under “Unconfirmed news”.</dd>
           </div>
           <div className="how-card">
             <dt>When an alert is raised</dt>
@@ -101,7 +102,27 @@ export function HowPage() {
           </div>
           <div className="how-card">
             <dt>What may happen next</dt>
-            <dd>An update about a US measure first says what the official record holds: the measure, the step it has reached and its documents, or “No official document yet”. One thing is forecast, and only for a measure that is in the record and not yet in force: whether its duties are collected by a date 8 or 12 weeks ahead, as how often measures at the same step were, not a model of this one. An update that is only reported gets a count instead: how many past reports like it got an official document within 90 days.</dd>
+            <dd>
+              A measure in the official record that is not yet in force gets one forecast: whether it is in force (on a news update, whether its duties
+              are collected) by a date 8 weeks and one 12 weeks ahead. First comes the step it stands at, such as “Section 232 measure proposed, no start
+              set”. Then, for each date, a sentence about past measures at that step: <b>“13 measures have stood at this step since 2025; in 33 of their
+              559 weeks there, the measure was in force within 8 weeks.”</b> It counts weeks: each week a past measure spent at that step, in the official
+              record since 2025, is one (559 here), and 33 are those after which the measure was in force within 8 weeks. The percentage beside it is
+              that share, 6%: how often it happened before, not a model of this measure. Where fewer than 10 measures have stood at the step, no
+              percentage is given and the sentence says so. An update that is only reported gets a count instead: how many past reports like it got an official document within 90 days.
+            </dd>
+          </div>
+          <div className="how-card">
+            <dt>“Read by a model”</dt>
+            <dd>
+              Our rules read each official document for a measure's rates, the countries it falls on and its dates. Where they read none in a document, a
+              model (Google Gemini) read it, once, and every value it found is checked to be in the document's words. These values are shown apart from the
+              record's own, marked “read by a model”, and each opens to the words it was read from and a link to the document. They are only shown: they
+              never decide which measures are yours, raise an alert, set a measure's next date or enter a forecast. On 80 test documents, scored once:
+              <b> all of the rates</b> it read were right (it found 97% of them), <b>96% of the countries</b> (it found all of them) and <b>89.7% of the
+              dates</b> (it found 91%). Dates fell just short of the 90% we asked of a value before showing it; we show them anyway, so check a date in
+              its document before you plan by it. A date is what its document said that day: a later notice may have moved it.
+            </dd>
           </div>
           <div className="how-card">
             <dt>Where it can differ or miss</dt>
@@ -109,7 +130,7 @@ export function HowPage() {
           </div>
           <div className="how-card">
             <dt>What it cannot tell you</dt>
-            <dd>The exact duty rate, the legal reference, or whether goods already in transit are covered: these are in the linked reports and the official notice. A report can be wrong, and so can our reading of it. Confirm with your broker before you act.</dd>
+            <dd>Whether your own goods fall under a measure's legal text, or whether goods already in transit are covered: the rates and dates shown come from the documents, but a later notice can change them, and our reading of a document or a report can be wrong. Confirm with your broker before you act.</dd>
           </div>
           <div className="how-card wide">
             <dt>Who runs it</dt>

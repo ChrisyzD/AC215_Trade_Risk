@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { country, fmt, joinNames, plural, stamp, topicText } from "../format";
 import type { MeasureCase, MeasureMatch, MeasureStoryline, UserMeasure, UserMeasures } from "../types";
+import { dueText, dueWord, firstRated, LandedFull, ModelValues, NextQuestions, nextText, nextWord, passedText, passedWord, q2Text } from "./record";
 import { Hit, Seal, StageRail } from "./visual";
 
 /* "Your measures" (step 2 of docs/official-verification/PLAN_V2.md): the first page starts from the official US
@@ -50,20 +51,16 @@ export function measureTone(m: UserMeasure): Tone {
   return m.stage === "in_force" ? "act" : m.stage === "passed" ? "soon" : "watch";
 }
 
-/** What the next official date is the date of: the record's own words for it. An export rule has no duties to start. */
-function nextWord(m: Pick<UserMeasure, "next_date_kind" | "next_date_label">, rule = false): string {
-  const kind = m.next_date_kind ?? "";
-  if (rule && kind === "scheduled_effective") return "rule starts";
-  if (rule && kind === "scheduled_end") return "rule ends";
-  const words: Record<string, string> = {
-    scheduled_effective: "duties start", scheduled_end: "duties end", comments_close: "comments close", itc_vote: "USITC vote",
-  };
-  return m.next_date_label || words[kind] || "next step";
-}
+const isRule = (m: { instrument?: string }) => m.instrument === "export_control";
 
 type Standing = Pick<MeasureCase, "stage" | "passed_at" | "effective_at">;
 const STEP: Record<string, string> = { proposal: "Proposed", passed: "Decided", in_force: "In force" };
 const KIND: Record<string, string> = { AD: "Antidumping duty", CVD: "Countervailing duty" };
+
+/** One case of a row, by its kind and countries: "Antidumping duty, China". */
+function caseName(c: MeasureCase): string {
+  return `${KIND[c.kind ?? ""] ?? "Case"}, ${joinNames(c.countries.map(country))}`;
+}
 
 /** Where one measure stands, in the record's own steps. A start still ahead is a start, never "in force from". */
 function standingOf(m: Standing): string {
@@ -121,7 +118,9 @@ export function meets(m: Pick<UserMeasure, "match" | "also"> & { n_headings?: nu
   });
 }
 
-/** The official date a row turns on: the next one ahead for a measure in process, or since when it is in force. */
+/** The official date a row turns on: the next one ahead for a measure in process, or since when it is in force. With
+ *  none ahead, a determination whose notice is awaited (due, never "passed"), then the last date that went by with no
+ *  document since, drawn as no longer ahead. */
 function When({ m }: { m: UserMeasure }) {
   const date = (iso: string) => {
     const [d, mon, y] = fmt(iso).split(" ");
@@ -132,7 +131,9 @@ function When({ m }: { m: UserMeasure }) {
     const since = [m.effective_at, ...(m.cases ?? []).map((c) => c.effective_at)].filter((x): x is string => !!x).sort()[0];
     return <div className="mrow-when"><span className="k">In force since</span>{since ? date(since) : <span className="n">date not read</span>}</div>;
   }
-  if (m.next_date) return <div className="mrow-when ahead"><span className="k">{cap(nextWord(m, m.instrument === "export_control"))}</span>{date(m.next_date)}</div>;
+  if (m.next_date) return <div className="mrow-when ahead"><span className="k">{cap(nextWord(m, isRule(m)))}</span>{date(m.next_date)}</div>;
+  if (m.due_date) return <div className="mrow-when due"><span className="k">{dueWord(m)}</span>{date(m.due_date)}<span className="n">{m.due_date_note ?? "no notice printed yet"}</span></div>;
+  if (m.passed_date) return <div className="mrow-when none passed"><span className="k">{passedWord(m)}</span>{date(m.passed_date)}<span className="n">no document since</span></div>;
   return <div className="mrow-when none"><span className="k">Next date</span><span className="n">none set</span></div>;
 }
 
@@ -188,6 +189,13 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
   const loose = lanes.every((l) => l.goods === "words" || l.goods === "unstated");
   const inForce = m.stage === "in_force";
   const older = m.n_documents - m.documents.length;
+  const due = dueText(m, true);
+  const gone = passedText(m);
+  // in a row of cases, a value a model read says whose it is
+  const whose = m.cases ? (id: string) => {
+    const c = m.cases!.find((x) => x.measure_id === id);
+    return c ? `${caseName(c)[0].toLowerCase()}${caseName(c).slice(1)}` : null;
+  } : undefined;
   return (
     <div className="upd-detail m-detail">
       <section role="group" aria-label="How it meets your trade">
@@ -204,8 +212,10 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
             {m.cases.map((c) => (
               <li key={c.measure_id}>
                 <span>
-                  <span className="semibold">{KIND[c.kind ?? ""] ?? "Case"}, {joinNames(c.countries.map(country))}</span>{" "}
-                  <span className="muted">· {standingOf(c)}{c.next_date ? ` · next: ${fmt(c.next_date)}, ${nextWord(c)}` : ""}</span>
+                  <span className="semibold">{caseName(c)}</span>{" "}
+                  <span className="muted">· {[standingOf(c), c.next_date ? `next: ${nextText(c)}` : "", dueText(c) ? `notice awaited: ${dueText(c)}` : "",
+                    passedText(c) ? `date passed: ${passedText(c)}` : ""].filter(Boolean).join(" · ")}</span>
+                  {c.landed?.text && <span className="small" style={{ display: "block" }}>{c.landed.text}</span>}
                 </span>
                 <Link to={exploreLink(c.title)} className="small">Its timeline</Link>
               </li>
@@ -219,8 +229,11 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
           <dt>Legal basis</dt><dd>{m.instrument_label}</dd>
           <dt>Applies to</dt><dd>{where(m)}</dd>
           <dt>Step reached</dt><dd>{measureStanding(m)}</dd>
-          {!inForce && <><dt>Next official date</dt><dd>{m.next_date ? `${fmt(m.next_date)}, ${nextWord(m, m.instrument === "export_control")}` : "None set in its documents"}</dd></>}
+          {!inForce && <><dt>Next official date</dt><dd>{nextText(m, isRule(m)) ?? "None set in its documents"}</dd></>}
+          {due && <><dt>Notice awaited</dt><dd>{due}</dd></>}
+          {gone && <><dt>Date passed</dt><dd>{gone}</dd></>}
           {(inForce || m.rates.length > 0) && <><dt>Rate</dt><dd>{m.rates.length ? m.rates.map((r) => `${r}%`).join(", ") : "Not read from its documents"}</dd></>}
+          {m.landed?.text && <><dt>Announced, then decided</dt><dd><LandedFull landed={m.landed} /></dd></>}
           <dt>HS headings</dt>
           <dd>
             {m.n_headings ? `${m.headings.join(", ")}${m.n_headings > m.headings.length ? ` and ${m.n_headings - m.headings.length} more` : ""}` : "None listed in its own documents"}
@@ -237,6 +250,10 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
           )}
         </dl>
       </section>
+      <NextQuestions
+        asked={m.cases ? m.cases.map((c) => ({ key: c.measure_id, label: caseName(c), questions: c.questions })) : [{ key: m.measure_id, label: null, questions: m.questions }]}
+        same={(n) => `The same for each of its ${n} cases.`} />
+      <ModelValues read={m.read} full whose={whose} />
       <section role="group" aria-label="Official documents">
         <h4>Official documents, newest first ({m.documents.length} of {m.n_documents})</h4>
         <ul className="reports">
@@ -298,7 +315,7 @@ export function YourMeasures({ data, name, picked, onPick, detail }: {
       <div className="section-head" style={{ padding: 0 }}>
         <h2 className="h2 lead-h">Your measures</h2>
         <span className="muted s15">
-          Official US measures on your goods, read from the Federal Register, the White House, CBP and the USITC{data.as_of ? ` as of ${fmt(data.as_of)}` : ""}.
+          Official US measures on your goods, read from the Federal Register, the White House, USTR, CBP and the USITC{data.as_of ? ` as of ${fmt(data.as_of)}` : ""}.
           Each is listed whether or not any news is about it.
         </span>
       </div>
@@ -335,8 +352,12 @@ export function YourMeasures({ data, name, picked, onPick, detail }: {
 export function measureText(m: UserMeasure, name: Name): string {
   const [first] = meets(m, name);
   const doc = m.documents[0];
+  const q = firstRated(m.questions);
   return `- [Official: ${measureStanding(m).replace(/^./, (c) => c.toLowerCase())}] ${m.title} (${m.cases ? `${m.cases.length} cases, from ${joinNames(m.countries.map(country))}` : m.instrument_label}). On ${first.text}: ${first.how}.`
-    + `${m.stage !== "in_force" && m.next_date ? ` Next official date: ${fmt(m.next_date)}, ${nextWord(m, m.instrument === "export_control")}.` : ""}`
+    + `${m.stage !== "in_force" && m.next_date ? ` Next official date: ${nextText(m, isRule(m))}.` : ""}`
+    + `${dueText(m) ? ` Notice awaited: ${dueText(m)}.` : ""}${passedText(m) ? ` Date passed: ${passedText(m)}.` : ""}`
+    + `${m.landed?.text ? ` ${m.landed.text}` : ""}`
+    + `${q ? ` ${q2Text(q)}` : ""}`
     + `${doc ? ` Latest document: ${fmt(doc.date)}, ${doc.source_label}${doc.url ? `, ${doc.url}` : ""}.` : ""}`
     + ` ${m.reports ? `${m.reports} news ${plural(m.reports, "report")} about it` : "No news about it"}.`;
 }

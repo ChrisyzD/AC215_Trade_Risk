@@ -4,17 +4,19 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { country, fmt, plural } from "../format";
 import { useAsync } from "../state";
-import type { OfficialEvent, OfficialList, OfficialMeasure, OfficialStage } from "../types";
+import type { OfficialDate, OfficialEvent, OfficialList, OfficialMeasure, OfficialStage } from "../types";
+import { short } from "./Measures";
+import { datesText, LandedLine, ModelValues, readCount } from "./record";
 import { Loading, Problem } from "./Shell";
+import { days } from "./Verify";
 import { StageRail } from "./visual";
 
 const STAGES: [OfficialStage | "", string][] = [["", "All"], ["proposal", "Proposed"], ["passed", "Decided"], ["in_force", "In force"]];
 const EVENT: Record<string, string> = {
   proposal: "Proposed", passed: "Decided", in_force: "In force", ended: "Ended", procedural: "Step", scheduled: "Ahead",
 };
-const NEXT: Record<string, string> = {
-  scheduled_effective: "duties start", scheduled_end: "duties end", comments_close: "comments close", itc_vote: "ITC vote",
-};
+/** How one of a measure's dates stands at the record's time, in a word. */
+const DATE_STATUS: Record<OfficialDate["status"], string> = { upcoming: "Ahead", due: "Notice awaited", passed: "Passed", closed: "Closed" };
 const EVIDENCE: Record<string, string> = {
   cbp: "CBP's own notices confirm the duties are collected.",
   text: "The start date is the signed text's; no CBP notice for it is in our archive yet.",
@@ -51,11 +53,45 @@ function Event({ e }: { e: OfficialEvent }) {
   );
 }
 
+/** One of a measure's official dates, with how it stands: ahead, a notice awaited, passed with no document since, or
+ *  closed (on its own day, as a hearing is, or by a later document: the step taken, or a notice that moved it; named
+ *  when it is on the measure's own timeline). A date the rules reckoned rather than read says how ("65 days after
+ *  the initiation"). */
+function DateRow({ d, timeline }: { d: OfficialDate; timeline: OfficialEvent[] }) {
+  const doc = d.closed_by ? timeline.find((e) => e.doc_id === d.closed_by) : undefined;
+  // closed before its day (a notice moved it, or the step came early): the date it was, not "was due"
+  const early = d.status === "closed" && d.closed_at != null && d.closed_at.slice(0, 10) < d.at.slice(0, 10);
+  const what = d.status === "upcoming" || early ? d.label
+    : d.status === "due" ? `${d.label}: ${d.note_due ?? "no notice printed yet"}${d.due_until ? ` (it may still be printed until ${fmt(d.due_until)})` : ""}`
+    : d.status === "passed" ? `${d.label_passed}: no document since`
+    : d.label_passed;
+  const later = d.status === "closed" && d.closed_at != null && d.closed_at.slice(0, 10) !== d.at.slice(0, 10);
+  const rule = d.basis && d.basis !== "stated" ? `Set by rule: ${days(d.basis)}` : "";
+  return (
+    <li className={`timeline-row d-${d.status}`}>
+      <span className="timeline-date">{fmt(d.at)}</span>
+      <span className="timeline-what">
+        <span className="timeline-step">{DATE_STATUS[d.status] ?? d.status}</span>
+        <span>{what}</span>
+        {(rule || later) && (
+          <span className="small muted">
+            {rule}{rule && later ? "; " : ""}
+            {later && (doc ? <>{rule ? "c" : "C"}losed by {doc.url ? <a href={doc.url} target="_blank" rel="noreferrer" title={doc.title}>{short(doc.title, 90)}</a> : short(doc.title, 90)}, {fmt(d.closed_at!)}</>
+              : `${rule ? "c" : "C"}losed by a later document, ${fmt(d.closed_at!)}`)}
+          </span>
+        )}
+      </span>
+    </li>
+  );
+}
+
 /** How far along the four steps an official measure is: the record starts at "proposed", never at a rumour. */
 const AT: Record<string, number> = { proposal: 1, passed: 2, in_force: 3 };
 
 function Item({ m }: { m: OfficialMeasure }) {
-  const next = m.next_date && m.next_date_kind ? `Next: ${NEXT[m.next_date_kind] ?? m.next_date_kind} ${fmt(m.next_date)}` : null;
+  const dates = m.status === "active" ? datesText(m, m.instrument === "export_control") : [];
+  const ahead = (m.dates ?? []).filter((d) => d.status === "upcoming").length;
+  const read = readCount(m.read);
   return (
     <article className="measure-item" aria-label={m.title}>
       <div className="chips">
@@ -66,14 +102,26 @@ function Item({ m }: { m: OfficialMeasure }) {
       </div>
       <h3 className="h3">{m.title}</h3>
       <div className="small muted">
-        {where(m)}
-        {next ? ` · ${next}` : ""}
-        {m.stage === "in_force" && m.in_force_evidence ? ` · ${EVIDENCE[m.in_force_evidence] ?? ""}` : ""}
+        {[where(m), ...dates.map((x) => x[0].toUpperCase() + x.slice(1)), m.stage === "in_force" && m.in_force_evidence ? EVIDENCE[m.in_force_evidence] ?? "" : ""]
+          .filter(Boolean).join(" · ")}
       </div>
+      <LandedLine landed={m.landed} />
       <details>
         <summary className="small">Timeline: {m.timeline.length} {plural(m.timeline.length, "entry", "entries")}</summary>
         <ol className="timeline">{m.timeline.map((e, i) => <Event key={`${e.doc_id}-${i}`} e={e} />)}</ol>
       </details>
+      {(m.dates ?? []).length > 0 && (
+        <details>
+          <summary className="small">Official dates: {m.dates.length}{ahead ? `, ${ahead} ahead` : ""}</summary>
+          <ol className="timeline">{m.dates.map((d) => <DateRow key={`${d.kind}-${d.at}`} d={d} timeline={m.timeline} />)}</ol>
+        </details>
+      )}
+      {read && (
+        <details>
+          <summary className="small">Read by a model from its documents: {read}</summary>
+          <ModelValues read={m.read} full title={false} />
+        </details>
+      )}
     </article>
   );
 }
@@ -116,8 +164,9 @@ export function OfficialRecord() {
         <div className="eyebrow">Explore</div>
         <h1 className="h1">US trade measures, 2025 to today.</h1>
         <p className="lede">
-          Read from the official record only: the Federal Register, the White House, CBP's messages to importers and the
-          USITC. Each step is dated and links to the document. Rebuilt every hour.
+          Read from the official documents only: the Federal Register, the White House, USTR, CBP's messages to importers
+          and the USITC. Each step is dated and links to the document; steps and dates are read by rules. Where the rules read no
+          rate, country or date, a model's reading is shown, marked as such. Rebuilt every hour.
         </p>
       </section>
       <form className="form" role="search" onSubmit={(e) => { e.preventDefault(); set("q", text.trim()); }}>

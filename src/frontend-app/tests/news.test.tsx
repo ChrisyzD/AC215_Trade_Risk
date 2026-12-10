@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { country, named, stamp, topicText } from "../src/format";
 import type { MatchingProfile, Profile } from "../src/types";
 import brief from "./fixtures/brief-2023-09-04.json";
+import cards from "./fixtures/cards-2026-09-27.json";
 import { PROFILE, renderAt, stubApi } from "./helpers";
 
 /** The news page and the box that leads to it, as docs/design/USER_RESEARCH.md sets them out: rows by legal standing,
@@ -47,6 +48,9 @@ function story(id: string, over: Record<string, unknown> = {}, line: Record<stri
     ...over,
   };
 }
+
+/** Three cards' storylines as POST /v2/stories sent them (Canada profile, the seed's 27 September): questions and official links. */
+const CARDS = cards as Record<string, Record<string, any> & { questions: unknown[] }>;
 
 const page = (items: unknown[]) => ({ days: ["20260926", "20260927"], stories: 974, checked: 24, method: "tuned", model: "m", failed: 0, source: "seed", as_of: "2026-09-27T23:45:00+00:00", items });
 const none = { ...brief, changed: [], watching: [], settled: [] };
@@ -102,7 +106,7 @@ describe("Stating your trade", () => {
     renderAt("/", null);
     const how = screen.getByRole("region", { name: "How to use" });
     expect(within(how).getAllByRole("listitem").slice(0, 3).map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/^Describe your business/), expect.stringMatching(/^Check what we understood/), expect.stringMatching(/^Read the updates that affect you/)]);
+      expect.stringMatching(/^Describe your business/), expect.stringMatching(/^Check what we understood/), expect.stringMatching(/^See what affects you/)]);
     const list = within(how).getByRole("list", { name: "Preset businesses" });
     expect(within(list).getAllByRole("button")).toHaveLength(4);
     await userEvent.click(within(list).getByRole("button", { name: /Energy importer, Japan/ }));
@@ -143,7 +147,8 @@ describe("The news page", () => {
     expect(facts).toHaveTextContent("Applies toCanada");
     expect(facts).toHaveTextContent("Goods mentionedalcohol, dairy and motorcycles (HS 2208) · as the reports word them, not the legal scope");
     expect(facts).toHaveTextContent("29 Sep 2026 is stated in 4 of 16 reports");
-    expect(facts).toHaveTextContent("The duty rate and whether goods already in transit are covered are not extracted");
+    expect(facts).toHaveTextContent("Read from news reports, not from an official notice. Whether goods already in transit are covered is not "
+      + "read from them: check the reports and ask your broker.");
     const why = within(row).getByText("Why you are shown this").parentElement!;
     expect(why).toHaveTextContent("The bans name auto parts; your parts from Canada would pay 50%.");
     expect(why).toHaveTextContent("Matched to your auto parts from Canada on the same HS heading, in the report “Report s1” (reuters.com).");
@@ -287,43 +292,86 @@ describe("The news page", () => {
     expect(group).not.toHaveTextContent("Next step");
   });
 
-  it("forecasts one thing, duties collected by a date, and shows no other question's percentage", async () => {
-    const q = (question: string, window_days: number | null, p: number, text: string, by: string, k: number, n: number, m: number) => ({
-      question, window_days, p, text, by, k, n, m, word: p >= 0.9 ? "Very likely" : p >= 0.1 ? "Unlikely" : "Very unlikely",
-      few: n < 10, issued_at: "2026-09-27T23:45:00+00:00", due: by, cell: "c", measure_id: question === "q2" ? "s338-x" : null,
-      measure_title: question === "q2" ? "Excluding Certain Canadian Products" : null, baselines: {},
-      similar: question === "q2" ? "other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on)"
-        : question === "q1" ? "news-only storylines about import measures" : "announced rates with no official measure yet",
+  it("forecasts one thing, duties collected by a date, said as a count of past measures, and no other question's percentage", async () => {
+    // the Canada Section 338 card as the API sent it: three measures, each rated at 8 weeks and too few at 12
+    const s338 = CARDS["20260927171500-92"];
+    const other = (question: string, window_days: number, p: number, text: string) => ({
+      question, window_days, p, text, by: "2026-12-26T23:45:00+00:00", k: 3, n: 9, m: 9, word: "Unlikely", few: true,
+      issued_at: "2026-09-27T23:45:00+00:00", due: "2026-12-26T23:45:00+00:00", cell: "c", measure_id: null, measure_title: null,
+      baselines: {}, similar: "s", step: null, said: null, enough: true, priced_by: "base_rate",
     });
-    const early = story("s5", {}, { stage: "passed", upcoming: null, questions: [
-      q("q2", 84, 0.99, "Duties collected by 20 Dec 2026", "2026-12-20T23:45:00+00:00", 29, 29, 9),
-      q("q2", 56, 0.99, "Duties collected by 22 Nov 2026", "2026-11-22T23:45:00+00:00", 38, 38, 12),
-      q("q3_rate", null, 0.33, "A rate lower than the announced 50%", "2026-12-25T00:00:00+00:00", 3, 9, 9),
-      q("q3_date", null, 0.4, "Takes effect later than the announced 1 Dec 2026", "2026-12-31T00:00:00+00:00", 4, 10, 10),
-    ] });
-    // only reported: the API still sends its three windows, and none is shown
+    const early = story("s5", {}, { ...s338, upcoming: null, questions: [...s338.questions,
+      other("q3_rate", 0, 0.33, "A rate lower than the announced 50%"), other("q3_date", 0, 0.4, "Takes effect later than the announced 1 Dec 2026")] });
+    // only reported: the API still sends Q1's windows, and none is shown
     const talk = story("s6", { title: "Report s6" }, { stage: "proposal", upcoming: null, topic: "tariffs by {US} on {CA}: lumber", questions: [
-      q("q1", 30, 0.05, "An official document within 30 days", "2026-10-27T23:45:00+00:00", 9, 203, 203),
-      q("q1", 90, 0.09, "An official document within 90 days", "2026-12-26T23:45:00+00:00", 10, 117, 117),
-    ] });
+      other("q1", 30, 0.05, "An official document within 30 days"), other("q1", 90, 0.09, "An official document within 90 days")] });
     stubApi(api([early, talk]));
     renderAt("/", TRADER);
-    const group = await screen.findByRole("region", { name: "Adopted, not yet in force" });
-    // the row: the forecast an importer times orders by, with its count
-    expect(group).toHaveTextContent("Duties collected by 22 Nov 2026Very likely, 99% (38 of 38 similar came true)");
-    await userEvent.click(within(group).getByText("Details and reports"));
-    const next = within(group).getByRole("group", { name: "What may happen next" });
-    expect(next).toHaveTextContent("Duties collected by 22 Nov 2026: 99%; by 20 Dec 2026: 99%");
-    expect(next).toHaveTextContent("38 of 38 similar past cases came true (other presidential measures decided, not yet in force, with a start set within the window (weekly, from 2025 on), from 12 measures)");
-    expect(next).toHaveTextContent("It is the past rate, not a model of this measure.");
+    const card = (await screen.findAllByText("Report s5"))[0].closest<HTMLElement>("details.upd")!;
+    // the closed row: the nearest window with a rate, its word and percentage, no count beside it
+    expect(card.querySelector("dl.facts")).toHaveTextContent("Duties collected by 22 Nov 2026Very likely, 99%");
+    expect(card).not.toHaveTextContent("similar came true");
+    await userEvent.click(within(card).getByText("Details and reports"));
+    const next = within(card).getByRole("group", { name: "What may happen next" });
+    const [w8, w12] = within(next).getAllByRole("listitem");
+    // each window on its own step (a start within 8 weeks is not one within 12), then the sentence about past measures
+    expect(w8).toHaveTextContent("Duties collected by 22 Nov 2026: very likely, 99%"
+      + "This stepOther presidential action decided, not yet in force, its start set within the 8 weeks"
+      + "12 measures have stood at this step since 2025; in 38 of their 38 weeks there, the measure was in force within 8 weeks.");
+    expect(w8.querySelector(".meter")).not.toBeNull();
+    // no rate at 12 weeks: the sentence alone, and neither a percentage nor its counts
+    expect(w12).toHaveTextContent("No rateDuties collected by 20 Dec 2026This stepOther presidential action decided, not yet in force, its start "
+      + "set within the 12 weeks9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).");
+    expect(w12).not.toHaveTextContent(/%|29 of 29/);
+    expect(w12.querySelector(".meter")).toBeNull();
+    // the three measures read the same: said once
+    expect(next).toHaveTextContent("The same for each of the 3 linked measures not yet in force.");
+    expect(within(next).getAllByRole("list")).toHaveLength(1);
+    expect(next).toHaveTextContent("A past rate, not a model of this measure; none is given where fewer than 10 measures stood at the step.");
     expect(within(next).queryByRole("link")).toBeNull();                      // no track record to point to
-    expect(group).not.toHaveTextContent("lower than the announced");          // Q3: off the card
-    expect(group).not.toHaveTextContent("later than the announced");
-    const quiet = screen.getByRole("region", { name: "Proposed or in talks" });
+    expect(card).not.toHaveTextContent("lower than the announced");           // Q3: off the card
+    expect(card).not.toHaveTextContent("later than the announced");
+    const quiet = (await screen.findAllByText("Report s6"))[0].closest<HTMLElement>("details.upd")!;
     await userEvent.click(within(quiet).getByText("Details and reports"));
-    expect(quiet).not.toHaveTextContent("An official document within");      // Q1: off the card
-    expect(quiet).not.toHaveTextContent(/Very unlikely|similar came true/);
+    expect(quiet).not.toHaveTextContent("An official document within");       // Q1: off the card
+    expect(quiet).not.toHaveTextContent(/Unlikely|similar came true/);
     expect(within(quiet).queryByRole("group", { name: "What may happen next" })).toBeNull();
+  });
+
+  it("shows a measure without a rate in either window by its sentence alone, said once for both windows", async () => {
+    const chile = CARDS["20260926064500-307"];        // a Section 201 safeguard proposed: 2 past measures at its step
+    stubApi(api([story("s7", {}, { ...chile, upcoming: null })]));
+    renderAt("/", TRADER);
+    const card = (await screen.findAllByText("Report s7"))[0].closest<HTMLElement>("details.upd")!;
+    expect(card.querySelector("dl.facts")).not.toHaveTextContent(/%/);
+    await userEvent.click(within(card).getByText("Details and reports"));
+    const next = within(card).getByRole("group", { name: "What may happen next" });
+    expect(next.querySelector(".q2-step")).toHaveTextContent("This stepSection 201 safeguard proposed, no start set");
+    const items = within(next).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent("Duties collected by 22 Nov 2026 or 20 Dec 2026"
+      + "2 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).");
+    expect(next).not.toHaveTextContent(/No rate|\d+%|6 of 50|10 of 46/);
+    expect(next.querySelector(".meter")).toBeNull();
+  });
+
+  it("gives a measure rated in both windows one step, and the card says when its official dates passed", async () => {
+    const coal = CARDS["20260927193000-492"];         // linked to the Section 232 investigation of anthracite coal
+    stubApi(api([story("s8", {}, { ...coal, upcoming: null })]));
+    renderAt("/", TRADER);
+    const card = (await screen.findAllByText("Report s8"))[0].closest<HTMLElement>("details.upd")!;
+    expect(card.querySelector("dl.facts")).toHaveTextContent("In force by 22 Nov 2026Very unlikely, 6%");
+    await userEvent.click(within(card).getByText("Details and reports"));
+    expect(card.querySelector(".official-measure")).toHaveTextContent("Date passed: 21 Jul 2026, comments closed: no document since.");
+    const next = within(card).getByRole("group", { name: "What may happen next" });
+    expect(next.querySelectorAll(".q2-step")).toHaveLength(1);
+    expect(next.querySelector(".q2-step")).toHaveTextContent("This stepSection 232 measure proposed, no start set");
+    const [w8, w12] = within(next).getAllByRole("listitem");
+    expect(w8).toHaveTextContent("In force by 22 Nov 2026: very unlikely, 6%"
+      + "13 measures have stood at this step since 2025; in 33 of their 559 weeks there, the measure was in force within 8 weeks.");
+    expect(w12).toHaveTextContent("In force by 20 Dec 2026: very unlikely, 10%"
+      + "13 measures have stood at this step since 2025; in 53 of their 543 weeks there, the measure was in force within 12 weeks.");
+    expect(next).not.toHaveTextContent("The same for each");
   });
 
   it("treats a disruption on the route as touching whatever moves through it, and gives it no likelihood", async () => {

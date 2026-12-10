@@ -1,0 +1,1788 @@
+{
+ "adcvd-c-570-244": {
+  "measure_id": "adcvd-c-570-244",
+  "aliases": [
+   "adcvd-701-ta-807"
+  ],
+  "instrument": "adcvd",
+  "instrument_label": "Antidumping / countervailing duty",
+  "title": "Certain Wooden Fence Components from China (countervailing duty)",
+  "product": "Certain Wooden Fence Components",
+  "kind": "CVD",
+  "countries": [
+   "CN"
+  ],
+  "all_partners": false,
+  "stage": "proposal",
+  "status": "active",
+  "in_force_evidence": null,
+  "first_seen_at": "2026-09-24T12:00:00+00:00",
+  "last_event_at": "2026-12-08T13:45:21+00:00",
+  "proposed_at": "2026-09-24T12:00:00+00:00",
+  "passed_at": null,
+  "effective_at": null,
+  "effective_source": null,
+  "in_transit_until": null,
+  "in_force_at": null,
+  "expires_at": null,
+  "ended_at": null,
+  "schedule": [],
+  "next_date": "2027-03-15T23:59:00+00:00",
+  "next_date_kind": "commerce_preliminary",
+  "next_date_label": "Commerce's preliminary determination due",
+  "passed_date": null,
+  "passed_date_kind": null,
+  "passed_date_label": null,
+  "due_date": null,
+  "due_date_kind": null,
+  "due_date_label": null,
+  "due_date_note": null,
+  "due_until": null,
+  "dates": [
+   {
+    "date": "2026-10-16",
+    "at": "2026-10-16T12:00:00+00:00",
+    "kind": "itc_conference",
+    "label": "USITC staff conference",
+    "label_passed": "USITC staff conference",
+    "note_due": null,
+    "due_until": null,
+    "doc_id": "usitc:701-TA-807:preliminary",
+    "known_at": "2026-09-24T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC staff conference (preliminary phase)",
+    "closed_at": "2026-10-16T12:00:00+00:00",
+    "closed_by": null,
+    "status": "closed"
+   },
+   {
+    "date": "2026-11-30",
+    "at": "2026-11-30T12:00:00+00:00",
+    "kind": "itc_determination",
+    "label": "USITC determination due",
+    "label_passed": "USITC determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2026-12-09T12:00:00+00:00",
+    "doc_id": "usitc:701-TA-807:preliminary",
+    "known_at": "2026-09-24T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC preliminary determination due to Commerce",
+    "closed_at": "2026-12-01T13:45:00+00:00",
+    "closed_by": "fr:2026-24415",
+    "status": "closed"
+   },
+   {
+    "date": "2027-01-07",
+    "at": "2027-01-07T23:59:00+00:00",
+    "kind": "commerce_preliminary",
+    "label": "Commerce's preliminary determination due",
+    "label_passed": "Commerce's preliminary determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2027-01-15T23:59:00+00:00",
+    "doc_id": "fr:2026-22764",
+    "known_at": "2026-11-06T13:45:11+00:00",
+    "basis": "65 days after the initiation on 2026-11-03",
+    "what": ") of the Act and 19 CFR 351.205(b)(1), unless postponed, we will make our preliminary determination no later than 65 days after the date of this initiation. Based on our review of the Petition, we find that there is",
+    "closed_at": "2026-12-08T13:45:21+00:00",
+    "closed_by": "fr:2026-24979",
+    "status": "closed"
+   },
+   {
+    "date": "2027-03-15",
+    "at": "2027-03-15T23:59:00+00:00",
+    "kind": "commerce_preliminary",
+    "label": "Commerce's preliminary determination due",
+    "label_passed": "Commerce's preliminary determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2027-03-23T23:59:00+00:00",
+    "doc_id": "fr:2026-24979",
+    "known_at": "2026-12-08T13:45:21+00:00",
+    "basis": "stated",
+    "what": "ccordance with section 703(c)(1)(A) of the Act, Commerce is postponing the deadline for the preliminary determination in the CVD investigation of wooden fence components from China to no later than 130 days after the date on which this inve",
+    "closed_at": null,
+    "closed_by": null,
+    "status": "upcoming"
+   }
+  ],
+  "rates": [],
+  "hs": [
+   "4404.10",
+   "4407.19",
+   "4421.99"
+  ],
+  "ch99": [],
+  "hts_release": null,
+  "rates_shared": [],
+  "hs_shared": [],
+  "ch99_shared": [],
+  "hs_removed": [],
+  "doc_ids": [
+   "usitc:701-TA-807:preliminary",
+   "fr:2026-19875",
+   "fr:2026-21504",
+   "fr:2026-22764",
+   "fr:2026-24415",
+   "fr:2026-24979"
+  ],
+  "n_documents": 6,
+  "sources": {
+   "usitc": 1,
+   "federal_register": 5
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "timeline": [
+   {
+    "at": "2026-09-24T12:00:00+00:00",
+    "date": "2026-09-24",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-807:preliminary",
+    "title": "Petition filed; ITC investigation instituted",
+    "url": "https://ids.usitc.gov/case/8412/investigation/9005",
+    "note": "Wooden Fence Components from China; Inv. No. 701-TA-807 and 731-TA-1808 (Preliminary)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-09-28T12:45:16+00:00",
+    "date": "2026-09-28",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-19875",
+    "title": "Wooden Fence Pickets From China; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+    "url": "https://www.federalregister.gov/documents/2026/09/29/2026-19875/wooden-fence-pickets-from-china-institution-of-antidumping-and-countervailing-duty-investigations",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "4404",
+     "4407",
+     "4421"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-10-20T12:45:10+00:00",
+    "date": "2026-10-20",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-21504",
+    "title": "Wooden Fence Pickets From China; Revised Schedule for the Subject Investigations",
+    "url": "https://www.federalregister.gov/documents/2026/10/21/2026-21504/wooden-fence-pickets-from-china-revised-schedule-for-the-subject-investigations",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-11-06T13:45:11+00:00",
+    "date": "2026-11-06",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-22764",
+    "title": "Certain Wooden Fence Components From the People's Republic of China: Initiation of Countervailing Duty Investigation",
+    "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "4404",
+     "4407",
+     "4421"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-11-20T12:00:00+00:00",
+    "date": "2026-11-20",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-807:preliminary",
+    "title": "ITC preliminary vote: affirmative",
+    "url": "https://ids.usitc.gov/case/8412/investigation/9005",
+    "note": "Wooden Fence Components from China; Inv. No. 701-TA-807 and 731-TA-1808 (Preliminary)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-12-01T13:45:00+00:00",
+    "date": "2026-12-01",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-24415",
+    "title": "Wooden Fence Components From China; Determinations",
+    "url": "https://www.federalregister.gov/documents/2026/12/02/2026-24415/wooden-fence-components-from-china-determinations",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "4404",
+     "4407",
+     "4421"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-12-08T13:45:21+00:00",
+    "date": "2026-12-08",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-24979",
+    "title": "Certain Wooden Fence Components From the People's Republic of China: Postponement of Preliminary Determination in the Countervailing Duty Investigation",
+    "url": "https://www.federalregister.gov/documents/2026/12/09/2026-24979/certain-wooden-fence-components-from-the-peoples-republic-of-china-postponement-of-preliminary",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   }
+  ],
+  "read": {
+   "read_by": "model",
+   "model": "gemini-3.8-flash",
+   "prompt": "reading-v4",
+   "fingerprint": "a9c6e05c9afe2b46",
+   "rates": [],
+   "countries": [],
+   "dates": {
+    "ahead": [],
+    "starts": [
+     {
+      "kind": "effective",
+      "date": "2026-11-03",
+      "time": "",
+      "what": "Applicable date of initiation",
+      "quote": "DATES: Applicable November 3, 2026.",
+      "doc_id": "fr:2026-22764",
+      "date_of_document": "2026-11-06",
+      "measure_id": "adcvd-c-570-244",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+      "read_by": "model"
+     }
+    ],
+    "ends": [],
+    "more": 9
+   },
+   "review": [
+    "dates"
+   ]
+  },
+  "landed": null
+ },
+ "adcvd-c-570-239": {
+  "measure_id": "adcvd-c-570-239",
+  "aliases": [
+   "adcvd-701-ta-798"
+  ],
+  "instrument": "adcvd",
+  "instrument_label": "Antidumping / countervailing duty",
+  "title": "Certain Choline Salts from China (countervailing duty)",
+  "product": "Certain Choline Salts",
+  "kind": "CVD",
+  "countries": [
+   "CN"
+  ],
+  "all_partners": false,
+  "stage": "passed",
+  "status": "active",
+  "in_force_evidence": null,
+  "first_seen_at": "2026-06-24T12:00:00+00:00",
+  "last_event_at": "2026-12-09T13:45:00+00:00",
+  "proposed_at": "2026-06-24T12:00:00+00:00",
+  "passed_at": "2026-12-09T13:45:00+00:00",
+  "effective_at": null,
+  "effective_source": null,
+  "in_transit_until": null,
+  "in_force_at": null,
+  "expires_at": null,
+  "ended_at": null,
+  "schedule": [],
+  "next_date": null,
+  "next_date_kind": null,
+  "next_date_label": null,
+  "passed_date": null,
+  "passed_date_kind": null,
+  "passed_date_label": null,
+  "due_date": null,
+  "due_date_kind": null,
+  "due_date_label": null,
+  "due_date_note": null,
+  "due_until": null,
+  "dates": [
+   {
+    "date": "2026-07-15",
+    "at": "2026-07-15T12:00:00+00:00",
+    "kind": "itc_conference",
+    "label": "USITC staff conference",
+    "label_passed": "USITC staff conference",
+    "note_due": null,
+    "due_until": null,
+    "doc_id": "usitc:701-TA-798:preliminary",
+    "known_at": "2026-06-24T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC staff conference (preliminary phase)",
+    "closed_at": "2026-07-15T12:00:00+00:00",
+    "closed_by": null,
+    "status": "closed"
+   },
+   {
+    "date": "2026-08-10",
+    "at": "2026-08-10T12:00:00+00:00",
+    "kind": "itc_determination",
+    "label": "USITC determination due",
+    "label_passed": "USITC determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2026-08-19T12:00:00+00:00",
+    "doc_id": "usitc:701-TA-798:preliminary",
+    "known_at": "2026-06-24T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC preliminary determination due to Commerce",
+    "closed_at": "2026-08-12T12:45:10+00:00",
+    "closed_by": "fr:2026-16469",
+    "status": "closed"
+   },
+   {
+    "date": "2026-09-17",
+    "at": "2026-09-17T23:59:00+00:00",
+    "kind": "commerce_preliminary",
+    "label": "Commerce's preliminary determination due",
+    "label_passed": "Commerce's preliminary determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2026-09-25T23:59:00+00:00",
+    "doc_id": "fr:2026-14519",
+    "known_at": "2026-07-17T12:45:08+00:00",
+    "basis": "65 days after the initiation on 2026-07-14",
+    "what": ") of the Act and 19 CFR 351.205(b)(1), unless postponed, we will make our preliminary determination no later than 65 days after the date of this initiation. Based on our review of the Petition, we find that there is",
+    "closed_at": "2026-08-31T12:45:10+00:00",
+    "closed_by": "fr:2026-17794",
+    "status": "closed"
+   },
+   {
+    "date": "2026-11-23",
+    "at": "2026-11-23T23:59:00+00:00",
+    "kind": "commerce_preliminary",
+    "label": "Commerce's preliminary determination due",
+    "label_passed": "Commerce's preliminary determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2026-12-01T23:59:00+00:00",
+    "doc_id": "fr:2026-17794",
+    "known_at": "2026-08-31T12:45:10+00:00",
+    "basis": "stated",
+    "what": "ccordance with section 703(c)(1)(A) of the Act, Commerce is postponing the deadline for the preliminary determination to no later than 130 days after the date on which this investigation was initiated, i.e., November 23, 2026.\\5\\ Pursuant t",
+    "closed_at": "2026-11-27T13:45:10+00:00",
+    "closed_by": "fr:2026-24180",
+    "status": "closed"
+   }
+  ],
+  "rates": [],
+  "hs": [
+   "2309.90",
+   "2923.10",
+   "3824.99"
+  ],
+  "ch99": [],
+  "hts_release": null,
+  "rates_shared": [],
+  "hs_shared": [],
+  "ch99_shared": [],
+  "hs_removed": [],
+  "doc_ids": [
+   "usitc:701-TA-798:preliminary",
+   "fr:2026-12996",
+   "fr:2026-14519",
+   "fr:2026-16469",
+   "fr:2026-17794",
+   "fr:2026-24180",
+   "fr:2026-25068"
+  ],
+  "n_documents": 7,
+  "sources": {
+   "usitc": 1,
+   "federal_register": 5,
+   "public_inspection": 1
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "timeline": [
+   {
+    "at": "2026-06-24T12:00:00+00:00",
+    "date": "2026-06-24",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-798:preliminary",
+    "title": "Petition filed; ITC investigation instituted",
+    "url": "https://ids.usitc.gov/case/8388/investigation/8966",
+    "note": "Choline Salts from China; Inv. No. 701-TA-798 and 731-TA-1794 (Preliminary)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-06-26T12:45:08+00:00",
+    "date": "2026-06-26",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-12996",
+    "title": "Choline Salts From China; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+    "url": "https://www.federalregister.gov/documents/2026/06/29/2026-12996/choline-salts-from-china-institution-of-antidumping-and-countervailing-duty-investigations-and",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "2923"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-07-17T12:45:08+00:00",
+    "date": "2026-07-17",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-14519",
+    "title": "Certain Choline Salts From the People's Republic of China: Initiation of Countervailing Duty Investigation",
+    "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14519/certain-choline-salts-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "2309",
+     "2923",
+     "3824"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-08-07T12:00:00+00:00",
+    "date": "2026-08-07",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-798:preliminary",
+    "title": "ITC preliminary vote: affirmative",
+    "url": "https://ids.usitc.gov/case/8388/investigation/8966",
+    "note": "Choline Salts from China; Inv. No. 701-TA-798 and 731-TA-1794 (Preliminary)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-08-12T12:45:10+00:00",
+    "date": "2026-08-12",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-16469",
+    "title": "Choline Salts From China; Determinations",
+    "url": "https://www.federalregister.gov/documents/2026/08/13/2026-16469/choline-salts-from-china-determinations",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "2923"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-08-31T12:45:10+00:00",
+    "date": "2026-08-31",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-17794",
+    "title": "Certain Choline Salts From the People's Republic of China: Postponement of Preliminary Determination in the Countervailing Duty Investigation",
+    "url": "https://www.federalregister.gov/documents/2026/09/01/2026-17794/certain-choline-salts-from-the-peoples-republic-of-china-postponement-of-preliminary-determination",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-11-27T13:45:10+00:00",
+    "date": "2026-11-27",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-24180",
+    "title": "Certain Choline Salts From the People's Republic of China: Preliminary Affirmative Countervailing Duty Determination, and Preliminary Affirmative Critical Circumstances Determination, in Part",
+    "url": "https://www.federalregister.gov/documents/2026/11/30/2026-24180/certain-choline-salts-from-the-peoples-republic-of-china-preliminary-affirmative-countervailing-duty",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "2309",
+     "2923",
+     "3824"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-12-09T13:45:00+00:00",
+    "date": "2026-12-09",
+    "stage": "passed",
+    "source": "public_inspection",
+    "source_label": "Federal Register (public inspection)",
+    "doc_id": "fr:2026-25068",
+    "title": "Investigations; Determinations, Modifications, and Rulings, etc.: Choline Salts from China",
+    "url": "https://www.federalregister.gov/public-inspection/2026-25068/investigations-determinations-modifications-and-rulings-etc-choline-salts-from-china",
+    "note": "Filed for public inspection",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "2309",
+     "2923",
+     "3824"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   }
+  ],
+  "read": {
+   "read_by": "model",
+   "model": "gemini-3.8-flash",
+   "prompt": "reading-v4",
+   "fingerprint": "a9c6e05c9afe2b46",
+   "rates": [],
+   "countries": [],
+   "dates": {
+    "ahead": [
+     {
+      "kind": "comments_close",
+      "date": "2026-12-11",
+      "time": "5:00 p.m. Eastern Time",
+      "what": "deadline to submit rebuttal briefs",
+      "quote": "Rebuttal briefs, limited to issues raised in the initial case briefs, may be submitted no later than December 11, 2026.",
+      "doc_id": "fr:2026-24180",
+      "date_of_document": "2026-11-27",
+      "measure_id": "adcvd-c-570-239",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/11/30/2026-24180/certain-choline-salts-from-the-peoples-republic-of-china-preliminary-affirmative-countervailing-duty",
+      "read_by": "model"
+     }
+    ],
+    "starts": [
+     {
+      "kind": "effective",
+      "date": "2026-11-30",
+      "time": "",
+      "what": "effective date of preliminary affirmative countervailing duty determination and suspension of liquidation",
+      "quote": "DATES: Applicable November 30, 2026.",
+      "doc_id": "fr:2026-24180",
+      "date_of_document": "2026-11-27",
+      "measure_id": "adcvd-c-570-239",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/11/30/2026-24180/certain-choline-salts-from-the-peoples-republic-of-china-preliminary-affirmative-countervailing-duty",
+      "read_by": "model"
+     },
+     {
+      "kind": "effective",
+      "date": "2026-07-14",
+      "time": "",
+      "what": "effective date",
+      "quote": "DATES: Applicable July 14, 2026.",
+      "doc_id": "fr:2026-14519",
+      "date_of_document": "2026-07-17",
+      "measure_id": "adcvd-c-570-239",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14519/certain-choline-salts-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+      "read_by": "model"
+     }
+    ],
+    "ends": [],
+    "more": 7
+   },
+   "review": [
+    "dates"
+   ]
+  },
+  "landed": null
+ },
+ "adcvd-a-570-198": {
+  "measure_id": "adcvd-a-570-198",
+  "aliases": [
+   "adcvd-731-ta-1732"
+  ],
+  "instrument": "adcvd",
+  "instrument_label": "Antidumping / countervailing duty",
+  "title": "Temporary Steel Fencing from China (antidumping duty)",
+  "product": "Temporary Steel Fencing",
+  "kind": "AD",
+  "countries": [
+   "CN"
+  ],
+  "all_partners": false,
+  "stage": "in_force",
+  "status": "active",
+  "in_force_evidence": "order",
+  "first_seen_at": "2025-01-15T12:00:00+00:00",
+  "last_event_at": "2026-05-13T12:00:00+00:00",
+  "proposed_at": "2025-01-15T12:00:00+00:00",
+  "passed_at": "2026-03-13T12:45:09+00:00",
+  "effective_at": "2026-05-13T12:00:00+00:00",
+  "effective_source": null,
+  "in_transit_until": null,
+  "in_force_at": "2026-05-13T12:00:00+00:00",
+  "expires_at": null,
+  "ended_at": null,
+  "schedule": [
+   {
+    "known_at": "2026-05-12T12:45:09+00:00",
+    "effective_at": "2026-05-13T12:00:00+00:00"
+   }
+  ],
+  "next_date": null,
+  "next_date_kind": null,
+  "next_date_label": null,
+  "passed_date": null,
+  "passed_date_kind": null,
+  "passed_date_label": null,
+  "due_date": null,
+  "due_date_kind": null,
+  "due_date_label": null,
+  "due_date_note": null,
+  "due_until": null,
+  "dates": [
+   {
+    "date": "2025-02-05",
+    "at": "2025-02-05T12:00:00+00:00",
+    "kind": "itc_conference",
+    "label": "USITC staff conference",
+    "label_passed": "USITC staff conference",
+    "note_due": null,
+    "due_until": null,
+    "doc_id": "usitc:701-TA-754:preliminary",
+    "known_at": "2025-01-15T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC staff conference (preliminary phase)",
+    "closed_at": "2025-02-05T12:00:00+00:00",
+    "closed_by": null,
+    "status": "closed"
+   },
+   {
+    "date": "2025-03-03",
+    "at": "2025-03-03T12:00:00+00:00",
+    "kind": "itc_determination",
+    "label": "USITC determination due",
+    "label_passed": "USITC determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2025-03-12T12:00:00+00:00",
+    "doc_id": "usitc:701-TA-754:preliminary",
+    "known_at": "2025-01-15T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC preliminary determination due to Commerce",
+    "closed_at": "2025-06-23T12:00:00+00:00",
+    "closed_by": "usitc:701-TA-754:final",
+    "status": "closed"
+   },
+   {
+    "date": "2025-06-24",
+    "at": "2025-06-24T23:59:00+00:00",
+    "kind": "commerce_preliminary",
+    "label": "Commerce's preliminary determination due",
+    "label_passed": "Commerce's preliminary determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2025-07-02T23:59:00+00:00",
+    "doc_id": "fr:2025-02442",
+    "known_at": "2025-02-10T13:45:09+00:00",
+    "basis": "140 days after the initiation on 2025-02-04",
+    "what": ") of the Act and 19 CFR 351.205(b)(1), unless postponed, we will make our preliminary determination no later than 140 days after the date of this initiation. Respondent Selection In the Petition, the petitioner ident",
+    "closed_at": "2025-05-14T12:45:13+00:00",
+    "closed_by": "fr:2025-08604",
+    "status": "closed"
+   },
+   {
+    "date": "2025-08-13",
+    "at": "2025-08-13T23:59:00+00:00",
+    "kind": "commerce_preliminary",
+    "label": "Commerce's preliminary determination due",
+    "label_passed": "Commerce's preliminary determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2025-08-21T23:59:00+00:00",
+    "doc_id": "fr:2025-08604",
+    "known_at": "2025-05-14T12:45:13+00:00",
+    "basis": "stated",
+    "what": "ch this investigation was initiated). As a result, Commerce will issue its preliminary determination no later than August 13, 2025. In accordance with section 735(a)(1) of the Act and 19 CFR",
+    "closed_at": "2025-08-18T12:45:46+00:00",
+    "closed_by": "fr:2025-15781",
+    "status": "closed"
+   },
+   {
+    "date": "2026-01-01",
+    "at": "2026-01-01T23:59:00+00:00",
+    "kind": "commerce_final",
+    "label": "Commerce's final determination due",
+    "label_passed": "Commerce's final determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2026-01-09T23:59:00+00:00",
+    "doc_id": "fr:2025-15781",
+    "known_at": "2025-08-18T12:45:46+00:00",
+    "basis": "135 days after the publication of the preliminary determination on 2025-08-19",
+    "what": "reater than six months. Accordingly, Commerce will make its final determination no later than 135 days after the date of publication of this preliminary determination. ----------------------------------------------------------",
+    "closed_at": "2026-03-13T12:45:09+00:00",
+    "closed_by": "fr:2026-05004",
+    "status": "closed"
+   },
+   {
+    "date": "2026-03-12",
+    "at": "2026-03-12T12:00:00+00:00",
+    "kind": "itc_hearing",
+    "label": "USITC hearing",
+    "label_passed": "USITC hearing",
+    "note_due": null,
+    "due_until": null,
+    "doc_id": "usitc:701-TA-754:final",
+    "known_at": "2025-06-23T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC hearing (final phase)",
+    "closed_at": "2026-03-12T12:00:00+00:00",
+    "closed_by": null,
+    "status": "closed"
+   },
+   {
+    "date": "2026-04-30",
+    "at": "2026-04-30T12:00:00+00:00",
+    "kind": "itc_determination",
+    "label": "USITC determination due",
+    "label_passed": "USITC determination was due",
+    "note_due": "no notice printed yet",
+    "due_until": "2026-05-09T12:00:00+00:00",
+    "doc_id": "usitc:701-TA-754:final",
+    "known_at": "2025-06-23T12:00:00+00:00",
+    "basis": "stated",
+    "what": "ITC final determination due to Commerce",
+    "closed_at": "2026-05-04T12:45:47+00:00",
+    "closed_by": "fr:2026-08678",
+    "status": "closed"
+   }
+  ],
+  "rates": [],
+  "hs": [
+   "7308.90",
+   "7323.99",
+   "7326.90"
+  ],
+  "ch99": [],
+  "hts_release": null,
+  "rates_shared": [],
+  "hs_shared": [],
+  "ch99_shared": [],
+  "hs_removed": [],
+  "doc_ids": [
+   "usitc:701-TA-754:preliminary",
+   "fr:2025-01434",
+   "fr:2025-02442",
+   "fr:2025-03625",
+   "fr:2025-08604",
+   "usitc:701-TA-754:final",
+   "fr:2025-15781",
+   "fr:2025-16786",
+   "fr:2025-21117",
+   "fr:2025-22621",
+   "fr:2026-05004",
+   "fr:2026-08678",
+   "fr:2026-09460"
+  ],
+  "n_documents": 13,
+  "sources": {
+   "usitc": 2,
+   "federal_register": 11
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "timeline": [
+   {
+    "at": "2025-01-15T12:00:00+00:00",
+    "date": "2025-01-15",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:preliminary",
+    "title": "Petition filed; ITC investigation instituted",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8695",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Preliminary)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-01-21T13:45:16+00:00",
+    "date": "2025-01-21",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-01434",
+    "title": "Temporary Steel Fencing From China; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+    "url": "https://www.federalregister.gov/documents/2025/01/22/2025-01434/temporary-steel-fencing-from-china-institution-of-antidumping-and-countervailing-duty-investigations",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "7308"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-02-04T12:00:00+00:00",
+    "date": "2025-02-04",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:preliminary",
+    "title": "Commerce initiated its investigation",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8695",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Preliminary)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-02-10T13:45:09+00:00",
+    "date": "2025-02-10",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-02442",
+    "title": "Temporary Steel Fencing From the People's Republic of China: Initiation of Less-Than-Fair-Value Investigation",
+    "url": "https://www.federalregister.gov/documents/2025/02/11/2025-02442/temporary-steel-fencing-from-the-peoples-republic-of-china-initiation-of-less-than-fair-value",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "7308",
+     "7323",
+     "7326"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-02-28T12:00:00+00:00",
+    "date": "2025-02-28",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:preliminary",
+    "title": "ITC preliminary vote: affirmative",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8695",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Preliminary)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-03-05T13:45:14+00:00",
+    "date": "2025-03-05",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-03625",
+    "title": "Temporary Steel Fencing From China",
+    "url": "https://www.federalregister.gov/documents/2025/03/06/2025-03625/temporary-steel-fencing-from-china",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "7308"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-05-14T12:45:13+00:00",
+    "date": "2025-05-14",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-08604",
+    "title": "Temporary Steel Fencing From the People's Republic of China: Postponement of Preliminary Determinations in the Less-Than-Fair-Value Investigation",
+    "url": "https://www.federalregister.gov/documents/2025/05/15/2025-08604/temporary-steel-fencing-from-the-peoples-republic-of-china-postponement-of-preliminary",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-06-23T12:00:00+00:00",
+    "date": "2025-06-23",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:final",
+    "title": "Commerce preliminary countervailing determination",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8745",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Final)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-08-18T12:45:46+00:00",
+    "date": "2025-08-18",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-15781",
+    "title": "Temporary Steel Fencing From the People's Republic of China: Preliminary Affirmative Determination of Sales at Less Than Fair Value, Preliminary Affirmative Determination of Critical Circumstances, in Part, Postponement of Final Determination and Extension of Provisional Measures",
+    "url": "https://www.federalregister.gov/documents/2025/08/19/2025-15781/temporary-steel-fencing-from-the-peoples-republic-of-china-preliminary-affirmative-determination-of",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "7308",
+     "7323",
+     "7326"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-08-19T12:00:00+00:00",
+    "date": "2025-08-19",
+    "stage": "proposal",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:final",
+    "title": "Commerce preliminary antidumping determination",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8745",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Final)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-08-29T12:45:33+00:00",
+    "date": "2025-08-29",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-16786",
+    "title": "Temporary Steel Fencing From the People's Republic of China: Preliminary Affirmative Determination of Sales at Less Than Fair Value, Preliminary Affirmative Determination of Critical Circumstances, in Part, Postponement of Final Determination and Extension of Provisional Measures; Correction",
+    "url": "https://www.federalregister.gov/documents/2025/09/02/2025-16786/temporary-steel-fencing-from-the-peoples-republic-of-china-preliminary-affirmative-determination-of",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-11-25T13:45:15+00:00",
+    "date": "2025-11-25",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-21117",
+    "title": "Temporary Steel Fencing From China; Revised Schedule for the Subject Proceeding",
+    "url": "https://www.federalregister.gov/documents/2025/11/26/2025-21117/temporary-steel-fencing-from-china-revised-schedule-for-the-subject-proceeding",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2025-12-11T13:45:11+00:00",
+    "date": "2025-12-11",
+    "stage": "procedural",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2025-22621",
+    "title": "Temporary Steel Fencing From China; Revised Schedule for the Subject Proceeding",
+    "url": "https://www.federalregister.gov/documents/2025/12/12/2025-22621/temporary-steel-fencing-from-china-revised-schedule-for-the-subject-proceeding",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-03-13T12:45:09+00:00",
+    "date": "2026-03-13",
+    "stage": "passed",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-05004",
+    "title": "Temporary Steel Fencing From the People's Republic of China: Final Affirmative Determination of Sales at Less Than Fair Value and Final Affirmative Determination of Critical Circumstances, in Part",
+    "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "7308",
+     "7323",
+     "7326"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-03-16T12:00:00+00:00",
+    "date": "2026-03-16",
+    "stage": "passed",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:final",
+    "title": "Commerce final antidumping determination",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8745",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Final)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-03-16T12:00:00+00:00",
+    "date": "2026-03-16",
+    "stage": "passed",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:final",
+    "title": "Commerce final determination",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8745",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Final)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-04-09T12:00:00+00:00",
+    "date": "2026-04-09",
+    "stage": "passed",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:final",
+    "title": "ITC final vote: affirmative",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8745",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Final)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-05-04T12:45:47+00:00",
+    "date": "2026-05-04",
+    "stage": "passed",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-08678",
+    "title": "Temporary Steel Fencing From China; Determinations",
+    "url": "https://www.federalregister.gov/documents/2026/05/05/2026-08678/temporary-steel-fencing-from-china-determinations",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "7308"
+    ],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-05-12T12:45:09+00:00",
+    "date": "2026-05-12",
+    "stage": "in_force",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-09460",
+    "title": "Temporary Steel Fencing From the People's Republic of China: Antidumping Duty Order and Countervailing Duty Order",
+    "url": "https://www.federalregister.gov/documents/2026/05/13/2026-09460/temporary-steel-fencing-from-the-peoples-republic-of-china-antidumping-duty-order-and-countervailing",
+    "note": null,
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [
+     "7308",
+     "7323",
+     "7326"
+    ],
+    "rates": [],
+    "starts": [
+     "2026-05-13T12:00:00+00:00"
+    ],
+    "shared": false
+   },
+   {
+    "at": "2026-05-13T12:00:00+00:00",
+    "date": "2026-05-13",
+    "stage": "in_force",
+    "source": "derived",
+    "source_label": "From the documents",
+    "doc_id": null,
+    "title": "Duties in force",
+    "url": null,
+    "note": "Commerce's order"
+   },
+   {
+    "at": "2026-05-13T12:00:00+00:00",
+    "date": "2026-05-13",
+    "stage": "in_force",
+    "source": "usitc",
+    "source_label": "USITC",
+    "doc_id": "usitc:701-TA-754:final",
+    "title": "Commerce order A-570-198",
+    "url": "https://ids.usitc.gov/case/8264/investigation/8745",
+    "note": "Temporary Steel Fencing from China; Inv. No. 701-TA-754 and 731-TA-1732 (Final)",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   }
+  ],
+  "read": {
+   "read_by": "model",
+   "model": "gemini-3.8-flash",
+   "prompt": "reading-v4",
+   "fingerprint": "a9c6e05c9afe2b46",
+   "rates": [
+    {
+     "rate": 129.7,
+     "status": "sets",
+     "applies_to": "non-examine companies that demonstrated eligibility for separate-rate status",
+     "applies_to_kind": "company",
+     "quote": "We have assigned a separate rate of 129.70 percent to the non-examine companies that demonstrated eligibility for separate-rate status.",
+     "doc_id": "fr:2026-05004",
+     "date_of_document": "2026-03-13",
+     "measure_id": "adcvd-a-570-198",
+     "source_label": "Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+     "read_by": "model"
+    },
+    {
+     "rate": 129.68,
+     "status": "sets",
+     "applies_to": "non-selected companies eligible for a separate rate (cash deposit rate adjusted for subsidy offsets)",
+     "applies_to_kind": "company",
+     "quote": "Hebei Minmetals Co., Ltd...................... | Huanghua Wangang Hardware Co., Ltd. | 129.70 | 129.68",
+     "doc_id": "fr:2026-05004",
+     "date_of_document": "2026-03-13",
+     "measure_id": "adcvd-a-570-198",
+     "source_label": "Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+     "read_by": "model"
+    },
+    {
+     "rate": 184.27,
+     "status": "sets",
+     "applies_to": "China-Wide Entity",
+     "applies_to_kind": "company",
+     "quote": "China-Wide Entity............................. | ................................ | * 184.27 | 184.25",
+     "doc_id": "fr:2026-05004",
+     "date_of_document": "2026-03-13",
+     "measure_id": "adcvd-a-570-198",
+     "source_label": "Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+     "read_by": "model"
+    },
+    {
+     "rate": 184.25,
+     "status": "sets",
+     "applies_to": "China-Wide Entity (cash deposit rate adjusted for subsidy offsets)",
+     "applies_to_kind": "company",
+     "quote": "China-Wide Entity............................. | ................................ | * 184.27 | 184.25",
+     "doc_id": "fr:2026-05004",
+     "date_of_document": "2026-03-13",
+     "measure_id": "adcvd-a-570-198",
+     "source_label": "Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+     "read_by": "model"
+    }
+   ],
+   "countries": [],
+   "dates": {
+    "ahead": [],
+    "starts": [
+     {
+      "kind": "effective",
+      "date": "2026-03-16",
+      "time": "",
+      "what": "applicable date",
+      "quote": "DATES: Applicable March 16, 2026.",
+      "doc_id": "fr:2026-05004",
+      "date_of_document": "2026-03-13",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+      "read_by": "model"
+     },
+     {
+      "kind": "effective",
+      "date": "2025-08-19",
+      "time": "",
+      "what": "effective date of preliminary determination and suspension of liquidation",
+      "quote": "Applicable August 19, 2025.",
+      "doc_id": "fr:2025-15781",
+      "date_of_document": "2025-08-18",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2025/08/19/2025-15781/temporary-steel-fencing-from-the-peoples-republic-of-china-preliminary-affirmative-determination-of",
+      "read_by": "model"
+     },
+     {
+      "kind": "effective",
+      "date": "2025-06-20",
+      "time": "",
+      "what": "start of CVD provisional measures suspension of liquidation",
+      "quote": "countervailing duties on all relevant entries of temporary steel fencing from China entered, or withdrawn from warehouse, for consumption on or after June 20, 2025",
+      "doc_id": "fr:2026-09460",
+      "date_of_document": "2026-05-12",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/05/13/2026-09460/temporary-steel-fencing-from-the-peoples-republic-of-china-antidumping-duty-order-and-countervailing",
+      "read_by": "model"
+     },
+     {
+      "kind": "effective",
+      "date": "2025-05-21",
+      "time": "",
+      "what": "suspension of liquidation for China-wide entity (critical circumstances)",
+      "quote": "suspension of liquidation will continue with respect to all applicable entries of subject merchandise from the China-wide entity... which were entered, or withdrawn from warehouse, for consumption on or after May 21, 2025",
+      "doc_id": "fr:2026-05004",
+      "date_of_document": "2026-03-13",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+      "read_by": "model"
+     },
+     {
+      "kind": "effective",
+      "date": "2025-02-04",
+      "time": "",
+      "what": "effective date of initiation of LTFV investigation",
+      "quote": "DATES: Applicable February 4, 2025.",
+      "doc_id": "fr:2025-02442",
+      "date_of_document": "2025-02-10",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2025/02/11/2025-02442/temporary-steel-fencing-from-the-peoples-republic-of-china-initiation-of-less-than-fair-value",
+      "read_by": "model"
+     },
+     {
+      "kind": "effective",
+      "date": "2025-01-15",
+      "time": "",
+      "what": "institution of countervailing and antidumping duty preliminary investigations",
+      "quote": "effective January 15, 2025, the Commission instituted countervailing duty investigation No. 701-TA-754 and antidumping duty investigation No. 731-TA-1732 (Preliminary)",
+      "doc_id": "fr:2025-03625",
+      "date_of_document": "2025-03-05",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2025/03/06/2025-03625/temporary-steel-fencing-from-china",
+      "read_by": "model"
+     }
+    ],
+    "ends": [
+     {
+      "kind": "end",
+      "date": "2026-02-14",
+      "time": "",
+      "what": "provisional measures ended",
+      "quote": "discontinue the suspension of liquidation of all entries of subject merchandise entered or withdrawn from warehouse, on or after February 15, 2026, the first day provisional measures were no longer in effect, but to continue the suspension…",
+      "doc_id": "fr:2026-05004",
+      "date_of_document": "2026-03-13",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/03/16/2026-05004/temporary-steel-fencing-from-the-peoples-republic-of-china-final-affirmative-determination-of-sales",
+      "read_by": "model"
+     },
+     {
+      "kind": "end",
+      "date": "2025-10-18",
+      "time": "",
+      "what": "expiration of CVD provisional measures",
+      "quote": "on or after October 18, 2025, the date on which the provisional measures expired",
+      "doc_id": "fr:2026-09460",
+      "date_of_document": "2026-05-12",
+      "measure_id": "adcvd-a-570-198",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/05/13/2026-09460/temporary-steel-fencing-from-the-peoples-republic-of-china-antidumping-duty-order-and-countervailing",
+      "read_by": "model"
+     }
+    ],
+    "more": 24
+   },
+   "review": [
+    "dates"
+   ]
+  },
+  "landed": null
+ },
+ "export_control-rin-0694-ak59": {
+  "measure_id": "export_control-rin-0694-ak59",
+  "aliases": [],
+  "instrument": "export_control",
+  "instrument_label": "Export controls (BIS rule)",
+  "title": "Additions to the Entity List",
+  "product": "",
+  "kind": null,
+  "countries": [],
+  "all_partners": false,
+  "stage": "in_force",
+  "status": "active",
+  "in_force_evidence": "rule",
+  "first_seen_at": "2026-11-23T21:15:11+00:00",
+  "last_event_at": "2026-11-23T21:15:11+00:00",
+  "proposed_at": null,
+  "passed_at": "2026-11-23T21:15:11+00:00",
+  "effective_at": "2026-11-23T05:00:00+00:00",
+  "effective_source": null,
+  "in_transit_until": null,
+  "in_force_at": "2026-11-23T05:00:00+00:00",
+  "expires_at": null,
+  "ended_at": null,
+  "schedule": [
+   {
+    "known_at": "2026-11-23T21:15:11+00:00",
+    "effective_at": "2026-11-23T05:00:00+00:00"
+   }
+  ],
+  "next_date": null,
+  "next_date_kind": null,
+  "next_date_label": null,
+  "passed_date": null,
+  "passed_date_kind": null,
+  "passed_date_label": null,
+  "due_date": null,
+  "due_date_kind": null,
+  "due_date_label": null,
+  "due_date_note": null,
+  "due_until": null,
+  "dates": [],
+  "rates": [],
+  "hs": [],
+  "ch99": [],
+  "hts_release": null,
+  "rates_shared": [],
+  "hs_shared": [],
+  "ch99_shared": [],
+  "hs_removed": [],
+  "doc_ids": [
+   "fr:2026-23999"
+  ],
+  "n_documents": 1,
+  "sources": {
+   "federal_register": 1
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "timeline": [
+   {
+    "at": "2026-11-23T05:00:00+00:00",
+    "date": "2026-11-23",
+    "stage": "in_force",
+    "source": "derived",
+    "source_label": "From the documents",
+    "doc_id": null,
+    "title": "Duties in force",
+    "url": null,
+    "note": "the rule's effective date"
+   },
+   {
+    "at": "2026-11-23T21:15:11+00:00",
+    "date": "2026-11-23",
+    "stage": "passed",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-23999",
+    "title": "Additions to the Entity List",
+    "url": "https://www.federalregister.gov/documents/2026/11/25/2026-23999/additions-to-the-entity-list",
+    "note": null,
+    "countries": [],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [
+     "2026-11-23T05:00:00+00:00"
+    ],
+    "shared": false
+   }
+  ],
+  "read": {
+   "read_by": "model",
+   "model": "gemini-3.8-flash",
+   "prompt": "reading-v4",
+   "fingerprint": "a9c6e05c9afe2b46",
+   "rates": [],
+   "countries": [
+    {
+     "country": "MY",
+     "quote": "adding 7 entities to the Entity List, under the destinations of Malaysia, Singapore, and Thailand",
+     "doc_id": "fr:2026-23999",
+     "date_of_document": "2026-11-23",
+     "measure_id": "export_control-rin-0694-ak59",
+     "source_label": "Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/11/25/2026-23999/additions-to-the-entity-list",
+     "read_by": "model"
+    },
+    {
+     "country": "SG",
+     "quote": "adding 7 entities to the Entity List, under the destinations of Malaysia, Singapore, and Thailand",
+     "doc_id": "fr:2026-23999",
+     "date_of_document": "2026-11-23",
+     "measure_id": "export_control-rin-0694-ak59",
+     "source_label": "Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/11/25/2026-23999/additions-to-the-entity-list",
+     "read_by": "model"
+    },
+    {
+     "country": "TH",
+     "quote": "adding 7 entities to the Entity List, under the destinations of Malaysia, Singapore, and Thailand",
+     "doc_id": "fr:2026-23999",
+     "date_of_document": "2026-11-23",
+     "measure_id": "export_control-rin-0694-ak59",
+     "source_label": "Federal Register",
+     "url": "https://www.federalregister.gov/documents/2026/11/25/2026-23999/additions-to-the-entity-list",
+     "read_by": "model"
+    }
+   ],
+   "dates": {
+    "ahead": [],
+    "starts": [],
+    "ends": [],
+    "more": 0
+   },
+   "review": [
+    "dates"
+   ]
+  },
+  "landed": null
+ },
+ "s301-ustr-2026-0364": {
+  "measure_id": "s301-ustr-2026-0364",
+  "aliases": [
+   "s301-ustr-2026-05-ustr-announces-section-301-investigation-vietnams-acts-polic-1479445d"
+  ],
+  "instrument": "s301",
+  "instrument_label": "Section 301 (unfair trade practices)",
+  "title": "Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+  "product": "",
+  "kind": null,
+  "countries": [
+   "VN"
+  ],
+  "all_partners": false,
+  "stage": "proposal",
+  "status": "active",
+  "in_force_evidence": null,
+  "first_seen_at": "2026-05-30T04:00:00+00:00",
+  "last_event_at": "2026-11-09T13:45:11+00:00",
+  "proposed_at": "2026-05-30T04:00:00+00:00",
+  "passed_at": null,
+  "effective_at": null,
+  "effective_source": null,
+  "in_transit_until": null,
+  "in_force_at": null,
+  "expires_at": null,
+  "ended_at": null,
+  "schedule": [],
+  "next_date": null,
+  "next_date_kind": null,
+  "next_date_label": null,
+  "passed_date": null,
+  "passed_date_kind": null,
+  "passed_date_label": null,
+  "due_date": null,
+  "due_date_kind": null,
+  "due_date_label": null,
+  "due_date_note": null,
+  "due_until": null,
+  "dates": [
+   {
+    "date": "2026-07-02",
+    "at": "2026-07-02T23:59:00+00:00",
+    "kind": "comments_close",
+    "label": "comments close",
+    "label_passed": "comments closed",
+    "note_due": null,
+    "due_until": null,
+    "doc_id": "fr:2026-11043",
+    "known_at": "2026-06-02T12:45:10+00:00",
+    "basis": "stated",
+    "what": "To be assured of consideration, submit written comments by this date.",
+    "closed_at": "2026-11-09T13:45:11+00:00",
+    "closed_by": "fr:2026-22868",
+    "status": "closed"
+   }
+  ],
+  "rates": [],
+  "hs": [],
+  "ch99": [],
+  "hts_release": null,
+  "rates_shared": [],
+  "hs_shared": [],
+  "ch99_shared": [],
+  "hs_removed": [],
+  "doc_ids": [
+   "ustr:2026-05-ustr-announces-section-301-investigation-vietnams-acts-polic-1479445d",
+   "fr:2026-11043",
+   "fr:2026-22868"
+  ],
+  "n_documents": 3,
+  "sources": {
+   "ustr_press": 1,
+   "federal_register": 2
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "timeline": [
+   {
+    "at": "2026-05-30T04:00:00+00:00",
+    "date": "2026-05-29",
+    "stage": "proposal",
+    "source": "ustr_press",
+    "source_label": "USTR",
+    "doc_id": "ustr:2026-05-ustr-announces-section-301-investigation-vietnams-acts-polic-1479445d",
+    "title": "USTR Announces Section 301 Investigation of Vietnam’s Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+    "url": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/may/ustr-announces-section-301-investigation-vietnams-acts-policies-and-practices-related-intellectual",
+    "note": "Press release",
+    "countries": [
+     "VN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-06-02T12:45:10+00:00",
+    "date": "2026-06-02",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-11043",
+    "title": "Initiation of Section 301 Investigation and Request for Public Comments: Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+    "url": "https://www.federalregister.gov/documents/2026/06/03/2026-11043/initiation-of-section-301-investigation-and-request-for-public-comments-vietnams-acts-policies-and",
+    "note": null,
+    "countries": [
+     "VN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   },
+   {
+    "at": "2026-11-09T13:45:11+00:00",
+    "date": "2026-11-09",
+    "stage": "proposal",
+    "source": "federal_register",
+    "source_label": "Federal Register",
+    "doc_id": "fr:2026-22868",
+    "title": "Notice of Determination To Extend Section 301 Investigation of Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement",
+    "url": "https://www.federalregister.gov/documents/2026/11/10/2026-22868/notice-of-determination-to-extend-section-301-investigation-of-vietnams-acts-policies-and-practices",
+    "note": null,
+    "countries": [
+     "VN"
+    ],
+    "all_partners": false,
+    "hs4": [],
+    "rates": [],
+    "starts": [],
+    "shared": false
+   }
+  ],
+  "read": {
+   "read_by": "model",
+   "model": "gemini-3.8-flash",
+   "prompt": "reading-v4",
+   "fingerprint": "a9c6e05c9afe2b46",
+   "rates": [],
+   "countries": [],
+   "dates": {
+    "ahead": [
+     {
+      "kind": "determination_due",
+      "date": "2027-02-28",
+      "time": "",
+      "what": "determinations in the Section 301 investigation",
+      "quote": "determinations in the investigation will be made by no later than February 28, 2027.",
+      "doc_id": "fr:2026-22868",
+      "date_of_document": "2026-11-09",
+      "measure_id": "s301-ustr-2026-0364",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/11/10/2026-22868/notice-of-determination-to-extend-section-301-investigation-of-vietnams-acts-policies-and-practices",
+      "read_by": "model"
+     }
+    ],
+    "starts": [
+     {
+      "kind": "effective",
+      "date": "2026-11-03",
+      "time": "12:01 a.m. EDT",
+      "what": "notice effective",
+      "quote": "This notice is effective as of Tuesday, November 3, 2026, at 12:01 a.m. EDT.",
+      "doc_id": "fr:2026-22868",
+      "date_of_document": "2026-11-09",
+      "measure_id": "s301-ustr-2026-0364",
+      "source_label": "Federal Register",
+      "url": "https://www.federalregister.gov/documents/2026/11/10/2026-22868/notice-of-determination-to-extend-section-301-investigation-of-vietnams-acts-policies-and-practices",
+      "read_by": "model"
+     }
+    ],
+    "ends": [],
+    "more": 0
+   },
+   "review": [
+    "dates"
+   ]
+  },
+  "landed": null
+ }
+}

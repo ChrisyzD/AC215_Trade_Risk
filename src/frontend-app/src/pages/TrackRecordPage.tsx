@@ -29,7 +29,8 @@ function DutyTrackRecord() {
       <h1 className="h1">US anti-dumping and countervailing duty cases, 2020 to 2024.</h1>
       <p className="lede">
         Every forecast below was made for a Monday by a model that had not seen that year. A forecast counts once its
-        8 weeks have passed.
+        8 weeks have passed. The rates on your measures page do not come from this model: they are counts of past
+        measures in the official record since 2025, and how they turn out is not shown here yet.
       </p>
     </div>
   );

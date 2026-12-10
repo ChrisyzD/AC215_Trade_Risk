@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { country, fmt, joinNames, plural, stamp } from "../format";
 import type { VerifyCheck, VerifyLooked, VerifyMeasure, VerifyNote, VerifyResult, VerifyStep, VerifyVerdict } from "../types";
 import { exploreLink, middle, short } from "./Measures";
+import { datesText, LandedLine, ModelValues } from "./record";
 import { Seal, StageRail, Tally } from "./visual";
 
 /* The answer of the verify agent (docs/official-verification/PLAN_VERIFY.md), as one sheet: the verdict, the report
@@ -116,12 +117,14 @@ function MeasureRow({ m, i, n, notes, feed }: { m: VerifyMeasure; i: number; n: 
   const title = m.title ?? m.measure_id;
   const older = m.n_documents - Math.min(DOCS, m.documents.length);
   const t = tone(m);
+  const dates = m.status === "ended" ? [] : datesText(m, m.instrument === "export_control");
   return (
     <section className={`vf-row vf-measure tone-${t}`} aria-label={`Official measure: ${title}`}>
       <div className="vf-key">
         <span className="k">{n > 1 ? `Measure ${i + 1} of ${n}` : "Official measure"}</span>
         <span className="w">{m.status === "ended" ? "Ended" : m.stage === "in_force" ? "In force" : m.stage === "passed" ? "Decided" : "Proposed"}</span>
-        {m.next_date && <span className="y">next date {fmt(m.next_date)}</span>}
+        {m.next_date ? <span className="y">next date {fmt(m.next_date)}</span>
+          : m.due_date ? <span className="y">notice awaited since {fmt(m.due_date)}</span> : null}
       </div>
       <div className="vf-main">
         <div className="upd-meta">
@@ -148,8 +151,10 @@ function MeasureRow({ m, i, n, notes, feed }: { m: VerifyMeasure; i: number; n: 
             </li>
           ))}
         </ul>
+        <LandedLine landed={m.landed} />
+        <ModelValues read={m.read} />
         <p className="small" style={{ margin: 0 }}>
-          {m.next_date && <span className="muted">Next official date: {fmt(m.next_date)}{m.next_date_label ? `, ${m.next_date_label}` : ""}. </span>}
+          {dates.length > 0 && <span className="muted">{dates.map((x) => `${x[0].toUpperCase()}${x.slice(1)}. `).join("")}</span>}
           <Link to={exploreLink(title)}>{older > 0 ? `Its whole timeline, with ${older} older ${plural(older, "document")}` : "Its timeline in the official record"}</Link>
         </p>
       </div>
@@ -177,13 +182,12 @@ export function Looked({ items }: { items: VerifyLooked[] }) {
         <ul className="vf-looked">
           {items.map((m) => {
             const title = m.title ?? m.measure_id;
+            const dates = m.status === "ended" ? [] : datesText(m, m.instrument === "export_control");
             return (
               <li key={m.measure_id}>
                 <Link className="t" to={exploreLink(title)} title={title}>{middle(title, 140)}</Link>
-                <span className="small muted">
-                  {[m.instrument_label, standing(m), onWhom(m)].filter(Boolean).join(" · ")}
-                  {m.next_date && m.status !== "ended" ? ` · next official date ${fmt(m.next_date)}` : ""}
-                </span>
+                <span className="small muted">{[m.instrument_label, standing(m), onWhom(m), ...dates].filter(Boolean).join(" · ")}</span>
+                {m.landed?.text && <span className="small muted">{m.landed.text}</span>}
               </li>
             );
           })}

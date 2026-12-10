@@ -331,6 +331,114 @@ export interface ListResult { as_of: string; total: number; items: Summary[]; li
 
 /** The official record (GET /v2/official): US measures from 2025 on, from official documents only. */
 export type OfficialStage = "proposal" | "passed" | "in_force";
+
+/** The official dates a measure turns on, as they stood at the endpoint's time (api-service `View.public`): the next
+ *  one ahead; a determination whose day is over while its notice may still be printed (until `due_until`), which is
+ *  due, never passed; and the latest one that went by with no document since. Null where the record has none; no
+ *  date is due or passed for a measure in force or ended. */
+export interface AwaitedDates {
+  next_date: string | null;
+  next_date_kind: string | null;
+  /** what the next date is the date of, in the record's words ("Commerce's final determination due") */
+  next_date_label: string | null;
+  passed_date: string | null;
+  passed_date_kind: string | null;
+  /** "comments closed", "public hearing was scheduled" */
+  passed_date_label: string | null;
+  due_date: string | null;
+  due_date_kind: string | null;
+  due_date_label: string | null;
+  /** "no notice printed yet" */
+  due_date_note: string | null;
+  due_until: string | null;
+}
+
+/** What the reports said before a measure's first decision, beside what the decision set (step 6 of PLAN_V2):
+ *  `text` is the sentence the page shows. Null until forecast-live writes a line, three days after the decision, and
+ *  for a measure read as of a time before that. */
+export interface Landed {
+  text: string;
+  announced: {
+    rates: number[]; date: string | null; reports: number; first_seen: string; last_seen: string;
+    sources: { title: string | null; source: string | null; url: string | null; crawl_time: string }[];
+  };
+  decided: { rates: number[]; date: string | null; document: { date: string | null; title: string | null; url: string | null; source: string | null } | null };
+  decided_at: string;
+  computed_at: string;
+}
+
+/** Where a value a model read comes from: the document's own words and where the document can be read. */
+export interface ReadSource {
+  quote: string;
+  doc_id: string;
+  date_of_document: string;
+  /** the measure the value is on: in a row of several cases, whose value it is */
+  measure_id: string;
+  source_label: string | null;
+  url: string | null;
+  read_by: "model";
+}
+export interface ReadRate extends ReadSource {
+  rate: number;
+  status: "sets" | "proposes";
+  /** the company, product or country the rate is for ("China-Wide Entity") */
+  applies_to: string;
+  applies_to_kind: "company" | "product" | "country" | "all" | "other";
+}
+export interface ReadCountry extends ReadSource { country: string }
+export type ReadDateKind = "effective" | "in_transit_cutoff" | "end" | "hearing" | "comments_close" | "hearing_requests_close"
+  | "determination_due" | "other";
+export interface ReadDate extends ReadSource {
+  kind: ReadDateKind;
+  date: string;
+  /** the time of day in the document's words, or "" */
+  time: string;
+  /** the model's words for what happens that day: always shown */
+  what: string;
+}
+/** Rates, countries and dates a model read from a measure's documents where the registry's rules read none
+ *  (docs/official-verification/HANDOVER_READING.md). Display only: the page never filters, sorts, matches or counts
+ *  measures by them. Null when the record holds no reading for the measure. */
+export interface ModelRead {
+  read_by: "model";
+  model: string | null;
+  prompt: string | null;
+  fingerprint: string | null;
+  rates: ReadRate[];
+  countries: ReadCountry[];
+  dates: {
+    /** on or after the endpoint's day, soonest first; none for a measure that has ended */
+    ahead: ReadDate[];
+    /** starts (effective, in-transit cutoff) and ends before that day, newest first */
+    starts: ReadDate[];
+    ends: ReadDate[];
+    /** the model's other dates, not sent: past deadlines, hearings and USITC steps */
+    more: number;
+  };
+  /** fields where the model read other values than the rules in a document: the record's values stand */
+  review: ("rates" | "countries" | "dates")[];
+}
+
+/** One of a measure's official dates on GET /v2/official, with how it stands at the record's time. */
+export interface OfficialDate {
+  date: string;
+  at: string;
+  kind: string;
+  label: string;
+  /** the label once its day is over ("comments closed", "USITC vote was scheduled") */
+  label_passed: string;
+  /** for a determination whose day is over: "no notice printed yet" */
+  note_due: string | null;
+  due_until: string | null;
+  doc_id: string | null;
+  known_at: string;
+  /** "stated", or how the date was reckoned ("65 days after the initiation on 2026-11-03") */
+  basis: string;
+  closed_at: string | null;
+  /** the document that settled it */
+  closed_by: string | null;
+  status: "closed" | "upcoming" | "due" | "passed";
+}
 export interface OfficialEvent {
   at: string | null;
   date: string;
@@ -343,7 +451,7 @@ export interface OfficialEvent {
   url: string | null;
   note: string | null;
 }
-export interface OfficialMeasure {
+export interface OfficialMeasure extends AwaitedDates {
   measure_id: string;
   aliases: string[];
   instrument: string;
@@ -367,8 +475,6 @@ export interface OfficialMeasure {
   /** the end the decision states (a Section 122 surcharge's 150 days), if any */
   expires_at?: string | null;
   ended_at: string | null;
-  next_date: string | null;
-  next_date_kind: string | null;
   rates: number[];
   hs: string[];
   ch99: string[];
@@ -376,6 +482,10 @@ export interface OfficialMeasure {
   needs_review: boolean;
   review_reasons: string[];
   timeline: OfficialEvent[];
+  /** its official dates, each with how it stands at the record's time */
+  dates: OfficialDate[];
+  landed: Landed | null;
+  read: ModelRead | null;
 }
 export interface OfficialList {
   source: "official" | "none";
@@ -483,8 +593,9 @@ export interface Storyline {
   official?: { links: OfficialLink[]; more: number; record_built_at: string | null } | null;
 }
 
-/** One forecast on a thread: a question, its window, its probability from the base rates, and the past cases behind
- *  it (`k` of `n` came true, from `m` measures or storylines, in the cell `similar` describes). */
+/** One forecast on a thread or a measure: a question, its window, its probability from the base rates, and the past
+ *  cases behind it (`k` of `n` came true, from `m` measures or storylines, in the cell `similar` describes). The page
+ *  shows only Q2, as `forecast.shown` words it: `step`, then `said`, and `p` and `word` only where `enough`. */
 export interface ForecastQuestion {
   question: "q1" | "q2" | "q3_date" | "q3_rate";
   text: string;
@@ -493,8 +604,10 @@ export interface ForecastQuestion {
   due: string;
   /** the date it is about: the window's end, or the announced date */
   by: string | null;
+  /** null for a Q2 where fewer than 10 past measures stood at its step (`enough` false) */
   p: number | null;
   word: string | null;
+  /** measure-weeks: sent even without a rate, never shown then */
   k: number | null;
   n: number | null;
   m: number | null;
@@ -504,10 +617,17 @@ export interface ForecastQuestion {
   measure_id: string | null;
   measure_title: string | null;
   baselines: Record<string, number | null>;
+  priced_by?: string | null;
+  /** Q2 only: where the measure stands, in words; `said` is a fact about past measures at that step ("13 measures have
+   *  stood at this step since 2025; in 33 of their 559 weeks there, the measure was in force within 8 weeks.") */
+  step?: string;
+  said?: string;
+  /** false where fewer than 10 past measures stood at the step: no rate then */
+  enough?: boolean;
 }
 
 /** A measure of the official record that a thread is about, as it stood at the data's now. */
-export interface OfficialLink {
+export interface OfficialLink extends AwaitedDates {
   measure_id: string;
   title: string;
   instrument: string;
@@ -520,14 +640,12 @@ export interface OfficialLink {
   passed_at: string | null;
   effective_at: string | null;
   ended_at: string | null;
-  next_date: string | null;
-  next_date_kind: string | null;
-  /** what the next date is the date of, in the record's words ("Commerce's final determination due") */
-  next_date_label?: string | null;
   /** its documents public by then, newest first (at most six) */
   documents: { date: string; source_label: string; title: string; url: string | null; stage: string | null }[];
   n_documents: number;
   as_of: string;
+  landed: Landed | null;
+  read: ModelRead | null;
   /** how strongly the best report points to it, how many of the thread's reports do, and on what */
   score: number;
   support: number;
@@ -554,8 +672,9 @@ export interface MeasureStoryline {
   latest: { id: string; title: string | null; source: string | null; url: string | null; crawl_time: string }[];
 }
 
-/** One antidumping or countervailing case of a row that holds several on the same product. */
-export interface MeasureCase {
+/** One antidumping or countervailing case of a row that holds several on the same product. Its model readings are in
+ *  the row's `read`, each value naming its case. */
+export interface MeasureCase extends AwaitedDates {
   measure_id: string;
   title: string;
   kind: "AD" | "CVD" | null;
@@ -563,16 +682,18 @@ export interface MeasureCase {
   stage: OfficialStage;
   passed_at: string | null;
   effective_at: string | null;
-  next_date: string | null;
-  next_date_kind: string | null;
-  next_date_label?: string | null;
   n_documents: number;
+  landed: Landed | null;
+  /** Q2 in its two windows; [] once it is in force */
+  questions: ForecastQuestion[];
 }
 
 /** An official measure on the reader's goods (POST /v2/official), as it stood at the page's time. Antidumping and
  *  countervailing cases on one product are one row: `cases` lists them, and the row is led by the first. */
 export interface UserMeasure extends Omit<OfficialLink, "score" | "support" | "reasons"> {
   cases: MeasureCase[] | null;
+  /** Q2 in its two windows, 8 and 12 weeks ("In force by ..."); [] for a measure in force */
+  questions: ForecastQuestion[];
   product: string | null;
   rates: number[];
   /** HS headings its own documents list (at most twelve of `n_headings`) */
@@ -630,6 +751,9 @@ export interface RecordAlert extends Omit<AlertMeasure, "measure_id" | "title" |
   also: MeasureMatch[];
   /** the reports linked to the measure that came after the alert and before its next one */
   news: { reports: number; sources_n: number; storylines: string[]; latest: MeasureStoryline["latest"] };
+  /** what a model read from its measures' documents, as they stood at the alert's moment: not shown on an alert (its
+   *  row on the first page shows the measure's) */
+  read: ModelRead | null;
 }
 
 export interface RecordAlerts {
@@ -654,29 +778,21 @@ export interface UserMeasures {
   /** `total` counts rows; `measures` the measures they hold (a row of three cases counts three) */
   in_process: { total: number; measures?: number; items: UserMeasure[] };
   in_force: { total: number; measures?: number; items: UserMeasure[] };
-  unconfirmed: { total: number; items: { storyline: string; signals: { rate_stated: boolean; formal_proposal: boolean } }[] };
+  unconfirmed: { total: number; items: UnconfirmedItem[] };
 }
 
-export type OddsBand = "much_more" | "more" | "usual" | "less";
-export interface Odds {
-  next: string;
-  stage: string;
-  days: number;
-  p: number;
-  base: number;
-  ratio: number | null;
-  band: OddsBand;
-  band_day_ago: OddsBand | null;
-  /** What storylines given this band went on to do, each rated by a model that had not seen it. */
-  track: { n: number; moved: number } | null;
-  /** The same over every rating: the usual. */
-  usual?: { n: number; moved: number } | null;
-  /** The signals that set it apart from a typical storyline at its stage, strongest first. */
-  factors: { factor: "coverage" | "breadth" | "date" | "claimed" | "age"; multiple: number; up: boolean }[];
-  facts: {
-    reports: number; sources: number; last24h: number; prev24h: number; days_at_stage: number | null;
-    effective_date: string | null; claims_next: number; claim: string | null;
-  } | null;
+/** A storyline of the reader's that reports a US measure with no official document, in the order the page lists them
+ *  (the news model's Q1 weights; the score is not sent). `signals` say why it ranks where it does. */
+export interface UnconfirmedItem {
+  storyline: string;
+  title: string;
+  reports: number;
+  sources_n: number;
+  first_seen: string;
+  last_seen: string;
+  signals: { rate_stated: boolean; formal_proposal: boolean };
+  match: StoryMatch;
+  latest: MeasureStoryline["latest"];
 }
 
 /** One storyline a batch's new reports started or joined. */
@@ -816,8 +932,10 @@ export interface VerifyDocument {
   stage: string | null;
 }
 
-/** A measure of the official record the report is about: its facts are the record's, never the model's. */
-export interface VerifyMeasure {
+/** A measure of the official record the report is about: its facts are the record's, never the model's (the values a
+ *  model read from its documents are in `read`, marked as such). Answers stored before 2026-12-09 lack the passed and
+ *  due dates, `landed` and `read`. */
+export interface VerifyMeasure extends Partial<Omit<AwaitedDates, "next_date" | "next_date_kind" | "next_date_label">> {
   measure_id: string;
   title: string | null;
   instrument: string;
@@ -832,6 +950,8 @@ export interface VerifyMeasure {
   next_date: string | null;
   next_date_kind: string | null;
   next_date_label: string | null;
+  landed?: Landed | null;
+  read?: ModelRead | null;
   documents: VerifyDocument[];
   n_documents: number;
   product: string | null;

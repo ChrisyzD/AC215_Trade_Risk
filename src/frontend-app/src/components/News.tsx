@@ -9,6 +9,7 @@ import { savedTrades } from "../trades";
 import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict, UserMeasure } from "../types";
 import { LiveStrip, useLive } from "./Live";
 import { exploreLink, MeasureDetail, measureKey, measureStanding, measureText, measureTone, middle, short, YourMeasures } from "./Measures";
+import { chance, datesText, dueText, firstRated, LandedLine, ModelValues, NextQuestions, nextWord, passedText, q2s, q2Text } from "./record";
 import { RouteMap, type MapUpdate } from "./RouteMap";
 import { Count, Hit, KindIcon, Meter, Seal, StageRail, Tally } from "./visual";
 
@@ -159,15 +160,16 @@ function one(s: Story): boolean {
 const PRODUCTION = new Set(["natural_disaster", "output_or_export_halt", "shortage", "accident_fire_outage"]);
 
 /** The forecasts the card shows (PLAN_V2, step 1): only whether an official measure's duties are collected by a date
- *  (Q2), priced by how often measures at the same step were. The API still sends the other questions (an official
- *  document within 30 to 90 days; later or lower than announced); they are logged and settled, and not shown. */
+ *  (Q2), said as a fact about past measures at the same step, with a rate where enough of them stood there. The API
+ *  also sends the other questions (an official document within 30 to 90 days; later or lower than announced); they
+ *  are logged and settled, and not shown. */
 function questionsOf(s: Story): ForecastQuestion[] {
-  return (s.storyline.questions ?? []).filter((q) => q.question === "q2" && q.p != null);
+  return q2s(s.storyline.questions);
 }
 
-/** The forecast a trader times orders by: duties collected by the nearest date. */
+/** The forecast a trader times orders by, for the closed row: the nearest date that has a rate. */
 function topQuestion(s: Story): ForecastQuestion | null {
-  return [...questionsOf(s)].sort((a, b) => (a.window_days ?? 0) - (b.window_days ?? 0))[0] ?? null;
+  return firstRated(s.storyline.questions);
 }
 
 /** For a thread that is only reported: how many past ones like it got an official document within 90 days. Counts,
@@ -182,16 +184,7 @@ function historyText(h: NonNullable<Story["storyline"]["history"]>): string {
 }
 
 /** A probability as the page writes it: a whole percentage, never 0 or 100. */
-export function pct(p: number): string {
-  return p < 0.01 ? "under 1%" : p > 0.99 ? "over 99%" : `${Math.round(p * 100)}%`;
-}
-
-/** "17 of 187 similar past cases came true", with what "similar" means. */
-function track(q: ForecastQuestion): string {
-  if (q.n == null || q.k == null) return "";
-  const from = q.m != null && q.m !== q.n ? `, from ${q.m.toLocaleString()} ${q.question === "q2" ? "measures" : "storylines"}` : "";
-  return `${q.k.toLocaleString()} of ${q.n.toLocaleString()} similar past cases came true (${q.similar}${from})`;
-}
+export const pct = chance;
 
 /** For a measure on goods: say when the reader's goods are not the ones named. A closed strait or port affects
  *  whatever moves through it, so there is nothing to disclose there. */
@@ -220,10 +213,6 @@ export function checkable(s: Story): string | null {
   const L = lead(s);
   return us(L) ? L.id : us(s) ? s.id : null;
 }
-
-const NEXT_KIND: Record<string, string> = {
-  scheduled_effective: "duties start", scheduled_end: "duties end", comments_close: "comments close", itc_vote: "USITC vote",
-};
 
 /** Where an official measure stood, in one line, from its own documents. */
 function officialStanding(m: OfficialLink): string {
@@ -259,7 +248,7 @@ function status(s: Story): { word: string; tone: Tone; tier: Tier } {
       return { word: `Official: ${off.stage === "in_force" ? "in force" : off.stage === "passed" ? "decided" : "proposed"}; the reports tell of an easing`, tone: "watch", tier: "early" };
     }
     if (off) {   // the official record's own words and dates
-      const next = off.next_date && off.next_date_kind ? `; ${NEXT_KIND[off.next_date_kind] ?? "next step"} ${fmt(off.next_date)}` : "";
+      const next = off.next_date ? `; ${nextWord(off, off.instrument === "export_control", true)} ${fmt(off.next_date)}` : "";
       if (off.stage === "in_force") return { word: `Official: in force${next}`, tone: "act", tier: "now" };
       if (off.stage === "passed") {
         // a start still ahead is said as a start: "in force from" would read as in force already
@@ -333,56 +322,24 @@ function alsoText(s: Story): string {
   return more.length ? `Also your ${joinNames(more)}.` : "";
 }
 
-/** One measure's forecast, its two dates side by side: "Duties collected by 22 Nov 2026: 99%; by 20 Dec 2026: 99%". */
-function questionLine(qs: ForecastQuestion[]): string {
-  const xs = [...qs].sort((a, b) => (a.window_days ?? 0) - (b.window_days ?? 0));
-  const what = xs[0].text.split(" by ")[0];
-  return `${what} ${xs.map((x) => `by ${fmt(x.by!)}: ${pct(x.p!)}`).join("; ")}`;
-}
-
-/** What may happen next: for an official measure not yet in force, how likely its duties are collected by two dates,
- *  with the past cases behind each figure. Nothing else is forecast on the card. */
+/** What may happen next: for each official measure the thread is linked to and not yet in force, whether its duties
+ *  are collected by two dates, said as a fact about past measures at its step. Nothing else is forecast on the card.
+ *  Measures whose questions read the same (the Section 338 actions on one country, at one step) are said once. */
 function QuestionsBlock({ s }: { s: Story }) {
-  const qs = questionsOf(s);
-  if (!qs.length) return null;
-  const groups = new Map<string, ForecastQuestion[]>();
-  for (const q of qs) groups.set(q.measure_id ?? "", [...(groups.get(q.measure_id ?? "") ?? []), q]);
-  const all = [...groups.values()];
-  const shown = all.slice(0, 4);
-  return (
-    <section role="group" aria-label="What may happen next">
-      <h4>What may happen next</h4>
-      <ul className="questions">
-        {shown.map((g) => {
-          const first = [...g].sort((a, b) => (a.window_days ?? 0) - (b.window_days ?? 0))[0];
-          return (
-            <li key={first.measure_id}>
-              <Meter p={first.p!} wide />
-              <span>{all.length > 1 && first.measure_title ? <span className="muted">{first.measure_title.slice(0, 70)}{first.measure_title.length > 70 ? "…" : ""}: </span> : null}{questionLine(g)}</span>
-              <span className="small muted" style={{ display: "block" }}>
-                {first.word}. {track(first)}{first.few ? ". Few past cases: a rough guide" : ""}.
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {all.length > shown.length && <p className="small muted">And {all.length - shown.length} more for the other measures these reports point to.</p>}
-      <p className="small muted">
-        Each figure is how often official measures at the same step had their duties collected by then, in the
-        official record since 2025. It is the past rate, not a model of this measure.
-      </p>
-    </section>
-  );
+  const by = new Map<string, ForecastQuestion[]>();
+  for (const q of questionsOf(s)) by.set(q.measure_id ?? "", [...(by.get(q.measure_id ?? "") ?? []), q]);
+  const asked = [...by.entries()].map(([id, qs]) => ({ key: id, label: qs[0].measure_title ? short(qs[0].measure_title, 80) : null, questions: qs }));
+  return <NextQuestions asked={asked} same={(n) => `The same for each of the ${n} linked measures not yet in force.`} />;
 }
 
 /** Reports over the last two days as bars, newest on the right. The numbers beside it say the same in words. */
-function Pulse({ series }: { series: number[] }) {
+function Pulse({ series, step }: { series: number[]; step: number }) {
   const max = Math.max(...series, 1);
   const w = 5, gap = 2, h = 18;
   return (
     <svg className="pulse" width={series.length * (w + gap) - gap} height={h} role="img"
       aria-label={`Reports over the last two days, oldest first: ${series.join(", ")}`}>
-      <title>Reports per 4 hours over the last two days, newest on the right</title>
+      <title>{`Reports per ${step} hours over the last two days, newest on the right`}</title>
       {series.map((n, i) => {
         const bh = n ? Math.max(2, Math.round((n / max) * h)) : 1;
         return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} rx={Math.min(w, bh) / 2} className={i >= series.length / 2 ? "new" : ""} />;
@@ -517,7 +474,7 @@ function whyText(s: Story): string {
   return `${loose[0].toUpperCase()}${loose.slice(1)}. If it does cover ${lane}${effect ? `: ${effect}` : ", it would affect you"}. Check the goods in the reports.`;
 }
 
-const CAVEAT = "Read from news reports, not from an official notice. The duty rate and whether goods already in transit are covered are not extracted: check the reports and ask your broker.";
+const CAVEAT = "Read from news reports, not from an official notice. Whether goods already in transit are covered is not read from them: check the reports and ask your broker.";
 const CAVEAT_ROUTE = "Read from news reports, not from a carrier or an authority. Check your forwarder's advisories for your own sailings.";
 
 
@@ -532,12 +489,15 @@ function officialText(s: Story): string {
     return `Official record: no official document yet.${h ? ` ${historyText(h)}.` : ""}`;
   }
   const d = m.documents[0];
-  return `Official record: ${officialStanding(m)}. ${m.title}${d ? ` (${fmt(d.date)}, ${d.source_label}${d.url ? `: ${d.url}` : ""})` : ""}`;
+  const dates = m.status === "active" ? datesText(m, m.instrument === "export_control") : [];
+  return `Official record: ${officialStanding(m)}. ${m.title}${d ? ` (${fmt(d.date)}, ${d.source_label}${d.url ? `: ${d.url}` : ""})` : ""}`
+    + `${dates.length ? `. ${dates.map((x) => x[0].toUpperCase() + x.slice(1)).join(". ")}` : ""}${m.landed?.text ? `. ${m.landed.text.replace(/\.$/, "")}` : ""}`;
 }
 
+/** Q2 in a line: the nearest window with a rate, or else the sentence of the nearest. */
 function nextStep(s: Story): string {
-  const q = topQuestion(s);
-  return q ? `${q.text}: ${q.word!.toLowerCase()}, ${pct(q.p!)} (${track(q)})` : "";
+  const q = topQuestion(s) ?? questionsOf(s)[0];
+  return q ? q2Text(q) : "";
 }
 
 /** The reports of a thread, newest first, the one that stands for it included. */
@@ -696,25 +656,33 @@ function OfficialBlock({ s }: { s: Story }) {
       </section>
     );
   }
-  const measure = (m: OfficialLink) => (
-    <div key={m.measure_id} className="official-measure">
-      <div className="chips">
-        <span className="chip inset">{m.instrument_label}</span>
-        <span className={`status ${m.status !== "active" ? "info" : m.stage === "in_force" ? "act" : m.stage === "passed" ? "soon" : "watch"}`}><i aria-hidden />{officialStanding(m)}</span>
-        {m.next_date && m.next_date_kind && m.status === "active" && <span className="chip dashed">Next: {NEXT_KIND[m.next_date_kind] ?? m.next_date_kind} {fmt(m.next_date)}</span>}
+  const measure = (m: OfficialLink) => {
+    const active = m.status === "active";
+    const due = active ? dueText(m) : null;
+    const gone = active ? passedText(m) : null;
+    return (
+      <div key={m.measure_id} className="official-measure">
+        <div className="chips">
+          <span className="chip inset">{m.instrument_label}</span>
+          <span className={`status ${m.status !== "active" ? "info" : m.stage === "in_force" ? "act" : m.stage === "passed" ? "soon" : "watch"}`}><i aria-hidden />{officialStanding(m)}</span>
+          {m.next_date && active && <span className="chip dashed">Next: {nextWord(m, m.instrument === "export_control", true)} {fmt(m.next_date)}</span>}
+        </div>
+        <Link to={exploreLink(m.title)} title={m.title}>{short(m.title, 140)}</Link>
+        {(due || gone) && <p className="small muted">{[due ? `Notice awaited: ${due}` : "", gone ? `Date passed: ${gone}` : ""].filter(Boolean).join(". ")}.</p>}
+        <LandedLine landed={m.landed} />
+        <ul className="reports">
+          {m.documents.slice(0, 3).map((d) => (
+            <li key={`${d.date}${d.title}`}>
+              <span className="when">{fmt(d.date)}</span>
+              <span>{d.url ? <a href={d.url} target="_blank" rel="noreferrer" title={d.title}>{short(d.title)}</a> : short(d.title)} <span className="muted">· {d.source_label}</span></span>
+            </li>
+          ))}
+        </ul>
+        {m.n_documents > 3 && <span className="small muted">{m.n_documents - 3} older {plural(m.n_documents - 3, "document")} on its timeline</span>}
+        <ModelValues read={m.read} />
       </div>
-      <Link to={exploreLink(m.title)} title={m.title}>{short(m.title, 140)}</Link>
-      <ul className="reports">
-        {m.documents.slice(0, 3).map((d) => (
-          <li key={`${d.date}${d.title}`}>
-            <span className="when">{fmt(d.date)}</span>
-            <span>{d.url ? <a href={d.url} target="_blank" rel="noreferrer" title={d.title}>{short(d.title)}</a> : short(d.title)} <span className="muted">· {d.source_label}</span></span>
-          </li>
-        ))}
-      </ul>
-      {m.n_documents > 3 && <span className="small muted">{m.n_documents - 3} older {plural(m.n_documents - 3, "document")} on its timeline</span>}
-    </div>
-  );
+    );
+  };
   // the measure the card's status is read from stays open; the others the reports point to are one press away, so
   // the block can lead the card without pushing the rest off the screen
   const [first, ...rest] = o.links;
@@ -919,7 +887,10 @@ function Standing({ s }: { s: Story }) {
   );
 }
 
-function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile: Profile; newest: string | null; onHide: () => void; onPick?: () => void; picked?: boolean }) {
+/** `stated`: on unconfirmed news, a report states a duty rate (one of the two things that list it first). */
+function Row({ s, profile, newest, onHide, onPick, picked, stated }: {
+  s: Story; profile: Profile; newest: string | null; onHide: () => void; onPick?: () => void; picked?: boolean; stated?: boolean;
+}) {
   const sl = s.storyline;
   const L = lead(s);
   // it got a report in the newest batch
@@ -945,6 +916,7 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
             {rail != null && <StageRail at={rail} />}
             <span className="kind"><KindIcon kind={L.category === "policy" ? "policy" : "disruption"} />{L.category === "policy" ? "Trade policy" : "Disruption"}</span>
             {one(s) && <span className="chip outline">{sl.reports === 1 ? "Single report, unconfirmed" : `One report in ${sl.reports} copies, unconfirmed`}</span>}
+            {stated && <span className="chip outline">A report states a duty rate</span>}
             {fresh && <span className="chip flag">New report {utcTime(newest)}</span>}
             {marked && <span className="muted">You marked this {marked === "useful" ? "useful" : "already known"}</span>}
           </div>
@@ -971,7 +943,7 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
           {hq ? (
             <div>
               <dt>{hq.text}</dt>
-              <dd><Meter p={hq.p!} />{hq.word}, {pct(hq.p!)} <span className="muted">({hq.k} of {hq.n} similar came true)</span></dd>
+              <dd><Meter p={hq.p!} />{hq.word}, {chance(hq.p!)}</dd>
             </div>
           ) : hist ? (
             <div>
@@ -984,7 +956,7 @@ function Row({ s, profile, newest, onHide, onPick, picked }: { s: Story; profile
             <dd>
               {reported(s)}
               {pressLine(s) && <span className="small muted" style={{ display: "block" }}>{pressLine(s)}</span>}
-              {a?.series && sl.reports > 2 && a.series.some((n) => n > 0) && <span className="row" style={{ alignItems: "flex-end", gap: 8, marginTop: 4 }}><Pulse series={a.series} /><span className="small muted">last 2 days</span></span>}
+              {a?.series && sl.reports > 2 && a.series.some((n) => n > 0) && <span className="row" style={{ alignItems: "flex-end", gap: 8, marginTop: 4 }}><Pulse series={a.series} step={a.step_hours ?? 4} /><span className="small muted">last 2 days</span></span>}
             </dd>
           </div>
         </dl>
@@ -1292,6 +1264,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   if (showMeasures) for (const m of measures) for (const sl of m.storylines) if (!under.has(sl.storyline)) under.set(sl.storyline, m.measure_id);
   const reportedOnly = (s: Story) => s.storyline.official != null && !s.storyline.official.links.length;
   const rank = new Map((record?.unconfirmed.items ?? []).map((u, i) => [u.storyline, i]));
+  // why one ranks high: a stated duty rate is shown on its card (a formal proposal is already its status)
+  const rateStated = new Set((record?.unconfirmed.items ?? []).filter((u) => u.signals.rate_stated).map((u) => u.storyline));
   const unconfirmed = items.filter((s) => !under.has(s.storyline.id) && reportedOnly(s))
     .sort((a, b) => (rank.get(a.storyline.id) ?? 1e6) - (rank.get(b.storyline.id) ?? 1e6));
   const rest = items.filter((s) => !under.has(s.storyline.id) && !reportedOnly(s));
@@ -1375,7 +1349,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <button type="button" className="linkish" onClick={() => unhide(s.storyline.id)}>Undo</button>
         </p>
       ) : (
-        <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} onPick={split ? () => choose(s.storyline.id) : undefined} picked={pickedS?.storyline.id === s.storyline.id} />
+        <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} onPick={split ? () => choose(s.storyline.id) : undefined}
+          picked={pickedS?.storyline.id === s.storyline.id} stated={rateStated.has(s.storyline.id)} />
       )}
     </li>
   );

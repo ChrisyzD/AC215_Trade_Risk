@@ -94,8 +94,9 @@ function SubBar() {
         </>
       ) : (
         <span className="small muted">
-          Every US measure from 2025 on that the official documents show: no news and no model, so a step appears
-          here only once it is on paper.
+          Every US measure from 2025 on that the official documents show. Steps and dates come from the documents, never
+          from the news, so a step appears here only once it is on paper; rates, countries and dates a model read from
+          them are marked as the model's.
         </span>
       )}
     </div>

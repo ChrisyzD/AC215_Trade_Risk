@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import { measureStanding, meets, middle } from "../src/components/Measures";
 import type { MatchingProfile, Profile, UserMeasure } from "../src/types";
 import brief from "./fixtures/brief-2023-09-04.json";
-import { PROFILE, renderAt, stubApi } from "./helpers";
+import user0927 from "./fixtures/official-user-2026-09-27.json";
+import user1201 from "./fixtures/official-user-2026-12-01.json";
+import runs from "./fixtures/verify-runs-2026-12-01.json";
+import { NO_DATES, PROFILE, renderAt, stubApi } from "./helpers";
 
 /** The first page starts from the official measures on the reader's goods (PLAN_V2, step 2): two groups read from
  *  the official record, each measure with the news about it under it and listed whether or not there is any; the news
@@ -30,6 +33,7 @@ const DECIDED: UserMeasure = {
   instrument: "s338", instrument_label: "Section 338 (discrimination)", countries: ["CA"], all_partners: false,
   stage: "passed", status: "active", in_force_evidence: null, passed_at: "2026-09-08T21:00:00+00:00",
   effective_at: "2026-09-29T04:01:00+00:00", ended_at: null, next_date: "2026-09-29T04:01:00+00:00", next_date_kind: "scheduled_effective",
+  next_date_label: null, ...NO_DATES, landed: null, read: null, questions: [],
   documents: [doc("2026-09-11", "Excluding Certain Canadian Products From Importation", "https://www.federalregister.gov/d/2026-18100"),
     doc("2026-09-08", "Excluding Certain Canadian Products (signed)", "https://www.whitehouse.gov/x", "White House")],
   n_documents: 2, as_of: "2026-09-27T23:45:00+00:00", product: "", rates: [50], headings: ["8703", "8708"], n_headings: 2, n_headings_shared: 0,
@@ -58,7 +62,7 @@ const PROBE: UserMeasure = {
 };
 
 // three cases on one product, as the API sends them: one row, led by the case with the nearest date
-const CASE = { passed_at: null, effective_at: null, next_date: null, next_date_kind: null, next_date_label: null, n_documents: 11, stage: "proposal" as const };
+const CASE = { passed_at: null, effective_at: null, next_date: null, next_date_kind: null, next_date_label: null, ...NO_DATES, n_documents: 11, stage: "proposal" as const, landed: null, questions: [] };
 const TRAILERS: UserMeasure = {
   ...PROBE, measure_id: "adcvd-c-201-868", title: "Van-Type Trailers and Subassemblies Thereof (antidumping and countervailing duty)",
   countries: ["CA", "MX"], next_date: "2026-12-17T23:59:00+00:00", next_date_kind: "commerce_final", next_date_label: "Commerce's final determination due",
@@ -228,6 +232,9 @@ describe("Your measures", () => {
     expect(unconfirmed.open).toBe(true);
     expect(cards(unconfirmed).map((c) => c.querySelector(".upd-title")!.textContent)).toEqual(["Tariffs by the US on Mexico: trucks", "Export limits by the US: diesel"]);
     expect(cards(unconfirmed)[0].querySelector(".upd-meta")).toHaveTextContent("No official document yetReports say: proposed");
+    // why the first ranks high: a report states a duty rate (a formal proposal is already its status)
+    expect(cards(unconfirmed)[0].querySelector(".upd-meta")).toHaveTextContent("A report states a duty rate");
+    expect(cards(unconfirmed)[1]).not.toHaveTextContent("A report states a duty rate");
     expect(unconfirmed.querySelectorAll(":scope > .stack > .history .tally i")).toHaveLength(117);     // the section's own count
     expect(unconfirmed.querySelectorAll(":scope > .stack > .history .tally i.happened")).toHaveLength(10);
     await userEvent.click(within(unconfirmed).getByText("Hide"));
@@ -363,3 +370,191 @@ describe("how a measure meets a lane, in words", () => {
     expect(cut).toMatch(/^Excluding Certain Canadian Products .* … .*With Respect to Motor Vehicles$/);
   });
 });
+
+/* The rows as POST /v2/official sends them now (tests/fixtures: the importer below, the seed's 27 September; and the
+ * same reader with the page's clock at 1 December, when the wooden fence cases' USITC determination was due): Q2 as a
+ * count of past measures at the row's step, the dates that went by or are due, how a decision landed, and the values a
+ * model read from the documents, all behind what opens in place. */
+
+const BUYS: MatchingProfile = {
+  method: "gemini", role: "importer", home: "US", sells: [], horizon: {}, horizon_from: null, country_spans: {}, notes: [],
+  buys: [{ label: "anthracite coal", hs: ["2701"], from: ["VN", "CN", "ZA"], use: "resale", from_text: "anthracite coal" },
+    { label: "choline chloride", hs: ["2923"], from: ["CN"], use: "resale", from_text: "choline chloride" },
+    { label: "steel fencing", hs: ["7308", "7314"], from: ["CN"], use: "resale", from_text: "steel fencing" },
+    { label: "wooden fence components", hs: ["4421", "4418"], from: ["CN"], use: "resale", from_text: "wooden fence components" },
+    { label: "furniture", hs: ["9403"], from: ["VN"], use: "resale", from_text: "furniture" }],
+  raw_text: "We import anthracite coal, choline chloride, steel fencing, wooden fence parts and furniture from China, Vietnam and South Africa into the US.",
+};
+const BUYER: Profile = {
+  ...PROFILE, raw_text: BUYS.raw_text, matching: BUYS, order: { date: "2026-12-29" },
+  products: BUYS.buys.map((b) => ({ label: b.label, hs: b.hs })), origins: [{ code: "CN", name: "China" }, { code: "VN", name: "Vietnam" }, { code: "ZA", name: "South Africa" }],
+};
+const rowOf = (title: RegExp) => measureRows().find((r) => title.test(r.querySelector("h4.mrow-title")!.textContent!))!;
+const open = async (row: HTMLElement) => userEvent.click(within(row).getByText("Documents and news"));
+
+describe("Your measures, as the record has them now", () => {
+  it("says Q2 as a count of past measures at the measure's step, only once the row is opened", async () => {
+    stubApi(api([STRAIT], user0927));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const coal = rowOf(/Anthracite Coal/);
+    expect(coal.querySelector("summary")).not.toHaveTextContent(/In force by|measures have stood/);     // the row stays quiet
+    await open(coal);
+    const next = within(coal).getByRole("group", { name: "What may happen next" });
+    // one step for both windows, said once; then each window's rate and the sentence it rests on
+    expect(next.querySelectorAll(".q2-step")).toHaveLength(1);
+    expect(next.querySelector(".q2-step")).toHaveTextContent("This stepSection 232 measure proposed, no start set");
+    expect(within(next).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "In force by 22 Nov 2026: very unlikely, 6%13 measures have stood at this step since 2025; in 33 of their 559 weeks there, the measure was in force within 8 weeks.",
+      "In force by 20 Dec 2026: very unlikely, 10%13 measures have stood at this step since 2025; in 53 of their 543 weeks there, the measure was in force within 12 weeks.",
+    ]);
+    expect(next.querySelector(".q2-who")).toBeNull();
+    expect(next).toHaveTextContent("A past rate, not a model of this measure; none is given where fewer than 10 measures stood at the step.");
+  });
+
+  it("gives no rate, and no counts, where too few past measures stood at the step", async () => {
+    stubApi(api([STRAIT], user0927));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const vn = rowOf(/^Vietnam's Acts, Policies/);
+    await open(vn);
+    const next = within(vn).getByRole("group", { name: "What may happen next" });
+    // both windows say the same: one line, both dates
+    expect(within(next).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "In force by 22 Nov 2026 or 20 Dec 2026"
+      + "9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).",
+    ]);
+    expect(next.querySelector(".q2-step")).toHaveTextContent("This stepSection 301 measure proposed, no start set");
+    expect(next).not.toHaveTextContent(/\d%|No rate/);
+    expect(next.querySelector(".meter")).toBeNull();
+  });
+
+  it("says the cases' questions once when they read the same", async () => {
+    stubApi(api([STRAIT], user0927));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const choline = rowOf(/Choline Salts/);
+    await open(choline);
+    const next = within(choline).getByRole("group", { name: "What may happen next" });
+    expect(within(next).getAllByRole("list")).toHaveLength(1);
+    expect(next.querySelector(".q2-who")).toBeNull();
+    expect(next).toHaveTextContent("The same for each of its 2 cases.");
+    expect(next.querySelector(".q2-step")).toHaveTextContent("Antidumping or countervailing case before Commerce's final determination, no start set");
+    expect(next).toHaveTextContent("244 measures have stood at this step since 2025; in 189 of their 7,929 weeks there, the measure was in force within 8 weeks.");
+    // a measure in force has no question
+    const fence = rowOf(/Temporary Steel Fencing/);
+    await open(fence);
+    expect(within(fence).queryByRole("group", { name: "What may happen next" })).toBeNull();
+  });
+
+  it("dates a row by an official date that went by with no document since, drawn as past", async () => {
+    stubApi(api([STRAIT], user0927));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const coal = rowOf(/Anthracite Coal/);
+    const when = coal.querySelector(".mrow-when")!;
+    expect(when).toHaveTextContent("Comments closed21 Jul2026no document since");
+    expect(when).toHaveClass("passed");
+    await open(coal);
+    const stands = within(coal).getByRole("group", { name: "Where the measure stands" });
+    expect(stands).toHaveTextContent("Next official dateNone set in its documents");
+    expect(stands).toHaveTextContent("Date passed21 Jul 2026, comments closed: no document since");
+    expect(stands).not.toHaveTextContent("Notice awaited");
+  });
+
+  it("says a determination whose notice may still come is awaited, never passed, in the row, its cases and the copy", async () => {
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => { copied = t; } } });
+    stubApi(api([STRAIT], user1201));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const fence = rowOf(/Wooden Fence Components/);
+    expect(fence.querySelector(".mrow-when")).toHaveTextContent("Commerce's preliminary determination due7 Jan2027");    // a date ahead leads
+    await open(fence);
+    const stands = within(fence).getByRole("group", { name: "Where the measure stands" });
+    expect(stands).toHaveTextContent("Next official date7 Jan 2027, Commerce's preliminary determination due");
+    expect(stands).toHaveTextContent("Notice awaited30 Nov 2026, USITC determination due: no notice printed yet (it may still be printed until 9 Dec 2026)");
+    expect(fence).not.toHaveTextContent(/passed/i);
+    const cases = within(fence).getByRole("group", { name: "Cases on this product" });
+    expect(within(cases).getAllByRole("listitem")[0]).toHaveTextContent("Countervailing duty, China · Proposed · next: 7 Jan 2027, Commerce's "
+      + "preliminary determination due · notice awaited: 30 Nov 2026, USITC determination due: no notice printed yet");
+    await userEvent.click(screen.getByRole("button", { name: "Copy short list" }));
+    await waitFor(() => expect(copied).toContain("Next official date: 7 Jan 2027, Commerce's preliminary determination due. "
+      + "Notice awaited: 30 Nov 2026, USITC determination due: no notice printed yet. In force by 26 Jan 2027: very unlikely, 2%. "));
+    expect(copied).not.toMatch(/passed/i);
+  });
+
+  it("dates a row by the awaited notice when no date is ahead", async () => {
+    // the same row as the API sends it, with its next date taken away
+    const row = { ...user1201.in_process.items[0], next_date: null, next_date_kind: null, next_date_label: null };
+    stubApi(api([STRAIT], { ...user1201, in_process: { ...user1201.in_process, items: [row] } }));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const when = rowOf(/Wooden Fence Components/).querySelector(".mrow-when")!;
+    expect(when).toHaveTextContent("USITC determination due30 Nov2026no notice printed yet");
+    expect(when).toHaveClass("due");
+  });
+
+  it("shows how a decided measure landed against what was announced, and nothing where there is no line", async () => {
+    // a line in the API's shape (none exists locally): tests/fixtures/verify-runs-2026-12-01.json, the Brazil measure
+    const landed = runs.f1a7c0de0002.result.measures[0].landed;
+    stubApi(api([STRAIT], mine([{ ...DECIDED, landed }], [STEEL])));
+    renderAt("/", TRADER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const [row] = measureRows(screen.getByRole("region", { name: "In official process" }));
+    expect(row.querySelector("summary")).not.toHaveTextContent("Announced");
+    await open(row);
+    const stands = within(row).getByRole("group", { name: "Where the measure stands" });
+    expect(stands).toHaveTextContent("Announced, then decidedAnnounced 25% from 22 July 2026; decided 25% from 22 July 2026."
+      + "Announced: what 14 reports said before the decision. Decided: its own documents, first USTR of 15 Jul 2026.");
+    expect(within(stands).getByRole("link", { name: "USTR of 15 Jul 2026" })).toHaveAttribute("href", landed.decided.document.url);
+    const steel = measureRows(screen.getByRole("region", { name: "In force" }))[0];
+    await open(steel);
+    expect(steel).not.toHaveTextContent("Announced, then decided");
+  });
+
+  it("puts the values a model read in their own section, each opening to the document's words", async () => {
+    stubApi(api([STRAIT], user1201));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const fence = rowOf(/Wooden Fence Components/);
+    expect(fence.querySelector("summary")).not.toHaveTextContent(/Read by a model/);
+    await open(fence);
+    const read = within(fence).getByRole("group", { name: "Read by a model from its documents" });
+    // after the record's own facts
+    const order = [...fence.querySelectorAll("[role=group]")].map((g) => g.getAttribute("aria-label"));
+    expect(order.indexOf("Read by a model from its documents")).toBeGreaterThan(order.indexOf("Where the measure stands"));
+    expect(read).toHaveTextContent("Dates ahead3 Dec 2026, 5:00 p.m. ET: comments or briefs due · scope rebuttal comments deadline");
+    expect(read).toHaveTextContent("Start3 Nov 2026: applies from · Applicable date of initiation");
+    expect(read).toHaveTextContent("And 8 more dates read from its documents: past deadlines, hearings and USITC steps.");
+    expect(read).toHaveTextContent("On 80 test documents, all of its rates, 96% of its countries and 89.7% of its dates were right.");
+    const [ahead] = read.querySelectorAll<HTMLDetailsElement>("details.mv");
+    expect(ahead.open).toBe(false);
+    await userEvent.click(ahead.querySelector("summary")!);
+    expect(ahead.open).toBe(true);
+    expect(ahead.querySelector("blockquote")).toHaveTextContent("must be filed by 5:00 p.m. ET on December 3, 2026");
+    expect(within(ahead).getByRole("link", { name: "Federal Register, 6 Nov 2026" }))
+      .toHaveAttribute("href", expect.stringContaining("federalregister.gov/documents/2026/11/09/2026-22764"));
+    expect(read).not.toHaveTextContent("A model read other");                // nothing held for review on this one
+  });
+
+  it("names each rate's case in a row of cases, shows three until asked, and says where a document was held for review", async () => {
+    stubApi(api([STRAIT], user0927));
+    renderAt("/", BUYER);
+    await screen.findByRole("region", { name: "Your measures" });
+    const fence = rowOf(/Temporary Steel Fencing/);
+    await open(fence);
+    const read = within(fence).getByRole("group", { name: "Read by a model from its documents" });
+    const rates = () => [...read.querySelectorAll("dd")[0].querySelectorAll("details.mv > summary")].map((s) => s.textContent);
+    expect(rates()).toEqual(["Hebei Minmetals Co., Ltd.: 49.19% (countervailing duty, China)",
+      "Shijiazhuang SD Company Ltd.: 178.97% (countervailing duty, China)",
+      "non-examine companies that demonstrated eligibility for separate-rate status: 129.7% (antidumping duty, China)"]);
+    await userEvent.click(within(read).getByRole("button", { name: "Show all 6" }));
+    expect(rates()).toHaveLength(6);
+    expect(rates()[4]).toBe("China-Wide Entity: 184.27% (antidumping duty, China)");
+    expect(read).toHaveTextContent("A model read other dates in one of its documents; the record's are shown.");
+    // the record's own rates stay where they were, apart from the model's
+    expect(within(fence).getByRole("group", { name: "Where the measure stands" })).not.toHaveTextContent("184.27");
+  });
+});
+
