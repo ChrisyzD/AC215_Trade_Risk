@@ -63,6 +63,7 @@ class Event:
     cluster_id: str | None = None                          # the snapshot's cluster (id is the persistent one when known)
     stored: dict | None = None                             # its event-store-v1 row: lifecycle, related
     history: list[dict] = field(default_factory=list)      # its members before the window (event-store-v1), newest first
+    trusted: set[str] = field(default_factory=set, repr=False)   # the grouping's witnesses (shared by all events)
 
     @property
     def secondary(self) -> list[dict]:
@@ -88,7 +89,9 @@ class Event:
 
     def lead(self) -> tuple[dict, dict | None]:
         """The event's representative article and mention, the same for every reader. Among its primary members (all
-        members when it has none): those layer 3 kept as relevant, then a mention that reports what happened
+        members when it has none), those whose layer-3 fields agree with the event's (`witnesses`) when there are any,
+        so the card's title (from layer 3) and description (from the mention) speak of one thing: those layer 3 kept
+        as relevant, then a mention that reports what happened
         (modality `actual`), then the most salient; among those, the mention whose description shares most words with
         the others' (the medoid), so the event is described by what its reports agree on. The mention is None for an
         unassigned story. Computed once, after the grouping is built."""
@@ -99,6 +102,7 @@ class Event:
 
     def _choose(self) -> tuple[dict, dict | None]:
         pool = self.primary or self.all_members
+        pool = [s for s in pool if s["id"] in self.trusted] or pool
         cands = [(s, m) for s in pool for m in self.mentions.get(s["id"], ())[:1]] or [(s, None) for s in pool]
 
         def key(c: tuple[dict, dict | None]) -> tuple:
@@ -302,6 +306,8 @@ def build(rows: list[dict], membership: membership_.Membership | None | bool = T
         status = {"status": "ok", "error": None, **membership.describe()}
     events, events_of = _events(rows, membership)
     ok = witnesses(rows, events, events_of)
+    for e in events:
+        e.trusted = ok
     related = _relations(rows, events, events_of, ok)
     lines = _components(len(events), related, events)
     line_of = {i: li for li, c in enumerate(lines) for i in c}
