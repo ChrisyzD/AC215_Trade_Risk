@@ -1,9 +1,12 @@
-"""An AI-assisted summary of one storyline: how it developed, every sentence citing the events and reports it rests on.
+"""An AI-assisted summary of one event and the events linked to it most closely, every sentence citing the events and
+reports it rests on.
 
-On demand (the page asks when a card's detail opens), the same for every reader, and cached by what it was written
-from: the storyline's events (their ids, stages and sizes) and the evidence chosen for them. The model reads only the
-storyline's ladder and, for each event, its representative mention and a few others' descriptions: never an article's
-full text. A sentence that cites nothing it was given is dropped.
+Written from the event and at most RELATED_SHOWN of its direct neighbours (`Storylines.nearest_related`), never from
+its whole storyline: chains of links can make a storyline of a hundred events no reader follows. On demand (the page
+asks when a card's detail opens), the same for every reader, and cached by what it was written from: the events (their
+ids, stages and sizes) and the evidence chosen for them. The model reads, for each event, its representative mention
+and a few others' descriptions, never an article's full text; it is told that order in time and a link are not cause.
+A sentence that cites nothing it was given is dropped.
 
 When the model is off (API_STORYLINE_SUMMARY_LLM unset, the default), not configured, over the day's budget or
 failing, the answer is a deterministic timeline built from the same ladder, so the detail never waits on a model.
@@ -27,8 +30,8 @@ from trade_risk_api.v2 import storylines
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "storyline-summary-v1"
-EVENTS_MAX = 12          # events of a storyline the summary is written from: the largest, in time order
+PROMPT_VERSION = "event-summary-v2"
+RELATED_SHOWN = 5        # linked events the summary reads beside the event (the same the detail shows)
 EVIDENCE_PER_EVENT = 2   # other members' mention descriptions given beside an event's representative
 SENTENCES_MAX = 5
 TIMELINE_MAX = 6         # events the deterministic timeline names
@@ -58,19 +61,17 @@ def _date(m: dict) -> str:
     return str(m.get("crawl_time", ""))[:10]
 
 
-def _chosen(L: storylines.Storylines, li: int) -> list[int]:
-    """The events the summary is written from: the EVENTS_MAX largest of the storyline, oldest first."""
-    evs = L.lines[li]
-    big = sorted(evs, key=lambda i: (-len(L.events[i].all_members), i))[:EVENTS_MAX]
-    return sorted(big, key=lambda i: (storylines._t(L.events[i].all_members[0]), i))
+def _chosen(L: storylines.Storylines, ei: int) -> list[int]:
+    """The events the summary is written from: the event and its nearest linked events, oldest first."""
+    return sorted([ei, *L.nearest_related(ei, RELATED_SHOWN)], key=lambda i: (storylines._t(L.events[i].all_members[0]), i))
 
 
-def evidence(L: storylines.Storylines, li: int) -> tuple[list[dict], dict[str, dict]]:
-    """The storyline as the model reads it, and the reference of every id it may cite (E1.. events, A1.. reports)."""
+def evidence(L: storylines.Storylines, ei: int) -> tuple[list[dict], dict[str, dict]]:
+    """The events as the model reads them, and the reference of every id it may cite (E1.. events, A1.. reports)."""
     refs: dict[str, dict] = {}
     rows = []
     a = 0
-    for n, i in enumerate(_chosen(L, li), 1):
+    for n, i in enumerate(_chosen(L, ei), 1):
         e = L.events[i]
         rep, mention = e.lead()
         eid = f"E{n}"
@@ -83,7 +84,7 @@ def evidence(L: storylines.Storylines, li: int) -> tuple[list[dict], dict[str, d
             refs[f"A{a}"] = {"kind": "article", "id": m["id"], "title": m["title"], "url": m.get("url"),
                              "source": m.get("source"), "date": _date(m)}
             reports.append({"id": f"A{a}", "date": _date(m), "source": m.get("source"), "says": desc[:400]})
-        rows.append({"id": eid, "first_seen": _date(e.all_members[0]), "last_seen": _date(e.all_members[-1]),
+        rows.append({"id": eid, "this_event": i == ei, "first_seen": _date(e.all_members[0]), "last_seen": _date(e.all_members[-1]),
                      "stage": e.stage, "reports": len(e.all_members), "scope": e.scope, "what": e.description[:400],
                      "evidence": reports})
     return rows, refs
@@ -98,12 +99,19 @@ def _key(rows: list[dict], refs: dict[str, dict]) -> str:
 
 def prompt(rows: list[dict], total: int) -> str:
     return (
-        "You summarise how one trade-policy or supply-chain storyline developed, for a trade manager.\n"
-        "Use only the events and evidence below (JSON). Write 2 to 4 short sentences in time order: what happened, "
-        "how it moved (proposed, adopted, in force, lifted; for a disruption: started, ongoing, resolved), and the "
-        "latest state. Every sentence must cite, in `cites`, the event ids (E1, E2, ...) and report ids (A1, A2, ...) "
-        "it rests on. Do not add facts, forecasts, advice or opinions. Say 'reports say' when only reports support it.\n"
-        f"The storyline has {total} events; these are its largest, oldest first.\n\n"
+        "You summarise one trade-policy or supply-chain event for a trade manager, with the events linked to it.\n"
+        "Use only the events and evidence below (JSON, oldest first); the event marked this_event is the one the reader "
+        "opened. Write 2 to 4 short sentences: what this event is, then what the linked events add, in time order, "
+        "and the latest state reported (proposed, adopted, in force, lifted; for a disruption: started, ongoing, "
+        "resolved). Every sentence must cite, in `cites`, the event ids (E1, E2, ...) and report ids (A1, A2, ...) it "
+        "rests on.\n"
+        "Rules: the events were linked by similarity of their reports, not by cause. Never say or imply that one event "
+        "caused, triggered, led to, prompted or was a response to another unless a report's own words say so (then "
+        "write 'reports say ...' and cite it); one event coming after another is not a cause. Do not add facts, "
+        "numbers, forecasts, advice or opinions that are not in the evidence. Write plain sentences for a reader: "
+        "never mention ids, field names, stages as labels ('recorded as passed'), or the words 'event' and 'linked "
+        "events'; say what happened and where it stands (proposed, adopted, in force, lifted, ongoing, resolved).\n"
+        f"The event has {total} linked events in all; these are the closest.\n\n"
         + json.dumps(rows, ensure_ascii=False))
 
 
@@ -163,15 +171,17 @@ def _write(key: str, value: dict) -> None:
         log.warning("storyline summary not cached on disk: %s", exc)
 
 
-def for_storyline(L: storylines.Storylines, li: int, storyline_id: str) -> dict:
-    """The summary of storyline li: cached, else written by the model when it is on, else the timeline."""
-    rows, refs = evidence(L, li)
+def for_event(L: storylines.Storylines, ei: int) -> dict:
+    """The summary of event ei with its nearest linked events: cached, else written by the model when it is on, else
+    the timeline."""
+    rows, refs = evidence(L, ei)
     key = _key(rows, refs)
-    base = {"storyline_id": storyline_id, "events": len(L.lines[li]), "events_used": len(rows), "key": key[:16]}
+    linked = len(L.related_of(ei))
+    base = {"event_id": L.events[ei].id, "events": len(rows), "linked": linked, "key": key[:16]}
     if cached := _read(key):
         return {**base, **cached, "cached": True}
     if enabled():
-        sentences = _written(rows, refs, len(L.lines[li]))
+        sentences = _written(rows, refs, linked)
         if sentences:
             value = {"method": "llm", "model": config.GEMINI_MODEL, "prompt_version": PROMPT_VERSION,
                      "generated_at": datetime.now(UTC).isoformat(timespec="seconds"), "sentences": sentences}

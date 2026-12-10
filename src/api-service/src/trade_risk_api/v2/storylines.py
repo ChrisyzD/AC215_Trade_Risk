@@ -141,11 +141,35 @@ class Storylines:
         """Storyline i's id: from its events' ids, so the same events make the same id."""
         return "sl-" + hashlib.sha256("\n".join(sorted(self.events[j].id for j in self.lines[i])).encode()).hexdigest()[:12]
 
-    def find(self, storyline_id: str) -> int | None:
-        """The storyline with this id, in the stories served now."""
-        if "_ids" not in self.__dict__:
-            self.__dict__["_ids"] = {self.line_id(i): i for i in range(len(self.lines))}
-        return self.__dict__["_ids"].get(storyline_id)
+    def find_event(self, event_id: str) -> int | None:
+        """The event with this id, in the stories served now."""
+        if "_eids" not in self.__dict__:
+            self.__dict__["_eids"] = {e.id: i for i, e in enumerate(self.events)}
+        return self.__dict__["_eids"].get(event_id)
+
+    def nearest_related(self, i: int, k: int = 5) -> list[int]:
+        """At most k of the events linked to event i directly, oldest first: those sharing most articles with it, then
+        the largest, then the closest in time. A storyline can grow by chains of links into something no reader
+        follows; what an event's detail shows (and its summary reads) is its own neighbourhood."""
+        me = self.events[i]
+        mine = {m["id"] for m in me.all_members}
+        t0 = _t(me.all_members[0])
+
+        def score(j: int) -> tuple:
+            e = self.events[j]
+            return (-len(mine & {m["id"] for m in e.all_members}), -len(e.all_members),
+                    abs((_t(e.all_members[0]) - t0).total_seconds()), j)
+        best = sorted(self.related_of(i), key=score)[:k]
+        return sorted(best, key=lambda j: (_t(self.events[j].all_members[0]), j))
+
+    def entry(self, j: int) -> dict:
+        """One event as a storyline lists it."""
+        e = self.events[j]
+        rep = e.representative
+        return {"event_id": e.id, "stage": e.stage, "first_seen": str(e.all_members[0]["crawl_time"]),
+                "last_seen": str(e.all_members[-1]["crawl_time"]), "reports": len(e.all_members),
+                "title": rep["title"], "url": rep.get("url"), "description": e.description, "scope": e.scope,
+                "source": e.source}
 
     def related_of(self, i: int) -> list[int]:
         """The events linked to event i directly (RELATED_EVENT), oldest first."""
@@ -158,12 +182,8 @@ class Storylines:
         evs = [self.events[j] for j in self.lines[i]]
         ms = sorted({m["id"]: m for e in evs for m in e.all_members}.values(), key=_t)
         ladder = []
-        for e in sorted(evs, key=lambda e: _t(e.all_members[0])):
-            rep = e.representative
-            ladder.append({"event_id": e.id, "stage": e.stage, "first_seen": str(e.all_members[0]["crawl_time"]),
-                           "last_seen": str(e.all_members[-1]["crawl_time"]), "reports": len(e.all_members),
-                           "title": rep["title"], "url": rep.get("url"), "description": e.description,
-                           "scope": e.scope, "source": e.source})
+        for j in sorted(self.lines[i], key=lambda j: _t(self.events[j].all_members[0])):
+            ladder.append(self.entry(j))
         return {"id": self.line_id(i),
                 "reports": len(ms), "events": ladder, "first_seen": str(ms[0]["crawl_time"]),
                 "last_seen": str(ms[-1]["crawl_time"]), "sources": sorted({m["source"] for m in ms})[:12],

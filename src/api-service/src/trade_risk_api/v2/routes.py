@@ -279,17 +279,18 @@ def stories_for_user(body: StoriesIn) -> dict:
     return stories.for_user(story_store(), p, body.limit, config.RELEVANCE_SHORTLIST, body.show_none)
 
 
-@router.get("/storylines/{storyline_id}/summary")
-def storyline_summary(storyline_id: str) -> dict:
-    """How one storyline developed, each sentence citing its events and reports: written once by the model and cached
-    (the same for every reader), or a timeline from its events when the model is off or fails."""
-    if not re.fullmatch(r"sl-[0-9a-f]{12}", storyline_id):
-        raise HTTPException(422, "not a storyline id")
+@router.get("/events/{event_id}/summary")
+def event_summary(event_id: str) -> dict:
+    """What one event is and what the events linked to it most closely add, each sentence citing its events and
+    reports: written once by the model and cached (the same for every reader), or a timeline of those events when the
+    model is off or fails. Never the whole storyline."""
+    if not re.fullmatch(r"ev[a-z0-9-]{1,40}", event_id):
+        raise HTTPException(422, "not an event id")
     L = story_store().lines
-    li = L.find(storyline_id)
-    if li is None:
-        raise HTTPException(404, "no such storyline in the stories served now")
-    return summaries.for_storyline(L, li, storyline_id)
+    ei = L.find_event(event_id)
+    if ei is None:
+        raise HTTPException(404, "no such event in the stories served now")
+    return summaries.for_event(L, ei)
 
 
 @router.get("/live")

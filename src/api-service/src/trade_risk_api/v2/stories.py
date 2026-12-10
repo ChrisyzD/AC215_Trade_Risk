@@ -418,6 +418,50 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
 UNIT = os.environ.get("API_NEWS_UNIT", "event")   # what a card is: "event" (a BGE event) or "storyline" (until MS5)
 SUPPORTING_MAX = 200    # supporting articles a card lists; all are counted
 ALSO_MENTIONED = 5      # events only mentioned in passing by a card's reports, listed in its detail
+RELATED_SHOWN = 5       # related events an event's detail shows and its summary reads: its nearest, oldest first
+TITLE_MAX = 100
+TITLE_SLACK = 25
+# where a description's main clause ends: what follows is circumstance or consequence (what was said, urged or called
+# for is the event itself, so speech verbs are not a cut)
+_CLAUSE = (", which ", ", while ", ", causing ", ", leading ", ", following ", ", after ", ", amid ", " amid ",
+           ", raising ", ", prompting ", ", according to ", ", citing ", "; ", " — ", " - ")
+
+
+def event_title(description: str) -> str:
+    """A short title from the event's description (the representative mention), no model call: its first sentence up
+    to where the main clause ends, else cut at a word before TITLE_MAX characters."""
+    import re
+
+    t = re.split(r"(?<=[a-z0-9)])\.\s", (description or "").strip(), maxsplit=1)[0].strip().rstrip(".")
+    if len(t) <= TITLE_MAX + TITLE_SLACK:  # a sentence just over the limit reads better whole than cut a word short
+        return t
+    low = t.lower()
+    cuts = [i for c in _CLAUSE if 35 <= (i := low.find(c)) <= TITLE_MAX]
+    if cuts:
+        return t[:min(cuts)].rstrip(" ,;")
+    cut = t[:TITLE_MAX].rsplit(" ", 1)[0].rstrip(" ,;:")
+    return f"{cut}…"
+
+
+def distinct_titles(items: list[dict]) -> None:
+    """Cards that would read the same are told apart by the day the event was first reported, then by its
+    representative's source."""
+    from collections import defaultdict
+
+    def day(i: dict) -> str:
+        d = str(i["storyline"]["first_seen"])[:10]
+        return datetime.fromisoformat(d).strftime("%-d %b") if len(d) == 10 else d
+
+    for fmt in (lambda i: f"{i['_title']} ({day(i)})", lambda i: f"{i['_title']} ({day(i)}, {i['storyline']['lead']['source']})"):
+        groups = defaultdict(list)
+        for i in items:
+            groups[i["storyline"]["topic"].lower()].append(i)
+        clash = [g for g in groups.values() if len(g) > 1]
+        if not clash:
+            return
+        for g in clash:
+            for i in g:
+                i["storyline"]["topic"] = i["event"]["title"] = fmt(i)
 
 
 def _brief(m: dict) -> dict:
@@ -449,7 +493,14 @@ def _event_card(stories: Stories, ei: int, shown: str, days: int = 56, hit: matc
                "distinct": len({_headline(m) for m in allm}), "lead": _public(rep), "lead_label": rep.get("label"),
                "activity": {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age),
                             "series": series(allm, now) if now else [], "step_hours": SERIES_STEP}})
-    sm["topic"] = topic([rep], single=sm["distinct"] == 1) or topic(prim)
+    # the title is the representative mention's own, so it says what the description says (layer 3's fields of the
+    # same article can be about another of its developments); the facts below still come from layer 3
+    sm["kind"] = topic([rep], single=sm["distinct"] == 1) or topic(prim)
+    sm["topic"] = event_title(e.description) or sm["kind"]
+    # the event's own neighbourhood, not its whole storyline: chains of links can make a storyline no reader follows
+    near = L.nearest_related(ei, RELATED_SHOWN)
+    sm["events_total"] = len(L.lines[li])
+    sm["events"] = [L.entry(j) for j in sorted([ei, *near], key=lambda j: (odds._t(L.events[j].all_members[0]), j))]
     line["consider"] = (["This rests on a single report. Look for a second source, or ask your broker or forwarder, before you act."]
                         if sm["distinct"] == 1 else playbook.actions(hit, sm["questions"], sm["stage"]) if hit else [])
     supporting = [{**_brief(m), "primary": m["id"] in e.primary_ids} for m in reversed(allm)][:SUPPORTING_MAX]
@@ -462,7 +513,7 @@ def _event_card(stories: Stories, ei: int, shown: str, days: int = 56, hit: matc
         "representative": {"article_id": rep["id"], "mention_id": (mention or {}).get("mention_id")},
         "best_match": shown, "primary": len(e.primary_ids), "secondary": len(allm) - len(e.primary_ids),
         "supporting_n": len(allm),
-        "related": [L.events[j].id for j in L.related_of(ei)],
+        "title": sm["topic"], "related": [L.events[j].id for j in near], "related_total": len(L.related_of(ei)),
         "also_mentioned": [{"event_id": L.events[j].id, "description": L.events[j].description, "reports": n,
                             "title": L.events[j].representative["title"], "url": L.events[j].representative.get("url")}
                            for j, n in also.most_common(ALSO_MENTIONED)],
@@ -612,7 +663,7 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
             return [{**_public(s), "relevance": None, "urgency": None, "touches": "", "why": "", "match": h.public(),
                      "also": _also(p, s, h), **card(s, h, key)} for s, h, key in cs[:limit]]
         out = {**base, "method": "rules", "model": None, "note": note, "items": items(cands)}
-        return {**out, "others": items(other)} if by_event else out
+        return _titled({**out, "others": items(other)}) if by_event else out
 
     if not ep or not (cands or other) or not system:
         return rules()
@@ -655,7 +706,18 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
     (items, failed, aside), (oitems, _, _) = results
     out = {**base, "method": "tuned", "model": ep, "failed": failed, "items": items[:limit],
            "set_aside": len(cands) - failed - len(items), "aside": aside}
-    return {**out, "others": oitems[:limit]} if by_event else out
+    return _titled({**out, "others": oitems[:limit]}) if by_event else out
+
+
+def _titled(out: dict) -> dict:
+    """Event cards that would read the same, told apart (`distinct_titles`), within the feed and within other news."""
+    for key in ("items", "others"):
+        for i in out[key]:
+            i["_title"] = i["storyline"]["topic"]
+        distinct_titles(out[key])
+        for i in out[key]:
+            i.pop("_title")
+    return out
 
 
 def trace(stories: Stories, p: matching.Profile, k: int) -> dict:

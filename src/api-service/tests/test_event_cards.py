@@ -132,8 +132,8 @@ def ladder(tmp_path, monkeypatch):
 def test_without_the_model_the_summary_is_a_timeline(ladder, monkeypatch):
     monkeypatch.delenv("API_STORYLINE_SUMMARY_LLM", raising=False)
     monkeypatch.setattr(nl, "_generate", lambda *a: pytest.fail("the model must not be called"))
-    out = summaries.for_storyline(ladder, 0, ladder.line_id(0))
-    assert out["method"] == "timeline" and out["events"] == 2 and len(out["sentences"]) == 2
+    out = summaries.for_event(ladder, 0)
+    assert out["method"] == "timeline" and out["events"] == 2 and out["linked"] == 1 and len(out["sentences"]) == 2
     assert out["sentences"][0]["text"].startswith("2026-10-12 (proposal)")
     # the representative of a two-report event is its newer report
     assert out["sentences"][0]["cites"][0] == {"kind": "event", "id": "ev-p", "title": "US weighs new duties on Chinese plywood",
@@ -147,18 +147,19 @@ def test_the_model_summary_keeps_cited_sentences_and_is_cached(ladder, monkeypat
     def gen(prompt, schema):
         calls.append(prompt)
         assert '"E1"' in prompt and '"A1"' in prompt and "full text" not in prompt
+        assert "not by cause" in prompt and '"this_event": true' in prompt
         return schema(sentences=[summaries.Sentence(text="The US proposed duties, then adopted them.", cites=["E1", "E2", "A1"]),
                                  summaries.Sentence(text="An invented claim.", cites=["X9"]),
                                  summaries.Sentence(text="No citation.", cites=[])])
 
     monkeypatch.setattr(nl, "_generate", gen)
-    out = summaries.for_storyline(ladder, 0, ladder.line_id(0))
+    out = summaries.for_event(ladder, 0)
     assert out["method"] == "llm" and not out["cached"] and len(out["sentences"]) == 1
     assert [c["id"] for c in out["sentences"][0]["cites"]] == ["ev-p", "ev-x", "b"]
-    again = summaries.for_storyline(ladder, 0, ladder.line_id(0))
+    again = summaries.for_event(ladder, 0)
     assert again["cached"] and again["sentences"] == out["sentences"] and len(calls) == 1
     summaries._MEMO.clear()                                            # a restart reads the cache file
-    assert summaries.for_storyline(ladder, 0, ladder.line_id(0))["cached"] and len(calls) == 1
+    assert summaries.for_event(ladder, 0)["cached"] and len(calls) == 1
 
 
 def test_a_failed_model_call_falls_back_and_is_not_cached(ladder, monkeypatch):
@@ -168,7 +169,7 @@ def test_a_failed_model_call_falls_back_and_is_not_cached(ladder, monkeypatch):
         raise RuntimeError("quota")
 
     monkeypatch.setattr(nl, "_generate", boom)
-    assert summaries.for_storyline(ladder, 0, ladder.line_id(0))["method"] == "timeline"
+    assert summaries.for_event(ladder, 0)["method"] == "timeline"
     assert not list((summaries.cache_dir()).glob("*.json"))
 
 
@@ -178,9 +179,9 @@ def test_the_summary_route(ladder, monkeypatch):
     st._lines = ladder
     monkeypatch.setattr(routes, "story_store", lambda: st)
     api = TestClient(create_app())
-    assert api.get(f"/v2/storylines/{ladder.line_id(0)}/summary").json()["method"] == "timeline"
-    assert api.get("/v2/storylines/sl-000000000000/summary").status_code == 404
-    assert api.get("/v2/storylines/nope/summary").status_code == 422
+    assert api.get("/v2/events/ev-p/summary").json()["method"] == "timeline"
+    assert api.get("/v2/events/ev-nope/summary").status_code == 404
+    assert api.get("/v2/events/nope/summary").status_code == 422
 
 
 def test_a_round_up_whose_fields_disagree_with_its_event_does_not_recall_it(tmp_path):
@@ -258,3 +259,47 @@ def test_a_published_event_store_gives_events_their_persistent_id_lifecycle_and_
     point("0" * 64)
     m2, _ = st.get({"a"})
     assert m2.events is m.events
+
+
+# --- presentation: titles and the event's own neighbourhood --------------------------------------------------------
+
+def test_the_title_is_the_mention_cut_to_its_main_clause():
+    t = stories.event_title
+    assert t("United States President Donald Trump lifted sanctions on Russian diesel exports.") == \
+        "United States President Donald Trump lifted sanctions on Russian diesel exports"
+    # just over the limit: whole
+    near = "Three tankers struck naval mines north of Oman's Musandam peninsula near the strait, causing explosions and fires."
+    assert t(near) == near.rstrip(".")
+    # well over: cut where the main clause ends, else at a word
+    clause = ("Three tankers struck naval mines north of Oman's Musandam peninsula near the strait, causing explosions, fires "
+              "and the evacuation of their crews.")
+    assert t(clause) == "Three tankers struck naval mines north of Oman's Musandam peninsula near the strait"
+    long = ("The European Commission proposed a regulation to cap imports of hybrid and electric vehicles made in China at "
+            "350,000 a year from 2027 onwards under its new safeguard procedure.")
+    assert t(long).endswith("…") and len(t(long)) <= stories.TITLE_MAX + 1
+
+
+def test_cards_that_would_read_the_same_are_told_apart():
+    def card(title, day, src):
+        return {"storyline": {"topic": title, "first_seen": f"2026-11-{day}T10:00:00+00:00", "lead": {"source": src}},
+                "event": {"title": title}}
+    items = [card("Tankers hit", "30", "a.com"), card("Tankers hit", "30", "b.com"), card("Tankers hit", "29", "c.com"),
+             card("Port closed", "30", "d.com")]
+    out = stories._titled({"items": items, "others": []})["items"]
+    assert [i["storyline"]["topic"] for i in out] == ["Tankers hit (30 Nov, a.com)", "Tankers hit (30 Nov, b.com)",
+                                                      "Tankers hit (29 Nov)", "Port closed"]
+    assert all(i["event"]["title"] == i["storyline"]["topic"] for i in out)
+
+
+def test_an_event_detail_and_summary_read_its_nearest_linked_events_only(tmp_path):
+    """A hub linked to seven events shows five: those sharing most articles with it, then the largest, oldest first."""
+    S = [story("h", "hub", 0)] + [story(f"x{k}", f"other {k}", 1 + k) for k in range(7)] + [story("y", "y", 20)]
+    assign = {"h": ["ev-h"], **{f"x{k}": [f"ev-{k}"] for k in range(7)}, "y": ["ev-6"]}
+    L = storylines.build(S, mem(tmp_path, assign, S))
+    hub = L.find_event("ev-h")
+    L.related = [(min(hub, j), max(hub, j)) for j in range(len(L.events)) if j != hub]     # a hub, as chains make
+    near = L.nearest_related(hub, 5)
+    # ev-6 is the largest (two articles); then the four closest in time; listed oldest first
+    assert [L.events[j].id for j in near] == ["ev-0", "ev-1", "ev-2", "ev-3", "ev-6"]
+    rows, _ = summaries.evidence(L, hub)
+    assert len(rows) == 6 and sum(r["this_event"] for r in rows) == 1
