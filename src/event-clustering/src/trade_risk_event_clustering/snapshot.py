@@ -68,11 +68,49 @@ def validate(folder: Path, m: dict) -> None:
         raise ValueError("snapshot day coverage mismatch")
 
 
-def publish(out: Path, files: dict[str, pd.DataFrame], manifest: dict, started=None) -> Path:
+def coverage(m: dict) -> dict:
+    """What a run covers: the window's last day, and how many of the window's days have no extraction run."""
+    missing = [i["day"] for i in m["inputs"] if i["status"] == "missing"]
+    return {"end": m["window"]["end"], "missing": len(missing), "window_days": m["window"]["window_days"],
+            "mentions": m["n_mentions"], "end_missing": m["window"]["end"] in missing}
+
+
+def guard_current(out: Path, m: dict) -> None:
+    """Refuse a run that is less complete than the one CURRENT selects (H3). A window with missing days is allowed
+    (--allow-missing, a backfill in progress), but it must not replace a better snapshot: the app would serve the
+    sparse one. Refused when the new run
+      - ends before the selected run's last day (an old window computed again), or
+      - has more days without an extraction run than the selected run (an extraction run went missing), or
+      - lacks an extraction run for its own last day where the selected run had one.
+    A complete window therefore always replaces; so does an equally or less sparse one. No selected run, or one whose
+    manifest cannot be read, never blocks."""
+    try:
+        c = json.loads((Path(out) / "CURRENT.json").read_text())
+        old = coverage(json.loads((Path(out) / "runs" / c["run_id"] / "manifest.json").read_text()))
+    except (OSError, ValueError, KeyError):
+        return
+    new = coverage(m)
+    why = []
+    if new["end"] < old["end"]:
+        why.append(f"it ends {new['end']}, before the selected run's {old['end']}")
+    if new["missing"] > old["missing"]:
+        why.append(f"{new['missing']} of its {new['window_days']} days have no extraction run, the selected run's "
+                   f"window has {old['missing']}")
+    if new["end_missing"] and not old["end_missing"]:
+        # a rolling window that moved on loses its oldest day and gains its newest: equal counts of missing days can hide
+        # that the newest day was never extracted
+        why.append(f"its last day {new['end']} has no extraction run")
+    if why:
+        raise ValueError("not published, CURRENT stays: " + "; ".join(why) + " (--allow-regression overrides)")
+
+
+def publish(out: Path, files: dict[str, pd.DataFrame], manifest: dict, started=None, allow_regression=False) -> Path:
     publication_started = time.monotonic()
 
     def checked(folder, m):
         validate(folder, m)
+        if not allow_regression:
+            guard_current(out, m)
         m["runtime"]["publication_validation_seconds"] = time.monotonic() - publication_started
         if started is not None:
             m["runtime"]["total_seconds"] = time.monotonic() - started
