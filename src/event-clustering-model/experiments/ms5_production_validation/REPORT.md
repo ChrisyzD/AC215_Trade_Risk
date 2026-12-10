@@ -133,6 +133,61 @@ Options for discussion (none applied):
 
 Any change needs a Test-set confirmation and a user decision.
 
+## 4a. Disruption threshold comparison (analysis only; production default stays 0.75)
+
+Fixed: `online_best`, k 10, `same_article=false`, `desc`, pretrained weights. "Per day" clusters each Validation day
+alone, as the `--day` job does. Pair scores use each annotator's direct judged pairs. Script:
+`disruption_thresholds.py`; result: `results/disruption_thresholds.json`.
+
+**Validation (20261026 + 20261109, 546 mentions), per day**
+
+| Threshold | B³ F1 both-mask O / G | B³ F1 own mask O / G | Pair P / R / F1 (Opus) | Pair P / R / F1 (Grok) | Clusters | Singletons | Largest | p90 size | Clusters ≥ 20 |
+|---|---|---|---|---|---|---|---|---|---|
+| **0.75** | 0.956 / 0.957 | 0.937 / 0.956 | 0.677 / 0.740 / **0.707** | 0.804 / 0.639 / **0.712** | 194 | 135 | 47 | 4 | 5 |
+| 0.80 | 0.964 / 0.958 | 0.946 / 0.957 | 0.748 / 0.636 / 0.688 | 0.865 / 0.547 / 0.670 | 264 | 196 | 44 | 3 | 4 |
+| 0.81 | **0.967 / 0.961** | **0.948 / 0.957** | 0.804 / 0.565 / 0.664 | 0.886 / 0.458 / 0.604 | 283 | 213 | 33 | 3 | 4 |
+| 0.85 | 0.916 / 0.908 | 0.903 / 0.904 | 0.905 / 0.345 / 0.500 | 0.969 / 0.261 / 0.411 | 344 | 278 | 23 | 2 | 1 |
+
+Window mode (both days together) gives the same ordering: B³ both-mask 0.951/0.953, 0.963/0.957, 0.971/0.965 and
+0.919/0.911; largest cluster 62, 47, 34 and 23.
+
+**2026-10-12 production day (495 mentions; Train silver pairs, never seen by pretrained BGE)**
+
+| Threshold | Clusters | Singletons | Largest (mentions / stories) | Clusters ≥ 50 | Pair P / R / F1 |
+|---|---|---|---|---|---|
+| **0.75** | 120 | 86 | 93 / 76 | 2 | 0.643 / 0.660 / 0.652 |
+| 0.80 | 184 | 132 | 54 / 44 | 1 | 0.711 / 0.439 / 0.543 |
+| 0.81 | 202 | 145 | 47 / 41 | 0 | 0.758 / 0.408 / 0.530 |
+| 0.85 | 285 | 227 | 32 / 32 | 0 | 0.926 / 0.272 / 0.421 |
+
+**Typical over-merging cases** (Validation, per day, 0.75):
+
+1. *Saudi Arabia under Houthi attack, 20261026* (47 mentions, 38 articles). The cluster joins airport attacks and
+   airport reopening, the East-West pipeline pumping-station strikes and a Shaybah oil-field attack. Opus judged pairs
+   inside: 361 same, 342 RELATED_EVENT, pair precision 0.51. It survives at 0.81 as 33 mentions with pair precision
+   0.53, so a threshold does not split it.
+2. *Strait of Hormuz, 20261109* (45 mentions). The cluster mixes a vessel attack, war background (Iraq output losses,
+   Iranian export disruption) and separate tanker incidents. Opus pair precision 0.67, with RELATED_EVENT and
+   SAME_TOPIC pairs. It splits at 0.81.
+3. *Hormuz tanker fires and mines, 20261109* (27 mentions). Several separate tanker fire and mine incidents are joined.
+   Pair precision 0.64; at 0.85 it is still 14 mentions with precision 0.73.
+4. On 10-12: the Sohar tanker attack plus other Hormuz incidents (93), and the Riyadh airport attacks of different
+   dates (60, pair precision 0.39). Section 3.2.
+
+**Reading.**
+
+- Raising the threshold trades recall for precision almost one for one. Pair F1 is highest at 0.75, B³ at 0.81.
+  0.85 is clearly too strict.
+- The worst cases are **topic chains**: the same place, actor and vocabulary, but different incidents or dates. A
+  higher threshold only partly fixes them. Case 1 keeps its precision near 0.5 at 0.81.
+- The B³ masks miss them. The large over-merged clusters consist mostly of mentions outside the both-eligible mask
+  (cases 2 and 3 have 0–4 eligible members), so B³ on the mask does not see them. The judged-pair metric does, which is
+  why the two metrics disagree.
+- No change is recommended from Validation alone. Before changing any default:
+  - confirm on the untouched Disruption Test reference;
+  - consider structure rather than threshold: mean-link or average linkage, or a date/place-aware representation such
+    as `desc_title` with event date.
+
 ## 5. Performance benchmarks ($0)
 
 ### B1: BGE encode + cluster in the production container (2 CPU, 2 GB, 2 threads)
