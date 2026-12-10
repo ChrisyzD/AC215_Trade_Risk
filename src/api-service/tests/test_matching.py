@@ -77,6 +77,13 @@ def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
     assert "unit cost" in text   # plywood is an input to their furniture
     slow = " ".join(playbook.actions(h, [{**q2, "p": 0.05, "word": "Very unlikely"}], "proposal"))
     assert "No need to move orders yet (very unlikely, 5%: duties collected by 24 Jan 2027)" in slow
+    # a Q2 shown with no rate (too few past measures stood at its step: forecast.shown) times nothing; the next
+    # window's rate does, and with none the advice is the stage's
+    thin = {**q2, "p": None, "word": None, "enough": False}
+    later = {**q2, "window_days": 84, "p": 0.05, "word": "Very unlikely", "text": "Duties collected by 21 Feb 2027"}
+    assert "(very unlikely, 5%: duties collected by 21 Feb 2027)" in " ".join(playbook.actions(h, [thin, later], "proposal"))
+    assert " ".join(playbook.actions(h, [thin, {**thin, "window_days": 84}], "proposal")) == " ".join(
+        playbook.actions(h, None, "proposal"))
 
 
 def test_a_reported_only_measure_gets_its_stage_and_no_timing():

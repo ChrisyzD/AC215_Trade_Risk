@@ -17,7 +17,8 @@ LIKELY = 0.66      # "likely" on forecast.word's scale: act as if it will
 
 
 def _first(questions: list[dict] | None, name: str) -> dict | None:
-    """The question of that kind with the shortest window (the one an order placed now would meet first)."""
+    """The question of that kind with the shortest window (the one an order placed now would meet first), of those
+    shown with a rate (a Q2 resting on too few past measures has none: forecast.shown)."""
     qs = [q for q in questions or [] if q["question"] == name and q.get("p") is not None]
     return min(qs, key=lambda q: q.get("window_days") or 0) if qs else None
 

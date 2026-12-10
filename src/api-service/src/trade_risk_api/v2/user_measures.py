@@ -36,6 +36,14 @@ link to no measure, on the thread the card shows. Their order is the news model'
 have reached a formal proposal comes first, then the higher score. The score orders the list and is never returned.
 Without a model file (`API_NEWS_MODEL`, seed/news_model.json) the two signals and the newest report order it.
 
+**What happens next** (step 7 of PLAN_V2.md). Every measure in process, and every case of a row, carries Q2 as a
+card shows it (`questions`, forecast.measure_questions and forecast.shown): is it in force within 8 and 12 weeks,
+priced by the base rates as a card's Q2 is (step 6's model for antidumping and countervailing cases failed its test),
+with where it stands (`step`: "Commerce's final determination is made, no start set") and a fact about past measures
+(`said`: "131 measures have stood at this step since 2025; in 999 of their 1,298 weeks there, the measure was in
+force within 12 weeks."). Where fewer than forecast.Q2_ENOUGH past measures stood there, no rate is given. A measure
+in force has none.
+
 **The page's time.** The measures are read as of the feed's newest report, as the cards are; when a live feed is
 behind the record, as of the record's own time (a paused feed must not hide a new document). A saved sample keeps its
 own date. Rules only: no model is called.
@@ -198,6 +206,8 @@ def measure_item(v: official.View, ms: list[Match], lines: list[dict]) -> dict:
             "match": ms[0].public(), "also": [m.public() for m in ms[1:]],
             # decided or in force: what the news had announced beside what was decided (landed.py); None when none
             "landed": landed.of(v),
+            # in process: is it in force within 8 and 12 weeks, as a count of past measures (module docstring)
+            "questions": forecast.measure_questions(v, v.as_of, forecast.RATES.get()),
             "storylines": lines[:LINES], "n_storylines": len(lines), "reports": sum(x["reports"] for x in lines)}
 
 
@@ -252,7 +262,8 @@ def row_item(row: list[Found], lines_of) -> dict:
     cases = []
     for v, _ in row:
         pub = v.public()
-        cases.append({**{k: pub.get(k) for k in CASE}, "kind": v.m.get("kind"), "landed": landed.of(v)})
+        cases.append({**{k: pub.get(k) for k in CASE}, "kind": v.m.get("kind"), "landed": landed.of(v),
+                      "questions": forecast.measure_questions(v, v.as_of, forecast.RATES.get())})
     item.update({
         "title": f"{lead.m.get('product')} ({KINDS.get(kinds, 'antidumping or countervailing duty')})",
         "countries": sorted(set().union(*(v.countries for v, _ in row))),

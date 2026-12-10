@@ -382,8 +382,19 @@ from the official measures on the user's goods, not from the news. The body is a
   matched "auto parts", and their duty list has no heading of auto parts). So a measure of another legal basis whose
   headings the record does not read is listed for nobody; the six Section 338 actions on Canada are in that state.
 - Antidumping and countervailing cases on the same product are one row: the case with the nearest next date leads
-  it, `cases` says where each stands (its stage, its own dates as above and its `landed`), and the row carries every
-  case's countries, lanes, documents and news. `total` counts rows, `measures` the measures they hold.
+  it, `cases` says where each stands (its stage, its own dates as above, its `landed` and its `questions`), and the
+  row carries every case's countries, lanes, documents and news. `total` counts rows, `measures` the measures they
+  hold.
+- `questions`: what happens next, for a measure in process (and each case of a row); `[]` for one in force. Q2 at 8
+  and 12 weeks, priced as a card's Q2 is, from the base rates (step 6's model for antidumping and countervailing cases
+  failed its sealed test), and shown as a card shows it (`forecast.shown`, [Forecasts](#forecasts-step-3)): `step`
+  (where the measure stands, in the words of the base rate's cell: "Section 232 measure proposed, no start set"),
+  `said` (a fact about past measures: "13 measures have stood at this step since 2025; in 33 of their 559 weeks there,
+  the measure was in force within 8 weeks.") and `enough`. The base rate counts measure-weeks: `m` is how many
+  measures, `n` the weeks they stood at that step, `k` the weeks from which the measure was in force within the
+  window. Where fewer than 10 past measures stood there (`forecast.Q2_ENOUGH`), no rate is shown: `p`, `word` and
+  `priced_by` are null and `said` is "9 measures have stood at this step since 2025: too few to give a rate (at least
+  10 are needed)." A measure with no news says "In force by", not "Duties collected by".
 - `unconfirmed`: the user's storylines about a US measure that link to no official measure. A storyline whose reports
   state a duty rate or have reached a formal proposal comes first, then the higher score of the news model's Q1
   (`API_NEWS_MODEL`). The score orders the list and is not returned.
@@ -529,8 +540,12 @@ storyline about a US measure, each a probability that the official record settle
 | `q3_date`, `q3_rate` | reports announcing a date or a duty rate the record does not yet hold | does it take effect later? is the rate lower? | 30 days after the date |
 
 - **`v2/forecast.py`**: `questions(reports, record, as_of, rates)` gives the questions that apply to a storyline, each
-  with its full event definition, its probability, and the baselines it has to beat. `freeze` writes, once a UTC day,
-  one line per forecast to `<API_FORECAST_DIR>/issued/<YYYYMMDD>.jsonl`, and the reports a news-only forecast rests on
+  with its full event definition, its probability, what priced it (`priced_by`: `base_rate`, or null when nothing
+  did; step 6's model prices nothing, as its test decided), and the baselines it has to beat. `q2(view, as_of)` is
+  Q2 for one measure, which the cards and `measure_questions` (the measures page) share, and `shown(question, rates)`
+  is a question as both pages show it. `freeze` writes, once a UTC day,
+  one line per forecast (with `model`, the base rates' version, and `priced_by`) to
+  `<API_FORECAST_DIR>/issued/<YYYYMMDD>.jsonl`, and the reports a news-only forecast rests on
   to `<YYYYMMDD>.storylines.jsonl`; `settle` appends every forecast that has come due to `settled.jsonl`. `freeze`
   also keeps the day's announcing reports and `land` writes `landed.jsonl`
   ([Announced against decided](#announced-against-decided)). Append-only:
@@ -539,11 +554,16 @@ storyline about a US measure, each a probability that the official record settle
 - **`v2/settle.py`**: `settle(forecast, record, as_of, reports)`, a pure function: `not_due`, `happened`,
   `did_not_happen`, or `void` when the record cannot answer (the measure gone, a quota CBP runs with no start the record
   reads, no AD/CVD margins). Step 6 takes its training labels from it.
-- **Base rates**: `seed/base_rates.json` (seed/README.md). `BaseRates.estimate` shrinks a cell toward its parent and keeps
+- **Base rates**: `seed/base_rates.json` (seed/README.md), rebuilt on 2026-12-09 on the official record of that day
+  (Q2: 357 measures, 11,790 measure-weeks) and the 16 backfilled weeks, 2026-05-18 to 2026-09-06 (Q1 and Q3: 1,225
+  storylines, 3,265 questions settled). `BaseRates.estimate` shrinks a cell toward its parent and keeps
   probabilities within 1% and 99%; a probability resting on fewer than 10 cases is marked `few`.
 - **The card**: `storyline.questions` (each with `p`, `word`, `k` of `n` similar past cases, what "similar" means). The
   page shows "What may happen next" instead of the old one-week bands, and the row the question an importer times
-  orders by. `playbook.actions()` reads them.
+  orders by. `playbook.actions()` reads them. Since 2026-12-09 a card shows Q2 as the measures page does
+  (`forecast.shown`): with `step`, `said` and `enough`, and no rate (`p`, `word`, `priced_by` null) where fewer than
+  10 past measures stood at its step; the playbook then times nothing by it. Display only: what `freeze` issues,
+  freezes and settles is priced as before, thin cells included.
 - **Running it**: `python -m trade_risk_api.v2.forecast freeze|settle|land|watch [--out DIR] [--as-of TIME]
   [--stories FILE]`. On the VM the compose service `forecast-live` (profile `live`) runs `watch` (all three) hourly,
   with `API_LIVE_DIR`, `API_OFFICIAL_DIR` and `API_FORECAST_DIR=/forecasts` (`<pipeline data>/forecasts`). It calls
@@ -574,11 +594,18 @@ read-only in the API container) by `v2/track.py`. Live, not as of a date; `sourc
 
 Step 6 of `docs/official-verification/PLAN.md`: a logistic regression per question, fitted on the 2026 backfill and
 the official record and compared with the base rates. No probability from it is served; Q1's weights order the
-reported-only news of [Your measures](#your-measures-post-v2official) (`seed/news_model.json`).
+reported-only news of [Your measures](#your-measures-post-v2official) (`seed/news_model.json`: the fit the test
+scored, `20260802-5c511f29`).
+
+**The sealed test, opened once on 2026-12-09.** Q1's model passed the rule (Brier 0.025 against the base rate's
+0.029 on 337 new units, better in all resamples); it stays an order, never a probability. Q2's failed (14 new units,
+20 needed, and worse than its base rate: 0.135 against 0.127 on all units), so Q2 keeps its base rates everywhere.
+Q3 has no model. The plan's step 6 has the table; the test period is used, so a change to the signals, the model or
+the rule needs new weeks.
 
 ```
 scripts/forecast_step6.sh                # the backfill's whole weeks -> fit, validation, report (no model call)
-scripts/forecast_step6.sh --open-test    # once, when the record is rebuilt after 2026-12-06: also score the sealed test period
+scripts/forecast_step6.sh --open-test    # done once (2026-12-09): also scores the sealed test period
 ```
 
 - **`v2/replay.py`**: `run(rows, record)` replays each past day as the live path would have seen it: the feed of the

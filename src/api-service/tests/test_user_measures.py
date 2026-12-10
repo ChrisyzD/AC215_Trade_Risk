@@ -11,7 +11,7 @@ from test_links import CARS, DAIRY, GRAHAM, PIPES, POLY, T0, dairy_report, doc, 
 
 from trade_risk_api import config
 from trade_risk_api.api import create_app
-from trade_risk_api.v2 import matching, news_model, official, routes, stories, user_measures
+from trade_risk_api.v2 import forecast, matching, news_model, official, routes, stories, user_measures
 from trade_risk_api.v2.matching import Good, Lane, Profile
 
 CHEESE = Good("cheese", ("0406",), "resale")
@@ -175,6 +175,32 @@ def test_the_measures_come_in_two_groups_whether_or_not_any_news_is_about_them()
     assert out["unconfirmed"] == {"total": 0, "items": []}
 
 
+def test_a_measure_in_process_says_what_happens_next_as_a_count_of_past_measures(monkeypatch):
+    rates = forecast.BaseRates(version="t", cells={
+        "q2|presidential|passed|due|56": {"k": 29, "n": 29, "measures": 12}, "q2|all|all|all|56": {"k": 10, "n": 100},
+        "q2|presidential|passed|due|84": {"k": 29, "n": 29, "measures": 9}, "q2|all|all|all|84": {"k": 20, "n": 100}})
+    monkeypatch.setattr(forecast.RATES, "get", lambda: rates)
+    soon = measure("s338-syrup", "s338", "Excluding Certain Canadian Maple Syrup From Importation",
+                   [doc("2026-09-08T21:00:00+00:00", "Excluding Certain Canadian Maple Syrup", "passed", ["CA"],
+                        ["1702"])],
+                   countries=["CA"], passed_at="2026-09-08T21:00:00+00:00", effective_at="2026-09-29T04:01:00+00:00")
+    out = user_measures.for_user(feed(dairy_report(1)), record(DAIRY, soon), BUYS_BOTH)
+    [syrup] = out["in_process"]["items"]
+    eight, twelve = syrup["questions"]
+    # Q2 at 8 and 12 weeks, as of the page's time, in a card's shape: the start is set within both windows
+    assert [(q["question"], q["window_days"], q["by"][:10]) for q in syrup["questions"]] == [
+        ("q2", 56, "2026-11-21"), ("q2", 84, "2026-12-19")]
+    assert (eight["text"], eight["priced_by"], eight["baselines"]["official_date"]) == (
+        "In force by 21 Nov 2026", "base_rate", 1.0)
+    assert eight["step"] == "Other presidential action decided, not yet in force, its start set within the 8 weeks"
+    assert eight["said"] == ("12 measures have stood at this step since 2025; in 29 of their 29 weeks there, the "
+                             "measure was in force within 8 weeks.")
+    assert twelve["p"] is None and not twelve["enough"] and twelve["said"] == (
+        "9 measures have stood at this step since 2025: too few to give a rate (at least 10 are needed).")
+    # in force: nothing left to ask
+    assert [m["questions"] for m in out["in_force"]["items"]] == [[]]
+
+
 def case(mid: str, kind: str, origin: str, name: str, *docs: dict, **kw) -> dict:
     words = "antidumping" if kind == "AD" else "countervailing"
     return measure(mid, "adcvd", f"Van-Type Trailers and Subassemblies Thereof from {name} ({words} duty)", list(docs),
@@ -238,6 +264,10 @@ def test_antidumping_and_countervailing_cases_on_one_product_are_one_row():
         "2026-10-02T23:59:00+00:00")
     assert by["adcvd-c-201-868"]["passed_date"] is None and by["adcvd-c-201-868"]["due_date"] is None
     assert all(c["landed"] is None for c in row["cases"])           # none of them is decided
+    # each case says what happens next on its own: Q2 at 8 and 12 weeks; the row's own questions are its lead's
+    assert all([q["window_days"] for q in c["questions"]] == [56, 84] for c in row["cases"])
+    assert [q["event"]["measure_id"] for q in row["questions"]] == ["adcvd-c-201-868"] * 2
+    assert row["questions"][0]["step"].startswith("Antidumping or countervailing case before Commerce's final")
     # every case's lanes, documents (a shared one once, the newest first), headings, rates and news
     assert [(m["goods"], m["lane"]["origin"]) for m in [row["match"], *row["also"]]] == [("hs4", "MX"), ("hs4", "CA")]
     assert [d["date"] for d in row["documents"]] == ["2026-08-17", "2026-05-04", "2026-03-17", "2026-03-17"]
@@ -246,7 +276,8 @@ def test_antidumping_and_countervailing_cases_on_one_product_are_one_row():
     lines = {x["storyline"] for x in row["storylines"]}
     assert len(lines) == row["n_storylines"] and row["reports"] == sum(x["reports"] for x in row["storylines"])
     # in force is another group: the order on the same product is a row there, alone
-    assert [(m["measure_id"], m["cases"]) for m in out["in_force"]["items"]] == [("adcvd-a-570-135", None)]
+    assert [(m["measure_id"], m["cases"], m["questions"]) for m in out["in_force"]["items"]] == [
+        ("adcvd-a-570-135", None, [])]
     # one kind only says so
     two = user_measures.for_user(feed(), record(ad_mx, ad_ca), p)["in_process"]["items"]
     assert [m["title"] for m in two] == ["Van-Type Trailers and Subassemblies Thereof (antidumping duty)"]

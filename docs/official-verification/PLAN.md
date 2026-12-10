@@ -428,9 +428,10 @@ the actual spend.
 
 ## Step 6: the news model
 
-Status (2026-12-03, validated again 2026-12-09): fitted and validated on the finished backfill. The code is committed
-(`ba5bc4b`) and on the VM, nothing is served from it, and the test period has not been opened. The numbers below
-are the first run's; the second run, on the record rebuilt on 2026-12-09, follows them ("Validated again"). The
+Status (2026-12-03, validated again and tested 2026-12-09): fitted and validated on the finished backfill, then
+scored once on the sealed test period ("The test"). Q1's model passed the rule and Q2's did not; Q3 has no model.
+The code is committed (`ba5bc4b`, the rule as confirmed in `41c7859`). The numbers below are the first run's; the
+second run, on the record rebuilt on 2026-12-09, follows them ("Validated again"), then the test. The
 backfill gives 16 weeks, 18 May to 6 September: 11
 fitting weeks (to 2 August) and 5 test weeks. `src/api-service/scripts/forecast_step6.sh` re-runs all of it in about
 a minute. It reads the backfill and the record and calls no model.
@@ -534,6 +535,32 @@ a minute. It reads the backfill and the record and calls no model.
     within 0.001 and Q2's units and outcomes, but not Q2's base rate (0.097 in time, where the first run had 0.078).
     The first run's replay cache cannot be compared: a run keeps one cache key per day, and the second run replaced
     it.
+- **The test, opened once on 2026-12-09** (`forecast_step6.sh --open-test`, on the record rebuilt that day; logged
+  in `step6/TEST_OPENED.jsonl`; outputs kept in `step6/2026-12-09-test/`). The fit is the one validated above, made
+  on what came before 3 August (model `20260802-5c511f29`, base rates `20260802-db7d414a`), and the rule is the one
+  the user confirmed before the run. Brier scores (log loss for new units in brackets), forecasts issued 3 August to
+  6 September:
+
+  | Question | Units: all / new | All units: model / base rate / fixed baseline | New units: model / base rate | Model − base rate on new units (90% interval), better in | The rule's verdict |
+  |---|---|---|---|---|---|
+  | Q1 | 402 / 337 | 0.025 / 0.029 | 0.025 / 0.029 (0.104 / 0.137) | −0.0042 (−0.0091 to −0.0009), 100% | **passes**: the model |
+  | Q2 | 54 / 14 | 0.135 / 0.127 / official date 0.144 | 0.242 / 0.220 (0.732 / 0.637) | +0.0221 (−0.0430 to +0.1000), 30% | **fails**: the base rate (only 14 new units, 20 needed; it also scores worse than the base rate on all units and on log loss) |
+  | Q3, date | 9 / 5 | no model / 0.386 / as announced 1.000 | no model / 0.218 | | no model: the base rate |
+  | Q3, rate | 46 / 34 | no model / 0.269 / as announced 0.659 | no model / 0.249 | | no model: the base rate |
+
+  - **Q1 passes**, by more than in any view of the validation: 13% to 15% of the base rate's Brier score (0.6% to
+    11% there), better in all of the resamples. Q1's model is never shown as a probability: it orders the
+    reported-only list (PLAN_V2, step 2), and the test backs that order.
+  - **Q2 fails**, and would have on every condition against the base rate; it does beat trusting the official
+    date (0.135 against 0.144 on all units). Most of its loss is one decision: the six antidumping and
+    countervailing cases on hardwood and decorative plywood (China, Indonesia, Vietnam), decided by Commerce on 20
+    and 21 July, most with the ITC's final vote in. The model gave them 85% to 98% at 8 and 12 weeks (the base
+    rate 69% to 79%); the orders took effect on 17 November, 17 weeks after the decision, so most of those
+    forecasts did not come true. At 12 weeks alone the model is a little better (0.161 against 0.166); at 8 weeks
+    worse (0.109 against 0.087). Q2 keeps its base rates; its model is not served.
+  - **Q3**: the base rates stay. Every announced date in the test period was late (23 forecasts, all came true).
+  - **Not scored**: 242 Q2 forecasts are void, all on one measure (the White House's action on beef of February 2026,
+    decided with no start the record reads); one Q3 rate forecast.
 - **Tried and not kept**, each because it scored worse or no better in the views above. For Q1: the kind of measure,
   the volume and age of the news, how close the story is to an existing measure, the model as a correction to the
   base rate, gradient boosting, and a penalty chosen by cross-validation (it jumped between 0.01 and 1.0 from fold to
@@ -565,10 +592,9 @@ a minute. It reads the backfill and the record and calls no model.
   - The base rates' news replay uses the live feed's 7 days (it used every earlier day of a stretch, which does not
     scale to months): on step 3's own inputs Q1's 30-day count moves from 9 of 203 to 9 of 212, and Q2 and Q3 not at
     all. The served file is not rebuilt.
-- **Left.** The record was rebuilt on 2026-12-09, after the test period's last forecast came due, and the rule and
-  the design above are confirmed. Open the test once, on that record. Then pricing from the model in `forecast.py`
-  where the rule says so, the track record saying which, and `seed/base_rates.json` rebuilt on every backfilled
-  week.
+- **Since the test** (2026-12-09): `seed/news_model.json` is the tested fit, `seed/base_rates.json` is rebuilt on
+  all 16 backfilled weeks, Q2 is priced from the base rates everywhere, and each forecast in the log says what priced
+  it (PLAN_V2, step 7). The test period is used: a change to the signals, the model or the rule needs new weeks.
 
 **What.** On the backfilled history, fit models for the three questions on news features, and compare them with the
 baselines.

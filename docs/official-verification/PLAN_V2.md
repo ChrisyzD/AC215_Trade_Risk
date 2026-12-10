@@ -4,7 +4,8 @@
 built and whose step 6 was fitted and validated. It replaces PLAN.md's steps 6 and 7 and changes what the cards of
 steps 3 and 4 show. PLAN.md stays as the record of what was built and why. Steps 1 to 6 are built on
 `feat/official-verification` (2026-12-05), not deployed. Step 7 is under way (2026-12-09): the record is rebuilt,
-step 6 is validated again, PLAN.md's step 7 is done, and the user confirmed the rule; the test is opened next.
+step 6 is validated again, PLAN.md's step 7 is done, the user confirmed the rule, and the test was opened once:
+Q1's model passed, Q2's failed. Step 7 is built (2026-12-09), not deployed.
 
 The starting point is `ba5bc4b` on `feat/official-verification`. The VM runs `1f2b18d` since 2026-12-04 (PLAN.md's
 steps 1 to 5, and step 6's code unserved); nothing of this plan is deployed.
@@ -368,13 +369,38 @@ the results are in [tests/eval/links/README.md](../../src/api-service/tests/eval
 
 ## Step 7: close the news-model line
 
-**Status (2026-12-09): under way, test not opened.** The record was rebuilt on 2026-12-09 (5,591 documents, 357
-measures) and step 6 validated again on it, inside the fitting weeks ([PLAN.md](PLAN.md), step 6, "Validated
-again"). Q1 is weaker: the storylines that came true go back to 5 decisions, not 8, mostly because the record now
-starts measures at their first official step, and the view in time fits no model. No result is reversed. Q2's model
-gains on its base rate. PLAN.md's step 7 is done. The user confirmed the rule and the design on 2026-12-09, and
-added one condition: Q2's model must also, on all units, score no worse than trusting the official date. Next: the
-test, opened once.
+**Status (2026-12-09): built, not deployed; the test is opened and used.** The record was rebuilt on 2026-12-09
+(5,591 documents, 357 measures) and step 6 validated again on it, inside the fitting weeks ([PLAN.md](PLAN.md), step
+6, "Validated again"). Q1 is weaker: the storylines that came true go back to 5 decisions, not 8, mostly because the
+record now starts measures at their first official step, and the view in time fits no model. No result was
+reversed. PLAN.md's step 7 is done. The user confirmed the rule and the design on 2026-12-09, and added one condition:
+Q2's model must also, on all units, score no worse than trusting the official date. It went into git (`41c7859`)
+before the test was run.
+
+- **The test, opened once on 2026-12-09** (forecasts issued 3 August to 6 September; PLAN.md's step 6 has the table):
+  - **Q1 passes.** Its model's Brier score is 0.025 against the base rate's 0.029 on the 337 new units, better in
+    all of the resamples, and its log loss lower (0.104 against 0.137). It stays an order of the reported-only list,
+    never a percentage.
+  - **Q2 fails.** Only 14 new units (the rule needs 20), and on every condition against the base rate too: 0.135
+    against the base rate's 0.127 on all 54 units, better in 41% of the resamples. It does beat trusting the
+    official date (0.144). Most of the loss is one decision, the plywood orders, which took effect 17 weeks after
+    Commerce's final determination. Q2 keeps its base rates.
+  - **Q3** has no model; its base rates stay.
+- **Served since** (built 2026-12-09, not deployed):
+  - `seed/news_model.json` is the fit the test scored (`20260802-5c511f29`); only Q1's weights are read, to order the
+    reported-only list.
+  - `seed/base_rates.json` is rebuilt on all 16 backfilled weeks and the rebuilt record (`20261209-c622ba56`).
+  - Q2 is priced from the base rates everywhere. Every measure in process of `POST /v2/official`, and every case of
+    a row, carries it (`questions`, in the cards' shape): 8 and 12 weeks, the step in words (`step`: "Commerce's
+    final determination is made, no start set"), the counts and a sentence about past measures (`said`: "131
+    measures have stood at this step since 2025; in 999 of their 1,298 weeks there, the measure was in force within
+    12 weeks."). Where fewer than 10 past measures stood at the step, no rate is shown (`enough` false; the user
+    confirmed the threshold 2026-12-09, and that `said` counts measures and their weeks, never "cases").
+  - A card shows its Q2 the same way, with no rate on too few past measures (the user's call, 2026-12-09). Display
+    only: forecast-live issues, freezes and settles every Q2 priced as before.
+  - Each forecast says what priced it (`priced_by`, in the cards and in the forecast log; today always
+    `base_rate`).
+  - The web app does not read these fields yet.
 
 - Confirm the rule by which a model replaces a base rate (`scripts/forecast_train.py`'s docstring).
 - Rebuild the official record on or after 2026-12-07, when the test period's last forecast has come due, and open the

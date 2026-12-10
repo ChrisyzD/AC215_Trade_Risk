@@ -18,14 +18,18 @@ The API sets `meta.demo_data: true` on any response that contains a synthetic pa
 
 ## `base_rates.json`
 
-The probabilities of the three forecast questions (step 3 of `docs/official-verification/PLAN.md`), until the news model
-of step 6 replaces them where it does better. Written by `scripts/base_rates.py`:
+The probabilities of the three forecast questions (step 3 of `docs/official-verification/PLAN.md`). Step 6's news
+model was to replace them where it did better on its sealed test; none does (2026-12-09), so they price every
+question. Written by `scripts/base_rates.py`; the committed file (`20261209-c622ba56`) was counted on 2026-12-09 on
+that day's record and all 16 backfilled weeks (the export `forecast_step6.sh` writes):
 
 ```
-uv run python scripts/base_rates.py --record <data>/official \
-    --stories $COLLECTOR_DATA_DIR/forecast-history/backfill_20260601_20260906.jsonl \
-              $COLLECTOR_DATA_DIR/forecast-history/day_20260921.jsonl seed/stories.jsonl.gz
+uv run python scripts/base_rates.py --record <repo>/data/official --workers 10 \
+    --stories $COLLECTOR_DATA_DIR/forecast-history/step6/stories_20260518_20260906.jsonl
 ```
+
+The file before it (`20261202-2726d34e`) was counted on the two backfilled weeks finished then (24 August to 6
+September), 21 September and 26-27 September; the last two stretches are outside the backfill and no longer counted.
 
 Each cell counts past cases (`k` came true of `n`, from `measures` distinct measures or storylines), replayed through the
 same code the live forecasts run: Q2 from the official record's history (every measure, every week from 2025 on), Q1 and
@@ -34,13 +38,12 @@ which news it was counted on (`record_as_of`, `sources`). Rebuild it when the re
 
 The news is replayed day by day with the live feed's window (`v2/replay.py`), and a storyline is counted once, on the
 day it first appears. `--until TIME` counts only the cases issued before a time: step 6 fits its baseline that way
-(`scripts/forecast_train.py`). The committed file was counted before the replay used the feed's window, on every
-earlier day of each stretch; recounted on the same inputs, Q1's 30-day cell is 9 of 212, not 9 of 203, and Q2 and Q3
-are the same.
+(`scripts/forecast_train.py`).
 
 ## `news_model.json`
 
-The news model of step 6 as `scripts/forecast_train.py` fitted it (`$COLLECTOR_DATA_DIR/forecast-history/step6/`,
-version `20260802-54d55b78`): weights fitted on the news and the record before 2026-08-03, the start of the sealed test
-period. The API reads one thing from it: Q1's weights, to order the "Unconfirmed news" list of `POST /v2/official`
-(`v2/user_measures.py`). No probability from it is served. Copy the file again after a new fit.
+The news model of step 6 as `scripts/forecast_train.py` fitted it and its sealed test scored it, once, on 2026-12-09
+(`$COLLECTOR_DATA_DIR/forecast-history/step6/2026-12-09-test/`, version `20260802-5c511f29`): weights fitted on the
+news and the record before 2026-08-03, the start of the test period. The API reads one thing from it: Q1's weights,
+which passed the test, to order the "Unconfirmed news" list of `POST /v2/official` (`v2/user_measures.py`). No
+probability from it is served. The test period is used: a new fit needs new weeks to be tested on.
