@@ -30,7 +30,7 @@ from trade_risk_api.v2 import storylines
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "event-summary-v2"
+PROMPT_VERSION = "event-summary-v3"
 RELATED_SHOWN = 5        # linked events the summary reads beside the event (the same the detail shows)
 EVIDENCE_PER_EVENT = 2   # other members' mention descriptions given beside an event's representative
 SENTENCES_MAX = 5
@@ -101,16 +101,17 @@ def prompt(rows: list[dict], total: int) -> str:
     return (
         "You summarise one trade-policy or supply-chain event for a trade manager, with the events linked to it.\n"
         "Use only the events and evidence below (JSON, oldest first); the event marked this_event is the one the reader "
-        "opened. Write 2 to 4 short sentences: what this event is, then what the linked events add, in time order, "
-        "and the latest state reported (proposed, adopted, in force, lifted; for a disruption: started, ongoing, "
-        "resolved). Every sentence must cite, in `cites`, the event ids (E1, E2, ...) and report ids (A1, A2, ...) it "
+        "opened. Write 2 to 4 short sentences: what this event is, then what the linked events add, in time order. "
+        "Every sentence must cite, in `cites`, the event ids (E1, E2, ...) and report ids (A1, A2, ...) it "
         "rests on.\n"
         "Rules: the events were linked by similarity of their reports, not by cause. Never say or imply that one event "
         "caused, triggered, led to, prompted or was a response to another unless a report's own words say so (then "
         "write 'reports say ...' and cite it); one event coming after another is not a cause. Do not add facts, "
         "numbers, forecasts, advice or opinions that are not in the evidence. Write plain sentences for a reader: "
-        "never mention ids, field names, stages as labels ('recorded as passed'), or the words 'event' and 'linked "
-        "events'; say what happened and where it stands (proposed, adopted, in force, lifted, ongoing, resolved).\n"
+        "never mention ids, field names, or the words 'event' and 'linked events'. The stage field is read by a machine "
+        "from the newest report and can be wrong: never state a status (proposed, in force, lifted, ongoing, resolved) "
+        "from it. Give a status only where the evidence's own words state it, and only for a measure or a disruption, "
+        "never for a hearing, inquiry, statement or attack.\n"
         f"The event has {total} linked events in all; these are the closest.\n\n"
         + json.dumps(rows, ensure_ascii=False))
 
