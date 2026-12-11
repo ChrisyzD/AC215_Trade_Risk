@@ -89,7 +89,26 @@ profiles found 0 problems, and the browser checks showed 0 console errors. The c
 is a chained 34-report Policy cluster (presidential determinations and Syria), matched through one Russian diesel
 article.
 
-## 6. Open items
+## 6. Pipeline replay (reported by the pipeline session)
+
+The pipeline session replayed the window cache-only. Its clustering reproduced both snapshots exactly, with a
+one-to-one cluster mapping and coverage 1.0. Cold runtime was 49 s (Policy) and 27 s (Disruption). With a warm vector
+store it was 4 s and 2 s.
+
+Two changes there were approved on 2026-12-11:
+
+- A closed day can now be published when its only unanswered articles are `invalid_output` and they are at most 2% of
+  the day. Such a day is flagged `invalid_output_tolerated`. Days with `api_error` or `budget_stopped` are still
+  refused.
+- The threshold for matching an event to an earlier one across days was raised from 0.82 to 0.90.
+
+Lifecycle: the 482-mention Hormuz cluster (`evt-03610ca2b02b`) was ongoing throughout and was not changed. The event
+wrongly labelled `resolved` was the 140-mention Houthi / Red Sea chain (`evt-4f795914f024`), whose statuses flipped
+between resolved and ongoing; it is now `unknown` with `lifecycle_basis` `conflicting_status`. After the pipeline
+session's lifecycle fix, five events changed from `resolved` to `unknown`.
+The clustering threshold stays at 0.75. No new threshold experiment was run and the Test labels were not read.
+
+## 7. Open items
 
 - Credit coverage could not be verified, because the billing account and the Budget API are not readable by this
   account. Spend above is from local ledgers, not from billing.
