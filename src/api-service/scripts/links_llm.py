@@ -241,7 +241,7 @@ def measure_text(v: official.View) -> str:
 
 def user_text(r: dict, hits: list[official.Hit], as_of: datetime, order: dict[str, int]) -> str:
     views = sorted((h.view for h in hits), key=lambda v: order.get(v.id, 0))      # the record's order, not the rules'
-    return "\n".join([f"# The report", "", report_text(r), "",
+    return "\n".join(["# The report", "", report_text(r), "",
                       f"# Candidate measures: the official record as of {as_of.isoformat()[:16]} UTC, the measures "
                       "rules drew for this report, in the record's order (not ranked)", "",
                       "Each: [id] legal basis | countries | title; its dates; the titles of its documents, oldest "
