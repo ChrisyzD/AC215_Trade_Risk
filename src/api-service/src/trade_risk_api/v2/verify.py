@@ -273,7 +273,7 @@ def history() -> dict | None:
     if not c.get("n"):
         return None
     return {"k": c["k"], "n": c["n"], "window_days": forecast.HISTORY_WINDOW,
-            "similar": "past storylines about US measures of any kind that had no official document"}
+            "similar": "past groups of reports about US measures of any kind that had no official document"}
 
 
 def looked_at(trail: list[dict]) -> list[str]:

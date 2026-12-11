@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
+import { Info } from "../components/Info";
 import { Loading, Problem } from "../components/Shell";
 import { Answer, Trail } from "../components/Verify";
 import { stamp } from "../format";
-import { useApp, useAsync } from "../state";
+import { useAsync } from "../state";
 import type { VerifyRun } from "../types";
 
 /** How often a run on its way is read again. */
 export const POLL_MS = 1500;
-
 type Mode = "link" | "text";
 type Ask = { url?: string; text?: string; title?: string; report_id?: string; force?: boolean };
 
@@ -19,7 +19,6 @@ type Ask = { url?: string; text?: string; title?: string; report_id?: string; fo
  *  answer stays at its own address (`?run=`), so it can be opened again. `?report=` starts a check of a report of
  *  our feed. */
 export function VerifyPage() {
-  const { link } = useApp();
   const [params, setParams] = useSearchParams();
   const runId = params.get("run");
   const reportId = params.get("report");
@@ -83,6 +82,7 @@ export function VerifyPage() {
 
   const st = status.data;
   const closed = st != null && (!st.available || !st.open);
+  const left = st ? st.today.limit_runs - st.today.runs : null;
   const working = run != null && (run.status === "queued" || run.status === "running");
   const min = st?.text_min ?? 80;
   const max = st?.text_max ?? 20000;
@@ -116,9 +116,12 @@ export function VerifyPage() {
       <section className="stack" style={{ gap: 16, paddingTop: 16 }}>
         <h1 className="h1">Is there an official document behind this report?</h1>
         <p className="lede">
-          Give a news report about a US trade measure. A model reads it, looks for the measure in the official record
-          (the Federal Register, the White House, USTR, CBP and the USITC) and sets what the report says beside what
-          the documents say.
+          Give a news report about a US trade measure. We look for the measure in the official record and set what the
+          report says beside what the documents say.
+          <Info label="How a check works">
+            <span className="ip">A model reads the report and searches the official record: US measures from 2025 on, from the Federal Register, the White House, USTR, CBP and the USITC.</span>
+            <span className="ip">A measure's stage, dates and documents in the answer are the record's own; the model only finds the measure and quotes the report.</span>
+          </Info>
         </p>
       </section>
 
@@ -134,8 +137,8 @@ export function VerifyPage() {
               <input id="vf-url" className="input" type="url" inputMode="url" autoComplete="off" placeholder="https://"
                 value={url} onChange={(e) => setUrl(e.target.value)} />
               <span className="small muted">
-                The page is fetched once, by a client that names itself and keeps to the site's robots.txt. If the site
-                refuses, paste the text.
+                If the site refuses us, paste the text instead.
+                <Info label="How the page is fetched">Once, by a client that names itself and keeps to the site's robots.txt.</Info>
               </span>
             </div>
           ) : (
@@ -162,7 +165,7 @@ export function VerifyPage() {
               <span className="small muted">
                 {!st.available ? "The checker is not set up on this server: it needs the official record and access to the model."
                   : !st.open ? "Today's checks are used up. Try again after midnight UTC."
-                  : `Takes 5 to 30 seconds. ${st.today.runs} of ${st.today.limit_runs} checks used today.`}
+                  : `Takes 5 to 30 seconds.${left != null ? ` ${left} ${left === 1 ? "check" : "checks"} left today.` : ""}`}
               </span>
             )}
           </div>
@@ -177,9 +180,7 @@ export function VerifyPage() {
         <section className="card vf-working" aria-label="Checking the report" aria-busy="true">
           <h2 className="h3">Checking the report</h2>
           <Trail steps={run.steps} live />
-          <p className="small muted" style={{ margin: 0 }}>
-            The steps appear as they are taken. The answer stays at this address, so you can come back to it.
-          </p>
+          <p className="small muted" style={{ margin: 0 }}>The answer stays at this address, so you can come back to it.</p>
         </section>
       )}
 
@@ -204,17 +205,12 @@ export function VerifyPage() {
               <button type="button" className="btn-outline" onClick={again} disabled={busy || closed}>Check this one again</button>
             )}
             <span className="small muted">
-              {reused ? `A stored answer, from ${stamp(run.finished_at ?? run.created_at)}: the same report asked again within ${st?.reuse_hours ?? 6} hours is not checked twice.`
-                : `Checked ${stamp(run.finished_at ?? run.created_at)}.`}
+              {reused ? `A stored answer, from ${stamp(run.finished_at ?? run.created_at)}.` : `Checked ${stamp(run.finished_at ?? run.created_at)}.`}
+              {reused && <Info label="Why a stored answer">The same report asked again within {st?.reuse_hours ?? 6} hours is not checked twice. “Check this one again” runs it afresh.</Info>}
             </span>
           </div>
         </>
       )}
-
-      <p className="muted s15" style={{ margin: 0, maxWidth: "76ch" }}>
-        The record holds US measures from 2025 on. A measure's stage, dates and documents on this page are the record's;
-        the model only finds the measure and quotes the report. <Link to={link("/explore")}>Browse the official record</Link>.
-      </p>
     </>
   );
 }

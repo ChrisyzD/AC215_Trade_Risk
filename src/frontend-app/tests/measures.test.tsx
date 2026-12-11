@@ -98,7 +98,7 @@ function story(id: string, line: Record<string, unknown> = {}, over: Record<stri
 }
 
 const BUILT = "2026-12-02T02:49:34+00:00";
-const HISTORY = { k: 10, n: 117, window_days: 90, cell: "q1|all|90", similar: "past storylines about US measures of any kind that had no official document" };
+const HISTORY = { k: 10, n: 117, window_days: 90, cell: "q1|all|90", similar: "past groups of reports about US measures of any kind that had no official document" };
 // the card linked to the reader's measure, two reported-only cards, and a disruption
 const LINKED = story("o1", { stage_source: "official", reported_stage: "in_force",
   official: { links: [{ ...DECIDED, score: 9.5, support: 4, reasons: ["legal basis named"] }], more: 0, record_built_at: BUILT } });
@@ -127,8 +127,8 @@ describe("Your measures", () => {
     const calls = stubApi(api([LINKED, TALK, RATE, STRAIT], mine([DECIDED, PROBE], [STEEL], ["sl-u2", "sl-u1"])));
     renderAt("/", TRADER);
     expect(await screen.findByRole("heading", { name: "Three official US measures concern your trade." })).toBeInTheDocument();
-    expect(screen.getByText(/in official process, one in force/)).toHaveTextContent("Two in official process, one in force, read from the official record.");
-    expect(screen.getByText(/^We also checked 974 trade reports/)).toBeInTheDocument();
+    // under the headline, only what was read: the counts are the pills under the map, said once
+    expect(document.querySelector(".news-read")).toHaveTextContent(/^Checked 974 trade reports\.$/);
     // the measures are asked for with the reader's trade
     const asked = calls.find((c) => c.path === "/v2/official" && c.method === "POST")!;
     expect(asked.body.matching.buys[0].label).toBe("auto parts");
@@ -138,27 +138,34 @@ describe("Your measures", () => {
       ["2 In official process", "#measures-process"], ["1 In force", "#measures-force"], ["2 Unconfirmed news", "#unconfirmed"], ["1 Other updates", "#other-updates"]]);
 
     const mineRegion = screen.getByRole("region", { name: "Your measures" });
-    expect(mineRegion).toHaveTextContent("Each is listed whether or not any news is about it.");
+    expect(within(mineRegion).getByText(/^From the official US record, as of 27 Sep 2026$/)).toBeInTheDocument();
+    expect(within(mineRegion).getByRole("button", { name: "About your measures" })).toHaveAccessibleDescription(/Each is listed whether or not any news is about it\./);
     const process = within(mineRegion).getByRole("region", { name: "In official process" });
     const [decided, probe] = measureRows(process);
-    // the official date the row turns on, where it stands, the lane it meets and how, its newest document, its news
+    // the official date the row turns on, where it stands, the lane it meets, its newest document, its news
     expect(decided.querySelector(".mrow-when")).toHaveTextContent("Duties start29 Sep2026");
-    expect(decided.querySelector(".status")).toHaveTextContent("Decided 8 Sep 2026; starts 29 Sep 2026");
+    expect(decided.querySelector(".status")).toHaveTextContent(/^Decided 8 Sep 2026$/);       // its start is the date on the row's left
     expect(decided).not.toHaveTextContent("in force from");
     expect(decided.querySelector("h4.mrow-title")).toHaveTextContent(/^Excluding Certain Canadian Products .* … .*With Respect to Motor Vehicles$/);
-    expect(decided).toHaveTextContent("Onyour auto parts from Canada · HS 8708 is on its list of goods");
+    // matched on the HS heading: the row says the lane, and how it meets it is in the measure's own view
+    expect(decided.querySelector(".upd-you")).toHaveTextContent(/^On\s*your auto parts from Canada$/);
     expect(decided).toHaveTextContent("Latest document11 Sep 2026 · Federal Register · Excluding Certain Canadian Products From Importation");
     expect(decided).toHaveTextContent("News16 reports, latest 27 Sep 2026 · New U.S. bans to take effect Tuesday");
-    expect(decided.querySelector(".chip.rate")).toHaveTextContent("50%");
-    // a measure no report is about is listed all the same, and says so; with no date ahead it says that too
+    // the record's duty rates are not shown for now: a bare percentage does not say which goods pay it
+    expect(decided.querySelector(".chip.rate")).toBeNull();
+    expect(decided.querySelector("summary")).not.toHaveTextContent("50%");
+    // a measure no report is about is listed all the same, with no line about news; with no date ahead it says so
     expect(probe.querySelector(".mrow-when")).toHaveTextContent("Next datenone set");
     expect(probe.querySelector(".status")).toHaveTextContent("Proposed");
-    expect(probe).toHaveTextContent("NewsNone about it in these reports");
+    expect(probe.querySelector(".upd-latest")).toBeNull();
+    expect(probe.querySelector("summary")).not.toHaveTextContent(/News/);
     const force = within(mineRegion).getByRole("region", { name: "In force" });
     const [steel] = measureRows(force);
-    expect(steel.querySelector(".mrow-when")).toHaveTextContent("In force since12 Mar2025");
-    expect(steel).toHaveTextContent("Onyour auto parts from Mexico and Canada · HS 8708 is on the list of a document it shares with other measures");
-    expect(steel.querySelector(".chip.rate")).toHaveTextContent("10% to 50%");
+    expect(steel.querySelector(".mrow-when")).toHaveTextContent(/^Since12 Mar2025$/);
+    expect(steel.querySelector(".status")).toHaveTextContent(/^In force$/);                    // since when is the date on its left
+    expect(steel.querySelector(".upd-you")).toHaveTextContent(/^On\s*your auto parts from Mexico and Canada$/);
+    expect(steel.querySelector(".chip.rate")).toBeNull();
+    expect(steel.querySelector("summary")).not.toHaveTextContent(/\d%/);
 
     // the news about a measure hangs under it, and is not listed a second time
     expect(cards(screen.getByRole("region", { name: "Other updates" })).map((c) => c.querySelector(".upd-title")!.textContent)).toEqual(["Strait of Hormuz: attacks on shipping"]);
@@ -167,7 +174,7 @@ describe("Your measures", () => {
     expect(within(decided).getByRole("group", { name: "How it meets your trade" })).toHaveTextContent("Your auto parts from Canada · HS 8708 is on its list of goods");
     const stands = within(decided).getByRole("group", { name: "Where the measure stands" });
     expect(stands).toHaveTextContent("Next official date29 Sep 2026, duties start");
-    expect(stands).toHaveTextContent("Rate50%");
+    expect(within(stands).queryByText("Rate")).toBeNull();
     expect(stands).toHaveTextContent("HS headings8703, 8708");
     const docs = within(decided).getByRole("group", { name: "Official documents" });
     expect(within(docs).getByRole("link", { name: "Excluding Certain Canadian Products From Importation" })).toHaveAttribute("href", "https://www.federalregister.gov/d/2026-18100");
@@ -177,11 +184,12 @@ describe("Your measures", () => {
     const under = cards(news);
     expect(under).toHaveLength(1);                         // what it means for this reader: the card, under its measure
     expect(under[0]).toHaveTextContent("Official: decided; starts 29 Sep 2026");
-    // in force: the rate, the headings, CBP's message; and no news is a plain statement
+    // in force: the headings, CBP's message (no rate, for now); and no news is a plain statement
     await userEvent.click(within(steel).getByText("Documents and news"));
     const inForce = within(steel).getByRole("group", { name: "Where the measure stands" });
     expect(inForce).toHaveTextContent("Applies toAll trading partners");
-    expect(inForce).toHaveTextContent("Rate10%, 25%, 50%");
+    expect(within(inForce).queryByText("Rate")).toBeNull();
+    expect(inForce).not.toHaveTextContent("10%, 25%, 50%");
     expect(inForce).toHaveTextContent("HS headingsNone listed in its own documents; 144 on documents it shares with other measures");
     expect(inForce).toHaveTextContent("Latest CBP message25 Sep 2026: CSMS # 70023767 - Information: Quota Bulletin");
     expect(within(steel).getByRole("group", { name: "Official documents" })).toHaveTextContent("Its whole timeline, with 18 older documents");
@@ -199,7 +207,7 @@ describe("Your measures", () => {
     expect(row.querySelector(".chip.outline")).toHaveTextContent("3 cases · Canada and Mexico");
     // the date is the nearest of the cases', in the record's own words for it
     expect(row.querySelector(".mrow-when")).toHaveTextContent("Commerce's final determination due17 Dec2026");
-    expect(row).toHaveTextContent("Onyour auto parts from Mexico and Canada · HS 8708 is on its list of goods");
+    expect(row.querySelector(".upd-you")).toHaveTextContent(/^On\s*your auto parts from Mexico and Canada$/);
     await userEvent.click(within(row).getByText("Documents and news"));
     const cases = within(row).getByRole("group", { name: "Cases on this product" });
     expect(within(cases).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
@@ -220,7 +228,14 @@ describe("Your measures", () => {
     const unconfirmed = document.querySelector<HTMLDetailsElement>("details.unconfirmed")!;
     expect(unconfirmed.open).toBe(false);
     expect(cards(unconfirmed)).toHaveLength(0);
-    expect(unconfirmed).toHaveTextContent("Unconfirmed news2Reports of a US measure with no official document behind them yet. 10 of 117 reports like these got one within 90 days.");
+    expect(unconfirmed.querySelector(".section-head")).toHaveTextContent(/^Unconfirmed news2Reports of a US measure with no official document yet\.$/);
+    // how often reports like these got an official document: said once, on the group, and made to stand out there
+    const past = unconfirmed.querySelector<HTMLElement>("summary .unc-past")!;
+    expect(past.querySelector(".unc-past-said")).toHaveTextContent(/^10 of 117 reports like these got an official document within 90 days\./);
+    expect(past.querySelector(".unc-past-said b")).toHaveTextContent(/^10 of 117$/);
+    // and the share as a bar: 10 parts of 117
+    expect(past.querySelector<HTMLElement>(".stackbar i.happened")!.style.flexGrow).toBe("10");
+    expect(past.querySelector<HTMLElement>(".stackbar i.did_not")!.style.flexGrow).toBe("107");
     expect(unconfirmed).not.toHaveTextContent("%");
     // everything else, by standing, under its own heading, with the counts by standing beside it
     const other = screen.getByRole("region", { name: "Other updates" });
@@ -231,12 +246,15 @@ describe("Your measures", () => {
     await userEvent.click(within(screen.getByRole("navigation", { name: "On this page" })).getByRole("link", { name: "2 Unconfirmed news" }));
     expect(unconfirmed.open).toBe(true);
     expect(cards(unconfirmed).map((c) => c.querySelector(".upd-title")!.textContent)).toEqual(["Tariffs by the US on Mexico: trucks", "Export limits by the US: diesel"]);
-    expect(cards(unconfirmed)[0].querySelector(".upd-meta")).toHaveTextContent("No official document yetReports say: proposed");
+    // the group's name already says no official document stands behind them: a row leads with what the reports say
+    expect(cards(unconfirmed)[0].querySelector(".upd-meta")).toHaveTextContent(/^Reports say: proposed/);
+    expect(cards(unconfirmed)[0].querySelector(".upd-meta")).not.toHaveTextContent("No official document yet");
     // why the first ranks high: a report states a duty rate (a formal proposal is already its status)
     expect(cards(unconfirmed)[0].querySelector(".upd-meta")).toHaveTextContent("A report states a duty rate");
     expect(cards(unconfirmed)[1]).not.toHaveTextContent("A report states a duty rate");
-    expect(unconfirmed.querySelectorAll(":scope > .stack > .history .tally i")).toHaveLength(117);     // the section's own count
-    expect(unconfirmed.querySelectorAll(":scope > .stack > .history .tally i.happened")).toHaveLength(10);
+    // what the count rests on, and why the order, wait behind the group's mark
+    expect(within(unconfirmed).getByRole("button", { name: "About unconfirmed news" })).toHaveAccessibleDescription(
+      /^Counted on past groups of reports about US measures of any kind that had no official document\.\s*Listed first: reports that state a duty rate or have reached a formal proposal\.$/);
     await userEvent.click(within(unconfirmed).getByText("Hide"));
     expect(unconfirmed.open).toBe(false);
   });
@@ -343,13 +361,16 @@ describe("a link to one measure, as an alert gives it", () => {
 describe("how a measure meets a lane, in words", () => {
   const name = (g: string) => g;
   it("says which evidence the match rests on, the closest first, and merges lanes that differ only in the country", () => {
-    expect(meets(STEEL, name)).toEqual([{ goods: "hs4_shared", text: "your auto parts from Mexico and Canada", how: "HS 8708 is on the list of a document it shares with other measures" }]);
+    expect(meets(STEEL, name)).toEqual([{ goods: "hs4_shared", text: "your auto parts from Mexico and Canada", how: "HS 8708 is on the list of a document it shares with other measures", caveat: "" }]);
     const words = { ...DECIDED, n_headings: 0, match: { goods: "words" as const, headings: [], lane: lane("CA") } };
     expect(meets(words, name)[0].how).toBe("named in words; its documents list no HS heading");
+    // what a row keeps of it: nothing for a match on the HS heading, a few words for any other
+    expect(meets(words, name)[0].caveat).toBe("matched by name, not by HS heading");
     expect(meets({ ...words, n_headings: 1 }, name)[0].how).toBe("named in words; your HS heading is not the one it lists");
     expect(meets({ ...words, n_headings: 8 }, name)[0].how).toBe("named in words; your HS heading is not among the 8 it lists");
     const bare = { ...DECIDED, match: { goods: "unstated" as const, headings: [], lane: lane("CA") } };
     expect(meets(bare, name)[0].how).toBe("its documents state no goods: matched on Canada and the legal basis");
+    expect(meets(bare, name)[0].caveat).toBe("its documents state no goods");
     const out = { ...bare, match: { goods: "unstated" as const, headings: [], lane: { good: "servers", use: "", origin: "US", dest: "AE", side: "sell" as const } } };
     expect(meets(out, name)[0].text).toBe("your servers to the UAE");
   });
@@ -409,7 +430,10 @@ describe("Your measures, as the record has them now", () => {
       "In force by 20 Dec 2026: very unlikely, 10%13 measures have stood at this step since 2025; in 53 of their 543 weeks there, the measure was in force within 12 weeks.",
     ]);
     expect(next.querySelector(".q2-who")).toBeNull();
-    expect(next).toHaveTextContent("A past rate, not a model of this measure; none is given where fewer than 10 measures stood at the step.");
+    // how the rate is counted is behind the heading's mark, not a paragraph under it
+    expect(within(next).getByRole("button", { name: "How this is counted" })).toHaveAccessibleDescription(
+      /^Counted on the official record since 2025, week by week: .* A past rate, not a model of this measure; none is given where fewer than 10 measures stood at the step\.$/);
+    expect(next.querySelector(".q2-foot")).toBeNull();
   });
 
   it("gives no rate, and no counts, where too few past measures stood at the step", async () => {
@@ -457,7 +481,7 @@ describe("Your measures, as the record has them now", () => {
     expect(when).toHaveClass("passed");
     await open(coal);
     const stands = within(coal).getByRole("group", { name: "Where the measure stands" });
-    expect(stands).toHaveTextContent("Next official dateNone set in its documents");
+    expect(stands).not.toHaveTextContent("Next official date");            // none is set: the row has no line for it
     expect(stands).toHaveTextContent("Date passed21 Jul 2026, comments closed: no document since");
     expect(stands).not.toHaveTextContent("Notice awaited");
   });
@@ -525,9 +549,13 @@ describe("Your measures, as the record has them now", () => {
     const order = [...fence.querySelectorAll("[role=group]")].map((g) => g.getAttribute("aria-label"));
     expect(order.indexOf("Read by a model from its documents")).toBeGreaterThan(order.indexOf("Where the measure stands"));
     expect(read).toHaveTextContent("Dates ahead3 Dec 2026, 5:00 p.m. ET: comments or briefs due · scope rebuttal comments deadline");
-    expect(read).toHaveTextContent("Start3 Nov 2026: applies from · Applicable date of initiation");
+    expect(read).toHaveTextContent("Start3 Nov 2026: Applicable date of initiation");
     expect(read).toHaveTextContent("And 8 more dates read from its documents: past deadlines, hearings and USITC steps.");
-    expect(read).toHaveTextContent("On 80 test documents, all of its rates, 96% of its countries and 89.7% of its dates were right.");
+    // how good a reading is: behind the heading's mark
+    expect(within(read).getByRole("heading", { level: 4 })).toHaveTextContent(/^Read by a model from its documents$/);
+    expect(within(read).getByRole("button", { name: "How good a model's reading is" })).toHaveAccessibleDescription(
+      /On 80 test documents, all of its rates, 96% of its countries and 89\.7% of its dates were right\./);
+    expect(read.querySelector("p.note")).toBeNull();
     const [ahead] = read.querySelectorAll<HTMLDetailsElement>("details.mv");
     expect(ahead.open).toBe(false);
     await userEvent.click(ahead.querySelector("summary")!);
@@ -552,7 +580,8 @@ describe("Your measures, as the record has them now", () => {
     await userEvent.click(within(read).getByRole("button", { name: "Show all 6" }));
     expect(rates()).toHaveLength(6);
     expect(rates()[4]).toBe("China-Wide Entity: 184.27% (antidumping duty, China)");
-    expect(read).toHaveTextContent("A model read other dates in one of its documents; the record's are shown.");
+    expect(within(read).getByRole("button", { name: "How good a model's reading is" })).toHaveAccessibleDescription(
+      /A model read other dates in one of its documents; the record's are shown\.$/);
     // the record's own rates stay where they were, apart from the model's
     expect(within(fence).getByRole("group", { name: "Where the measure stands" })).not.toHaveTextContent("184.27");
   });

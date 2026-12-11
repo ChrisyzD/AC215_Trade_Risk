@@ -435,7 +435,7 @@ def history(qs: list[Question], rates: BaseRates | None) -> dict | None:
     if not c.get("n"):
         return None
     return {"k": c["k"], "n": c["n"], "window_days": HISTORY_WINDOW, "cell": key,
-            "similar": "past storylines about US measures of any kind that had no official document"}
+            "similar": "past groups of reports about US measures of any kind that had no official document"}
 
 
 # --- freezing ---------------------------------------------------------------------------------------------------------

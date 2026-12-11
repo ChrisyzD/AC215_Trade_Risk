@@ -501,8 +501,6 @@ details.live-strip[open] > p { max-width: 72ch; padding: 0 4px; }
 .tier.loose::before { background: var(--s0); }
 .tier.single::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--info); }
 .tier.over::before { background: transparent; box-shadow: inset 0 0 0 2px var(--off); }
-.tier.zero { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--faint); }
-.tier.zero::before { opacity: 0.5; }
 a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 
 /* a group of rows: its colour, its name, how many */
@@ -569,6 +567,26 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .kv dt:first-of-type, .kv dt:first-of-type + dd { border-top: 0; }
 .note { position: relative; margin: 10px 0 0 !important; padding-left: 22px; font-size: 12.5px; line-height: 18px; color: var(--muted); }
 .note::before { content: "i"; position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px var(--edge); display: grid; place-items: center; font-size: 10px; font-weight: 700; font-style: normal; color: var(--muted); }
+/* the "i" mark (Info.tsx): the page says the result, and how it was reached waits behind the mark. It is the sign the
+   small print above starts with, made a control; its words open in a bubble over everything and never push the page */
+.info { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 6px; flex: none; }
+.info-btn { position: relative; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.3px var(--edge); color: var(--muted); display: grid; place-items: center; font-family: var(--text); font-size: 10.5px; line-height: 1; font-weight: 700; font-style: normal; letter-spacing: 0; cursor: help; flex: none; }
+.info-btn::before { content: "i"; }
+.info-btn::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }   /* a larger target than the mark */
+.info-btn:hover, .info-btn:focus-visible { box-shadow: inset 0 0 0 1.3px var(--ink); color: var(--ink); }
+.info-btn:focus-visible { border-radius: 50%; }
+.info-btn[aria-expanded="true"] { background: var(--ink); box-shadow: none; color: var(--surface); }
+.info-pop { position: fixed; z-index: 60; left: 0; top: 0; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: 11px 13px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), var(--shadow-lift); font-family: var(--text); font-size: 13px; line-height: 19px; font-weight: 400; letter-spacing: 0; text-align: left; white-space: normal; pointer-events: none; }
+.info-pop b { font-weight: 600; }
+.info-pop .ip { display: block; }
+.info-pop .ip + .ip { margin-top: 7px; }
+/* a part's heading with its mark beside it */
+.h4i { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.h4i > h4, .upd-detail .h4i > h4 { margin: 0; }
+.h4i > .info { margin-left: 0; }
+.h4-src { font-weight: 400; color: var(--muted); }
+.section-head > .info { align-self: center; margin-left: -8px; }
+.tier-head > .info { margin-left: -3px; }
 .why { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tone, var(--main)) 9%, var(--surface)); }
 .why p + p { margin-top: 8px; }
 .todo .checks, .checks { list-style: none; counter-reset: check; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
@@ -598,7 +616,6 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .questions li > span { grid-column: 2; }
 .questions li > .q2-q { font-weight: 600; }
 .questions li > .q2-none { grid-row: 1; grid-column: 1; }
-.q2-foot { margin-top: 10px !important; }
 .questions li.unrated > span { grid-column: 1 / -1; }
 .q2 + .q2 { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .q2-who { margin: 0 0 6px !important; font-size: 13px; font-weight: 600; }
@@ -711,13 +728,28 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .routemap-choke[class*="act"]:hover span, .routemap-choke[class*="watch"]:hover span { box-shadow: 0 0 0 1.5px var(--ink); }
 .routemap-reset { position: absolute; right: 10px; bottom: 12px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-pill); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .routemap-reset:hover { box-shadow: 0 0 0 1.5px var(--ink); }
-.routemap-tip { margin: 0; min-height: 19px; max-width: 90ch; color: var(--muted); }
-.routemap-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.routemap-key li { display: inline-flex; align-items: center; gap: 6px; }
-.k-line { width: 22px; height: 0; border-top: 1.5px dashed var(--lane); }
+.routemap-frame g.press { cursor: pointer; }
+/* what is on a lane or at a strait, beside the pointer: its name, how it runs, and a line per standing in the line's
+   own colour. Never the updates themselves: those are the rows under the map */
+.routemap-pop { position: absolute; z-index: 6; left: 0; top: 0; display: flex; flex-direction: column; gap: 3px; width: max-content; max-width: min(300px, calc(100% - 8px)); padding: 9px 12px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), var(--shadow-lift); font-size: 12.5px; line-height: 18px; pointer-events: none; }
+.routemap-pop b { font-weight: 600; }
+.routemap-pop .sub { color: var(--muted); }
+.routemap-pop .r { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 8px; align-items: start; }
+.routemap-pop .r i { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--s0); }
+.routemap-pop .r i.act { background: var(--s3); }
+.routemap-pop .r i.watch { background: var(--s2); }
+.routemap-pop .r i.none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--lane); }
+/* the key to the lines and dots: behind a mark at the map's foot, as "All lanes" is at its other corner */
+.routemap-info { position: absolute; left: 10px; bottom: 12px; margin: 0; }
+.routemap-info .info-btn { width: 26px; height: 26px; background: var(--surface); box-shadow: var(--shadow-pill); color: var(--ink); font-size: 13px; }
+.routemap-info .info-btn:hover, .routemap-info .info-btn:focus-visible { box-shadow: 0 0 0 1.5px var(--ink); }
+.routemap-info .info-btn[aria-expanded="true"] { background: var(--invert); color: var(--on-invert); box-shadow: none; }
+.info-pop .routemap-key { display: flex; flex-direction: column; gap: 4px; }
+.routemap-key > span { display: inline-flex; align-items: center; gap: 8px; }
+.k-line { width: 22px; height: 0; border-top: 1.5px dashed var(--lane); flex: none; }
 .k-line.watch { border-top: 2.5px solid var(--s2); }
 .k-line.act { border-top: 3px solid var(--s3); }
-.k-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--lane); background: var(--surface); }
+.k-dot { width: 10px; height: 10px; margin: 0 6px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--lane); background: var(--surface); flex: none; }
 .k-dot.act { background: var(--s3); box-shadow: none; }
 .routemap-place.left, .routemap-choke.left { flex-direction: row-reverse; transform: translate(calc(-100% + 5px), -50%); }
 .routemap-choke.left { padding: 6px 0 6px 4px; }
@@ -754,6 +786,7 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .upd-detail .fold > summary, .side-detail .fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; color: var(--ink); }
 .upd-detail .fold > summary::-webkit-details-marker { display: none; }
 .upd-detail .fold > summary h4 { margin: 0; }
+.upd-detail .fold > summary .h4i { margin: 0; }
 .upd-detail .fold > summary::after { content: "Show"; font-size: 13px; color: var(--link); }
 .upd-detail .fold[open] > summary::after { content: "Hide"; }
 .upd-detail .fold[open] > summary { margin-bottom: 8px; }
@@ -763,7 +796,7 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
    on each row's left the official date it turns on: the next one ahead, or since when it has been in force. The news
    cards below are separate cards; the record is one sheet. ---- */
 .h2.lead-h { font-size: 23px; line-height: 29px; letter-spacing: -0.028em; }
-.measures, #other-updates, .unconfirmed { scroll-margin-top: 16px; }
+.measures, #other-updates, .unconfirmed, .folded, #your-lanes { scroll-margin-top: 16px; }
 .mgroup.in_process .tier-mark, .tier.process::before { background: linear-gradient(90deg, var(--s1) 50%, var(--s2) 50%); }
 .mgroup.in_force .tier-mark, .tier.force::before { background: var(--s3); }
 .tier.unconfirmed::before, .unconfirmed .tier-mark { background: transparent; border: 1.5px dashed var(--info-ink); box-sizing: border-box; box-shadow: none; }
@@ -791,7 +824,6 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .mrow-title { margin: 0; max-width: 40em; font-weight: 600; font-size: 16.5px; line-height: 23px; letter-spacing: -0.02em; }
 .mrow .upd-you .lbl { color: var(--tone-ink); }
 .mrow .upd-you.quiet .hit-icon { color: var(--info); }
-.upd-latest.none .lbl { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); }
 .mrow[open] .upd-open .closed, .mrow:not([open]) .upd-open .opened { display: none; }
 .news-split .mrow.pick .upd-open { display: none; }
 .news-split .ledger > li:has(.mrow.sel) { border-radius: 14px; box-shadow: inset 0 0 0 2px var(--main); }
@@ -809,13 +841,27 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .side-detail .linkish.back { align-self: flex-start; margin: 0 20px; font-size: 13px; }
 /* unconfirmed news: closed until asked for, and outlined in dashes, as the "No official document yet" chip is */
 .unconfirmed { border-radius: 16px; border: 1px dashed var(--edge); padding: 14px 18px; }
-.unconfirmed > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.unconfirmed > summary::-webkit-details-marker { display: none; }
-.unconfirmed > summary:hover .h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* a long group of thin evidence (one report each, goods not named, over) and the lanes' index: closed until asked
+   for too, in a plain outline. Its line says what is inside and how much */
+.folded { border-radius: 16px; box-shadow: inset 0 0 0 1px var(--edge); padding: 14px 18px; }
+.unconfirmed > summary, .folded > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.unconfirmed > summary::-webkit-details-marker, .folded > summary::-webkit-details-marker { display: none; }
+/* (not while the pointer is on the summary's mark: the mark is its own control) */
+.unconfirmed > summary:hover:not(:has(.info-btn:hover)) .h2, .folded > summary:hover:not(:has(.info-btn:hover)) .h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .unc-open { flex: none; font-size: 13px; font-weight: 500; line-height: 25px; color: var(--link); }
-.unconfirmed[open] > summary { margin-bottom: 14px; }
-.unconfirmed .history { display: flex; align-items: flex-start; gap: 12px; }
-.unconfirmed .history p { margin: 0; max-width: 64ch; }
+.unconfirmed[open] > summary, .folded[open] > summary { margin-bottom: 14px; }
+/* how often reports like these got an official document: said once, for the whole group, so it stands out there: a
+   white strip under the group's line, the count large beside the share as a bar */
+.unconfirmed > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+.unc-past { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-pill); }
+.unc-share { flex: 0 0 108px; height: 8px; }
+@media (max-width: 640px) {
+  /* on a narrow screen the words keep the strip's width, and the bar runs under them */
+  .unc-past { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+  .unc-share { flex: none; }
+}
+.unc-past-said { min-width: 0; font-size: 15px; line-height: 23px; color: var(--ink); }
+.unc-past-said b { margin-right: 2px; font-size: 20px; line-height: 23px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
 /* ---- alerts from the official record: the same ledger, a row per alert, the day the record gained it on the left.
    Nothing opens: an alert is short enough to read whole ---- */
 .arow { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 0 18px; padding: 16px 18px; }
@@ -860,6 +906,16 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .timeline-step { font-weight: 600; font-size: 13px; }
 @media (max-width: 640px) { .timeline-row { grid-template-columns: 1fr; } }
 details > summary.small { cursor: pointer; color: var(--link); width: fit-content; }
+/* a measure's documents, its official dates and what a model read: one row of three, one open at a time */
+.more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; }
+.more-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-size: 13px; line-height: 19px; font-weight: 400; text-align: left; cursor: pointer; }
+.more-btn::before { content: ""; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; flex: none; }
+.more-btn[aria-expanded="true"]::before { transform: rotate(90deg); }
+.more-btn:hover { color: var(--ink); }
+.more-btn[aria-expanded="true"] { color: var(--ink); font-weight: 600; }
+.more-read { display: inline-flex; align-items: center; }
+.more-note { margin: 6px 0 0; }
+.measure-item > .mread.full { margin-top: 10px; }
 
 /* ---- the track record: every forecast a dot, as long as they can be counted by eye ---- */
 .stackbar-wrap { display: flex; flex-direction: column; gap: 10px; }
@@ -931,7 +987,10 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
   .news-split .updates > li:has(.upd.sel):hover { box-shadow: 0 0 0 2px var(--main), var(--shadow-lift); }
   .live-dot:not(.late):not(.off) { animation: live-pulse 2.4s ease-in-out infinite; }
   .side-detail, .asof-panel, .upd[open] > .upd-detail, .mrow[open] > .upd-detail { animation: blur-in 0.34s var(--ease) both; }
-  .routemap-place, .routemap-choke, .routemap-reset { animation: fade-in 0.45s 0.35s var(--ease) both; }
+  .routemap-place, .routemap-choke, .routemap-reset, .routemap-info { animation: fade-in 0.45s 0.35s var(--ease) both; }
+  .info-pop, .routemap-pop { animation: fade-in 0.14s var(--ease) both; }
+  .info-btn { transition: background-color 0.16s var(--ease), color 0.16s var(--ease), box-shadow 0.16s var(--ease); }
+  .more-btn::before { transition: transform 0.16s var(--ease); }
   .routemap-frame g .routemap-line { transition: opacity 0.4s var(--ease); }
   .dotgrid i { animation: dot-in 0.55s var(--ease) both; animation-delay: calc(var(--i, 0) * 1.2ms); }
   .meter i, .bar > div { transition: width 0.5s var(--ease); }

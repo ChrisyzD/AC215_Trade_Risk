@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { api } from "../api";
-import { country, countWord, fmt, joinNames, named, plural, stamp, topicText, utcTime } from "../format";
+import { country, countWord, fmt, fmtRange, joinNames, named, plural, stamp, topicText, utcTime } from "../format";
 import { presets } from "../presets";
 import { useApp, useAsync } from "../state";
 import { savedTrades } from "../trades";
 import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict, UserMeasure } from "../types";
+import { Head, Info } from "./Info";
 import { LiveStrip, useLive } from "./Live";
 import { exploreLink, MeasureDetail, measureKey, measureStanding, measureText, measureTone, middle, short, YourMeasures } from "./Measures";
 import { chance, datesText, dueText, firstRated, LandedLine, ModelValues, NextQuestions, nextWord, passedText, q2s, q2Text } from "./record";
@@ -368,18 +369,31 @@ function reported(s: Story): string {
   return `${sl.reports.toLocaleString()} ${plural(sl.reports, "report")} from ${sources.toLocaleString()} ${plural(sources, "source")}`;
 }
 
-/** How many of the reports we can name are from the sources a trader already trusts: said beside the count, since
- *  26 sources of which 5 are wires or trade press is not the same witness as 26 of them. */
-function pressLine(s: Story): string {
-  const all = reportsOf(s);
-  if (s.storyline.reports < 3) return "";
-  const n = all.filter((r) => isPress(r.source)).length;
-  return `${n} of ${all.length < s.storyline.reports ? `the ${all.length} newest` : `the ${all.length}`} from wires or trade press`;
+/** The same on a closed row, under the label "Reports" (so the word is not said again): a thread that rests on one
+ *  report names who printed it. */
+function reportedBy(s: Story): string {
+  const sl = s.storyline;
+  const sources = sl.sources_n ?? sl.sources.length;
+  if (one(s)) return sl.reports > 1 ? `1 (${sl.reports} copies)` : `1, from ${lead(s).source}`;
+  return `${sl.reports.toLocaleString()} from ${sources.toLocaleString()} ${plural(sources, "source")}`;
 }
 
+/** The summary under a row's title, when it says more than the title: a thread with no topic is titled by its own
+ *  summary, and saying it twice makes a row longer, not clearer. */
+function deckOf(s: Story): string {
+  const sum = lead(s).summary ?? "";
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+  const t = norm(title(s)), d = norm(sum);
+  return !d || (d.startsWith(t) && t.length >= d.length * 0.85) ? "" : sum;
+}
+
+/** How far a tall side panel's end stays above the window's foot: clear of the dock (its height and its 20px offset)
+ *  by 12px, so the panel's last lines and buttons are never under it. */
+const DOCK_CLEAR = 84;
+
 /** Keeps a side panel in view without a scroll bar of its own. One that fits the window stays at its top. A taller
- *  one moves with the page, both ways, between showing its start and showing its end: scrolling down reads on through
- *  it, scrolling up comes back. `toStart` shows it from its start again (a new update was picked). */
+ *  one moves with the page, both ways, between showing its start and showing its end, above the dock: scrolling down
+ *  reads on through it, scrolling up comes back. `toStart` shows it from its start again (a new update was picked). */
 function useStickyFit<T extends HTMLElement>(): { ref: React.RefObject<T | null>; toStart: () => void } {
   const ref = useRef<T | null>(null);
   const at = useRef({ top: 16, y: 0 });
@@ -391,7 +405,7 @@ function useStickyFit<T extends HTMLElement>(): { ref: React.RefObject<T | null>
     const place = () => {
       const k = scale();
       const y = window.scrollY / k;
-      const low = Math.min(16, window.innerHeight / k - el.offsetHeight - 16);
+      const low = Math.min(16, window.innerHeight / k - el.offsetHeight - DOCK_CLEAR);
       at.current.top = Math.max(low, Math.min(16, at.current.top - (y - at.current.y)));
       at.current.y = y;
       el.style.top = `${at.current.top}px`;
@@ -424,12 +438,6 @@ function useWide(query: string): boolean {
     return () => mq.removeEventListener("change", f);
   }, [can, query]);
   return on;
-}
-
-/** The newest report, when it is not the one the thread is described by. */
-function latest(s: Story) {
-  const r = reportsOf(s)[0];
-  return r && r.id !== lead(s).id && r.id !== s.id ? r : null;
 }
 
 /** May the model's sentence be shown as it is? Only where the report names the reader's goods, or the update is a
@@ -476,6 +484,8 @@ function whyText(s: Story): string {
 
 const CAVEAT = "Read from news reports, not from an official notice. Whether goods already in transit are covered is not read from them: check the reports and ask your broker.";
 const CAVEAT_ROUTE = "Read from news reports, not from a carrier or an authority. Check your forwarder's advisories for your own sailings.";
+/** The same behind the mark of a card's facts, with what the card no longer says on each line. */
+const FACTS_INFO = "Read from news reports, not from an official notice: the countries and the goods are as the reports word them, not the legal scope. Whether goods already in transit are covered is not read from them: check the reports and ask your broker.";
 
 
 /** The official record on a thread about a US measure, in a line of the copied text: the measure and its newest
@@ -589,27 +599,35 @@ function briefText(data: Stories, items: Story[], profile: Profile, lanes: Retur
   ].join("\n");
 }
 
-const TIERS: { tier: Tier; title: string; short: string; note: string }[] = [
+/** `note` is the group's account of itself in the copied text; `deck` the few words the page keeps beside the name,
+ *  where the name does not already say it. `weak`: the evidence is thin (goods not named, one report, over), so a
+ *  long group is closed until asked for. */
+const TIERS: { tier: Tier; title: string; short: string; note: string; deck?: string; weak?: boolean }[] = [
   { tier: "now", title: "In effect or under way", short: "In effect or under way", note: "In force, or a disruption that is happening" },
   { tier: "soon", title: "Adopted, not yet in force", short: "Adopted, not yet in force", note: "Decided; watch the effective date" },
-  { tier: "early", title: "Proposed or in talks", short: "Proposed or in talks", note: "Not law: rumoured, proposed, threatened or being negotiated" },
-  { tier: "loose", title: "Possibly related: your goods are not named", short: "Possibly related", note: "The reports name other goods, or only a broad sector" },
-  { tier: "single", title: "Reported once, not confirmed", short: "Reported once", note: "A single report each: wait for a second source before acting" },
-  { tier: "over", title: "Resolved, lifted or unclear", short: "Resolved or unclear", note: "For information" },
+  { tier: "early", title: "Proposed or in talks", short: "Proposed or in talks", note: "Not law: rumoured, proposed, threatened or being negotiated", deck: "Not law yet" },
+  { tier: "loose", title: "Possibly related: your goods are not named", short: "Possibly related", note: "The reports name other goods, or only a broad sector", weak: true },
+  { tier: "single", title: "Reported once, not confirmed", short: "Reported once", note: "A single report each: wait for a second source before acting", deck: "Wait for a second source before acting", weak: true },
+  { tier: "over", title: "Resolved, lifted or unclear", short: "Resolved or unclear", note: "For information", deck: "For information", weak: true },
 ];
+const FOLD_OVER = 3;      // a group of thin evidence with more rows than this is closed until asked for
 
-/** The page in one line of counts: how many updates stand where, strongest first. Each count jumps to its group, and
- *  the colours are the ones the rows and the map use. */
-function TierStrip({ counts }: { counts: Record<Tier, number> }) {
+/** Is a group closed until asked for? */
+function folds(tier: Tier, n: number): boolean {
+  return !!TIERS.find((t) => t.tier === tier)?.weak && n > FOLD_OVER;
+}
+
+/** The page in one line of counts: how many updates stand where, strongest first. Each count jumps to its group
+ *  (`onGo` opens it first, when it is closed), and the colours are the ones the rows and the map use. A standing with
+ *  no update has no pill. */
+function TierStrip({ counts, onGo }: { counts: Record<Tier, number>; onGo?: (tier: Tier) => void }) {
   return (
     <nav className="tiers" aria-label="Updates by standing">
-      {TIERS.map(({ tier, short }) => counts[tier] ? (
+      {TIERS.filter(({ tier }) => counts[tier] > 0).map(({ tier, short }) => (
         <a key={tier} className={`tier ${tier}`} href={`#tier-${tier}`}
-          onClick={(e) => { e.preventDefault(); document.getElementById(`tier-${tier}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>
+          onClick={(e) => { e.preventDefault(); onGo?.(tier); setTimeout(() => document.getElementById(`tier-${tier}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" })); }}>
           <span className="n"><Count n={counts[tier]} /></span>{" "}<span className="t">{short}</span>
         </a>
-      ) : (
-        <span key={tier} className={`tier ${tier} zero`}><span className="n">0</span>{" "}<span className="t">{short}</span></span>
       ))}
     </nav>
   );
@@ -623,15 +641,24 @@ const VERDICTS: { v: StoryVerdict; label: string }[] = [
 
 /** A part of the detail. Beside the list it is closed until asked for, so the panel fits the window: what to do
  *  and the facts stay open, the list of reports is one press away. */
-function Fold({ brief, open, title, children }: { brief?: boolean; open?: boolean; title: React.ReactNode; children: React.ReactNode }) {
-  if (!brief) return <section><h4>{title}</h4>{children}</section>;
-  return <details className="fold" open={open}><summary><h4>{title}</h4></summary>{children}</details>;
+function Fold({ brief, open, title, info, label, children }: {
+  brief?: boolean; open?: boolean; title: React.ReactNode; info?: React.ReactNode; label?: string; children: React.ReactNode;
+}) {
+  if (!brief) return <section><Head info={info} label={label}>{title}</Head>{children}</section>;
+  return (
+    <details className="fold" open={open}>
+      <summary>{info ? <span className="h4i"><h4>{title}</h4><Info label={label}>{info}</Info></span> : <h4>{title}</h4>}</summary>
+      {children}
+    </details>
+  );
 }
 
 const REPORTED: Record<string, string> = {
   rumor: "it is rumoured", threatened: "it is threatened", proposal: "it is proposed", passed: "it is adopted",
   in_force: "it is in force", suspended_or_lifted: "it is suspended or lifted",
 };
+/** The same for an agreement between governments, in the words of its status: in talks until it is agreed. */
+const REPORTED_TALKS: Record<string, string> = { passed: "it is agreed, not yet in force", in_force: "the agreement is in force" };
 
 /** The official US measures the thread is about, each as its own documents put it, or the plain fact that none is
  *  linked yet. Shown only for a thread about a US measure, and only where an official record is served. */
@@ -639,17 +666,18 @@ function OfficialBlock({ s }: { s: Story }) {
   const o = s.storyline.official;
   if (!o) return null;
   const rep = s.storyline.reported_stage;
+  const said = !rep ? "" : lead(s).instrument === "trade_agreement" ? REPORTED_TALKS[rep] ?? "it is in talks" : REPORTED[rep] ?? "";
   const h = historyOf(s);
   if (!o.links.length) {
     return (
       <section className="official none">
-        <h4>Official record</h4>
+        <Head label="Where we looked" info="Nothing from the Federal Register, the White House, USTR, CBP or the USITC is linked to these reports.">Official record</Head>
         <div className="tile">
-          <p>No official document yet{rep && REPORTED[rep] ? `: the reports say ${REPORTED[rep]}` : ""}. Nothing in the Federal Register, from the White House, CBP or the USITC is linked to these reports.</p>
+          <p>No official document yet{said ? `: the reports say ${said}` : ""}.</p>
           {h && (
             <div className="history">
               <Tally k={h.k} n={h.n} />
-              <p><span className="semibold">{historyText(h)}.</span> <span className="small muted">Counted on {h.similar}.</span></p>
+              <p><span className="semibold">{historyText(h)}.</span><Info label="How this is counted">Counted on {h.similar}.</Info></p>
             </div>
           )}
         </div>
@@ -688,7 +716,10 @@ function OfficialBlock({ s }: { s: Story }) {
   const [first, ...rest] = o.links;
   return (
     <section className="official">
-      <h4>Official record</h4>
+      <Head label="How reports are linked to the record"
+        info="Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Check the documents before you act.">
+        Official record
+      </Head>
       {measure(first)}
       {rest.length > 0 && (
         <details className="fold">
@@ -697,7 +728,6 @@ function OfficialBlock({ s }: { s: Story }) {
         </details>
       )}
       {o.more > 0 && <p className="small muted">These reports also point to {o.more} more official {plural(o.more, "measure")}.</p>}
-      <p className="small muted">Linked by rules, on the legal basis, the countries, the goods and the dates the reports give. Check the documents themselves before you act.</p>
     </section>
   );
 }
@@ -745,19 +775,17 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
       <OfficialBlock s={s} />
 
       <section className="why">
-        <h4>Why you are shown this</h4>
-        <p>{whyText(s)}{orderText(s, profile) ? ` ${orderText(s, profile)}` : ""}</p>
-        <p className="small muted">
+        <Head label="How this was matched to your trade" info={<>
           Matched to your {laneText(s.match.lane, false)}
           {!route && s.match.goods && MATCHED[s.match.goods] ? ` on ${MATCHED[s.match.goods]}, in the report “${s.title}” (${s.source})` : ""}
           {s.relevance === "indirect" ? ". An indirect effect: it does not act on your goods themselves." : "."}
-          {also ? ` ${also}` : ""}
-          {modelSentenceOk(s) && s.why ? " The sentence above is written by a model from that report." : ""}
+          {modelSentenceOk(s) && s.why ? " The sentence here is written by a model from that report." : ""}
           {s.id !== L.id ? " The title and summary describe the whole group of reports; the one matched to you may say something narrower." : ""}
-        </p>
+        </>}>Why you are shown this</Head>
+        <p>{[whyText(s), also, orderText(s, profile)].filter(Boolean).join(" ")}</p>
       </section>
 
-      <Fold brief={brief} open title="Key facts">
+      <Fold brief={brief} open title="Key facts, as reported" label="Where these facts come from" info={policy ? FACTS_INFO : CAVEAT_ROUTE}>
         <dl className="kv">
           {policy ? (
             <>
@@ -766,7 +794,7 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
                 ? <><dt>Parties</dt><dd>{joinNames([...new Set([...by, ...on])])}</dd></>
                 : <>
                     {by.length > 0 && <><dt>Applied by</dt><dd>{joinNames(by)}</dd></>}
-                    {on.length > 0 && <><dt>Applies to</dt><dd>{joinNames(on)} <span className="muted">· as reported</span></dd></>}
+                    {on.length > 0 && <><dt>Applies to</dt><dd>{joinNames(on)}</dd></>}
                   </>}
               <dt>Goods mentioned</dt>
               <dd>
@@ -774,12 +802,11 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
                   : s.products ? `${s.products} (in ${s.source})`
                   : s.hs_codes?.length ? `HS ${s.hs_codes.slice(0, 6).join(", ")} (read from the matched report, ${s.source})`
                   : "Not listed separately: see the summary and the reports"}
-                <span className="muted"> · as the reports word them, not the legal scope</span>
               </dd>
               {!talks && dated.length > 0 && (
                 <>
                   <dt>Dates stated</dt>
-                  <dd>{dated.map((d) => `${fmt(d.date)} is stated in ${d.reports} of ${sl.reports} ${plural(sl.reports, "report")}`).join("; ")}</dd>
+                  <dd>{dated.map((d) => `${fmt(d.date)}, in ${d.reports} of ${sl.reports} ${plural(sl.reports, "report")}`).join("; ")}</dd>
                 </>
               )}
             </>
@@ -790,11 +817,11 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
             </>
           )}
           <dt>In our reports</dt><dd>since at least {stamp(sl.first_seen)}; latest {stamp(sl.last_seen)}</dd>
-          {one(s) && <><dt>Evidence</dt><dd>{sl.reports === 1 ? "A single report" : `One report, reprinted by ${sl.reports} sites`}: treat it as unconfirmed</dd></>}
+          {one(s) && sl.reports > 1 && <><dt>Evidence</dt><dd>One report, reprinted by {sl.reports} sites</dd></>}
           {!one(s) && (
             <>
               <dt>Kind of source</dt>
-              <dd>{press ? `${press} of the ${reports.length} newest ${press === 1 ? "is" : "are"} from a news wire, the business press or the trade press` : `None of the ${reports.length} newest is from a news wire, the business press or the trade press`}</dd>
+              <dd>{press ? `${press} of the ${reports.length} newest ${press === 1 ? "is" : "are"} wire, business or trade press` : `None of the ${reports.length} newest is wire, business or trade press`}</dd>
             </>
           )}
           {a && a.last24h + a.prev24h >= 4 && (
@@ -804,20 +831,16 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
             </>
           )}
         </dl>
-        <p className="note">{policy ? CAVEAT : CAVEAT_ROUTE}</p>
       </Fold>
 
       {at != null && (
         <section role="group" aria-label="Where it stands">
-          <h4>Where it stands</h4>
+          <h4>Where it stands <span className="h4-src">· {off ? "from the official record" : "as the reports say"}</span></h4>
           <ol className="steps" aria-label={`${LADDER[at][1]}: step ${at + 1} of 4`}>
             {LADDER.map(([k, label], i) => (
               <li key={k} className={`s${i} ${i === at ? "now" : i < at ? "done" : ""}`} aria-current={i === at ? "step" : undefined}>{label}</li>
             ))}
           </ol>
-          <p className="small muted" style={{ marginTop: 6 }}>
-            {off ? "From the official record: the measure's own documents, listed above." : "As the reports say: no official document is linked yet."}
-          </p>
         </section>
       )}
 
@@ -875,19 +898,24 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
 
 /** What a card leads with: where the official record puts the measure ("Official: ..." under the record's seal), or
  *  that it holds no document yet, before the stage the reports claim. A thread the record does not cover (another
- *  government's measure, a disruption) has its status alone. */
-function Standing({ s }: { s: Story }) {
+ *  government's measure, a disruption) has its status alone. A row under "Unconfirmed news" leaves the chip to the
+ *  group's own name (`chip` false). */
+function Standing({ s, chip = true }: { s: Story; chip?: boolean }) {
   const st = status(s);
   const o = s.storyline.official;
   return (
     <>
-      {o && !o.links.length && <span className="chip dashed">No official document yet</span>}
+      {chip && o && !o.links.length && <span className="chip dashed">No official document yet</span>}
       <span className={`status ${st.tone}`}>{officialOf(s) ? <Seal /> : <i aria-hidden />}{st.word}</span>
     </>
   );
 }
 
-/** `stated`: on unconfirmed news, a report states a duty rate (one of the two things that list it first). */
+/** A closed row answers four things and no more: where it stands, what it is, whether it reaches the reader, and
+ *  when. What is said by the group it sits in (one report; no official document; goods not named), by its own title,
+ *  or by nothing at all ("not stated") is left out; how it was matched is in the detail. Under who reports it, the
+ *  pace of the last two days as a small graph.
+ *  `stated`: on unconfirmed news, a report states a duty rate (one of the two things that list it first). */
 function Row({ s, profile, newest, onHide, onPick, picked, stated }: {
   s: Story; profile: Profile; newest: string | null; onHide: () => void; onPick?: () => void; picked?: boolean; stated?: boolean;
 }) {
@@ -898,12 +926,12 @@ function Row({ s, profile, newest, onHide, onPick, picked, stated }: {
   const st = status(s);
   const rail = stageAt(s);
   const hq = topQuestion(s);
-  const hist = historyOf(s);
   const doc = officialOf(s)?.documents[0];
   const a = sl.activity;
   const loose = looseText(s);
   const also = (s.also ?? []).map((m) => laneText(m.lane, false));
-  const newer = latest(s);
+  const deck = deckOf(s);
+  const eff = L.category === "policy" && L.instrument !== "trade_agreement" ? effectiveText(s, profile, "") : "";
   const [, bump] = useState(0);
   const v = readVerdicts()[sl.id];
   const marked = v === "useful" || v === "already_knew" ? v : null;
@@ -912,10 +940,9 @@ function Row({ s, profile, newest, onHide, onPick, picked, stated }: {
       <summary onClick={onPick ? (e) => { e.preventDefault(); onPick(); } : undefined} aria-current={onPick && picked ? "true" : undefined}>
         <div className="upd-main">
           <div className="upd-meta">
-            <Standing s={s} />
+            <Standing s={s} chip={false} />
             {rail != null && <StageRail at={rail} />}
             <span className="kind"><KindIcon kind={L.category === "policy" ? "policy" : "disruption"} />{L.category === "policy" ? "Trade policy" : "Disruption"}</span>
-            {one(s) && <span className="chip outline">{sl.reports === 1 ? "Single report, unconfirmed" : `One report in ${sl.reports} copies, unconfirmed`}</span>}
             {stated && <span className="chip outline">A report states a duty rate</span>}
             {fresh && <span className="chip flag">New report {utcTime(newest)}</span>}
             {marked && <span className="muted">You marked this {marked === "useful" ? "useful" : "already known"}</span>}
@@ -929,34 +956,28 @@ function Row({ s, profile, newest, onHide, onPick, picked, stated }: {
           <p className={`upd-you${claims(s) ? "" : " quiet"}`}>
             <Hit /><span className="lbl">{claims(s) ? "Affects" : "Concerns"}</span>{affects(s)}
             {also.length > 0 && !allGoods(s) && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
-            {loose && <span className="upd-loose"> · {loose[0].toUpperCase() + loose.slice(1)}</span>}
+            {loose && st.tier !== "loose" && <span className="upd-loose"> · your goods are not named</span>}
           </p>
-          {L.summary && <p className="upd-deck">{L.summary}</p>}
-          {newer && isPress(newer.source) && <p className="upd-latest"><span className="lbl">Latest</span>{newer.title} <span className="muted">· {newer.source}</span></p>}
+          {deck && <p className="upd-deck">{deck}</p>}
           <span className="upd-open"><span className="closed">Details and reports</span><span className="opened">Close</span></span>
         </div>
         <dl className="facts">
           <div><dt>Last report</dt><dd>{fmt(sl.last_seen.replace(" ", "T"))}</dd></div>
-          {L.category === "policy" && L.instrument !== "trade_agreement" && (
-            <div><dt>Effective</dt><dd>{effectiveText(s, profile, "Not stated in the reports")}</dd></div>
-          )}
-          {hq ? (
+          {eff && <div><dt>Effective</dt><dd>{eff}</dd></div>}
+          {hq && (
             <div>
               <dt>{hq.text}</dt>
               <dd><Meter p={hq.p!} />{hq.word}, {chance(hq.p!)}</dd>
             </div>
-          ) : hist ? (
-            <div>
-              <dt>Official document within {hist.window_days} days</dt>
-              <dd>{hist.k.toLocaleString()} of {hist.n.toLocaleString()} reports like this got one</dd>
-            </div>
-          ) : null}
+          )}
           <div>
-            <dt>Reported by</dt>
+            <dt>Reports</dt>
             <dd>
-              {reported(s)}
-              {pressLine(s) && <span className="small muted" style={{ display: "block" }}>{pressLine(s)}</span>}
-              {a?.series && sl.reports > 2 && a.series.some((n) => n > 0) && <span className="row" style={{ alignItems: "flex-end", gap: 8, marginTop: 4 }}><Pulse series={a.series} step={a.step_hours ?? 4} /><span className="small muted">last 2 days</span></span>}
+              {reportedBy(s)}
+              {/* how fast it is being reported: the last two days, newest on the right */}
+              {a?.series && sl.reports > 2 && a.series.some((n) => n > 0) && (
+                <span className="row" style={{ alignItems: "flex-end", gap: 8, marginTop: 4 }}><Pulse series={a.series} step={a.step_hours ?? 4} /><span className="small muted">last 2 days</span></span>
+              )}
             </dd>
           </div>
         </dl>
@@ -1007,19 +1028,18 @@ function Tracking({ profile }: { profile: Profile }) {
   );
 }
 
-function day(d: string): string {
-  return fmt(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
-}
+const isoDay = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
 
-/** What was read, and over which days: "974 trade reports from 26 Sep 2026 to 27 Sep 2026". */
-function checked(data: Stories): string {
+/** What was read, and over which days: "974 trade reports from 26 to 27 Sep 2026". */
+function checked(data: Stories, days = true): string {
   const d = data.days ?? [];
-  const span = d.length > 1 ? ` from ${day(d[0])} to ${day(d[d.length - 1])}` : d.length === 1 ? ` on ${day(d[0])}` : "";
+  const span = !days ? "" : d.length > 1 ? ` from ${fmtRange(isoDay(d[0]), isoDay(d[d.length - 1]))}` : d.length === 1 ? ` on ${fmt(isoDay(d[0]))}` : "";
   return `${data.stories.toLocaleString()} trade reports${span}`;
 }
 
 function headline(data: Stories, shown: Story[]): { title: string; none: string; read: string; counts: Record<Tier, number> | null } {
-  const read = `We checked ${checked(data)} against your goods and routes.`;
+  // under the headline, in a few words; a saved sample's days are already on the pill above it
+  const read = `Checked ${checked(data, data.source !== "seed")}.`;
   const count = (t: Tier) => shown.filter((s) => status(s).tier === t).length;
   const counts: Record<Tier, number> = { now: count("now"), soon: count("soon"), early: count("early"), loose: count("loose"), single: count("single"), over: count("over") };
   const strong = counts.now + counts.soon + counts.early;
@@ -1032,6 +1052,11 @@ function headline(data: Stories, shown: Story[]): { title: string; none: string;
   // a reader who trades goods looks for duties and controls first: when none is on the page, say so
   const none = shown.some((s) => lead(s).category === "policy") || data.failed ? "" : "No report of a duty, quota, ban or control that reaches your goods.";
   return { title, none, read, counts };
+}
+
+/** Is the update a trade-policy measure (and not a disruption)? */
+function isPolicy(s: Story): boolean {
+  return lead(s).category === "policy";
 }
 
 /** A business to start onboarding with, handed over when the reader picks one here. */
@@ -1200,17 +1225,18 @@ function Empty({ data, profile }: { data: Stories; profile: Profile }) {
 }
 
 /** The page in one line of counts, in its own order: the reader's official measures by where they stand, the news no
- *  official document stands behind, then everything else. Each count jumps to its part. */
+ *  official document stands behind, then everything else. Each count jumps to its part; a part that holds nothing has
+ *  no pill (the measures' own groups say so where it matters). */
 function PartStrip({ parts }: { parts: { key: string; id: string; n: number; label: string; open?: () => void }[] }) {
+  const held = parts.filter((x) => x.n > 0);
+  if (!held.length) return null;
   return (
     <nav className="tiers parts" aria-label="On this page">
-      {parts.map(({ key, id, n, label, open }) => n ? (
+      {held.map(({ key, id, n, label, open }) => (
         <a key={key} className={`tier ${key}`} href={`#${id}`}
           onClick={(e) => { e.preventDefault(); open?.(); setTimeout(() => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" })); }}>
           <span className="n"><Count n={n} /></span>{" "}<span className="t">{label}</span>
         </a>
-      ) : (
-        <span key={key} className={`tier ${key} zero`}><span className="n">0</span>{" "}<span className="t">{label}</span></span>
       ))}
     </nav>
   );
@@ -1241,6 +1267,9 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const { ref: side, toStart } = useStickyFit<HTMLElement>();
   const [pick, setPick] = useState<string | null>(null);
   const [openUnc, setOpenUnc] = useState(false);   // "Unconfirmed news" is closed until the reader asks for it
+  // a long group of thin evidence (one report each, goods not named, over) is closed too, until asked for
+  const [openTier, setOpenTier] = useState<Partial<Record<Tier, boolean>>>({});
+  const [openLanes, setOpenLanes] = useState(false);
   const [, bump] = useState(0);
   // an update the reader said is not relevant folds to one line, in this browser, and can be brought back
   const [hidden, setHidden] = useState<string[]>(readHidden);
@@ -1273,7 +1302,10 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const shown = items.filter((s) => !isHidden(s));
   const restShown = rest.filter((s) => !isHidden(s));
   // the order the reader moves through with j and k: the page's own
-  const ordered = TIERS.flatMap(({ tier }) => restShown.filter((s) => status(s).tier === tier));
+  const inTier = (tier: Tier) => rest.filter((s) => status(s).tier === tier);
+  const tierOpen = (tier: Tier) => openTier[tier] ?? !folds(tier, inTier(tier).length);
+  // ... through the rows that are on the page: a closed group is stepped over
+  const ordered = TIERS.flatMap(({ tier }) => (tierOpen(tier) ? restShown.filter((s) => status(s).tier === tier) : []));
   const keys = [
     ...(showMeasures ? measures.map((m) => measureKey(m.measure_id)) : []),
     ...(openUnc ? unconfirmed.filter((s) => !isHidden(s)).map((s) => s.storyline.id) : []),
@@ -1310,6 +1342,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const h = data ? headline(data, lead ? restShown : shown) : null;
   // some groups of reports could not be read: the page is incomplete, and must not read as "nothing found"
   if (h && unread) h.title = shown.length ? `${h.title.replace(/\.$/, "")}, so far.` : "We could not read all the reports on your lanes.";
+  // "no report of a duty" is said of the whole page: never beside a measure, or a report of one, listed on it
+  if (h && ((showMeasures && measures.length > 0) || shown.some(isPolicy))) h.none = "";
   const { rows: lanes, everywhere } = data ? lanesOf(profile, data.items, hidden, data.aside ?? []) : { rows: [], everywhere: [] };
   const truncated = data ? Math.max(0, (data.candidates ?? 0) - data.checked) : 0;
   const listed = showMeasures ? measures : [];
@@ -1337,9 +1371,28 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const pickedS = split && !pickedM ? shown.find((s) => s.storyline.id === current) ?? null : null;
   const home = pickedS ? under.get(pickedS.storyline.id) : undefined;      // the measure a picked update hangs under
   // the map is the page's backdrop; it travels to the lane or the strait of the update the reader picks
+  // show an update wherever on the page it is: open the group that holds it, pick it, bring its row into view
+  const reveal = (id: string) => {
+    const s = items.find((x) => x.storyline.id === id);
+    if (!s) return;
+    const home = under.get(id);                                   // it hangs under one of the reader's measures
+    if (!home && reportedOnly(s)) setOpenUnc(true);
+    else if (!home) setOpenTier((o) => ({ ...o, [status(s).tier]: true }));
+    if (split) choose(id);
+    setTimeout(() => {
+      const row = document.getElementById(`upd-${home ? measureKey(home) : id}`);
+      if (!split) row?.querySelector("details")?.setAttribute("open", "");
+      row?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    });
+  };
+  const showLanes = () => {
+    setOpenLanes(true);
+    setTimeout(() => document.getElementById("your-lanes")?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
+  };
   const map = data && profile.matching ? (
     <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)}
-      focus={split && pick && !pick.startsWith("m:") ? pick : null} onReset={() => setPick(null)} />
+      focus={split && pick && !pick.startsWith("m:") ? pick : null} onReset={() => setPick(null)}
+      onOpen={reveal} onLane={lanes.length > 0 ? showLanes : undefined} />
   ) : null;
   const card = (s: Story) => (
     <li key={s.id} id={`upd-${s.storyline.id}`}>
@@ -1363,22 +1416,44 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     return <ul className="updates nested">{card(s)}</ul>;
   };
   const H = lead ? "h3" : "h2";      // under "Other updates" the groups by standing are one level down
-  const tiers = TIERS.map(({ tier, title: t, note }) => {
-    const xs = rest.filter((s) => status(s).tier === tier);
+  const tiers = TIERS.map(({ tier, title: t, deck }) => {
+    const xs = inTier(tier);
     if (!xs.length) return null;
+    const head = (
+      <>
+        <i className="tier-mark" aria-hidden="true" />
+        <H className="h2">{t}</H>
+        <span className="tier-count" aria-label={`${xs.length} ${plural(xs.length, "update")}`}>{xs.length}</span>
+        {deck && <span className="muted s15">{deck}</span>}
+      </>
+    );
+    if (!folds(tier, xs.length)) {
+      return (
+        <section key={tier} id={`tier-${tier}`} className={`stack tier-group ${tier}`} style={{ gap: 10 }} aria-label={t}>
+          <div className="section-head tier-head" style={{ padding: 0 }}>{head}</div>
+          <ul className="updates">{xs.map(card)}</ul>
+        </section>
+      );
+    }
+    const open = tierOpen(tier);
     return (
-      <section key={tier} id={`tier-${tier}`} className={`stack tier-group ${tier}`} style={{ gap: 10 }} aria-label={t}>
-        <div className="section-head tier-head" style={{ padding: 0 }}>
-          <i className="tier-mark" aria-hidden="true" />
-          <H className="h2">{t}</H>
-          <span className="tier-count" aria-label={`${xs.length} ${plural(xs.length, "update")}`}>{xs.length}</span>
-          <span className="muted s15">{note}</span>
-        </div>
-        <ul className="updates">{xs.map(card)}</ul>
+      <section key={tier} id={`tier-${tier}`} className={`tier-group ${tier}`} aria-label={t}>
+        <details className="folded" open={open}>
+          <summary onClick={(e) => { e.preventDefault(); setOpenTier({ ...openTier, [tier]: !open }); }}>
+            <span className="section-head tier-head" style={{ padding: 0 }}>{head}</span>
+            <span className="unc-open">{open ? "Hide" : "Show"}</span>
+          </summary>
+          {open && <ul className="updates">{xs.map(card)}</ul>}
+        </details>
       </section>
     );
   });
   const past = unconfirmed.map(historyOf).find((x) => x != null) ?? null;
+  const openGroup = (tier: Tier) => setOpenTier((o) => ({ ...o, [tier]: true }));
+  // the lanes' index is closed until asked for; its line says what opening it would show
+  const touched = everywhere.length > 0 ? lanes.length : lanes.filter((l) => l.hits.length > 0).length;
+  const laneDeck = touched === lanes.length ? "Each has updates" : touched === 0 ? "Nothing found on any"
+    : `${touched} with updates, ${lanes.length - touched} with nothing found`;
   const lists = (
     <>
       {showMeasures && record && (
@@ -1393,44 +1468,63 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               <h2 className="h2">Unconfirmed news</h2>
               <span className="tier-count" aria-label={`${unconfirmed.length} ${plural(unconfirmed.length, "update")}`}>{unconfirmed.length}</span>
               <span className="muted s15">
-                Reports of a US measure with no official document behind them yet.
-                {past ? ` ${past.k.toLocaleString()} of ${past.n.toLocaleString()} reports like these got one within ${past.window_days} days.` : ""}
+                Reports of a US measure with no official document yet.
+                {!past && <Info label="About unconfirmed news">Listed first: reports that state a duty rate or have reached a formal proposal.</Info>}
               </span>
             </span>
             <span className="unc-open">{openUnc ? "Hide" : "Show"}</span>
+            {/* how often reports like these got an official document: said once for the group, so said to be seen */}
+            {past && (
+              <span className="unc-past">
+                {/* the share as a bar: it reads the same for 117 past reports and for 1,033 (a tally of dots stops at 400) */}
+                <span className="stackbar unc-share" aria-hidden="true">
+                  <i className="happened" style={{ flexGrow: past.k }} /><i className="did_not" style={{ flexGrow: Math.max(0, past.n - past.k) }} />
+                </span>
+                <span className="unc-past-said">
+                  <b>{past.k.toLocaleString()} of {past.n.toLocaleString()}</b> reports like these got an official document within {past.window_days} days.
+                  <Info label="About unconfirmed news">
+                    <span className="ip">Counted on {past.similar}.</span>
+                    <span className="ip">Listed first: reports that state a duty rate or have reached a formal proposal.</span>
+                  </Info>
+                </span>
+              </span>
+            )}
           </summary>
-          {openUnc && (
-            <div className="stack" style={{ gap: 12 }}>
-              {past && (
-                <div className="history">
-                  <Tally k={past.k} n={past.n} />
-                  <p className="small muted">
-                    Each dot is a past group of reports like these; the filled ones got an official document within {past.window_days} days.
-                    {" "}Listed first: reports that state a duty rate or have reached a formal proposal.
-                  </p>
-                </div>
-              )}
-              <ul className="updates">{unconfirmed.map(card)}</ul>
-            </div>
-          )}
+          {openUnc && <ul className="updates">{unconfirmed.map(card)}</ul>}
         </details>
       )}
       {lead ? rest.length > 0 && (
         <section className="stack" style={{ gap: 18 }} aria-label="Other updates" id="other-updates">
           <div className="section-head" style={{ padding: 0 }}>
             <h2 className="h2 lead-h">Other updates on your lanes</h2>
-            <span className="muted s15">From the news: disruptions, and measures other than the ones above.</span>
+            <span className="muted s15">From the news: disruptions, and measures not listed above.</span>
           </div>
-          {h?.counts && <TierStrip counts={h.counts} />}
+          {h?.counts && <TierStrip counts={h.counts} onGo={openGroup} />}
           {tiers}
         </section>
       ) : tiers}
       {data && data.items.length > 0 && lanes.length > 0 && (
-        <section className="stack" style={{ gap: 10 }} aria-label="Your lanes">
-          <div className="section-head" style={{ padding: 0 }}>
-            <h2 className="h2">Your lanes</h2>
-            <span className="muted s15">Each line of your trade, and the news updates above that touch it</span>
-          </div>
+        <section aria-label="Your lanes" id="your-lanes">
+          <details className="folded" open={openLanes}>
+            <summary onClick={(e) => { e.preventDefault(); setOpenLanes(!openLanes); }}>
+              <span className="section-head tier-head" style={{ padding: 0 }}>
+                <h2 className="h2">Your lanes</h2>
+                <span className="tier-count" aria-label={`${lanes.length} ${plural(lanes.length, "lane")}`}>{lanes.length}</span>
+                <span className="muted s15">
+                  {laneDeck}
+                  <Info label="How the lanes were checked">
+                    <span className="ip">
+                      {data.candidates ?? data.checked} groups of reports touch your lanes
+                      {truncated > 0 ? `; we read the ${data.checked} strongest (at least three for each lane) and left ${truncated} weaker ones` : `; we read all ${data.checked}`}.
+                      {" "}{truncated > 0 ? `Of the ${data.checked} read` : "Of those"}, {data.items.length} {data.items.length === 1 ? "is" : "are"} on this page{data.items.length > shown.length ? ` (${data.items.length - shown.length} hidden by you)` : ""}{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}{unread ? `; ${unread} could not be read` : ""}.
+                    </span>
+                    <span className="ip">Sea lanes, ports and delivery terms you name are not used yet: routes are worked out from the two countries.</span>
+                  </Info>
+                </span>
+              </span>
+              <span className="unc-open">{openLanes ? "Hide" : "Show"}</span>
+            </summary>
+            {openLanes && (
           <table className="data-table lanes">
             <tbody>
               {everywhere.length > 0 && (
@@ -1451,12 +1545,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               ))}
             </tbody>
           </table>
-          <p className="small muted" style={{ margin: 0 }}>
-            How the count is reached: {data.candidates ?? data.checked} groups of reports touch your lanes in some way
-            {truncated > 0 ? `; we read the ${data.checked} strongest (at least three for each lane) and left ${truncated} weaker ones` : `; we read all ${data.checked}`}.
-            {" "}Of those, {data.items.length} are on this page{data.items.length > shown.length ? ` (${data.items.length - shown.length} hidden by you)` : ""}{data.set_aside != null ? ` and ${data.set_aside} were judged not to matter to your trade` : ""}{unread ? `; ${unread} could not be read` : ""}.
-          </p>
-          <p className="small muted" style={{ margin: 0 }}>Sea lanes, ports and delivery terms you name are not used yet: routes are worked out from the two countries.</p>
+            )}
+          </details>
         </section>
       )}
     </>
@@ -1474,10 +1564,9 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <>
             <h2 className="h1">{heroTitle}</h2>
             <p className="news-read">
-              {nm > 0 && record && <strong>{countWord(record.in_process.total)} in official process, {countWord(record.in_force.total, false)} in force, read from the official record. </strong>}
               {showMeasures && !nm && <strong>No measure in the official US record is on your goods. </strong>}
               {h?.none && <strong>{h.none} </strong>}
-              {h && <span className="lede-read">{nm ? h.read.replace(/^We checked/, "We also checked") : h.read}</span>}
+              {h && <span className="lede-read">{h.read}</span>}
             </p>
           </>
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
@@ -1492,7 +1581,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           { key: "unconfirmed", id: "unconfirmed", n: unconfirmed.length, label: "Unconfirmed news", open: () => setOpenUnc(true) },
           { key: "other", id: "other-updates", n: rest.length, label: "Other updates" },
         ]} />
-      ) : h?.counts && <TierStrip counts={h.counts} />}
+      ) : h?.counts && <TierStrip counts={h.counts} onGo={openGroup} />}
     </div>
   );
   const notices = (
@@ -1538,9 +1627,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       ) : <>{hero}{notices}{lists}</>}
       {(shown.length > 0 || nm > 0) && data && (
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
-          <button type="button" className="btn-outline sm" onClick={copyShort}>{copied === "short" ? "Copied" : "Copy short list"}</button>
-          <button type="button" className="btn-outline sm" onClick={copyAll}>{copied === "all" ? "Copied" : "Copy all as text"}</button>
-          <span className="small muted">One line per {nm ? "measure and update" : "update"}, or the whole page, for an email.</span>
+          <button type="button" className="btn-outline sm" onClick={copyShort} title={`One line per ${nm ? "measure and update" : "update"}, for an email`}>{copied === "short" ? "Copied" : "Copy short list"}</button>
+          <button type="button" className="btn-outline sm" onClick={copyAll} title="The whole page as text, for an email">{copied === "all" ? "Copied" : "Copy all as text"}</button>
         </div>
       )}
       {data?.note && <p className="muted s15" style={{ margin: 0 }}>{data.note}</p>}

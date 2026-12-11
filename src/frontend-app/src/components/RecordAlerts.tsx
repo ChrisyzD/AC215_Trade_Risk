@@ -2,13 +2,16 @@ import { Link } from "react-router-dom";
 
 import { country, fmt, fmtDay, joinNames, plural, stamp } from "../format";
 import type { AlertMeasure, RecordAlert, RecordAlerts as Alerts } from "../types";
+import { Info } from "./Info";
 import { exploreLink, measureKey, meets, middle, short } from "./Measures";
 import { Hit, Seal, StageRail } from "./visual";
 
 /* Alerts from the official record (step 5 of docs/official-verification/PLAN_V2.md). The same ledger as "Your
  * measures": one surface, a row per alert, and on each row's left the day the record gained it. A row says what the
- * document brought, to which measure, how that measure meets the reader's trade, the document itself, and the news
- * that followed it. Nothing opens: an alert is short enough to read whole. */
+ * document brought, to which measure, which of the reader's lanes it is on, the document itself, and the news that
+ * followed it when there is any. Nothing opens: an alert is short enough to read whole. How the measure meets the
+ * lane (the HS heading, a shared document) is in the measure's own view, one press away; a match that is not on an
+ * HS heading still says so here. */
 
 type Name = (label: string, first?: boolean) => string;
 type What = Pick<RecordAlert, "kinds" | "step" | "by_date" | "instrument" | "start" | "start_before">;
@@ -94,7 +97,8 @@ function AlertRow({ a, name, home }: { a: RecordAlert; name: Name; home: string 
         )}
         {cases && <p className="small muted" style={{ margin: 0 }}>{casesText(a.measures)}</p>}
         <p className={`upd-you${first.goods === "hs4" || first.goods === "hs4_shared" ? "" : " quiet"}`}>
-          <Hit /><span className="lbl">On</span>{first.text} <span className="upd-loose">· {first.how}</span>
+          <Hit /><span className="lbl">On</span>{first.text}
+          {first.caveat && <span className="upd-loose"> · {first.caveat}</span>}
           {also.length > 0 && <span className="upd-loose"> · also {joinNames(also.map((x) => x.text))}</span>}
         </p>
         <ul className="a-docs">
@@ -108,11 +112,16 @@ function AlertRow({ a, name, home }: { a: RecordAlert; name: Name; home: string 
             </li>
           ))}
         </ul>
-        {a.news.reports > 0 ? (
+        {/* an alert no report followed says nothing about news: the document is the alert */}
+        {a.news.reports > 0 && (
           <div className="a-news" role="group" aria-label="News since">
             <p>
               <span className="lbl">News since</span>
-              {a.news.reports.toLocaleString()} {plural(a.news.reports, "report")} from {a.news.sources_n} {plural(a.news.sources_n, "source")} about it, the newest first
+              {a.news.reports.toLocaleString()} {plural(a.news.reports, "report")} from {a.news.sources_n} {plural(a.news.sources_n, "source")}
+              <Info label="How reports are linked to a measure">
+                Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date.
+                Check the document before you act.
+              </Info>
             </p>
             <ul className="reports">
               {a.news.latest.map((r) => (
@@ -123,12 +132,10 @@ function AlertRow({ a, name, home }: { a: RecordAlert; name: Name; home: string 
               ))}
             </ul>
           </div>
-        ) : (
-          <p className="upd-latest none"><span className="lbl">News since</span><span className="muted">No report we hold is about it since</span></p>
         )}
         {(!several || cases) && (
           <Link className="upd-open" to={measureLink({ row: a.row, title: cases ? (a.product ?? a.title ?? "") : (a.title ?? "") }, home)}>
-            {a.row ? "Where it stands now, among your measures" : a.ended ? "Its timeline in the official record (ended, so no longer among your measures)" : "Its timeline in the official record"}
+            {a.row ? "Where it stands now, among your measures" : "Its timeline in the official record"}
           </Link>
         )}
       </div>
@@ -148,14 +155,8 @@ export function RecordAlertsList({ data, name, home }: { data: Alerts; name: Nam
       {data.total > data.items.length && <p className="small muted" style={{ margin: 0 }}>{data.total - data.items.length} older alerts are not shown.</p>}
       {data.quiet > 0 && (
         <p className="small muted" style={{ margin: 0, maxWidth: "76ch" }}>
-          {data.quiet.toLocaleString()} other {plural(data.quiet, "document")} on your measures in the same weeks raised no alert:
-          a postponement, a hearing notice, a correction, or a step published a second time.
-        </p>
-      )}
-      {data.items.some((a) => a.news.reports > 0) && (
-        <p className="small muted" style={{ margin: 0, maxWidth: "76ch" }}>
-          Reports are linked to a measure by rules, on what the reports themselves name: the measure, its legal basis, goods, a
-          rate or a date. Check the document before you act.
+          {data.quiet.toLocaleString()} other {plural(data.quiet, "document")} on your measures in the same weeks raised no alert
+          <Info label="What raises no alert">A postponement, a hearing notice, a correction, or a step published a second time.</Info>
         </p>
       )}
     </section>

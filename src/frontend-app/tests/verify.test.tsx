@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -93,7 +93,11 @@ describe("Check a report", () => {
     expect(document.title).toBe("Check a report · Trade Risk");
     const go = screen.getByRole("button", { name: "Check the report" });
     expect(go).toBeDisabled();
-    expect(await screen.findByText(/3 of 200 checks used today/)).toBeInTheDocument();
+    // how long it takes, and how many checks the day still holds
+    expect(await screen.findByText("Takes 5 to 30 seconds. 197 checks left today.")).toBeInTheDocument();
+    // how a check works, and how a page is fetched, wait behind their marks
+    expect(screen.getByRole("button", { name: "How a check works" })).toHaveAccessibleDescription(/the model only finds the measure and quotes the report/);
+    expect(screen.getByRole("button", { name: "How the page is fetched" })).toHaveAccessibleDescription("Once, by a client that names itself and keeps to the site's robots.txt.");
     await userEvent.type(screen.getByLabelText("Link to the report"), "https://example.com/news/steel");
     await userEvent.click(go);
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ url: "https://example.com/news/steel" });
@@ -141,7 +145,7 @@ describe("Check a report", () => {
       verdict: "reported_only", headline: "No official document yet.", measures: [], notes: [],
       explain: "The report describes a specific US measure, and the official record holds no document for it.",
       first_document: "A Section 232 measure starts with a Commerce Department notice of investigation in the Federal Register and is decided by a presidential proclamation.",
-      history: { k: 10, n: 117, window_days: 90, similar: "past storylines about US measures of any kind that had no official document" },
+      history: { k: 10, n: 117, window_days: 90, similar: "past groups of reports about US measures of any kind that had no official document" },
     });
     stub((_m, p) => (p === `/v2/verify/${ID}` ? run({ result: r }) : undefined));
     renderAt(`/verify?run=${ID}`, null);
@@ -151,7 +155,8 @@ describe("Check a report", () => {
     const next = within(sheet).getByRole("region", { name: "What would make it official" });
     expect(next).toHaveTextContent("A Section 232 measure starts with a Commerce Department notice of investigation");
     expect(next).toHaveTextContent("10 of 117 reports like this got an official document within 90 days.");
-    expect(next).toHaveTextContent("not a chance for this one");
+    expect(within(next).getByRole("button", { name: "How this is counted" })).toHaveAccessibleDescription(
+      "A count of past groups of reports about US measures of any kind that had no official document, not a chance for this one.");
     expect(screen.queryByRole("form", { name: "Check a report" })).not.toBeInTheDocument();     // the answer has the page
     await userEvent.click(screen.getByRole("button", { name: "Check another report" }));
     expect(await screen.findByRole("form", { name: "Check a report" })).toBeInTheDocument();
@@ -170,8 +175,10 @@ describe("Check a report", () => {
     const { unmount } = renderAt(`/verify?run=${ID}`, null);
     const sheet = await screen.findByRole("article", { name: "Answer: Reported only" });
     const looked = within(sheet).getByRole("region", { name: "Measures the check looked at" });
-    expect(looked).toHaveTextContent("The check opened these 2 measures of the official record and tied the report to none of them. If the report is "
-      + "about a new step on one of them, such as a new rate, a later start or more goods, the measure is official and the step is not yet.");
+    expect(within(looked).getByText("The check opened these 2 measures of the official record and tied the report to none of them.")).toBeInTheDocument();
+    // what to make of the list is behind its mark
+    expect(within(looked).getByRole("button", { name: "What this list means" })).toHaveAccessibleDescription(
+      "If the report is about a new step on one of them, such as a new rate, a later start or more goods, the measure is official and the step is not yet.");
     const [a, b] = within(looked).getAllByRole("listitem");
     expect(within(a).getByRole("link", { name: STEEL.title! })).toHaveAttribute("href", expect.stringMatching(/^\/explore\?q=Adjusting%20Imports%20Steel/));
     expect(a).toHaveTextContent("Section 232 (national security) · In force since 4 Jun 2026 · All trading partners · next official date: 12 Jan 2027, comments close");
@@ -185,8 +192,9 @@ describe("Check a report", () => {
     // one measure is said in the singular; an answer stored before the list existed has none
     stub((_m, p) => (p === `/v2/verify/${ID}` ? run({ result: reported([chips]) }) : undefined));
     const second = renderAt(`/verify?run=${ID}`, null);
-    expect(await screen.findByRole("region", { name: "Measures the check looked at" })).toHaveTextContent(
-      "The check opened this measure of the official record and did not tie the report to it. If the report is about a new step on it,");
+    const one = await screen.findByRole("region", { name: "Measures the check looked at" });
+    expect(within(one).getByText("The check opened this measure of the official record and did not tie the report to it.")).toBeInTheDocument();
+    expect(within(one).getByRole("button", { name: "What this list means" })).toHaveAccessibleDescription(/^If the report is about a new step on it,/);
     second.unmount();
     stub((_m, p) => (p === `/v2/verify/${ID}` ? run({ result: reported(undefined) }) : undefined));
     renderAt(`/verify?run=${ID}`, null);
@@ -227,7 +235,8 @@ describe("Check a report", () => {
     renderAt("/verify", null);
     await userEvent.type(await screen.findByLabelText("Link to the report"), "https://example.com/news/steel");
     await userEvent.click(screen.getByRole("button", { name: "Check the report" }));
-    expect(await screen.findByText(/^A stored answer, from 6 Dec 2026, 09:00 UTC: the same report asked again within 6 hours is not checked twice\.$/)).toBeInTheDocument();
+    const stored = await screen.findByText(/^A stored answer, from 6 Dec 2026, 09:00 UTC\.$/);
+    expect(within(stored).getByRole("button", { name: "Why a stored answer" })).toHaveAccessibleDescription(/^The same report asked again within 6 hours is not checked twice\./);
     await userEvent.click(screen.getByRole("button", { name: "Check this one again" }));
     await waitFor(() => expect(calls.filter((c) => c.method === "POST")[1]?.body).toEqual({ url: "https://example.com/news/steel", force: true }));
     expect(await screen.findByText(/^Checked 6 Dec 2026/)).toBeInTheDocument();
@@ -239,6 +248,16 @@ describe("Check a report", () => {
     expect(await screen.findByText("Today's checks are used up. Try again after midnight UTC.")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Link to the report"), "https://example.com/news/steel");
     expect(screen.getByRole("button", { name: "Check the report" })).toBeDisabled();
+  });
+
+  it("always says how many checks are left today", async () => {
+    stub(() => ({ ...STATUS, today: { ...STATUS.today, runs: 188 } }));
+    renderAt("/verify", null);
+    expect(await screen.findByText("Takes 5 to 30 seconds. 12 checks left today.")).toBeInTheDocument();
+    cleanup();
+    stub(() => ({ ...STATUS, today: { ...STATUS.today, runs: 199 } }));
+    renderAt("/verify", null);
+    expect(await screen.findByText("Takes 5 to 30 seconds. 1 check left today.")).toBeInTheDocument();
   });
 
   it("starts the check of a report of our feed from its id, and says whose reading it was", async () => {
@@ -254,7 +273,7 @@ describe("Check a report", () => {
     const sheet = await screen.findByRole("article", { name: "Answer: Not a US measure" });
     expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ report_id: "r-77" }]);
     expect(sheet).toHaveTextContent("Our pipeline read this report as about another government's measure. No model was asked again");
-    expect(sheet).toHaveTextContent("A report of our feed, checked from its title and the summary our pipeline wrote of it");
+    expect(within(sheet).getByText(/^A report of our feed, checked from our summary of it, not its full text\.$/)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByText("Show the 0 steps"));
     expect(sheet).toHaveTextContent("No step was taken");
   });
@@ -271,7 +290,9 @@ describe("Check a report", () => {
     const sheet = await screen.findByRole("article", { name: "Answer: Official" });
     expect(sheet).toHaveTextContent("The model's check did not finish.");
     expect(sheet).toHaveTextContent("Linked by our rulesNo words of the report were checked for this measure.");
-    expect(sheet).toHaveTextContent("the words quoted on this page are that summary's");
+    // whose words are quoted: said by the label on each quote, and in full behind the report's mark
+    expect(within(sheet).getByRole("button", { name: "What was read" })).toHaveAccessibleDescription(
+      "The check read the report's title and the summary our pipeline wrote of it: the words quoted on this page are that summary's.");
     expect(within(sheet).queryByRole("table")).not.toBeInTheDocument();
     await userEvent.click(within(sheet).getByText("Show the 4 steps"));
     expect(sheet).toHaveTextContent("The check stopped early: it reached its limit of steps.");
@@ -315,7 +336,7 @@ describe("Check a report, with the record's dates, how a measure landed, and wha
     expect(read.querySelector(".lbl")).toHaveTextContent("Read by a model");
     expect([...read.querySelectorAll("details.mv > summary")].map((s) => s.textContent)).toEqual([
       "3 Dec 2026, 5:00 p.m. ET: comments or briefs due · scope rebuttal comments deadline",
-      "latest start 3 Nov 2026: applies from · Applicable date of initiation"]);
+      "latest start 3 Nov 2026: Applicable date of initiation"]);
     expect(read).toHaveTextContent("And 8 more dates read from its documents.");
     const value = read.querySelector<HTMLDetailsElement>("details.mv")!;
     await userEvent.click(value.querySelector("summary")!);

@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
 import { Chevron } from "../components/icons";
+import { Info } from "../components/Info";
 import { goodName } from "../components/News";
 import { RecordAlertsList } from "../components/RecordAlerts";
 import { cap } from "../components/rows";
@@ -56,9 +57,11 @@ function RecordAlertsPage() {
         </h1>
         {!none && (
           <p className="lede">
-            In the {weeks} weeks to {data.as_of ? fmt(data.as_of) : "now"}. An alert is raised when a US measure on your goods gets its
-            first official document, takes a new step, gets or changes its start date, or CBP tells the trade how the duties are
-            collected. The document raises it, not the news: reports that follow are listed under it.
+            In the {weeks} weeks to {data.as_of ? fmt(data.as_of) : "now"}. Raised by an official document, never by the news.
+            <Info label="What raises an alert">
+              A US measure on your goods gets its first official document, takes a new step, gets or changes its start date,
+              or CBP tells the trade how the duties are collected. Reports that follow are listed under the alert.
+            </Info>
           </p>
         )}
         {!none && (
@@ -77,11 +80,8 @@ function RecordAlertsPage() {
         </p>
       )}
       <section className="stack" style={{ gap: 8 }} aria-label="Duty cases">
-        <p className="muted s15" style={{ margin: 0, maxWidth: "76ch" }}>
-          The antidumping and countervailing cases of 2018 to 2024 keep their own alerts: a step taken, a deadline close, the
-          chance passing 50% before your order.
-        </p>
-        <Link to={link("/alerts?list=duty")} className="btn-outline" style={{ alignSelf: "flex-start" }}>Alerts of the duty cases, to 2024</Link>
+        <Link to={link("/alerts?list=duty")} className="btn-outline" style={{ alignSelf: "flex-start" }}
+          title="The antidumping and countervailing cases of 2018 to 2024 keep their own alerts">Alerts of the duty cases, to 2024</Link>
       </section>
     </>
   );

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { country, fmt, joinNames, plural, stamp, topicText } from "../format";
 import type { MeasureCase, MeasureMatch, MeasureStoryline, UserMeasure, UserMeasures } from "../types";
+import { Head, Info } from "./Info";
 import { dueText, dueWord, firstRated, LandedFull, ModelValues, NextQuestions, nextText, nextWord, passedText, passedWord, q2Text } from "./record";
 import { Hit, Seal, StageRail } from "./visual";
 
@@ -82,10 +83,20 @@ export function measureStanding(m: UserMeasure): string {
   return cs.every((c) => c.passed_at === cs[0].passed_at && c.effective_at === cs[0].effective_at) ? standingOf(cs[0]) : STEP[steps[0]];
 }
 
-function rateText(rates: number[]): string {
-  if (!rates.length) return "";
-  if (rates.length <= 2) return rates.map((r) => `${r}%`).join(", ");
-  return `${Math.min(...rates)}% to ${Math.max(...rates)}%`;
+/** The same on a row of the ledger, whose left column already gives the date the row turns on: the step, and when it
+ *  was decided. A start the column does not show (another official date comes first) is still said. */
+function rowStanding(m: UserMeasure): string {
+  const brief = (x: Standing & { next_date?: string | null }) => {
+    if (x.stage === "in_force") return "In force";
+    if (x.stage !== "passed") return "Proposed";
+    const shown = x.effective_at != null && x.next_date != null && x.next_date.slice(0, 10) === x.effective_at.slice(0, 10);
+    return `Decided${x.passed_at ? ` ${fmt(x.passed_at)}` : ""}${x.effective_at && !shown ? `; starts ${fmt(x.effective_at)}` : ""}`;
+  };
+  const cs = m.cases ?? [];
+  if (cs.length < 2) return brief(m);
+  const steps = ["proposal", "passed", "in_force"].filter((st) => cs.some((c) => c.stage === st));
+  if (steps.length > 1) return measureStanding(m);
+  return cs.every((c) => c.passed_at === cs[0].passed_at && c.effective_at === cs[0].effective_at) ? brief({ ...cs[0], next_date: m.next_date }) : STEP[steps[0]];
 }
 
 function where(m: UserMeasure): string {
@@ -93,7 +104,9 @@ function where(m: UserMeasure): string {
   return joinNames(m.countries.map(country)) || "Countries not stated";
 }
 
-type Meets = { text: string; how: string; goods: MeasureMatch["goods"] };
+/** `how` is the whole account of the match, for the measure's own view; `caveat` the few words a row keeps when the
+ *  match is not on an HS heading. */
+type Meets = { text: string; how: string; caveat: string; goods: MeasureMatch["goods"] };
 
 /** The reader's lanes the measure meets, the closest first, and how: lanes that differ only in the country are one
  *  line ("your auto parts from Mexico and Canada"). An alert gives the lanes without the measure's count of headings. */
@@ -114,7 +127,8 @@ export function meets(m: Pick<UserMeasure, "match" | "also"> & { n_headings?: nu
       : mt.goods === "hs4_shared" ? `${hs} on the list of a document it shares with other measures`
       : mt.goods === "words" ? `named in words${m.n_headings == null ? ", not by an HS heading of yours" : m.n_headings === 1 ? "; your HS heading is not the one it lists" : m.n_headings ? `; your HS heading is not among the ${m.n_headings} it lists` : "; its documents list no HS heading"}`
       : `its documents state no goods: matched on ${names || "the country"} and the legal basis`;
-    return { text, how, goods: mt.goods };
+    const caveat = mt.goods === "hs4" || mt.goods === "hs4_shared" ? "" : mt.goods === "words" ? "matched by name, not by HS heading" : "its documents state no goods";
+    return { text, how, caveat, goods: mt.goods };
   });
 }
 
@@ -129,7 +143,8 @@ function When({ m }: { m: UserMeasure }) {
   if (m.stage === "in_force") {
     // several cases: since the first of them was in force
     const since = [m.effective_at, ...(m.cases ?? []).map((c) => c.effective_at)].filter((x): x is string => !!x).sort()[0];
-    return <div className="mrow-when"><span className="k">In force since</span>{since ? date(since) : <span className="n">date not read</span>}</div>;
+    // the group's name and the row's status both say "in force": the date's label says only what the date is
+    return <div className="mrow-when"><span className="k">Since</span>{since ? date(since) : <span className="n">date not read</span>}</div>;
   }
   if (m.next_date) return <div className="mrow-when ahead"><span className="k">{cap(nextWord(m, isRule(m)))}</span>{date(m.next_date)}</div>;
   if (m.due_date) return <div className="mrow-when due"><span className="k">{dueWord(m)}</span>{date(m.due_date)}<span className="n">{m.due_date_note ?? "no notice printed yet"}</span></div>;
@@ -149,15 +164,15 @@ export function MeasureRow({ m, name, picked, onPick, children }: { m: UserMeasu
         <When m={m} />
         <div className="mrow-main">
           <div className="upd-meta">
-            <span className={`status ${tone}`}><Seal />{measureStanding(m)}</span>
+            <span className={`status ${tone}`}><Seal />{rowStanding(m)}</span>
             <StageRail at={AT[m.stage]} />
             <span>{m.instrument_label}</span>
             {m.cases && <span className="chip outline">{m.cases.length} cases · {joinNames(m.countries.map(country))}</span>}
-            {m.rates.length > 0 && <span className="chip rate">{rateText(m.rates)}</span>}
           </div>
           <h4 className="mrow-title" title={m.title}>{middle(m.title)}</h4>
           <p className={`upd-you${first.goods === "hs4" || first.goods === "hs4_shared" ? "" : " quiet"}`}>
-            <Hit /><span className="lbl">On</span>{first.text} <span className="upd-loose">· {first.how}</span>
+            <Hit /><span className="lbl">On</span>{first.text}
+            {first.caveat && <span className="upd-loose"> · {first.caveat}</span>}
             {more.length > 0 && <span className="upd-loose"> · also {joinNames(more.map((x) => x.text))}</span>}
           </p>
           {doc && (
@@ -165,13 +180,12 @@ export function MeasureRow({ m, name, picked, onPick, children }: { m: UserMeasu
               <span className="lbl">Latest document</span>{fmt(doc.date)} <span className="muted">· {doc.source_label} ·</span> {doc.title}
             </p>
           )}
-          {news ? (
+          {/* a measure with no news says nothing here: its own view does */}
+          {news && (
             <p className="upd-latest" title={news.latest[0]?.title ?? undefined}>
               <span className="lbl">News</span>{m.reports.toLocaleString()} {plural(m.reports, "report")}, latest {fmt(news.last_seen.replace(" ", "T"))}
               {news.latest[0]?.title && <span className="muted"> · {news.latest[0].title}</span>}
             </p>
-          ) : (
-            <p className="upd-latest none"><span className="lbl">News</span><span className="muted">None about it in these reports</span></p>
           )}
           <span className="upd-open"><span className="closed">Documents and news</span><span className="opened">Close</span></span>
         </div>
@@ -181,9 +195,11 @@ export function MeasureRow({ m, name, picked, onPick, children }: { m: UserMeasu
   );
 }
 
-/** A measure in full: how it meets the reader's trade, where it stands with the dates and the rate its documents
- *  give, the documents themselves, and the news about it. `card` gives what the page holds on one of its storylines
- *  for this reader (why it matters, what to check), when it holds anything. */
+/** A measure in full: how it meets the reader's trade, where it stands with the dates its documents give, the
+ *  documents themselves, and the news about it. The record's duty rates are not shown for now, here or on the row: a
+ *  bare list of percentages does not say which goods pay which (the user's call, 2026-12-10). `card` gives what the page holds on one of its storylines
+ *  for this reader (why it matters, what to check), when it holds anything. A fact the record does not hold has no
+ *  row; how a fact was reached (how it is known to be in force, how reports are linked) is behind its heading's mark. */
 export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; card?: (sl: MeasureStoryline) => ReactNode }) {
   const lanes = meets(m, name);
   const loose = lanes.every((l) => l.goods === "words" || l.goods === "unstated");
@@ -191,6 +207,8 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
   const older = m.n_documents - m.documents.length;
   const due = dueText(m, true);
   const gone = passedText(m);
+  const next = inForce ? null : nextText(m, isRule(m));
+  const evidence = inForce && m.in_force_evidence ? EVIDENCE[m.in_force_evidence] : undefined;
   // in a row of cases, a value a model read says whose it is
   const whose = m.cases ? (id: string) => {
     const c = m.cases!.find((x) => x.measure_id === id);
@@ -207,7 +225,7 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
       </section>
       {m.cases && (
         <section role="group" aria-label="Cases on this product">
-          <h4>{m.cases.length} cases on this product, one row</h4>
+          <h4>{m.cases.length} cases on this product</h4>
           <ul className="m-cases">
             {m.cases.map((c) => (
               <li key={c.measure_id}>
@@ -224,28 +242,27 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
         </section>
       )}
       <section role="group" aria-label="Where the measure stands">
-        <h4>Where it stands, from its documents</h4>
+        <Head label="How we know it is in force" info={evidence}>Where it stands, from its documents</Head>
         <dl className="kv">
           <dt>Legal basis</dt><dd>{m.instrument_label}</dd>
           <dt>Applies to</dt><dd>{where(m)}</dd>
-          <dt>Step reached</dt><dd>{measureStanding(m)}</dd>
-          {!inForce && <><dt>Next official date</dt><dd>{nextText(m, isRule(m)) ?? "None set in its documents"}</dd></>}
+          {next && <><dt>Next official date</dt><dd>{next}</dd></>}
           {due && <><dt>Notice awaited</dt><dd>{due}</dd></>}
           {gone && <><dt>Date passed</dt><dd>{gone}</dd></>}
-          {(inForce || m.rates.length > 0) && <><dt>Rate</dt><dd>{m.rates.length ? m.rates.map((r) => `${r}%`).join(", ") : "Not read from its documents"}</dd></>}
           {m.landed?.text && <><dt>Announced, then decided</dt><dd><LandedFull landed={m.landed} /></dd></>}
-          <dt>HS headings</dt>
-          <dd>
-            {m.n_headings ? `${m.headings.join(", ")}${m.n_headings > m.headings.length ? ` and ${m.n_headings - m.headings.length} more` : ""}` : "None listed in its own documents"}
-            {m.n_headings_shared > 0 && <span className="muted">; {m.n_headings_shared}{m.n_headings ? " more" : ""} on documents it shares with other measures</span>}
-          </dd>
-          {inForce && (
+          {(m.n_headings > 0 || m.n_headings_shared > 0) && (
+            <>
+              <dt>HS headings</dt>
+              <dd>
+                {m.n_headings ? `${m.headings.join(", ")}${m.n_headings > m.headings.length ? ` and ${m.n_headings - m.headings.length} more` : ""}` : "None listed in its own documents"}
+                {m.n_headings_shared > 0 && <span className="muted">; {m.n_headings_shared}{m.n_headings ? " more" : ""} on documents it shares with other measures</span>}
+              </dd>
+            </>
+          )}
+          {inForce && m.cbp && (
             <>
               <dt>Latest CBP message</dt>
-              <dd>
-                {m.cbp ? <>{fmt(m.cbp.date)}: {m.cbp.url ? <a href={m.cbp.url} target="_blank" rel="noreferrer">{short(m.cbp.title)}</a> : short(m.cbp.title)}</> : "None for it in our archive"}
-                {m.in_force_evidence && EVIDENCE[m.in_force_evidence] && <span className="small muted" style={{ display: "block" }}>{EVIDENCE[m.in_force_evidence]}</span>}
-              </dd>
+              <dd>{fmt(m.cbp.date)}: {m.cbp.url ? <a href={m.cbp.url} target="_blank" rel="noreferrer">{short(m.cbp.title)}</a> : short(m.cbp.title)}</dd>
             </>
           )}
         </dl>
@@ -271,10 +288,11 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
         </p>
       </section>
       <section role="group" aria-label="News about it">
-        <h4>News about it</h4>
-        {m.storylines.length === 0 && (
-          <p className="muted">No report we hold is about this measure. It is listed because the official record has it: an official step often comes with no news before it.</p>
-        )}
+        <Head label="How reports are linked to a measure" info={m.storylines.length > 0
+          ? "Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Check the documents before you act." : undefined}>
+          News about it
+        </Head>
+        {m.storylines.length === 0 && <p className="muted">No report we hold is about this measure.</p>}
         {m.storylines.map((sl) => (
           <div key={sl.storyline} className="m-story">
             <p>
@@ -293,16 +311,15 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
           </div>
         ))}
         {m.n_storylines > m.storylines.length && <p className="small muted">And {m.n_storylines - m.storylines.length} more groups of reports about it.</p>}
-        {m.storylines.length > 0 && <p className="small muted">Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Check the documents before you act.</p>}
       </section>
     </div>
   );
 }
 
 const GROUPS = [
-  { key: "in_process", id: "measures-process", title: "In official process", note: "Proposed or decided, not in force. The nearest official date first.",
+  { key: "in_process", id: "measures-process", title: "In official process", note: "Proposed or decided, not yet in force",
     none: "No measure in process in the official record is on your goods." },
-  { key: "in_force", id: "measures-force", title: "In force", note: "The most recently changed first.",
+  { key: "in_force", id: "measures-force", title: "In force", note: "",
     none: "No measure in force in the official record is on your goods." },
 ] as const;
 
@@ -315,8 +332,11 @@ export function YourMeasures({ data, name, picked, onPick, detail }: {
       <div className="section-head" style={{ padding: 0 }}>
         <h2 className="h2 lead-h">Your measures</h2>
         <span className="muted s15">
-          Official US measures on your goods, read from the Federal Register, the White House, USTR, CBP and the USITC{data.as_of ? ` as of ${fmt(data.as_of)}` : ""}.
-          Each is listed whether or not any news is about it.
+          From the official US record{data.as_of ? `, as of ${fmt(data.as_of)}` : ""}
+          <Info label="About your measures">
+            <span className="ip">Official US measures on your goods, read from the Federal Register, the White House, USTR, CBP and the USITC. Each is listed whether or not any news is about it.</span>
+            <span className="ip">In process: the nearest official date first. In force: the most recently changed first.</span>
+          </Info>
         </span>
       </div>
       {GROUPS.map((g) => {
@@ -327,7 +347,7 @@ export function YourMeasures({ data, name, picked, onPick, detail }: {
               <i className="tier-mark" aria-hidden="true" />
               <h3 className="h2">{g.title}</h3>
               <span className="tier-count" aria-label={`${total} ${plural(total, "measure")}`}>{total}</span>
-              <span className="muted s15">{g.note}</span>
+              {g.note && <span className="muted s15">{g.note}</span>}
             </div>
             {items.length > 0 ? (
               <ul className="ledger">

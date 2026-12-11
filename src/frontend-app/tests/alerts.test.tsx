@@ -88,7 +88,10 @@ describe("Alerts from the official record", () => {
     const calls = stubApi(api(served([PRELIM, STARTED, MESSAGE, FIRST])));
     renderAt("/alerts", TRADER);
     expect(await screen.findByRole("heading", { level: 1, name: "Four changes in the official record on your goods." })).toBeInTheDocument();
-    expect(screen.getByText(/^In the 12 weeks to 27 Sep 2026\./)).toHaveTextContent("The document raises it, not the news");
+    // the page says what an alert is in a line; what raises one waits behind the mark
+    const lede = screen.getByText(/^In the 12 weeks to 27 Sep 2026\. Raised by an official document, never by the news\./);
+    expect(within(lede).getByRole("button", { name: "What raises an alert" })).toHaveAccessibleDescription(
+      /gets its first official document, takes a new step, gets or changes its start date, or CBP tells the trade/);
     // asked with the reader's trade, for the default span
     const asked = calls.find((c) => c.path === "/v2/official/alerts")!;
     expect([asked.body.matching.buys[0].label, asked.body.weeks]).toEqual(["auto parts", 12]);
@@ -101,10 +104,13 @@ describe("Alerts from the official record", () => {
     expect(within(prelim).getByRole("heading", { level: 3 })).toHaveTextContent(`${TRAILERS} (antidumping duty)`);
     expect(prelim).toHaveTextContent("2 cases · Canada and Mexico");
     expect(prelim).toHaveTextContent("Antidumping duty on Mexico and Canada");
-    expect(prelim.querySelector(".upd-you")).toHaveTextContent("your auto parts from Mexico and Canada · HS 8708 is on its list of goods");
+    // a match on the HS heading says the lane and no more: how it meets it is in the measure's own view
+    expect(prelim.querySelector(".upd-you")).toHaveTextContent(/^On\s*your auto parts from Mexico and Canada$/);
     expect(within(prelim).getAllByRole("link", { name: /Preliminary Affirmative Determination/ }).map((a) => a.getAttribute("href"))).toEqual([
       "https://www.federalregister.gov/d/2026-14001", "https://www.federalregister.gov/d/2026-14002"]);
-    expect(prelim).toHaveTextContent("No report we hold is about it since");
+    // no report followed it: the row says nothing about news
+    expect(within(prelim).queryByRole("group", { name: "News since" })).toBeNull();
+    expect(prelim).not.toHaveTextContent(/No report/);
     // it is still among the reader's measures: the alert leads to its row on the first page
     expect(within(prelim).getByRole("link", { name: "Where it stands now, among your measures" })).toHaveAttribute("href", "/#upd-m:adcvd-c-201-868");
 
@@ -112,7 +118,10 @@ describe("Alerts from the official record", () => {
     expect(started.querySelector(".status")).toHaveTextContent("In force: its start date was reached");
     expect(started.querySelector(".a-docs")).toHaveTextContent("States the date17 Jul 2026 · Federal Register · Notice of Action");
     const news = within(started).getByRole("group", { name: "News since" });
-    expect(news).toHaveTextContent("4 reports from 3 sources about it, the newest first");
+    expect(news).toHaveTextContent("News since4 reports from 3 sources");
+    // how the reports were linked is behind the mark beside them
+    expect(within(news).getByRole("button", { name: "How reports are linked to a measure" })).toHaveAccessibleDescription(
+      /^Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date\. Check the document before you act\.$/);
     expect(within(news).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Brazil tariffs bite as Section 301 duties begin", "https://example.com/r9"], ["Importers count the cost of the Brazil action", "https://example.com/r8"]]);
 
@@ -123,17 +132,17 @@ describe("Alerts from the official record", () => {
     // one that is no longer among the reader's measures opens in the record instead
     expect(within(message).getByRole("link", { name: "Adjusting Imports of Aluminum Into the United States" }).getAttribute("href")).toMatch(/^\/explore\?q=Adjusting/);
     expect(within(message).getByRole("link", { name: /^CSMS # 70000001/ })).toHaveAttribute("href", "https://content.govdelivery.com/x");
-    expect(message.querySelector(".upd-you")).toHaveTextContent("HS 8708 is on the list of a document it shares with other measures");
+    expect(message.querySelector(".upd-you")).toHaveTextContent(/^On\s*your auto parts from Mexico$/);
 
-    // a first document that also states a start: both are said, and a match with no goods says what it rests on
+    // a first document that also states a start: both are said, and a match that is not on an HS heading still says so
     expect(first.querySelector(".status")).toHaveTextContent("First official document");
     expect(first.querySelector(".upd-meta")).toHaveTextContent("Start date set: 24 Jul 2026");
-    expect(first.querySelector(".upd-you")).toHaveTextContent("its documents state no goods: matched on Mexico and Canada and the legal basis");
+    expect(first.querySelector(".upd-you")).toHaveTextContent(/^On\s*your auto parts from Mexico and Canada · its documents state no goods$/);
     expect(within(first).getByRole("link", { name: "Its timeline in the official record" }).getAttribute("href")).toMatch(/^\/explore\?q=/);
 
-    // what raised nothing is counted, and the linking is owned up to
-    expect(screen.getByText(/^7 other documents on your measures/)).toHaveTextContent("raised no alert");
-    expect(screen.getByText(/^Reports are linked to a measure by rules/)).toBeInTheDocument();
+    // what raised nothing is counted; which kinds of document those are is behind its mark
+    const quiet = screen.getByText(/^7 other documents on your measures in the same weeks raised no alert$/);
+    expect(within(quiet).getByRole("button", { name: "What raises no alert" })).toHaveAccessibleDescription(/^A postponement, a hearing notice, a correction/);
     // the duty cases' alerts are behind a link
     expect(screen.getByRole("link", { name: "Alerts of the duty cases, to 2024" })).toHaveAttribute("href", "/alerts?list=duty");
   });

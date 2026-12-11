@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 
 import { country, fmt, joinNames, plural } from "../format";
 import type { AwaitedDates, ForecastQuestion, Landed, ModelRead, ReadDate, ReadRate, ReadSource } from "../types";
+import { Head, Info } from "./Info";
 import { Meter } from "./visual";
 
 /* What the page says about an official measure besides its stage, wherever a measure is shown (a row of the first
@@ -165,7 +166,11 @@ export function NextQuestions({ asked, same, many = 4 }: { asked: Asked[]; same?
   const shown = groups.slice(0, many);
   return (
     <section role="group" aria-label="What may happen next">
-      <h4>What may happen next</h4>
+      <Head label="How this is counted" info={<>
+        Counted on the official record since 2025, week by week: how often past measures at the same step were in force
+        within the window. A past rate, not a model of this measure; none is given where fewer than 10 measures stood
+        at the step.
+      </>}>What may happen next</Head>
       {shown.map((g) => (
         <div key={g.who[0].key} className="q2">
           {/* whose questions these are, where they are not every measure's (or case's) asked about */}
@@ -175,11 +180,6 @@ export function NextQuestions({ asked, same, many = 4 }: { asked: Asked[]; same?
         </div>
       ))}
       {groups.length > shown.length && <p className="small muted">And {groups.length - shown.length} more for the other measures.</p>}
-      <p className="small muted q2-foot">
-        Counted on the official record since 2025, week by week: how often past measures at the same step were in force
-        within the window. A past rate, not a model of this measure; none is given where fewer than 10 measures stood
-        at the step.
-      </p>
     </section>
   );
 }
@@ -215,8 +215,10 @@ function rateWords(r: ReadRate, whose?: (id: string) => string | null): string {
   return `${r.applies_to ? `${r.applies_to}: ` : ""}${r.rate}%${r.status === "proposes" ? ", proposed" : ""}${of ? ` (${of})` : ""}`;
 }
 
-function DateWords({ d, lead }: { d: ReadDate; lead?: string }) {
-  const kind = READ_KIND[d.kind];
+/** `said`: the kind its label already names ("Start", "latest end"), so its own word ("applies from", "ends") is
+ *  not said again where the document's words follow. */
+function DateWords({ d, lead, said }: { d: ReadDate; lead?: string; said?: string }) {
+  const kind = d.kind === said && d.what ? undefined : READ_KIND[d.kind];
   return (
     <>
       {lead && <span className="muted">{lead} </span>}
@@ -226,11 +228,25 @@ function DateWords({ d, lead }: { d: ReadDate; lead?: string }) {
   );
 }
 
+/** How good a model's reading is, and the review note, behind a mark: beside the heading of a measure's own view, or
+ *  beside what opens the values. */
+export function ReadInfo({ read }: { read: ModelRead }) {
+  return (
+    <Info label="How good a model's reading is">
+      A model read these where our rules read none; each is checked to be in the document's words, which open under it.
+      On 80 test documents, all of its rates, 96% of its countries and 89.7% of its dates were right. A date is what its
+      document said that day: a later notice may have moved it, and the record's own dates stand.
+      {read.review.length > 0 && ` A model read other ${joinNames(read.review)} in one of its documents; the record's are shown.`}
+    </Info>
+  );
+}
+
 /** The values a model read where the rules read none (docs/official-verification/HANDOVER_READING.md), apart from the
  *  record's own and marked as the model's. Compact on a card or a check: two or three rates and countries, the soonest
- *  dates ahead, the newest start and end, the rest counted. `full` in a measure's own view: all of them, with how good
- *  they are and the review mark. `whose` names a value's case in a row of several. Display only: nothing here
- *  filters, sorts, matches or counts measures. */
+ *  dates ahead, the newest start and end, the rest counted. `full` in a measure's own view: all of them, and behind
+ *  the heading's mark how good they are and the review note (`title` false where what opens them is their heading and
+ *  carries the mark). `whose` names a value's case in a row of several. Display only: nothing here filters, sorts,
+ *  matches or counts measures. */
 export function ModelValues({ read, full = false, whose, title = true }: {
   read?: ModelRead | null; full?: boolean; whose?: (measureId: string) => string | null; title?: boolean;
 }) {
@@ -245,7 +261,6 @@ export function ModelValues({ read, full = false, whose, title = true }: {
   const showCountries = full ? countries : countries.slice(0, 3);
   // the model's dates left out here: the ones the API does not send, and on a card the ones beyond the first few
   const notShown = dates.more + (dates.ahead.length - ahead.length) + (dates.starts.length - starts.length) + (dates.ends.length - ends.length);
-  const fields = joinNames(read.review);
   const list = (
     <dl className={full ? "kv mread-kv" : "mread-kv"}>
       {rates.length > 0 && (
@@ -271,16 +286,16 @@ export function ModelValues({ read, full = false, whose, title = true }: {
       {full ? (
         <>
           {ahead.length > 0 && <><dt>Dates ahead</dt><dd className="mv-dates">{ahead.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} /></Value>)}</dd></>}
-          {starts.length > 0 && <><dt>{plural(starts.length, "Start")}</dt><dd className="mv-dates">{starts.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} /></Value>)}</dd></>}
-          {ends.length > 0 && <><dt>{plural(ends.length, "End")}</dt><dd className="mv-dates">{ends.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} /></Value>)}</dd></>}
+          {starts.length > 0 && <><dt>{plural(starts.length, "Start")}</dt><dd className="mv-dates">{starts.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} said="effective" /></Value>)}</dd></>}
+          {ends.length > 0 && <><dt>{plural(ends.length, "End")}</dt><dd className="mv-dates">{ends.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} said="end" /></Value>)}</dd></>}
         </>
       ) : (ahead.length + starts.length + ends.length > 0) && (
         <>
           <dt>Dates</dt>
           <dd className="mv-dates">
             {ahead.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} /></Value>)}
-            {starts.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} lead="latest start" /></Value>)}
-            {ends.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} lead="latest end" /></Value>)}
+            {starts.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} lead="latest start" said="effective" /></Value>)}
+            {ends.map((d) => <Value key={`${d.kind}${d.date}`} x={d}><DateWords d={d} lead="latest end" said="end" /></Value>)}
           </dd>
         </>
       )}
@@ -298,15 +313,9 @@ export function ModelValues({ read, full = false, whose, title = true }: {
   }
   return (
     <section className="mread full" role="group" aria-label="Read by a model from its documents">
-      {title && <h4>Read by a model from its documents</h4>}
+      {title && <div className="h4i"><h4>Read by a model from its documents</h4><ReadInfo read={read} /></div>}
       {list}
       {more}
-      <p className="note">
-        A model read these where our rules read none; each is checked to be in the document's words, which open under it.
-        On 80 test documents, all of its rates, 96% of its countries and 89.7% of its dates were right. A date is what its
-        document said that day: a later notice may have moved it, and the record's own dates stand.
-        {read.review.length > 0 && ` A model read other ${fields} in one of its documents; the record's are shown.`}
-      </p>
     </section>
   );
 }

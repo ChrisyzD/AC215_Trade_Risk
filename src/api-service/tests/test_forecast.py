@@ -88,7 +88,7 @@ def test_a_reported_only_storyline_gets_its_history_as_counts():
     bill = forecast.questions([report(1, "US weighs curbs on Russian oil buyers", **GRAHAM_BILL)], data, T0, rates)
     h = forecast.history(bill, rates)
     assert (h["k"], h["n"], h["window_days"], h["cell"]) == (10, 117, 90, "q1|all|90")     # not the 4 of 29 on sanctions
-    assert h["similar"] == "past storylines about US measures of any kind that had no official document"
+    assert h["similar"] == "past groups of reports about US measures of any kind that had no official document"
     assert "p" not in h                                               # counts, never a probability
     diesel = report(2, "Energy secretary may limit diesel exports", instrument="export_barrier", stage="rumor",
                     affected=["ALL"], products="diesel", hs_codes=["2710"])
@@ -110,7 +110,7 @@ def test_the_card_carries_the_history_only_when_no_official_measure_is_linked(se
     sm = _card([diesel])
     assert sm["official"]["links"] == [] and sm["history"] == {
         "k": 10, "n": 117, "window_days": 90, "cell": "q1|all|90",
-        "similar": "past storylines about US measures of any kind that had no official document"}
+        "similar": "past groups of reports about US measures of any kind that had no official document"}
     assert _card([dairy_report(1), dairy_report(2)])["history"] is None          # linked: the record speaks instead
     assert _card([dairy_report(1, implementers=["CA"], affected=["US"])])["history"] is None    # not a US measure
 

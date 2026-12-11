@@ -5,8 +5,9 @@ import { api } from "../api";
 import { country, fmt, plural } from "../format";
 import { useAsync } from "../state";
 import type { OfficialDate, OfficialEvent, OfficialList, OfficialMeasure, OfficialStage } from "../types";
+import { Info } from "./Info";
 import { short } from "./Measures";
-import { datesText, LandedLine, ModelValues, readCount } from "./record";
+import { datesText, LandedLine, ModelValues, readCount, ReadInfo } from "./record";
 import { Loading, Problem } from "./Shell";
 import { days } from "./Verify";
 import { StageRail } from "./visual";
@@ -88,10 +89,19 @@ function DateRow({ d, timeline }: { d: OfficialDate; timeline: OfficialEvent[] }
 /** How far along the four steps an official measure is: the record starts at "proposed", never at a rumour. */
 const AT: Record<string, number> = { proposal: 1, passed: 2, in_force: 3 };
 
+type Part = "" | "timeline" | "dates" | "read";
+
+/** One measure of the list: where it stands, what it is, on whom, and its dates. Its documents, its official dates
+ *  and what a model read open from one row of three, one at a time, so a list of thirty stays a list. */
 function Item({ m }: { m: OfficialMeasure }) {
   const dates = m.status === "active" ? datesText(m, m.instrument === "export_control") : [];
   const ahead = (m.dates ?? []).filter((d) => d.status === "upcoming").length;
   const read = readCount(m.read);
+  const [open, setOpen] = useState<Part>("");
+  const evidence = m.stage === "in_force" && m.in_force_evidence ? EVIDENCE[m.in_force_evidence] ?? "" : "";
+  const opener = (k: Part, label: string) => (
+    <button type="button" className="more-btn" aria-expanded={open === k} onClick={() => setOpen(open === k ? "" : k)}>{label}</button>
+  );
   return (
     <article className="measure-item" aria-label={m.title}>
       <div className="chips">
@@ -102,35 +112,39 @@ function Item({ m }: { m: OfficialMeasure }) {
       </div>
       <h3 className="h3">{m.title}</h3>
       <div className="small muted">
-        {[where(m), ...dates.map((x) => x[0].toUpperCase() + x.slice(1)), m.stage === "in_force" && m.in_force_evidence ? EVIDENCE[m.in_force_evidence] ?? "" : ""]
-          .filter(Boolean).join(" · ")}
+        {[where(m), ...dates.map((x) => x[0].toUpperCase() + x.slice(1))].filter(Boolean).join(" · ")}
       </div>
       <LandedLine landed={m.landed} />
-      <details>
-        <summary className="small">Timeline: {m.timeline.length} {plural(m.timeline.length, "entry", "entries")}</summary>
-        <ol className="timeline">{m.timeline.map((e, i) => <Event key={`${e.doc_id}-${i}`} e={e} />)}</ol>
-      </details>
-      {(m.dates ?? []).length > 0 && (
-        <details>
-          <summary className="small">Official dates: {m.dates.length}{ahead ? `, ${ahead} ahead` : ""}</summary>
-          <ol className="timeline">{m.dates.map((d) => <DateRow key={`${d.kind}-${d.at}`} d={d} timeline={m.timeline} />)}</ol>
-        </details>
+      <div className="more-row">
+        {opener("timeline", `Timeline: ${m.timeline.length} ${plural(m.timeline.length, "entry", "entries")}`)}
+        {(m.dates ?? []).length > 0 && opener("dates", `Official dates: ${m.dates.length}${ahead ? `, ${ahead} ahead` : ""}`)}
+        {read && m.read && (
+          <span className="more-read">
+            {opener("read", `Read by a model from its documents: ${read}`)}
+            {open === "read" && <ReadInfo read={m.read} />}{/* one mark beside the open values, not one on each of thirty rows */}
+          </span>
+        )}
+      </div>
+      {open === "timeline" && (
+        <>
+          {evidence && <p className="small muted more-note">{evidence}</p>}
+          <ol className="timeline">{m.timeline.map((e, i) => <Event key={`${e.doc_id}-${i}`} e={e} />)}</ol>
+        </>
       )}
-      {read && (
-        <details>
-          <summary className="small">Read by a model from its documents: {read}</summary>
-          <ModelValues read={m.read} full title={false} />
-        </details>
-      )}
+      {open === "dates" && <ol className="timeline">{m.dates.map((d) => <DateRow key={`${d.kind}-${d.at}`} d={d} timeline={m.timeline} />)}</ol>}
+      {open === "read" && <ModelValues read={m.read} full title={false} />}
     </article>
   );
 }
 
+/** When the record was last built, beside the count; what it holds of CBP's messages is behind the mark. */
+function builtLine(r: OfficialList): string {
+  return r.built_at ? `Rebuilt ${fmt(r.built_at)}, ${r.built_at.slice(11, 16)} UTC` : "";
+}
+
 function coverageLine(r: OfficialList): string {
   const csms = r.coverage?.csms as { from?: string } | undefined;
-  const parts = [r.built_at ? `Rebuilt ${fmt(r.built_at)}, ${r.built_at.slice(11, 16)} UTC.` : ""];
-  if (csms?.from) parts.push(`CBP messages since ${fmt(csms.from)} (CBP's feed keeps only the last 100, so older ones are not in it).`);
-  return parts.filter(Boolean).join(" ");
+  return csms?.from ? `CBP messages since ${fmt(csms.from)} (CBP's feed keeps only the last 100, so older ones are not in it).` : "";
 }
 
 /** US measures from 2025 on, read from the official documents: each a dated, linked timeline. */
@@ -164,9 +178,11 @@ export function OfficialRecord() {
         <div className="eyebrow">Explore</div>
         <h1 className="h1">US trade measures, 2025 to today.</h1>
         <p className="lede">
-          Read from the official documents only: the Federal Register, the White House, USTR, CBP's messages to importers
-          and the USITC. Each step is dated and links to the document; steps and dates are read by rules. Where the rules read no
-          rate, country or date, a model's reading is shown, marked as such. Rebuilt every hour.
+          Read from official documents only. Each step is dated and links to its document.
+          <Info label="About the official record">
+            <span className="ip">The documents: the Federal Register, the White House, USTR, CBP's messages to importers and the USITC. Steps and dates are read by rules, never from the news, so a step appears here only once it is on paper.</span>
+            <span className="ip">Where the rules read no rate, country or date, a model's reading is shown, marked as such. Rebuilt every hour.</span>
+          </Info>
         </p>
       </section>
       <form className="form" role="search" onSubmit={(e) => { e.preventDefault(); set("q", text.trim()); }}>
@@ -218,7 +234,10 @@ export function OfficialRecord() {
         <section className="stack" style={{ gap: 14 }}>
           <div className="section-head">
             <h2 className="h2">{r.total} {plural(r.total, "measure")}</h2>
-            <span className="muted s15">{coverageLine(r)}</span>
+            <span className="muted s15">
+              {builtLine(r)}
+              {coverageLine(r) && <Info label="What the record holds of CBP's messages">{coverageLine(r)}</Info>}
+            </span>
           </div>
           {r.items.length > 0 ? (
             <ul className="list">{r.items.map((m) => <li key={m.measure_id}><Item m={m} /></li>)}</ul>

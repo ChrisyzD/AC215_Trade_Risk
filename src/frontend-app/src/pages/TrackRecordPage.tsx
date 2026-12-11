@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 
 import { api } from "../api";
 import { CalibrationPlot, CalibrationTable, useTableToggle } from "../components/charts";
+import { Info } from "../components/Info";
 import { Loading, Problem } from "../components/Shell";
 import { fmt, pct } from "../format";
 import { useApp, useAsync } from "../state";
@@ -28,9 +29,12 @@ function DutyTrackRecord() {
       <div className="eyebrow">Track record · duty cases, backtest · as of {fmt(asOf)}</div>
       <h1 className="h1">US anti-dumping and countervailing duty cases, 2020 to 2024.</h1>
       <p className="lede">
-        Every forecast below was made for a Monday by a model that had not seen that year. A forecast counts once its
-        8 weeks have passed. The rates on your measures page do not come from this model: they are counts of past
-        measures in the official record since 2025, and how they turn out is not shown here yet.
+        Every forecast below was made for a Monday by a model that had not seen that year, and counts once its 8 weeks
+        have passed.
+        <Info label="What this record does not cover">
+          The rates on your measures page do not come from this model: they are counts of past measures in the official
+          record since 2025, and how they turn out is not shown here yet.
+        </Info>
       </p>
     </div>
   );

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { country, joinNames, plural } from "../format";
 import { CHOKE_NAME, chokeAt, route } from "../route";
 import type { MatchingProfile } from "../types";
 import { HEIGHT, LAND, TOP } from "../worldmap";
+import { Info } from "./Info";
 import { motionOk } from "./visual";
 
 /** One update, as the map needs it: where it stands, the lanes it touches, and the chokepoint it is about. */
@@ -24,6 +25,18 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 type Weight = MapUpdate["weight"];
 const RANK: Record<Weight, number> = { act: 2, watch: 1, none: 0 };
 const ASPECT = 2.6;
+/** What a line's colour says, in the words of the page's groups. */
+const WEIGHT: Record<Weight, string> = { act: "in effect or under way", watch: "decided, proposed or in talks", none: "not confirmed, or not naming your goods" };
+const WEIGHTS: Weight[] = ["act", "watch", "none"];
+
+/** What is on a lane or at a strait, as the pointer finds it: a name, how the lane runs, and a line per standing. Never
+ *  the updates themselves: those are the rows under the map, and a lane can carry a dozen. */
+type Tip = { head: string; sub?: string; rows: { tone: Weight; text: string }[]; note?: string };
+
+/** How many updates stand where, firmest first. */
+function tally(on: MapUpdate[]): { tone: Weight; n: number }[] {
+  return WEIGHTS.map((tone) => ({ tone, n: on.filter((u) => u.weight === tone).length })).filter((r) => r.n > 0);
+}
 
 /** A route in the map's units, cut where it leaves one edge of the world and comes back on the other. */
 function pieces(points: P[]): P[][] {
@@ -99,12 +112,37 @@ function useEased(to: Box): Box {
 /** The reader's lanes on a map: each as an indicative sea route, the straits and canals it passes, and which of
  *  them the news reports a disruption at. A line is coloured by the firmest update on that lane. Everything on it is
  *  also in the rows and in the lanes table: the map adds where, not what. */
-export function RouteMap({ matching: m, updates, name, focus, onReset }: {
+export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, onLane }: {
   matching: MatchingProfile; updates: MapUpdate[]; name: (good: string) => string;
   /** The update the reader picked: the map travels to its lane or its strait. */
   focus?: string | null; onReset?: () => void;
+  /** A strait's dot was pressed: show this update, wherever on the page it is. */
+  onOpen?: (id: string) => void;
+  /** A lane was pressed: show the list of what is on each lane. */
+  onLane?: () => void;
 }) {
-  const [tip, setTip] = useState<string | null>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+  // the tip follows the pointer without drawing the map again: its place is written straight to the element
+  const frame = useRef<HTMLDivElement | null>(null);
+  const pop = useRef<HTMLDivElement | null>(null);
+  const at = useRef({ x: 0.5, y: 0.5 });
+  const put = () => {
+    const el = pop.current, f = frame.current;
+    if (!el || !f) return;
+    const W = f.offsetWidth, H = f.offsetHeight, w = el.offsetWidth, h = el.offsetHeight;
+    const x = at.current.x * W, y = at.current.y * H;
+    // beside the pointer, on the side that has room, and never off the map's sides; over it in the lower half
+    const left = x + 14 + w <= W - 4 ? x + 14 : Math.max(4, Math.min(x - 14 - w, W - w - 4));
+    el.style.left = `${left}px`;
+    el.style.top = `${at.current.y > 0.55 ? y - 12 - h : y + 16}px`;
+  };
+  useLayoutEffect(put);
+  const follow = (e: MouseEvent) => {
+    const r = frame.current?.getBoundingClientRect();
+    if (!r?.width || !r.height) return;
+    at.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    put();
+  };
   const pairs = new Map<string, { origin: string; dest: string; goods: string[] }>();
   const add = (good: string, origin: string, dest: string) => {
     const k = `${origin}>${dest}`;
@@ -152,10 +190,24 @@ export function RouteMap({ matching: m, updates, name, focus, onReset }: {
 
   const pct = ([x, y]: P) => ({ left: `${((x - view.x) / view.w) * 100}%`, top: `${((y - view.y) / view.h) * 100}%` });
   const inView = ([x, y]: P) => x >= view.x + view.w * 0.02 && x <= view.x + view.w * 0.98 && y >= view.y + view.h * 0.04 && y <= view.y + view.h * 0.96;
-  const laneTip = (d: (typeof drawn)[number]) =>
-    `${cap(joinNames(d.goods.map(name)))} from ${country(d.origin)} to ${country(d.dest)}` +
-    (d.r.overland ? ", over the land border" : d.r.passes.length ? `, by way of ${joinNames(d.r.passes.map((c) => `the ${CHOKE_NAME[c]}`))}` : "") +
-    (d.on.length ? `. ${d.on.map((u) => `${u.word}: ${u.title}`).join("; ")}.` : ". Nothing found on this lane in these reports.");
+  type Lane = (typeof drawn)[number];
+  const way = (d: Lane) => (d.r.overland ? "over the land border" : d.r.passes.length ? `by way of ${joinNames(d.r.passes.map((c) => `the ${CHOKE_NAME[c]}`))}` : "");
+  // a lane in a sentence, for a reader who cannot see the map: how many updates stand where, not each of them
+  const laneText = (d: Lane) =>
+    `${cap(joinNames(d.goods.map(name)))} from ${country(d.origin)} to ${country(d.dest)}${way(d) ? `, ${way(d)}` : ""}: ` +
+    (d.on.length ? `${tally(d.on).map((r) => `${r.n} ${WEIGHT[r.tone]}`).join(", ")}.` : "nothing found in these reports.");
+  const laneTip = (d: Lane): Tip => ({
+    head: `${cap(joinNames(d.goods.map(name)))} · ${cap(country(d.origin))} → ${country(d.dest)}`,
+    sub: way(d),
+    rows: tally(d.on).map((r) => ({ tone: r.tone, text: `${r.n} ${WEIGHT[r.tone]}` })),
+    note: d.on.length ? (onLane ? "Press the line to open Your lanes." : "") : "Nothing found on this lane in these reports.",
+  });
+  // the firmest update at a strait stands for it; the others are counted
+  const firmest = (on: MapUpdate[]) => [...on].sort((a, b) => RANK[b.weight] - RANK[a.weight])[0];
+  const pressLane = () => {
+    if (typeof window.matchMedia === "function" && window.matchMedia("(hover: none)").matches) return;   // a touch shows the tip; it does not leave the map
+    onLane?.();
+  };
   // a name goes to the left of its dot when another dot sits close on its right, so names do not run over each other
   const dots = [...places.map((c) => c.p), ...chokes.map((c) => c.p)];
   // ... or under it, when the left would push it off the map's edge; or over it, when that dot sits lower.
@@ -187,12 +239,14 @@ export function RouteMap({ matching: m, updates, name, focus, onReset }: {
         <h2 className="h2">Your lanes on a map</h2>
         <span className="muted s15">The usual way between the two countries, not a ship's track</span>
       </div>
-      <div className="routemap-frame" style={{ aspectRatio: `${full.w} / ${full.h}` }}>
+      <div className="routemap-frame" style={{ aspectRatio: `${full.w} / ${full.h}` }} ref={frame}>
         <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" role="img"
-          aria-label={`Map of ${drawn.length} ${plural(drawn.length, "lane")}. ${drawn.map(laneTip).join(" ")}`}>
+          aria-label={`Map of ${drawn.length} ${plural(drawn.length, "lane")}. ${drawn.map(laneText).join(" ")}`}>
           <path d={LAND} className="routemap-land" />
           {order.map((d) => d.lines.map((line, i) => (
-            <g key={`${d.origin}>${d.dest}:${i}`} className={picked && !d.on.includes(picked) ? "dim" : undefined} onMouseEnter={() => setTip(laneTip(d))} onMouseLeave={() => setTip(null)}>
+            <g key={`${d.origin}>${d.dest}:${i}`} className={[picked && !d.on.includes(picked) ? "dim" : "", onLane && d.on.length ? "press" : ""].filter(Boolean).join(" ") || undefined}
+              onMouseEnter={(e) => { follow(e); setTip(laneTip(d)); }} onMouseMove={follow} onMouseLeave={() => setTip(null)}
+              onClick={onLane && d.on.length ? pressLane : undefined}>
               <polyline points={line.map((p) => p.join(",")).join(" ")} className="routemap-hit" />
               <polyline points={line.map((p) => p.join(",")).join(" ")} className={`routemap-line ${d.weight}`} />
             </g>
@@ -202,32 +256,57 @@ export function RouteMap({ matching: m, updates, name, focus, onReset }: {
           <span key={`${c.code}${c.p.join()}`} className={`routemap-place ${sideOf(c)}${c.code === m.home ? " home" : ""}`} style={pct(c.p)}><i />{c.named && label(c) && <b>{label(c)}</b>}</span>
         ))}
         {chokes.filter((c) => inView(c.p)).map((c) => {
-          const text = c.on.length ? `${CHOKE_NAME[c.name]}. ${c.on.map((u) => `${u.word}: ${u.title}`).join("; ")}.`
+          const top = c.on.length ? firmest(c.on) : null;
+          const more = c.on.length - 1;
+          // an update titled by its strait ("Strait of Hormuz: route closed") does not say the name twice
+          const what = top ? (top.title.startsWith(`${CHOKE_NAME[c.name]}: `) ? top.title.slice(CHOKE_NAME[c.name].length + 2) : top.title) : "";
+          const text = top ? `${CHOKE_NAME[c.name]}. ${top.word}: ${what}${more > 0 ? `, and ${more} more ${plural(more, "update")}` : ""}.`
             : `${CHOKE_NAME[c.name]}: on your route; no disruption found in these reports.`;
+          const tipOf: Tip = top
+            ? { head: CHOKE_NAME[c.name], rows: [{ tone: top.weight, text: `${top.word}: ${what}` }],
+              note: `Press the dot to open this update.${more > 0 ? ` ${more} more here.` : ""}` }
+            : { head: CHOKE_NAME[c.name], rows: [], note: "On your route. No disruption found in these reports." };
+          const show = () => {
+            at.current = { x: (c.p[0] - view.x) / view.w, y: (c.p[1] - view.y) / view.h };
+            setTip(tipOf);
+          };
           const go = () => {
-            const row = document.getElementById(`upd-${c.on[0]?.id}`);
+            if (!top) return;
+            if (onOpen) return onOpen(top.id);
+            const row = document.getElementById(`upd-${top.id}`);
             row?.scrollIntoView({ behavior: "smooth", block: "nearest" });
             row?.querySelector<HTMLElement>("details.pick > summary")?.click();   // beside the list: open it in the panel
           };
           return (
             <button key={c.name} type="button" className={`routemap-choke ${c.weight} ${c.on.length ? side(c.p, true) : ""}`} style={pct(c.p)} aria-label={text}
-              onMouseEnter={() => setTip(text)} onMouseLeave={() => setTip(null)} onFocus={() => setTip(text)} onBlur={() => setTip(null)}
-              onClick={c.on.length ? go : undefined}>
+              onMouseEnter={show} onMouseLeave={() => setTip(null)} onFocus={show} onBlur={() => setTip(null)}
+              onClick={top ? go : undefined}>
               <i />{c.on.length > 0 && <span>{CHOKE_NAME[c.name]}{c.reports > 0 && <em>{c.reports.toLocaleString("en-US")} {plural(c.reports, "report")}</em>}</span>}
             </button>
           );
         })}
+        {tip && (
+          <div ref={pop} className="routemap-pop" role="tooltip">
+            <b>{tip.head}</b>
+            {tip.sub && <span className="sub">{tip.sub}</span>}
+            {tip.rows.map((r) => <span key={r.tone + r.text} className="r"><i className={r.tone} />{r.text}</span>)}
+            {tip.note && <span className="sub">{tip.note}</span>}
+          </div>
+        )}
+        {/* the key to the lines and dots waits behind the mark: the tip names each standing in its own colour */}
+        <Info label="How to read the map" className="routemap-info">
+          <span className="ip">Each line is one of your lanes: the usual way between the two countries, not a ship's track. Point at a line or a dot for what is on it.</span>
+          <span className="ip routemap-key">
+            {has("act") && <span><i className="k-line act" />in effect or under way</span>}
+            {has("watch") && <span><i className="k-line watch" />decided, proposed or in talks</span>}
+            {has("none") && <span><i className="k-line none" />nothing confirmed for your goods</span>}
+            {chokes.length > 0 && <span><i className="k-dot" />strait or canal on a route</span>}
+            {chokes.some((c) => c.weight === "act") && <span><i className="k-dot act" />disruption reported there</span>}
+          </span>
+          {skipped.length > 0 && <span className="ip">Not drawn: {joinNames(skipped.map((p) => `${country(p.origin)} to ${country(p.dest)}`))} (no port on file for one of the two).</span>}
+        </Info>
         {zoomed && onReset && <button type="button" className="routemap-reset" onClick={onReset}>All lanes</button>}
       </div>
-      <p className="routemap-tip small" aria-live="polite">{tip ?? "Point at a line or a dot for what is on it. A dot with a name has an update: press it to go there."}</p>
-      <ul className="routemap-key small muted">
-        {has("act") && <li><i className="k-line act" />in effect or under way</li>}
-        {has("watch") && <li><i className="k-line watch" />proposed or in talks</li>}
-        {has("none") && <li><i className="k-line none" />nothing confirmed for your goods</li>}
-        {chokes.length > 0 && <li><i className="k-dot" />strait or canal on a route</li>}
-        {chokes.some((c) => c.weight === "act") && <li><i className="k-dot act" />disruption reported there</li>}
-      </ul>
-      {skipped.length > 0 && <p className="small muted" style={{ margin: 0 }}>Not drawn: {joinNames(skipped.map((p) => `${country(p.origin)} to ${country(p.dest)}`))} (no port on file for one of the two).</p>}
     </section>
   );
 }

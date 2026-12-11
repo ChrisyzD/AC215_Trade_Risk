@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { api } from "../api";
+import { Info } from "../components/Info";
 import { Problem } from "../components/Shell";
 import { country, fmt, joinNames, mondayOf } from "../format";
 import { LiveStrip, useLive } from "../components/Live";
@@ -68,7 +69,7 @@ function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingPr
     return (
       <div className="card dashed">
         <div className="eyebrow">Your trade, as we read it</div>
-        <p className="muted" style={{ margin: 0 }}>{reading ? "Reading…" : "Nothing to check yet. Type your trade in the box on the left, or pick one of the examples below it. What we understood will appear here."}</p>
+        <p className="muted" style={{ margin: 0 }}>{reading ? "Reading…" : "What we understood will appear here as you type."}</p>
       </div>
     );
   }
@@ -131,8 +132,11 @@ function TradeCard({ m, reading, removed, onRemove, onRestore }: { m: MatchingPr
       {m.notes.length > 0 && (m.buys.length > 0 || m.sells.length > 0) && <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>{m.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {(m.buys.length > 0 || m.sells.length > 0) && (
         <p className="small muted" style={{ margin: 0 }}>
-          HS codes are our reading of your words, not a classification. Ports, sea lanes and delivery terms you name
-          (Jebel Ali, the Red Sea, FOB, DDP) are not used yet: routes are worked out from the two countries. Something wrong? Change your sentence, or press × to drop an item.
+          Something wrong? Change your sentence, or press × to drop an item.
+          <Info label="How your trade is read">
+            <span className="ip">HS codes are our reading of your words, not a classification.</span>
+            <span className="ip">Ports, sea lanes and delivery terms you name (Jebel Ali, the Red Sea, FOB, DDP) are not used yet: routes are worked out from the two countries.</span>
+          </Info>
         </p>
       )}
       {removed.length > 0 && (
@@ -209,9 +213,8 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
         <LiveStrip live={feed.live} now={feed.now} />
         <h1 className="h1-onboard">{initial ? "Change your trade." : "Tell us what you trade."}</h1>
         <p className="lede" style={{ margin: 0 }}>
-          We list the official US measures on your goods, from the documents themselves, and check the trade news against
-          them. You also see the news that affects your goods and routes: tariffs, sanctions, export limits, port and
-          shipping-lane disruptions.
+          You get the official US measures on your goods, from the documents themselves, and the trade news that affects
+          your goods and routes.
         </p>
         <div className="form">
           <label htmlFor="imports" className="label">What do you buy or sell, from where to where, and when is your next order?</label>
@@ -248,7 +251,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
             <ol className="how-use-steps">
               <li><span className="semibold">Describe your business</span> in a sentence or two: what you buy or sell, from where, to where.</li>
               <li><span className="semibold">Check what we understood.</span> Your goods, countries and next order appear as you type; drop anything wrong.</li>
-              <li><span className="semibold">See what affects you.</span> The official US measures on your goods come first, from their own documents; then the news, checked against them. When the feed is live, new reports from around the world are checked against your trade every 15 minutes.</li>
+              <li><span className="semibold">See what affects you.</span> The official US measures on your goods come first; then the news, checked against them.</li>
             </ol>
             <div className="stack" style={{ gap: 8 }}>
               <div className="label">Or start from one of these</div>

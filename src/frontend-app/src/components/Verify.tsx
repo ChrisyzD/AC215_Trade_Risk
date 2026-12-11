@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { country, fmt, joinNames, plural, stamp } from "../format";
 import type { VerifyCheck, VerifyLooked, VerifyMeasure, VerifyNote, VerifyResult, VerifyStep, VerifyVerdict } from "../types";
+import { Info } from "./Info";
 import { exploreLink, middle, short } from "./Measures";
 import { datesText, LandedLine, ModelValues } from "./record";
 import { Seal, StageRail, Tally } from "./visual";
@@ -176,8 +177,10 @@ export function Looked({ items }: { items: VerifyLooked[] }) {
         <p className="vf-explain">
           {one ? "The check opened this measure of the official record and did not tie the report to it."
             : `The check opened these ${items.length} measures of the official record and tied the report to none of them.`}
-          {" "}If the report is about a new step on {one ? "it" : "one of them"}, such as a new rate, a later start or
-          more goods, the measure is official and the step is not yet.
+          <Info label="What this list means">
+            If the report is about a new step on {one ? "it" : "one of them"}, such as a new rate, a later start or more
+            goods, the measure is official and the step is not yet.
+          </Info>
         </p>
         <ul className="vf-looked">
           {items.map((m) => {
@@ -253,9 +256,12 @@ export function Answer({ r, reportLink }: { r: VerifyResult; reportLink?: string
             </p>
           )}
           <p className="small muted" style={{ margin: 0 }}>
-            {rep.origin === "feed" ? "A report of our feed, checked from its title and the summary our pipeline wrote of it, not from its full text: the words quoted on this page are that summary's."
+            {rep.origin === "feed" ? "A report of our feed, checked from our summary of it, not its full text."
               : rep.origin === "link" ? "The page was fetched once and read by the model."
               : "The pasted text was read by the model."}
+            {rep.origin === "feed" && (
+              <Info label="What was read">The check read the report's title and the summary our pipeline wrote of it: the words quoted on this page are that summary's.</Info>
+            )}
             {reportLink && <> <Link to={reportLink}>Check another report</Link></>}
           </p>
         </div>
@@ -281,7 +287,7 @@ export function Answer({ r, reportLink }: { r: VerifyResult; reportLink?: string
                 <Tally k={r.history.k} n={r.history.n} />
                 <p>
                   <b>{r.history.k.toLocaleString()} of {r.history.n.toLocaleString()}</b> reports like this got an official document within {r.history.window_days} days.
-                  <span className="muted"> A count of {r.history.similar}, not a chance for this one.</span>
+                  <Info label="How this is counted">A count of {r.history.similar}, not a chance for this one.</Info>
                 </p>
               </div>
             )}

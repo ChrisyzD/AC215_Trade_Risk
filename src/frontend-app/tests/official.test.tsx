@@ -54,6 +54,9 @@ describe("the official record on Explore", () => {
     const calls = stubApi((_m, p) => (p.startsWith("/v2/official") ? record([measure({}), CANADA]) : undefined));
     renderAt("/explore", null);
     expect(await screen.findByRole("heading", { name: "US trade measures, 2025 to today." })).toBeTruthy();
+    // what the record is read from, in a line; the account of it waits behind the mark
+    expect(screen.getByText(/^Read from official documents only\. Each step is dated and links to its document\.$/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "About the official record" })).toHaveAccessibleDescription(/read by rules, never from the news/);
     const poly = await screen.findByRole("article", { name: /Polysilicon/ });
     expect(within(poly).getByText("Decided 6 Aug 2026; starts 4 Dec 2026")).toBeTruthy();
     expect(within(poly).getByText(/All trading partners · Next official date: 4 Dec 2026, duties start/)).toBeTruthy();
@@ -63,8 +66,12 @@ describe("the official record on Explore", () => {
       .toBe("https://www.federalregister.gov/d/2025-13100");
     const ca = screen.getByRole("article", { name: /Canadian/ });
     expect(within(ca).getByText("In force since 22 Aug 2026")).toBeTruthy();
-    expect(within(ca).getByText(/Canada · CBP's own notices confirm the duties are collected\./)).toBeTruthy();
-    expect(screen.getByText(/CBP messages since 15 Sep 2026/)).toBeTruthy();
+    // how it is known to be in force is said with its documents, not on every row of the list
+    expect(ca).not.toHaveTextContent("CBP's own notices");
+    await userEvent.click(within(ca).getByRole("button", { name: /^Timeline: \d+ entr/ }));
+    expect(within(ca).getByText("CBP's own notices confirm the duties are collected.")).toBeTruthy();
+    // what the record holds of CBP's messages is behind the mark beside the count
+    expect(screen.getByRole("button", { name: "What the record holds of CBP's messages" })).toHaveAccessibleDescription(/^CBP messages since 15 Sep 2026/);
     expect(calls[0].path).toBe("/v2/official?limit=30&offset=0&status=active");
   });
 
@@ -121,6 +128,13 @@ describe("a measure's official dates and what a model read, on Explore", () => {
     expect(rows[2]).toHaveTextContent("7 Jan 2027ClosedCommerce's preliminary determination dueSet by rule: 65 days after the initiation on 3 Nov 2026; closed by");
     expect(rows[2]).not.toHaveTextContent("was due");
     expect(rows[3]).toHaveTextContent(/^15 Mar 2027AheadCommerce's preliminary determination due$/);
+    // the three lists open from one row, one at a time
+    const dates = within(fence).getByRole("button", { name: "Official dates: 4, 1 ahead" });
+    expect(dates).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(within(fence).getByRole("button", { name: /^Timeline: \d+ entr/ }));
+    expect(dates).toHaveAttribute("aria-expanded", "false");
+    expect(fence.querySelectorAll("li.timeline-row[class*=d-]")).toHaveLength(0);
+    expect(fence.querySelectorAll("li.timeline-row").length).toBeGreaterThan(0);
   });
 
   it("says a date whose notice is awaited, and one that passed with no document since", async () => {
@@ -145,17 +159,22 @@ describe("a measure's official dates and what a model read, on Explore", () => {
     stubApi((_m, p) => (p.startsWith("/v2/official") ? record([ONE["adcvd-a-570-198"], ONE["export_control-rin-0694-ak59"], CANADA]) : undefined));
     renderAt("/explore", null);
     const fence = await screen.findByRole("article", { name: /Temporary Steel Fencing/ });
-    const opener = within(fence).getByText("Read by a model from its documents: 4 rates, 8 dates");
-    expect(within(fence).getByRole("group", { name: "Read by a model from its documents" })).not.toBeVisible();
+    const opener = within(fence).getByRole("button", { name: "Read by a model from its documents: 4 rates, 8 dates" });
+    expect(within(fence).queryByRole("group", { name: "Read by a model from its documents" })).toBeNull();
+    // a closed row carries no mark: a list of thirty would carry thirty
+    expect(screen.queryByRole("button", { name: "How good a model's reading is" })).toBeNull();
     await userEvent.click(opener);
     const read = within(fence).getByRole("group", { name: "Read by a model from its documents" });
+    // how good a reading is, and what a model read otherwise than the record, wait behind the mark beside the open values
+    expect(within(fence).getByRole("button", { name: "How good a model's reading is" })).toHaveAccessibleDescription(
+      /^A model read these where our rules read none; .* On 80 test documents, all of its rates, 96% of its countries and 89\.7% of its dates were right\. .* A model read other dates in one of its documents; the record's are shown\.$/);
     expect(read.querySelector("h4")).toBeNull();                              // the opener is its heading
     expect(read).toHaveTextContent("Rates");
     expect(within(read).getByRole("button", { name: "Show all 4" })).toBeInTheDocument();
     expect(read).toHaveTextContent("Starts");
     expect(read).toHaveTextContent("Ends");
     expect(read).toHaveTextContent("And 24 more dates read from its documents: past deadlines, hearings and USITC steps.");
-    expect(read).toHaveTextContent("A model read other dates in one of its documents; the record's are shown.");
+    expect(read).not.toHaveTextContent("A model read these where our rules read none");      // not a paragraph under the values
     // countries, after the record's own
     const ec = screen.getByRole("article", { name: "Additions to the Entity List" });
     await userEvent.click(within(ec).getByText("Read by a model from its documents: 3 countries"));

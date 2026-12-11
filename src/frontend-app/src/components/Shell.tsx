@@ -62,7 +62,8 @@ function Header() {
   );
 }
 
-/** Under the bar on the US-measure pages: which list, what it is read from, and the date it is shown as of. */
+/** Under the bar on the US-measure pages: which list, and for the duty cases the date they are shown as of. What the
+ *  official record is read from is said once, on its own page. */
 function SubBar() {
   const { profile, link, meta } = useApp();
   const { pathname, search } = useLocation();
@@ -87,18 +88,11 @@ function SubBar() {
       {duty ? (
         <>
           <span className="small muted">
-            US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
-            dates and chances on these pages are as of the date on the right, not today.
+            Duty cases to {fmt(meta.data_ends)}: dates and chances here are as of the date on the right, not today.
           </span>
           <AsOfPicker />
         </>
-      ) : (
-        <span className="small muted">
-          Every US measure from 2025 on that the official documents show. Steps and dates come from the documents, never
-          from the news, so a step appears here only once it is on paper; rates, countries and dates a model read from
-          them are marked as the model's.
-        </span>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -166,14 +160,14 @@ export function AsOfPicker() {
 }
 
 function Footer() {
-  const { theme, setTheme, meta, profile } = useApp();
-  // the duty cases are US ones: of no use to a reader whose trade does not touch the US
+  const { theme, setTheme, profile } = useApp();
+  // the official record is the US one: not named to a reader whose trade does not touch the US
   const m = profile?.matching;
   const us = !profile || (m ? [m.home, ...m.buys.flatMap((x) => x.from), ...m.sells.flatMap((x) => x.to)] : [profile.home]).includes("US");
   return (
     <footer className="footer">
       <span>
-        News from the GDELT index of online news, read every 15 minutes when the feed is live.{us ? ` Duty cases from the US Federal Register (${meta.cases} cases, to ${fmt(meta.data_ends)}).` : ""}
+        News from the GDELT index of online news{us ? "; measures from US official documents" : ""}. Not advice: check the documents and ask your broker before you act.
       </span>
       <label className="row" style={{ alignItems: "center", gap: 8 }}>
         Theme
