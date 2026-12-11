@@ -624,7 +624,7 @@ describe("the route map", () => {
       up("a", "Tariffs by Japan on Qatar: crude oil", "In force", "act"), up("b", "Quota talks", "Proposed", "watch"),
       up("c", "A rumour", "One report", "none"), up("d", "Another rumour", "One report", "none")]} />);
     expect(screen.queryByRole("tooltip")).toBeNull();
-    const line = container.querySelector("svg g")!;
+    const line = container.querySelector("svg .routemap-cam > g")!;      // the lane's own group, inside the group that moves the map
     await userEvent.hover(line);
     const tip = screen.getByRole("tooltip");
     expect(tip.querySelector("b")).toHaveTextContent("Crude oil · Qatar → Japan");

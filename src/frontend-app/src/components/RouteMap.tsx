@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { country, joinNames, plural } from "../format";
+import { bringIntoView } from "../motion";
 import { CHOKE_NAME, chokeAt, route } from "../route";
 import type { MatchingProfile } from "../types";
 import { HEIGHT, LAND, TOP } from "../worldmap";
 import { Info } from "./Info";
-import { motionOk } from "./visual";
 
 /** One update, as the map needs it: where it stands, the lanes it touches, and the chokepoint it is about. */
 export interface MapUpdate {
@@ -83,31 +83,17 @@ function around(pts: P[], full: Box): Box {
   return { x: Math.min(Math.max(full.x, cx - w / 2), full.x + full.w - w), y: Math.min(Math.max(full.y, cy - h / 2), full.y + full.h - h), w, h };
 }
 
-/** The view, eased to where it should be: the map travels to a place, it does not jump. It opens a little wide and
- *  settles on the lanes. Without motion (the reader's setting) it is simply there. */
-function useEased(to: Box): Box {
-  const [cur, setCur] = useState<Box>(() => (motionOk() ? { x: to.x - to.w * 0.18, y: to.y - to.h * 0.18, w: to.w * 1.36, h: to.h * 1.36 } : to));
-  const at = useRef(cur);
-  useEffect(() => {
-    const a = at.current;
-    const same = Math.abs(a.x - to.x) + Math.abs(a.y - to.y) + Math.abs(a.w - to.w) + Math.abs(a.h - to.h) < 0.01;
-    if (!motionOk() || same) { at.current = to; setCur(to); return; }
-    let raf = 0;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / 950);
-      const e = 1 - Math.pow(1 - t, 4);
-      const b = { x: a.x + (to.x - a.x) * e, y: a.y + (to.y - a.y) * e, w: a.w + (to.w - a.w) * e, h: a.h + (to.h - a.h) * e };
-      at.current = b;
-      setCur(b);
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [to.x, to.y, to.w, to.h]);
-  return cur;
+/** Where the land and the lanes stand for a view. The map is drawn once, in the units of the whole view, and this
+ *  moves and scales it so that `v` fills the frame. The stylesheet carries it from one view to the next (a transition
+ *  on this transform, and on each name's place): the map travels to a place, it does not jump, and nothing is drawn
+ *  again by us on the way. A reader who asked for less motion, or who picked with a key, gets the new view at once. */
+function camera(v: Box, full: Box): string {
+  const k = full.w / v.w;
+  return `translate(${(full.x - v.x * k).toFixed(3)}px, ${(full.y - v.y * k).toFixed(3)}px) scale(${k.toFixed(5)})`;
 }
+
+/** A second tip asked for this soon after the last one went is there at once: the pointer is reading along the map. */
+const WARM_MS = 300;
 
 /** The reader's lanes on a map: each as an indicative sea route, the straits and canals it passes, and which of
  *  them the news reports a disruption at. A line is coloured by the firmest update on that lane. Everything on it is
@@ -121,8 +107,21 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
   /** A lane was pressed: show the list of what is on each lane. */
   onLane?: () => void;
 }) {
-  const [tip, setTip] = useState<Tip | null>(null);
-  // the tip follows the pointer without drawing the map again: its place is written straight to the element
+  const [tip, setTipState] = useState<Tip | null>(null);
+  // the first tip grows out of the pointer; the next, asked for as the pointer moves along the map, is simply there
+  const [instant, setInstant] = useState(false);
+  const gone = useRef(-1e9);
+  const setTip = (t: Tip | null) => {
+    if (t) setInstant(performance.now() - gone.current < WARM_MS);
+    else gone.current = performance.now();
+    setTipState(t);
+  };
+  // once the map has been drawn, a label that appears is one whose side or words changed with the view, and the
+  // stylesheet lets it wait for the map to arrive (`settled`); at the page's first sight every label is simply there
+  const [settled, setSettled] = useState(false);
+  useEffect(() => setSettled(true), []);
+  // the tip follows the pointer without drawing the map again: its place is written straight to the element, as a
+  // move (not a new left and top), so following lays nothing out
   const frame = useRef<HTMLDivElement | null>(null);
   const pop = useRef<HTMLDivElement | null>(null);
   const at = useRef({ x: 0.5, y: 0.5 });
@@ -132,9 +131,11 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
     const W = f.offsetWidth, H = f.offsetHeight, w = el.offsetWidth, h = el.offsetHeight;
     const x = at.current.x * W, y = at.current.y * H;
     // beside the pointer, on the side that has room, and never off the map's sides; over it in the lower half
-    const left = x + 14 + w <= W - 4 ? x + 14 : Math.max(4, Math.min(x - 14 - w, W - w - 4));
-    el.style.left = `${left}px`;
-    el.style.top = `${at.current.y > 0.55 ? y - 12 - h : y + 16}px`;
+    const right = x + 14 + w <= W - 4;
+    const left = right ? x + 14 : Math.max(4, Math.min(x - 14 - w, W - w - 4));
+    const over = at.current.y > 0.55;
+    el.style.translate = `${left}px ${over ? y - 12 - h : y + 16}px`;
+    el.style.transformOrigin = `${right ? "left" : "right"} ${over ? "bottom" : "top"}`;      // it grows from the pointer's corner
   };
   useLayoutEffect(put);
   const follow = (e: MouseEvent) => {
@@ -185,11 +186,14 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
   const lanesOn = picked ? drawn.filter((d) => d.on.includes(picked)) : [];
   const zoomed = !!picked && (!!strait || lanesOn.length > 0) && full.w < 360;      // a view over the date line stays whole
   const v = zoomed ? around(strait ? [strait.p] : lanesOn.flatMap((d) => d.lines.flat()), full) : full;
-  const view = useEased(v);
   if (!drawn.length) return null;
 
-  const pct = ([x, y]: P) => ({ left: `${((x - view.x) / view.w) * 100}%`, top: `${((y - view.y) / view.h) * 100}%` });
-  const inView = ([x, y]: P) => x >= view.x + view.w * 0.02 && x <= view.x + view.w * 0.98 && y >= view.y + view.h * 0.04 && y <= view.y + view.h * 0.96;
+  // a name's place in the view, as a share of the frame's width and height. Each name sits at the corner of a layer
+  // the size of the frame (`routemap-at`), and the layer is moved by that share of itself: so the stylesheet can carry
+  // a name along with the map when the view changes, and a resized window moves it at once (the share is the same)
+  const spot = ([x, y]: P) => ({ translate: `${(((x - v.x) / v.w) * 100).toFixed(3)}% ${(((y - v.y) / v.h) * 100).toFixed(3)}%` });
+  // every name is on the page all the time, so it can travel with the map; one outside the view is hidden (`out`)
+  const inView = ([x, y]: P) => x >= v.x + v.w * 0.02 && x <= v.x + v.w * 0.98 && y >= v.y + v.h * 0.04 && y <= v.y + v.h * 0.96;
   type Lane = (typeof drawn)[number];
   const way = (d: Lane) => (d.r.overland ? "over the land border" : d.r.passes.length ? `by way of ${joinNames(d.r.passes.map((c) => `the ${CHOKE_NAME[c]}`))}` : "");
   // a lane in a sentence, for a reader who cannot see the map: how many updates stand where, not each of them
@@ -211,7 +215,9 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
   // a name goes to the left of its dot when another dot sits close on its right, so names do not run over each other
   const dots = [...places.map((c) => c.p), ...chokes.map((c) => c.p)];
   // ... or under it, when the left would push it off the map's edge; or over it, when that dot sits lower.
-  // Sides are worked out for where the view is going, so a name does not change sides while the map travels.
+  // Sides are worked out for where the view is going. A label that has to change sides is drawn anew (its key is its
+  // side): it goes from the old side at once and is on the new one when the map arrives, not half-way, where it
+  // could stand off the map's edge.
   const side = (p: P, long = false) => {
     if (p[0] - v.x > v.w * (long ? 0.68 : 0.86)) return "left";   // near the right edge a name on the right would be cut off
     const near = dots.filter((q) => q !== p && q[0] > p[0] && q[0] - p[0] < v.w * 0.16 && Math.abs(q[1] - p[1]) < v.h * 0.09);
@@ -239,23 +245,34 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
         <h2 className="h2">Your lanes on a map</h2>
         <span className="muted s15">The usual way between the two countries, not a ship's track</span>
       </div>
-      <div className="routemap-frame" style={{ aspectRatio: `${full.w} / ${full.h}` }} ref={frame}>
-        <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" role="img"
+      <div className={`routemap-frame${settled ? " settled" : ""}`} style={{ aspectRatio: `${full.w} / ${full.h}` }} ref={frame}>
+        <svg viewBox={`${full.x} ${full.y} ${full.w} ${full.h}`} preserveAspectRatio="xMidYMid meet" role="img"
           aria-label={`Map of ${drawn.length} ${plural(drawn.length, "lane")}. ${drawn.map(laneText).join(" ")}`}>
-          <path d={LAND} className="routemap-land" />
-          {order.map((d) => d.lines.map((line, i) => (
-            <g key={`${d.origin}>${d.dest}:${i}`} className={[picked && !d.on.includes(picked) ? "dim" : "", onLane && d.on.length ? "press" : ""].filter(Boolean).join(" ") || undefined}
-              onMouseEnter={(e) => { follow(e); setTip(laneTip(d)); }} onMouseMove={follow} onMouseLeave={() => setTip(null)}
-              onClick={onLane && d.on.length ? pressLane : undefined}>
-              <polyline points={line.map((p) => p.join(",")).join(" ")} className="routemap-hit" />
-              <polyline points={line.map((p) => p.join(",")).join(" ")} className={`routemap-line ${d.weight}`} />
-            </g>
-          )))}
+          <g className="routemap-cam" style={{ transform: camera(v, full) }}>
+            <path d={LAND} className="routemap-land" />
+            {order.map((d) => d.lines.map((line, i) => (
+              <g key={`${d.origin}>${d.dest}:${i}`} className={[picked && !d.on.includes(picked) ? "dim" : "", onLane && d.on.length ? "press" : ""].filter(Boolean).join(" ") || undefined}
+                onMouseEnter={(e) => { follow(e); setTip(laneTip(d)); }} onMouseMove={follow} onMouseLeave={() => setTip(null)}
+                onClick={onLane && d.on.length ? pressLane : undefined}>
+                <polyline points={line.map((p) => p.join(",")).join(" ")} className="routemap-hit" />
+                <polyline points={line.map((p) => p.join(",")).join(" ")} className={`routemap-line ${d.weight}`} />
+              </g>
+            )))}
+          </g>
         </svg>
-        {places.filter((c) => inView(c.p)).map((c) => (
-          <span key={`${c.code}${c.p.join()}`} className={`routemap-place ${sideOf(c)}${c.code === m.home ? " home" : ""}`} style={pct(c.p)}><i />{c.named && label(c) && <b>{label(c)}</b>}</span>
-        ))}
-        {chokes.filter((c) => inView(c.p)).map((c) => {
+        {/* the names, in a layer that cuts off the ones that have travelled out of the view; the tip is not in it */}
+        <div className="routemap-names">
+        {places.map((c) => {
+          const seen = inView(c.p);
+          return (
+            <span key={`${c.code}${c.p.join()}`} className="routemap-at" style={spot(c.p)}>
+              <span className={`routemap-place ${sideOf(c)}${c.code === m.home ? " home" : ""}${seen ? "" : " out"}`}
+                aria-hidden={seen ? undefined : true}><i />{c.named && label(c) && <b key={`${sideOf(c)}:${label(c)}`}>{label(c)}</b>}</span>
+            </span>
+          );
+        })}
+        {chokes.map((c) => {
+          const seen = inView(c.p);
           const top = c.on.length ? firmest(c.on) : null;
           const more = c.on.length - 1;
           // an update titled by its strait ("Strait of Hormuz: route closed") does not say the name twice
@@ -267,26 +284,30 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
               note: `Press the dot to open this update.${more > 0 ? ` ${more} more here.` : ""}` }
             : { head: CHOKE_NAME[c.name], rows: [], note: "On your route. No disruption found in these reports." };
           const show = () => {
-            at.current = { x: (c.p[0] - view.x) / view.w, y: (c.p[1] - view.y) / view.h };
+            at.current = { x: (c.p[0] - v.x) / v.w, y: (c.p[1] - v.y) / v.h };
             setTip(tipOf);
           };
           const go = () => {
             if (!top) return;
             if (onOpen) return onOpen(top.id);
             const row = document.getElementById(`upd-${top.id}`);
-            row?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            bringIntoView(row, "nearest");
             row?.querySelector<HTMLElement>("details.pick > summary")?.click();   // beside the list: open it in the panel
           };
           return (
-            <button key={c.name} type="button" className={`routemap-choke ${c.weight} ${c.on.length ? side(c.p, true) : ""}`} style={pct(c.p)} aria-label={text}
-              onMouseEnter={show} onMouseLeave={() => setTip(null)} onFocus={show} onBlur={() => setTip(null)}
-              onClick={top ? go : undefined}>
-              <i />{c.on.length > 0 && <span>{CHOKE_NAME[c.name]}{c.reports > 0 && <em>{c.reports.toLocaleString("en-US")} {plural(c.reports, "report")}</em>}</span>}
-            </button>
+            <span key={c.name} className="routemap-at" style={spot(c.p)}>
+              <button type="button" className={`routemap-choke ${c.weight} ${c.on.length ? side(c.p, true) : ""}${seen ? "" : " out"}`} aria-label={text}
+                aria-hidden={seen ? undefined : true} tabIndex={seen ? undefined : -1}
+                onMouseEnter={show} onMouseLeave={() => setTip(null)} onFocus={show} onBlur={() => setTip(null)}
+                onClick={top ? go : undefined}>
+                <i />{c.on.length > 0 && <span key={side(c.p, true)}>{CHOKE_NAME[c.name]}{c.reports > 0 && <em>{c.reports.toLocaleString("en-US")} {plural(c.reports, "report")}</em>}</span>}
+              </button>
+            </span>
           );
         })}
+        </div>
         {tip && (
-          <div ref={pop} className="routemap-pop" role="tooltip">
+          <div ref={pop} className="routemap-pop" role="tooltip" data-instant={instant ? "" : undefined}>
             <b>{tip.head}</b>
             {tip.sub && <span className="sub">{tip.sub}</span>}
             {tip.rows.map((r) => <span key={r.tone + r.text} className="r"><i className={r.tone} />{r.text}</span>)}

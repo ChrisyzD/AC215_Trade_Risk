@@ -5,6 +5,7 @@ import { api } from "../api";
 import { country, countWord, fmt, fmtRange, joinNames, named, plural, stamp, topicText, utcTime } from "../format";
 import { presets } from "../presets";
 import { useApp, useAsync } from "../state";
+import { bringIntoView } from "../motion";
 import { savedTrades } from "../trades";
 import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict, UserMeasure } from "../types";
 import { Head, Info } from "./Info";
@@ -625,7 +626,7 @@ function TierStrip({ counts, onGo }: { counts: Record<Tier, number>; onGo?: (tie
     <nav className="tiers" aria-label="Updates by standing">
       {TIERS.filter(({ tier }) => counts[tier] > 0).map(({ tier, short }) => (
         <a key={tier} className={`tier ${tier}`} href={`#tier-${tier}`}
-          onClick={(e) => { e.preventDefault(); onGo?.(tier); setTimeout(() => document.getElementById(`tier-${tier}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" })); }}>
+          onClick={(e) => { e.preventDefault(); onGo?.(tier); setTimeout(() => bringIntoView(document.getElementById(`tier-${tier}`))); }}>
           <span className="n"><Count n={counts[tier]} /></span>{" "}<span className="t">{short}</span>
         </a>
       ))}
@@ -870,7 +871,7 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
       </Fold>
 
       <div className="upd-foot">
-        <button type="button" className="btn-outline sm" onClick={copy}>{copied ? "Copied" : "Copy as text"}</button>
+        <button type="button" className="btn-outline sm" onClick={copy}>{copied ? <span className="swap">Copied</span> : "Copy as text"}</button>
         {check && (
           <Link className="btn-outline sm" to={`/verify?report=${encodeURIComponent(check)}`}
             title="Look for the official document behind the report this card stands for">Check this report</Link>
@@ -1234,7 +1235,7 @@ function PartStrip({ parts }: { parts: { key: string; id: string; n: number; lab
     <nav className="tiers parts" aria-label="On this page">
       {held.map(({ key, id, n, label, open }) => (
         <a key={key} className={`tier ${key}`} href={`#${id}`}
-          onClick={(e) => { e.preventDefault(); open?.(); setTimeout(() => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" })); }}>
+          onClick={(e) => { e.preventDefault(); open?.(); setTimeout(() => bringIntoView(document.getElementById(id))); }}>
           <span className="n"><Count n={n} /></span>{" "}<span className="t">{label}</span>
         </a>
       ))}
@@ -1369,6 +1370,9 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const current = pick && (keys.includes(pick) || shown.some((s) => s.storyline.id === pick)) ? pick : keys[0] ?? null;
   const pickedM = split ? listed.find((m) => measureKey(m.measure_id) === current) ?? null : null;
   const pickedS = split && !pickedM ? shown.find((s) => s.storyline.id === current) ?? null : null;
+  // the panel comes in (styles.css, motion) when the reader picked what it shows; the first of the list, shown
+  // because nothing is picked yet, is simply there, as the rest of the page is when it opens
+  const unasked = pick == null || current !== pick ? " unasked" : "";
   const home = pickedS ? under.get(pickedS.storyline.id) : undefined;      // the measure a picked update hangs under
   // the map is the page's backdrop; it travels to the lane or the strait of the update the reader picks
   // show an update wherever on the page it is: open the group that holds it, pick it, bring its row into view
@@ -1382,12 +1386,12 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     setTimeout(() => {
       const row = document.getElementById(`upd-${home ? measureKey(home) : id}`);
       if (!split) row?.querySelector("details")?.setAttribute("open", "");
-      row?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      bringIntoView(row, "nearest");
     });
   };
   const showLanes = () => {
     setOpenLanes(true);
-    setTimeout(() => document.getElementById("your-lanes")?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
+    setTimeout(() => bringIntoView(document.getElementById("your-lanes")));
   };
   const map = data && profile.matching ? (
     <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)}
@@ -1605,7 +1609,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <div className="stack news-list" style={{ gap: 24 }}>{hero}{notices}{lists}</div>
           <aside className="news-side" aria-label="The selected update" ref={side}>
             {pickedM && (
-              <div className={`side-detail tone-${measureTone(pickedM)}`} key={pickedM.measure_id}>
+              <div className={`side-detail tone-${measureTone(pickedM)}${unasked}`} key={pickedM.measure_id}>
                 <div className="upd-meta">
                   <span className="row" style={{ gap: "6px 10px" }}><span className={`status ${measureTone(pickedM)}`}><Seal />{measureStanding(pickedM)}</span></span>
                   <span className="muted small">j / k: next, previous</span>
@@ -1615,7 +1619,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               </div>
             )}
             {pickedS && (
-              <div className={`side-detail tone-${status(pickedS).tone}`} key={pickedS.storyline.id}>
+              <div className={`side-detail tone-${status(pickedS).tone}${unasked}`} key={pickedS.storyline.id}>
                 <div className="upd-meta"><span className="row" style={{ gap: "6px 10px" }}><Standing s={pickedS} /></span><span className="muted small">j / k: next, previous</span></div>
                 {home && <button type="button" className="linkish back" onClick={() => choose(measureKey(home))}>Back to its official measure</button>}
                 <h3 className="upd-title">{title(pickedS)}</h3>
@@ -1627,8 +1631,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
       ) : <>{hero}{notices}{lists}</>}
       {(shown.length > 0 || nm > 0) && data && (
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
-          <button type="button" className="btn-outline sm" onClick={copyShort} title={`One line per ${nm ? "measure and update" : "update"}, for an email`}>{copied === "short" ? "Copied" : "Copy short list"}</button>
-          <button type="button" className="btn-outline sm" onClick={copyAll} title="The whole page as text, for an email">{copied === "all" ? "Copied" : "Copy all as text"}</button>
+          <button type="button" className="btn-outline sm" onClick={copyShort} title={`One line per ${nm ? "measure and update" : "update"}, for an email`}>{copied === "short" ? <span className="swap">Copied</span> : "Copy short list"}</button>
+          <button type="button" className="btn-outline sm" onClick={copyAll} title="The whole page as text, for an email">{copied === "all" ? <span className="swap">Copied</span> : "Copy all as text"}</button>
         </div>
       )}
       {data?.note && <p className="muted s15" style={{ margin: 0 }}>{data.note}</p>}

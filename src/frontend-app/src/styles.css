@@ -58,10 +58,15 @@
   --land: #e3e3e6;
   --land-edge: #f7f7f7;
   --lane: #b9b9be;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -10px rgba(0, 0, 0, 0.09);
-  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 16px -6px rgba(0, 0, 0, 0.1);
-  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.05), 0 22px 48px -14px rgba(0, 0, 0, 0.16);
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* a floating surface: a hairline that draws its edge, a contact shadow, a mid one, and the soft one it floats on */
+  --ring: rgba(0, 0, 0, 0.04);
+  --shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 10px -4px rgba(0, 0, 0, 0.04), 0 12px 32px -10px rgba(0, 0, 0, 0.09);
+  --shadow-pill: 0 0 0 1px var(--ring), 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 16px -6px rgba(0, 0, 0, 0.1);
+  --shadow-lift: 0 0 0 1px var(--ring), 0 2px 4px rgba(0, 0, 0, 0.05), 0 8px 18px -8px rgba(0, 0, 0, 0.08), 0 22px 48px -14px rgba(0, 0, 0, 0.16);
+  /* motion (the last section of this file): three curves, and no other */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* what comes in, and what answers a press: quick off the mark */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* what travels across the screen */
+  --ease-sine: cubic-bezier(0.37, 0, 0.63, 1);       /* a slow pulse, with no start or stop to notice */
   color-scheme: light;
 }
 
@@ -109,9 +114,11 @@
   --land: #232326;
   --land-edge: #141415;
   --lane: #6b6b72;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -10px rgba(0, 0, 0, 0.6);
-  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.55);
-  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.45), 0 22px 48px -14px rgba(0, 0, 0, 0.75);
+  /* on a dark canvas a shadow hardly shows: the hairline is light, and it is what lifts a surface */
+  --ring: rgba(255, 255, 255, 0.07);
+  --shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -10px rgba(0, 0, 0, 0.6);
+  --shadow-pill: 0 0 0 1px var(--ring), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 0 0 1px var(--ring), 0 2px 4px rgba(0, 0, 0, 0.45), 0 22px 48px -14px rgba(0, 0, 0, 0.75);
   color-scheme: dark;
 }
 
@@ -124,10 +131,15 @@ html, body {
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+/* a phone turned on its side keeps the type's size; a press shows on the control itself, not as a grey box over it;
+   and the scroll bar is there from the start, so the page does not step sideways when its content arrives */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; overflow-y: scroll; }
+::selection { background: color-mix(in srgb, var(--main) 30%, transparent); }
 body { margin: 0; font-size: 15px; line-height: 23px; }
 a { color: var(--link); text-underline-offset: 2px; text-decoration-thickness: 1px; }
-a:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { a:hover { color: var(--ink); } }
 :focus-visible { outline: 2.5px solid var(--main); outline-offset: 2px; border-radius: 8px; }
 button { font: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -157,6 +169,9 @@ button { font: inherit; }
 .h3 { margin: 0; font-weight: 600; font-size: 16.5px; line-height: 23px; }
 .big { font-weight: 600; font-size: 17px; }
 .mid { font-weight: 600; font-size: 16px; }
+/* a heading breaks into lines of like length; a paragraph does not leave one word on its last line */
+.h1-onboard, .h2, .h3, .upd-title, .mrow-title, .card-title, .todo-title, .hero-sentence, .vf-report-title { text-wrap: balance; }
+.lede, .upd-you, .upd-detail p, .vf-explain, .vf-tie, .vf-says, .landed, .how-card dd, .how-flow p, .news-read { text-wrap: pretty; }
 
 /* ---- the top line: the name and the reader's trade. The pages are in the dock at the foot of the window ---- */
 .topbar-in { max-width: 1080px; margin: 0 auto; padding: 18px clamp(16px, 4vw, 32px) 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
@@ -164,11 +179,13 @@ body:has(.news-split) .topbar-in { max-width: 1360px; }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 17px; }
 .brand:hover { color: var(--ink); }
 .trade-pill { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px 0 11px; border-radius: 999px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pill); font-size: 13.5px; font-weight: 600; text-decoration: none; }
-.trade-pill:hover { color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+/* the pills that move the reader about are controls: a double press does not pick up their words */
+.trade-pill, .subnav a, .tier, .seg-btn { -webkit-user-select: none; user-select: none; }
+@media (hover: hover) and (pointer: fine) { .trade-pill:hover { color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); } }
 .trade-pill[aria-current="page"] { background: var(--invert); color: var(--on-invert); }
-.dock { position: fixed; z-index: 30; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--navy) 93%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.36), 0 2px 6px rgba(0, 0, 0, 0.14); white-space: nowrap; }
+.dock { position: fixed; z-index: 30; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--navy) 93%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.36), 0 2px 6px rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.09); white-space: nowrap; -webkit-user-select: none; user-select: none; }
 .dock a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px 0 12px; border-radius: 999px; color: var(--on-navy-muted); font-size: 14px; font-weight: 500; text-decoration: none; }
-.dock a:hover { color: var(--on-navy); }
+@media (hover: hover) and (pointer: fine) { .dock a:hover { color: var(--on-navy); } }
 .dock a[aria-current="page"] { background: rgba(255, 255, 255, 0.16); color: var(--on-navy); font-weight: 600; }
 .dock :focus-visible { outline-color: #ffffff; border-radius: 999px; }
 .dock-icon { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -182,14 +199,14 @@ body:has(.news-split) .topbar-in { max-width: 1360px; }
 
 /* ---- buttons: pills that float, as the cards do ---- */
 .btn-outline { font-size: 13.5px; font-weight: 600; min-height: 38px; padding: 0 15px; background: var(--surface); color: var(--ink); border: 0; border-radius: 999px; box-shadow: var(--shadow-pill); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
-.btn-outline:hover { color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .btn-outline:hover { color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); } }
 .btn-outline:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-outline.sm { font-size: 13px; min-height: 34px; padding: 0 13px; }
 .btn-ink { font-size: 13.5px; font-weight: 600; min-height: 38px; padding: 0 17px; background: var(--invert); color: var(--on-invert); border: 0; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
-.btn-ink:hover { color: var(--on-invert); opacity: 0.9; }
+@media (hover: hover) and (pointer: fine) { .btn-ink:hover { color: var(--on-invert); opacity: 0.9; } }
 .btn-ink:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-hero { align-self: flex-start; font-size: 15px; font-weight: 600; min-height: 48px; padding: 0 24px; border-radius: 999px; background: var(--invert); color: var(--on-invert); border: 0; cursor: pointer; box-shadow: var(--shadow-pill); }
-.btn-hero:hover:not(:disabled) { opacity: 0.9; }
+@media (hover: hover) and (pointer: fine) { .btn-hero:hover:not(:disabled) { opacity: 0.9; } }
 .btn-hero:disabled { background: var(--off); color: var(--muted); box-shadow: none; cursor: not-allowed; }
 .btn-hero[aria-busy="true"] { cursor: progress; }   /* only while a reading is on its way */
 .btn-ghost { font-weight: 600; font-size: 13.5px; min-height: 38px; padding: 0 15px; border-radius: 999px; background: transparent; color: var(--ink); border: 0; box-shadow: inset 0 0 0 1px var(--edge); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
@@ -216,7 +233,7 @@ body:has(.news-split) .topbar-in { max-width: 1360px; }
 .chip.inset { background: var(--inset); }
 .chip.on-hero { background: var(--inset); color: var(--ink); }
 .chip.btn { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; color: var(--ink); border: 0; border-radius: 999px; padding: 3px 11px; background: var(--inset); font-weight: 600; }
-.chip.btn:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .chip.btn:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
 .chip.official { display: inline-flex; align-items: center; gap: 5px; background: var(--main-tint); color: var(--link); font-weight: 600; }
 .chip.rate { background: var(--ink); color: var(--surface); font-weight: 600; }
 .seal-icon { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -248,7 +265,8 @@ body:has(.news-split) .topbar-in { max-width: 1360px; }
 
 /* a probability as a capsule; the faint ticks are where the words change (10, 33, 66, 90%) */
 .meter { position: relative; display: inline-block; width: 56px; height: 8px; margin-right: 8px; border-radius: 999px; background: var(--off); overflow: hidden; vertical-align: baseline; flex: none; }
-.meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--main); }
+/* the fill is as wide as the capsule and slid in from the left (visual.tsx): a change moves it, and lays nothing out */
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 999px; background: var(--main); }
 .meter b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--surface); opacity: 0.7; }
 .meter.wide { width: 112px; height: 10px; margin-right: 0; }
 
@@ -289,7 +307,7 @@ body:has(.news-split) .topbar-in { max-width: 1360px; }
 .list > li + li { border-top: 1px solid var(--line); }
 .list-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px 0; color: var(--ink); text-decoration: none; }
 .list-row:hover { color: var(--ink); }
-.list-row:hover .row-title { text-decoration: underline; text-decoration-thickness: 1px; }
+@media (hover: hover) and (pointer: fine) { .list-row:hover .row-title { text-decoration: underline; text-decoration-thickness: 1px; } }
 .row-title { font-weight: 600; font-size: 15px; line-height: 22px; }
 .row-num { font-weight: 600; font-size: 17px; line-height: 24px; }
 .ranked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -303,7 +321,7 @@ body:has(.news-split) .topbar-in { max-width: 1360px; }
 .ev-list > li { border-top: 1px solid var(--line); }
 .ev-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 10px 0; color: var(--ink); text-decoration: none; }
 .ev-row:hover { color: var(--ink); }
-.ev-row:hover .ev-head { text-decoration: underline; text-decoration-thickness: 1px; }
+@media (hover: hover) and (pointer: fine) { .ev-row:hover .ev-head { text-decoration: underline; text-decoration-thickness: 1px; } }
 .ev-date { flex: none; width: 96px; color: var(--muted); font-size: 14px; }
 
 /* ---- dots and ladder ---- */
@@ -318,7 +336,7 @@ body:has(.news-split) .topbar-in { max-width: 1360px; }
 
 /* ---- segmented buttons ---- */
 .seg-btn { min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 0; box-shadow: var(--shadow-pill); cursor: pointer; font-weight: 600; font-size: 13.5px; }
-.seg-btn:hover { box-shadow: 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .seg-btn:hover { box-shadow: 0 0 0 1.5px var(--ink); } }
 .seg-btn[aria-pressed="true"] { background: var(--invert); color: var(--on-invert); box-shadow: none; }
 
 /* ---- forms: a field is white on the canvas and grey inside a card ---- */
@@ -343,7 +361,7 @@ select.input { padding: 0 12px; }
 .key-sq { width: 9px; height: 9px; background: var(--ink); flex: none; }
 .key-dia { width: 7px; height: 7px; border: 1.5px solid var(--ink); transform: rotate(45deg); flex: none; }
 .bar { height: 12px; border-radius: 999px; background: var(--off); overflow: hidden; }
-.bar > div { height: 12px; border-radius: 999px; background: var(--main); }
+.bar > div { width: 100%; height: 12px; border-radius: 999px; background: var(--main); }
 .bar.ink > div { background: var(--ink); border-radius: 0; }
 .data-table { width: 100%; min-width: 460px; border-collapse: collapse; font-size: 14px; }
 .data-table th { text-align: left; padding: 8px 12px 8px 0; font-size: 12.5px; font-weight: 500; color: var(--muted); vertical-align: bottom; }
@@ -356,6 +374,7 @@ details.card { padding: 16px 22px; }
 
 .footer { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; padding: 16px 0 0; border-top: 1px solid var(--line); }
 .skeleton { background: var(--surface); border-radius: 16px; min-height: 120px; opacity: 0.55; }
+@keyframes skeleton-pulse { 50% { opacity: 0.3; } }
 
 @media (max-width: 640px) {
   .list { padding: 4px 16px; }
@@ -373,13 +392,14 @@ details.card { padding: 16px 22px; }
 .onboard-side .btn-hero { min-height: 52px; font-size: 16px; }
 .question { box-shadow: 0 0 0 2px var(--main), var(--shadow); gap: 8px; }
 .answer { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 0; background: var(--inset); color: var(--ink); cursor: pointer; font: inherit; font-size: 15px; text-align: left; }
-.answer:hover, .answer:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.answer:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .answer:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 8px; background: var(--inset); font-size: 14px; }
 .tag.inferred { background: transparent; box-shadow: inset 0 0 0 1px var(--edge); }
 .tag.flag { background: var(--flag); color: var(--on-flag); }
 .tag.flag .src { color: inherit; opacity: 0.8; }
 .tag .x { width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
-.tag .x:hover { background: var(--surface); }
+@media (hover: hover) and (pointer: fine) { .tag .x:hover { background: var(--surface); } }
 .src { font-size: 12px; color: var(--muted); }
 .profile-card, .preview-card { padding: 20px 22px; gap: 16px; }
 .preview-card .list { padding: 0; background: transparent; box-shadow: none; }
@@ -396,13 +416,14 @@ details.card { padding: 16px 22px; }
 .presets { list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
 .presets > li + li { border-top: 1px solid var(--line); }
 .preset { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 11px 18px; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
-.preset:hover, .preset:focus-visible { background: var(--inset); }
+.preset:focus-visible { background: var(--inset); }
+@media (hover: hover) and (pointer: fine) { .preset:hover { background: var(--inset); } }
 .trade-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .trade-items li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .trade-items .x { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
-.trade-items .x:hover { background: var(--inset); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .trade-items .x:hover { background: var(--inset); color: var(--ink); } }
 .saved-trade { text-align: left; font-weight: 400; text-decoration: none; }
-.saved-trade:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .saved-trade:hover { text-decoration: underline; } }
 
 /* ---- How it works (/how) ---- */
 .how-input { width: 100%; font: inherit; font-size: 15px; padding: 10px 13px; border-radius: 12px; border: 0; background: var(--inset); color: var(--ink); resize: vertical; }
@@ -471,7 +492,7 @@ details.live-strip[open] > p { max-width: 72ch; padding: 0 4px; }
 /* ---- the row of pills under the top line on the US-measure pages ---- */
 .subnav { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13.5px; }
 .subnav a { display: flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-pill); color: var(--ink); font-weight: 600; text-decoration: none; }
-.subnav a:hover { box-shadow: 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .subnav a:hover { box-shadow: 0 0 0 1.5px var(--ink); } }
 .subnav a[aria-current="page"] { background: var(--invert); color: var(--on-invert); box-shadow: none; }
 .subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .subbar .subnav { flex: 1 1 100%; }
@@ -501,7 +522,7 @@ details.live-strip[open] > p { max-width: 72ch; padding: 0 4px; }
 .tier.loose::before { background: var(--s0); }
 .tier.single::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--info); }
 .tier.over::before { background: transparent; box-shadow: inset 0 0 0 2px var(--off); }
-a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); } }
 
 /* a group of rows: its colour, its name, how many */
 .tier-group { scroll-margin-top: 16px; }
@@ -527,7 +548,7 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .upd.tier-loose, .upd.tier-single, .upd.tier-over { --tone: var(--info); --tone-ink: var(--muted); }
 .upd > summary { list-style: none; cursor: pointer; padding: 16px 18px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; }
 .upd > summary::-webkit-details-marker { display: none; }
-.upd > summary:hover .upd-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .upd > summary:hover .upd-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
 .upd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; color: var(--muted); }
 .upd-date { margin-left: auto; white-space: nowrap; }
 .kind { display: inline-flex; align-items: center; gap: 5px; }
@@ -573,10 +594,11 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .info-btn { position: relative; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.3px var(--edge); color: var(--muted); display: grid; place-items: center; font-family: var(--text); font-size: 10.5px; line-height: 1; font-weight: 700; font-style: normal; letter-spacing: 0; cursor: help; flex: none; }
 .info-btn::before { content: "i"; }
 .info-btn::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }   /* a larger target than the mark */
-.info-btn:hover, .info-btn:focus-visible { box-shadow: inset 0 0 0 1.3px var(--ink); color: var(--ink); }
+.info-btn:focus-visible { box-shadow: inset 0 0 0 1.3px var(--ink); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .info-btn:hover { box-shadow: inset 0 0 0 1.3px var(--ink); color: var(--ink); } }
 .info-btn:focus-visible { border-radius: 50%; }
 .info-btn[aria-expanded="true"] { background: var(--ink); box-shadow: none; color: var(--surface); }
-.info-pop { position: fixed; z-index: 60; left: 0; top: 0; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: 11px 13px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), var(--shadow-lift); font-family: var(--text); font-size: 13px; line-height: 19px; font-weight: 400; letter-spacing: 0; text-align: left; white-space: normal; pointer-events: none; }
+.info-pop { position: fixed; z-index: 60; left: 0; top: 0; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: 11px 13px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lift); font-family: var(--text); font-size: 13px; line-height: 19px; font-weight: 400; letter-spacing: 0; text-align: left; white-space: normal; pointer-events: none; }
 .info-pop b { font-weight: 600; }
 .info-pop .ip { display: block; }
 .info-pop .ip + .ip { margin-top: 7px; }
@@ -633,7 +655,8 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .mread-kv > dd.mv-dates { flex-direction: column; align-items: stretch; gap: 3px; }
 .mv > summary { cursor: pointer; list-style: none; text-decoration: underline dotted var(--edge); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .mv > summary::-webkit-details-marker { display: none; }
-.mv > summary:hover, .mv[open] > summary { text-decoration-color: var(--main); }
+.mv[open] > summary { text-decoration-color: var(--main); }
+@media (hover: hover) and (pointer: fine) { .mv > summary:hover { text-decoration-color: var(--main); } }
 .mv[open] { flex-basis: 100%; }
 .mv-cite { margin: 6px 0 4px; }
 .mv-cite blockquote { margin: 0; padding: 1px 0 1px 12px; border-left: 2px solid var(--main); font-size: 13.5px; line-height: 20px; overflow-wrap: anywhere; }
@@ -699,12 +722,21 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 
 /* ---- the route map: the page's backdrop. Grey land on the canvas, no frame, fading out at its edges; the lanes
    and the places are the only colour, and each place is a white pill ---- */
+/* the names are in a layer of their own that clips, so one that has travelled out of the view is not on the page (it
+   is a little larger than the map, so a label at the edge keeps its shadow; the bubble is outside it and is never
+   cut). Each name sits at the corner of a layer the size of the map (.routemap-at), which RouteMap.tsx moves by a
+   share of its own size: nothing is laid out when it moves, and when the window is resized the name is where the map
+   is at once (the share has not changed) */
 .routemap-frame { position: relative; width: 100%; }
+.routemap-names { position: absolute; inset: -10px; overflow: clip; pointer-events: none; }
+.routemap-at { position: absolute; inset: 10px; }
 .routemap-frame svg { display: block; width: 100%; height: 100%; overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 82%, transparent), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 82%, transparent), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
   mask-composite: intersect; }
+/* the land and the lanes, as one group: RouteMap.tsx moves and scales it about the map's own origin */
+.routemap-cam { transform-box: view-box; transform-origin: 0 0; }
 .routemap-land { fill: var(--land); stroke: var(--land-edge); stroke-width: 0.6px; vector-effect: non-scaling-stroke; }
 .routemap-line { fill: none; stroke: var(--lane); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .routemap-line.none { stroke-dasharray: 3 5; }
@@ -712,12 +744,12 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .routemap-line.act { stroke: var(--s3); stroke-width: 2.5px; }
 .routemap-frame g.dim .routemap-line { opacity: 0.25; }
 .routemap-hit { fill: none; stroke: transparent; stroke-width: 16px; vector-effect: non-scaling-stroke; pointer-events: stroke; }
-.routemap-place, .routemap-choke { position: absolute; transform: translate(-5px, -50%); display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; color: var(--ink); white-space: nowrap; }
+.routemap-place, .routemap-choke { position: absolute; left: 0; top: 0; transform: translate(-5px, -50%); display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; color: var(--ink); white-space: nowrap; }
 .routemap-place { pointer-events: none; }
 .routemap-place i { width: 10px; height: 10px; border-radius: 50%; background: var(--main); box-shadow: 0 0 0 4px color-mix(in srgb, var(--main) 22%, transparent); flex: none; }
 .routemap-place b { padding: 2px 9px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-pill); font-weight: 600; }
 .routemap-place.home b { background: var(--invert); color: var(--on-invert); box-shadow: none; }
-.routemap-choke { background: none; border: 0; padding: 6px 4px 6px 0; margin: 0; font: inherit; font-size: 12px; cursor: default; }
+.routemap-choke { background: none; border: 0; padding: 6px 4px 6px 0; margin: 0; font: inherit; font-size: 12px; cursor: default; pointer-events: auto; }
 .routemap-choke i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px var(--lane); flex: none; }
 .routemap-choke.watch i { box-shadow: inset 0 0 0 2px var(--s2); }
 .routemap-choke.act i { background: var(--s3); box-shadow: 0 0 0 4px color-mix(in srgb, var(--s3) 24%, transparent); }
@@ -725,13 +757,13 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .routemap-choke em { font-style: normal; color: var(--soon-ink); }
 .routemap-choke.act em { color: var(--act-ink); }
 .routemap-choke[class*="act"], .routemap-choke[class*="watch"] { cursor: pointer; }
-.routemap-choke[class*="act"]:hover span, .routemap-choke[class*="watch"]:hover span { box-shadow: 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .routemap-choke[class*="act"]:hover span, .routemap-choke[class*="watch"]:hover span { box-shadow: 0 0 0 1.5px var(--ink); } }
 .routemap-reset { position: absolute; right: 10px; bottom: 12px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-pill); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.routemap-reset:hover { box-shadow: 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .routemap-reset:hover { box-shadow: 0 0 0 1.5px var(--ink); } }
 .routemap-frame g.press { cursor: pointer; }
 /* what is on a lane or at a strait, beside the pointer: its name, how it runs, and a line per standing in the line's
    own colour. Never the updates themselves: those are the rows under the map */
-.routemap-pop { position: absolute; z-index: 6; left: 0; top: 0; display: flex; flex-direction: column; gap: 3px; width: max-content; max-width: min(300px, calc(100% - 8px)); padding: 9px 12px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), var(--shadow-lift); font-size: 12.5px; line-height: 18px; pointer-events: none; }
+.routemap-pop { position: absolute; z-index: 6; left: 0; top: 0; display: flex; flex-direction: column; gap: 3px; width: max-content; max-width: min(300px, calc(100% - 8px)); padding: 9px 12px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lift); font-size: 12.5px; line-height: 18px; pointer-events: none; }
 .routemap-pop b { font-weight: 600; }
 .routemap-pop .sub { color: var(--muted); }
 .routemap-pop .r { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 8px; align-items: start; }
@@ -742,7 +774,8 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 /* the key to the lines and dots: behind a mark at the map's foot, as "All lanes" is at its other corner */
 .routemap-info { position: absolute; left: 10px; bottom: 12px; margin: 0; }
 .routemap-info .info-btn { width: 26px; height: 26px; background: var(--surface); box-shadow: var(--shadow-pill); color: var(--ink); font-size: 13px; }
-.routemap-info .info-btn:hover, .routemap-info .info-btn:focus-visible { box-shadow: 0 0 0 1.5px var(--ink); }
+.routemap-info .info-btn:focus-visible { box-shadow: 0 0 0 1.5px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .routemap-info .info-btn:hover { box-shadow: 0 0 0 1.5px var(--ink); } }
 .routemap-info .info-btn[aria-expanded="true"] { background: var(--invert); color: var(--on-invert); box-shadow: none; }
 .info-pop .routemap-key { display: flex; flex-direction: column; gap: 4px; }
 .routemap-key > span { display: inline-flex; align-items: center; gap: 8px; }
@@ -811,7 +844,7 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .mrow.tone-watch { --tone: var(--watch); --tone-ink: var(--watch-ink); }
 .mrow > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 0 18px; padding: 16px 18px; }
 .mrow > summary::-webkit-details-marker { display: none; }
-.mrow > summary:hover .mrow-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .mrow > summary:hover .mrow-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
 .mrow-when { display: flex; flex-direction: column; gap: 1px; padding-right: 12px; border-right: 2px solid var(--tone); font-variant-numeric: tabular-nums; }
 .mrow-when .k { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
 .mrow-when .d { margin-top: 2px; font-size: 22px; line-height: 26px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
@@ -827,6 +860,9 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .mrow[open] .upd-open .closed, .mrow:not([open]) .upd-open .opened { display: none; }
 .news-split .mrow.pick .upd-open { display: none; }
 .news-split .ledger > li:has(.mrow.sel) { border-radius: 14px; box-shadow: inset 0 0 0 2px var(--main); }
+/* ... and where the row sits in the sheet's corners, the ring takes the sheet's own curve */
+.news-split .ledger > li:first-child:has(.mrow.sel) { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+.news-split .ledger > li:last-child:has(.mrow.sel) { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
 .m-detail { --tone: inherit; }
 .m-lanes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
 .m-lanes li { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: start; }
@@ -840,14 +876,16 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .updates.nested > li { box-shadow: inset 0 0 0 1px var(--line); }
 .side-detail .linkish.back { align-self: flex-start; margin: 0 20px; font-size: 13px; }
 /* unconfirmed news: closed until asked for, and outlined in dashes, as the "No official document yet" chip is */
-.unconfirmed { border-radius: 16px; border: 1px dashed var(--edge); padding: 14px 18px; }
+details.unconfirmed { border-radius: 16px; border: 1px dashed var(--edge); padding: 14px 18px; }
+/* its pill in the line of counts is dashed too, and otherwise a pill like the others */
+.tier.unconfirmed { border: 1px dashed var(--edge); padding: 0 13px 0 11px; }
 /* a long group of thin evidence (one report each, goods not named, over) and the lanes' index: closed until asked
    for too, in a plain outline. Its line says what is inside and how much */
 .folded { border-radius: 16px; box-shadow: inset 0 0 0 1px var(--edge); padding: 14px 18px; }
 .unconfirmed > summary, .folded > summary { list-style: none; cursor: pointer; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .unconfirmed > summary::-webkit-details-marker, .folded > summary::-webkit-details-marker { display: none; }
 /* (not while the pointer is on the summary's mark: the mark is its own control) */
-.unconfirmed > summary:hover:not(:has(.info-btn:hover)) .h2, .folded > summary:hover:not(:has(.info-btn:hover)) .h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .unconfirmed > summary:hover:not(:has(.info-btn:hover)) .h2, .folded > summary:hover:not(:has(.info-btn:hover)) .h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
 .unc-open { flex: none; font-size: 13px; font-weight: 500; line-height: 25px; color: var(--link); }
 .unconfirmed[open] > summary, .folded[open] > summary { margin-bottom: 14px; }
 /* how often reports like these got an official document: said once, for the whole group, so it stands out there: a
@@ -866,7 +904,7 @@ a.tier:hover { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
    Nothing opens: an alert is short enough to read whole ---- */
 .arow { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 0 18px; padding: 16px 18px; }
 .arow .upd-open { text-decoration: none; }
-.arow .upd-open:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .arow .upd-open:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
 .a-measures { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-width: 76ch; font-size: 14.5px; line-height: 21px; }
 .a-docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; max-width: 80ch; font-size: 13.5px; line-height: 20px; }
 .a-docs li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; align-items: baseline; }
@@ -911,7 +949,7 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
 .more-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-size: 13px; line-height: 19px; font-weight: 400; text-align: left; cursor: pointer; }
 .more-btn::before { content: ""; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; flex: none; }
 .more-btn[aria-expanded="true"]::before { transform: rotate(90deg); }
-.more-btn:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .more-btn:hover { color: var(--ink); } }
 .more-btn[aria-expanded="true"] { color: var(--ink); font-weight: 600; }
 .more-read { display: inline-flex; align-items: center; }
 .more-note { margin: 6px 0 0; }
@@ -943,7 +981,7 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
 .forecast-docs { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 19px; }
 .forecast-docs li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .forecast-docs a { text-decoration: none; }
-.forecast-docs a:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .forecast-docs a:hover { text-decoration: underline; } }
 
 /* ---- the key to the stage colours, on the first page and on How it works ---- */
 .stage-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
@@ -974,27 +1012,6 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
 .how-groups { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px 24px; }
 .how-groups li { display: grid; grid-template-columns: 12px 1fr; gap: 2px 10px; align-items: center; align-content: start; font-size: 14px; line-height: 21px; }
 .how-groups li span { grid-column: 2; color: var(--muted); }
-
-/* ---- motion: what changed says so. A card that opens comes into focus; a count settles; the dots of a record fall
-   into place; the map travels (in RouteMap). None of it runs for a reader who asked for less motion. ---- */
-@keyframes blur-in { from { opacity: 0; filter: blur(8px); transform: translateY(6px); } }
-@keyframes fade-in { from { opacity: 0; } }
-@keyframes dot-in { from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.2); } }
-@media (prefers-reduced-motion: no-preference) {
-  .dock a, .seg-btn, .btn-ink, .btn-outline, .btn-hero, .tier, .preset, .subnav a, .trade-pill, .chip.btn { transition: background-color 0.16s var(--ease), color 0.16s var(--ease), box-shadow 0.16s var(--ease), opacity 0.16s var(--ease); }
-  .updates > li { transition: box-shadow 0.22s var(--ease); }
-  .updates > li:hover { box-shadow: var(--shadow-lift); }
-  .news-split .updates > li:has(.upd.sel):hover { box-shadow: 0 0 0 2px var(--main), var(--shadow-lift); }
-  .live-dot:not(.late):not(.off) { animation: live-pulse 2.4s ease-in-out infinite; }
-  .side-detail, .asof-panel, .upd[open] > .upd-detail, .mrow[open] > .upd-detail { animation: blur-in 0.34s var(--ease) both; }
-  .routemap-place, .routemap-choke, .routemap-reset, .routemap-info { animation: fade-in 0.45s 0.35s var(--ease) both; }
-  .info-pop, .routemap-pop { animation: fade-in 0.14s var(--ease) both; }
-  .info-btn { transition: background-color 0.16s var(--ease), color 0.16s var(--ease), box-shadow 0.16s var(--ease); }
-  .more-btn::before { transition: transform 0.16s var(--ease); }
-  .routemap-frame g .routemap-line { transition: opacity 0.4s var(--ease); }
-  .dotgrid i { animation: dot-in 0.55s var(--ease) both; animation-delay: calc(var(--i, 0) * 1.2ms); }
-  .meter i, .bar > div { transition: width 0.5s var(--ease); }
-}
 
 /* ---- Check a report (/verify): the form, the steps as they happen, and the answer as one sheet of rows. On the
  * sheet, yellow marks the report's own words and sky the official document's; a measure's row takes its stage's tone ---- */
@@ -1048,7 +1065,7 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
 .vf-how > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 18px; padding: 14px 18px; border-radius: 0 0 16px 16px; }
 .vf-how > summary::-webkit-details-marker { display: none; }
 .vf-how > summary .vf-key { border-right-color: transparent; }
-.vf-how > summary:hover .upd-open { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .vf-how > summary:hover .upd-open { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
 .vf-how[open] .upd-open .closed, .vf-how:not([open]) .upd-open .opened { display: none; }
 .vf-how-body { display: flex; flex-direction: column; gap: 12px; padding: 2px 18px 18px 168px; }
 .vf-dropped { margin: 0; padding-left: 18px; color: var(--muted); }
@@ -1084,8 +1101,142 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
   .vf-compare td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
   .vf-compare td:last-child { grid-row: 1; grid-column: 2; }
 }
+
+/* ---- motion ----
+   What moves, and why. Each rule below answers one of four needs: a press is felt (the control gives a little); what
+   opens comes from where it was asked for; the map travels to a place instead of cutting to it; and what arrives on
+   its own (a step of a check, a number that changed) is seen to arrive. Nothing moves to decorate.
+
+   What holds throughout:
+   · A key gets no motion. j and k step through the list, Tab moves the focus, Enter opens a row, Escape closes a
+     bubble: each happens at once, colours included. motion.ts marks the root element with data-input="keys" while
+     the reader's last action was a key. (What arrives seconds after a key, a check's answer or a sentence read,
+     still arrives as below: it answers the wait, not the key.)
+   · Only transform and opacity move, so nothing is laid out again while it moves. Beside them, a small control's
+     colours and its ring cross over on a hover, and one word ("Copied") comes into focus: painted again, never
+     laid out again.
+   · What opens is a transition from an entry style, not a keyframe animation: pressed again half-way, it turns round
+     from where it is. Keyframes are kept for the three pulses, which loop.
+   · An ordinary control moves for under 300ms. Two things take longer, and say why: the map's travel, and the names
+     that wait for it.
+   · A page is simply there when it opens: nothing comes in with it.
+   · With "reduce motion" set, fades and colours stay and movement goes.
+   · A hover changes a control only where a pointer can hover: each :hover rule that changes one is inside that
+     query (the four outside it only keep a link's own colour). */
+
+/* -- controls: colours cross over on a hover. Under a press a control gives by 3%, and it comes back a little faster
+   than it went (the press is the reader's, the release is ours) */
+:where(.dock a, .btn-outline, .btn-ink, .btn-hero, .btn-ghost, .open-btn, .seg-btn, .subnav a, .trade-pill, a.tier, .chip.btn, .answer, .routemap-reset, .banner button, details.live-strip > summary, .preset) {
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, opacity 150ms ease, transform 120ms var(--ease-out);
+}
+.info-btn, .more-btn, .tag .x, .trade-items .x { transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
+.routemap-choke span { transition: box-shadow 150ms ease, transform 120ms var(--ease-out); }
 @media (prefers-reduced-motion: no-preference) {
-  .vf-trail li.now::before { animation: vf-pulse 1.2s ease-in-out infinite; }
-  .vf-sheet { animation: blur-in 0.34s var(--ease) both; }
+  :where(.dock a, .btn-outline, .btn-ink, .btn-hero, .btn-ghost, .open-btn, .seg-btn, .subnav a, .trade-pill, a.tier, .chip.btn, .answer, .routemap-reset, .banner button, details.live-strip > summary):active:not(:disabled) { transform: scale(0.97); transition-duration: 160ms; }
+  .more-btn::before { transition: transform 160ms var(--ease-out); }      /* the mark of a "show more" turns to point down */
+  .routemap-choke:active span { transform: scale(0.97); transition-duration: 160ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.dock a, .btn-outline, .btn-ink, .btn-hero, .btn-ghost, .open-btn, .seg-btn, .subnav a, .trade-pill, a.tier, .chip.btn, .answer, .routemap-reset, .banner button, details.live-strip > summary):active:not(:disabled) { opacity: 0.8; }
+}
+
+/* -- a card under the pointer lifts. The deeper shadow is drawn once, on a layer of its own, and only that layer's
+   opacity changes: the card itself is not painted again */
+.updates > li { position: relative; }
+.updates > li::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--shadow-lift); opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
+@media (hover: hover) and (pointer: fine) { .updates > li:hover::after { opacity: 1; } }
+
+/* -- the panel beside the list stays where it is: only what it holds (the update just picked) fades in and rises a
+   few pixels into place. What a check answers comes the same way, as one sheet */
+.side-detail > * { transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.side-detail.unasked > * { transition: none; }      /* the first of the list, when the page opens: there with the page */
+.vf-sheet { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+/* a step of a running check, and a good we have just read in the reader's own words: each as it arrives; a few
+   that arrive together follow one another closely */
+.vf-trail.live > li:not(.now), .onboard-side .trade-items > li { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.onboard-side .trade-items > li:nth-child(2) { transition-delay: 40ms; }
+.onboard-side .trade-items > li:nth-child(3) { transition-delay: 70ms; }
+.onboard-side .trade-items > li:nth-child(n + 4) { transition-delay: 100ms; }
+/* what we understood, while the sentence is read again: it dims, and comes back */
+.trade-read { transition: opacity 150ms ease; }
+@starting-style {
+  .side-detail > *, .vf-sheet, .vf-trail.live > li:not(.now), .onboard-side .trade-items > li { opacity: 0; }
+}
+
+/* -- a bubble (the "i" mark's, the map's, the date picker) grows out of what was pointed at: Info.tsx and
+   RouteMap.tsx set the point it grows from. The first bubble waits for the pointer to settle; one asked for straight
+   after another is there at once (data-instant) */
+.info-pop, .routemap-pop { transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out); }
+.asof-panel { transform-origin: top right; transition: opacity 170ms var(--ease-out), transform 170ms var(--ease-out); }
+.info-pop[data-instant], .routemap-pop[data-instant] { transition: none; }
+@starting-style {
+  .info-pop, .routemap-pop, .asof-panel { opacity: 0; }
+}
+
+/* -- a row, a fold, a "show more": what it held comes down from under its line. It closes at once */
+details::details-content { opacity: 0; }
+details[open]::details-content { opacity: 1; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+
+/* -- "Copied": the word that confirms a press comes into focus; the button's own words come back at once */
+.swap { display: inline-block; transition: opacity 200ms ease, filter 200ms ease; }
+@starting-style {
+  .swap { opacity: 0; filter: blur(2px); }
+}
+
+/* -- the map. When the page opens it is simply there, as the rest of the page is. When an
+   update is picked the view travels to its lane or its strait (RouteMap.tsx): the land and lanes are one group that
+   is moved and scaled, and each name is moved by the same amount over the same time, so a name stays on its dot all
+   the way. A name the view leaves goes at once; one it reaches waits for the map to arrive, then appears.
+   400ms, where a control gets under 300: a move across the world cut that short reads as a jump. */
+.routemap-line { transition: opacity 200ms ease; }
+/* "All lanes" comes in on `scale`, a property of its own: its press is on `transform`, and so comes back in 120ms as
+   every control's does */
+.routemap-reset { transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, opacity 160ms var(--ease-out), scale 160ms var(--ease-out), transform 120ms var(--ease-out); }
+.routemap-place, .routemap-choke { transition: opacity 150ms var(--ease-out), visibility 0s; }
+.routemap-place.out, .routemap-choke.out { opacity: 0; visibility: hidden; transition: opacity 100ms var(--ease-out), visibility 0s 100ms; }
+/* a label that must change sides for the new view (or two countries' names that part): it goes from its old place at
+   once and is on its new one when the map arrives. RouteMap.tsx marks the frame once it has been drawn (.settled),
+   so at the page's first sight every label is simply there */
+:where(.routemap-frame.settled) .routemap-place b { transition: opacity 150ms var(--ease-out); }
+:where(.routemap-frame.settled) .routemap-choke span { transition: box-shadow 150ms ease, transform 120ms var(--ease-out), opacity 150ms var(--ease-out); }
+@starting-style {
+  .routemap-reset, :where(.routemap-frame.settled) :is(.routemap-place b, .routemap-choke span) { opacity: 0; }
+}
+
+/* -- movement: only for a reader who has not asked for less of it */
+@media (prefers-reduced-motion: no-preference) {
+  details::details-content { transform: translateY(-4px); }
+  details[open]::details-content { transform: none; }
+  .routemap-cam { transition: transform 400ms var(--ease-in-out); }
+  .routemap-at { transition: translate 400ms var(--ease-in-out); }
+  /* the wait for the map */
+  .routemap-place, .routemap-choke { transition: opacity 150ms var(--ease-out) 250ms, visibility 0s; }
+  :where(.routemap-frame.settled) .routemap-place b { transition: opacity 150ms var(--ease-out) 250ms; }
+  :where(.routemap-frame.settled) .routemap-choke span { transition: box-shadow 150ms ease, transform 120ms var(--ease-out), opacity 150ms var(--ease-out) 250ms; }
+  /* a chance or a rate that changes while it is on the page: the fill slides to its new length */
+  .meter i, .bar > div { transition: transform 280ms var(--ease-in-out); }
+  /* the three pulses: the feed is live, a check is at work, a page is on its way */
+  .live-dot:not(.late):not(.off) { animation: live-pulse 2.4s var(--ease-sine) infinite; }
+  .vf-trail li.now::before { animation: vf-pulse 1.2s var(--ease-sine) infinite; }
+  .skeleton { animation: skeleton-pulse 1.5s var(--ease-sine) infinite; }
+  @starting-style {
+    .side-detail > *, .vf-trail.live > li:not(.now), .onboard-side .trade-items > li { transform: translateY(4px); }
+    .vf-sheet { transform: translateY(8px); }
+    .info-pop, .routemap-pop, .asof-panel { transform: scale(0.97); }
+    .routemap-reset { scale: 0.95; }
+  }
 }
 @keyframes vf-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+
+/* -- a key: at once. (These come last, so they win over the rules above.) Nothing a key reaches crosses over or
+   moves: not a control's colours when the focus lands on it, not what Enter opens or turns */
+:root[data-input="keys"] :is(.dock a, .btn-outline, .btn-ink, .btn-hero, .btn-ghost, .open-btn, .seg-btn, .subnav a, .trade-pill, a.tier, .chip.btn, .answer, .routemap-reset, .banner button, details.live-strip > summary, .preset, .info-btn, .more-btn, .tag .x, .trade-items .x,
+  .side-detail > *, .asof-panel, .info-pop, .routemap-pop, .routemap-cam, .routemap-at, .routemap-line, .routemap-place, .routemap-choke, .routemap-place b, .routemap-choke span, .swap, .meter i, .bar > div),
+:root[data-input="keys"] .more-btn::before,
+:root[data-input="keys"] details[open]::details-content { transition: none; }
+:root[data-input="keys"] :where(.dock a, .btn-outline, .btn-ink, .btn-hero, .btn-ghost, .open-btn, .seg-btn, .subnav a, .trade-pill, a.tier, .chip.btn, .answer, .routemap-reset, .banner button, details.live-strip > summary):active:not(:disabled),
+:root[data-input="keys"] .routemap-choke:active span { transform: none; }
+
+/* -- the theme: the whole page changes colour in one step. state.tsx marks the root for that one frame (motion.ts,
+   still): left to themselves the controls, which ease their colours, would trail the cards and the text by 150ms */
+:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { transition: none !important; }

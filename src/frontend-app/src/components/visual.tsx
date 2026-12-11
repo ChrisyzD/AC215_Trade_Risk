@@ -1,26 +1,27 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { byKeys, motionOk } from "../motion";
 
 /* Small pictures that stand beside the words and say the same thing faster. Each is hidden from assistive
  * technology: the status word, the percentage or the count next to it is the accessible text. */
 
-/** True where the reader has not asked for less motion (and false where it cannot be asked, as in the tests). */
-export function motionOk(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-}
+/** How long a count takes to reach a new value: long enough to be seen to change, short enough not to be waited for. */
+const COUNT_MS = 280;
 
-/** A number that counts to its value when it appears or changes, as a meter settles. The text is the number itself. */
+/** A number that is simply there when the page opens, and counts to its new value when it changes while the reader
+ *  is looking (a new batch of reports): the change is what is worth seeing. The text is the number itself. */
 export function Count({ n }: { n: number }) {
   const [shown, setShown] = useState(n);
-  const from = useRef(0);
+  const at = useRef(n);      // the number on the page now: a count overtaken by a newer value goes on from here
   useEffect(() => {
-    const a = from.current;
-    from.current = n;
-    if (!motionOk() || a === n) { setShown(n); return; }
+    const a = at.current;
+    const show = (v: number) => { at.current = v; setShown(v); };
+    if (a === n || !motionOk() || byKeys()) { show(n); return; }
     let raf = 0;
     const t0 = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / 700);
-      setShown(Math.round(a + (n - a) * (1 - Math.pow(1 - t, 3))));
+      const t = Math.min(1, (now - t0) / COUNT_MS);
+      show(Math.round(a + (n - a) * (1 - Math.pow(1 - t, 5))));      // the stylesheet's --ease-out, near enough
       if (t < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -39,12 +40,13 @@ export function StageRail({ at, large = false }: { at: number; large?: boolean }
   );
 }
 
-/** A probability as a bar, with ticks where the word scale changes (10, 33, 66 and 90%). */
+/** A probability as a bar, with ticks where the word scale changes (10, 33, 66 and 90%). The fill is the capsule's
+ *  full width, slid in from the left as far as the chance goes: a change slides it and lays nothing out again. */
 export function Meter({ p, wide = false }: { p: number; wide?: boolean }) {
   const w = Math.min(100, Math.max(3, Math.round(p * 100)));
   return (
     <span className={`meter${wide ? " wide" : ""}`} aria-hidden="true">
-      <i style={{ width: `${w}%` }} />
+      <i style={{ transform: `translateX(${w - 100}%)` }} />
       <b style={{ left: "10%" }} /><b style={{ left: "33%" }} /><b style={{ left: "66%" }} /><b style={{ left: "90%" }} />
     </span>
   );
@@ -74,7 +76,7 @@ export function StackBar({ parts }: { parts: { key: string; n: number; label: st
     <div className="stackbar-wrap">
       {dots ? (
         <div className="dotgrid" aria-hidden="true">
-          {dots.map((k, i) => <i key={i} className={k} style={{ "--i": i, "--dx": `${((i * 37) % 23) - 11}px`, "--dy": `${((i * 53) % 19) - 9}px` } as CSSProperties} />)}
+          {dots.map((k, i) => <i key={i} className={k} />)}
         </div>
       ) : (
         <div className="stackbar" aria-hidden="true">
@@ -96,7 +98,7 @@ export function Tally({ k, n }: { k: number; n: number }) {
   if (n <= 0 || n > 400) return null;
   return (
     <span className="dotgrid tally" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => <i key={i} className={i < k ? "happened" : "did_not"} style={{ "--i": i } as CSSProperties} />)}
+      {Array.from({ length: n }, (_, i) => <i key={i} className={i < k ? "happened" : "did_not"} />)}
     </span>
   );
 }
