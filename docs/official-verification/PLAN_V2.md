@@ -445,3 +445,7 @@ measure as "official status and next date" and as "a percentage", and ask which 
 3. **The news track record**: off the page and kept in the code (this plan), or removed from the code as well.
 4. **Where the VM deploys from.** The live deployment is in one teammate's home folder, and `vm.sh` deploys into the
    home folder of whoever runs it. A shared folder (`/opt/trade-risk`) would let anyone deploy.
+5. **The duty rates the rules read** ([KNOWN_ISSUES.md](KNOWN_ISSUES.md), issue 1, found 2026-12-10). In the AD/CVD
+   cases nearly all of these rates are wrong, and 12 of 31 other measures show a wrong one. They add wrong links
+   between reports and measures, and they hold back rates a model read. The choice is between tightening the rule and
+   keeping only the rates a model also reads. Either one changes the linker, which is stopped, and needs new labels.

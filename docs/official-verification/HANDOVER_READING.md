@@ -219,3 +219,7 @@ The hand check also found two problems in the merge, and a look at the page a th
   the AD case's provisional period). A case now gets a shared notice's date only when the model's words for it
   (`what`) do not name only the other kind (for a start or an end) or only other cases' countries. 104 dates on 62
   cases moved out; none was still ahead. A date whose words name no case still goes to every case on the notice.
+
+One problem is not fixed. Where the rules read a wrong rate in a document, such as a scope's "99.99 percent silicon",
+the model's rates from that document are held. That holds 326 values on 40 measures, 32 of them AD/CVD cases, and
+38 of those measures show no model rate at all. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md), issue 1.
