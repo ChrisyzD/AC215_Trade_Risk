@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { country, joinNames, plural } from "../format";
-import { bringIntoView } from "../motion";
+import { bringIntoView, opening } from "../motion";
 import { CHOKE_NAME, chokeAt, route } from "../route";
 import type { MatchingProfile } from "../types";
 import { HEIGHT, LAND, TOP } from "../worldmap";
@@ -95,6 +95,13 @@ function camera(v: Box, full: Box): string {
 /** A second tip asked for this soon after the last one went is there at once: the pointer is reading along the map. */
 const WARM_MS = 300;
 
+/** As the page opens the map comes in a little wide and settles on the lanes, as it did before step 3 of the redesign
+ *  (abd37b8): from a view 36% wider, over 950ms, its width easing out as 1 - (1 - t)^4 (the stylesheet's
+ *  --ease-settle draws the same frames), its names fading in from 350ms. Not on a page opened with a key, nor for a
+ *  reader who asked for less motion (motion.ts, `opening`). */
+const SETTLE_MS = 950;
+const wide = (v: Box): Box => ({ x: v.x - v.w * 0.18, y: v.y - v.h * 0.18, w: v.w * 1.36, h: v.h * 1.36 });
+
 /** The reader's lanes on a map: each as an indicative sea route, the straits and canals it passes, and which of
  *  them the news reports a disruption at. A line is coloured by the firmest update on that lane. Everything on it is
  *  also in the rows and in the lanes table: the map adds where, not what. */
@@ -117,9 +124,23 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
     setTipState(t);
   };
   // once the map has been drawn, a label that appears is one whose side or words changed with the view, and the
-  // stylesheet lets it wait for the map to arrive (`settled`); at the page's first sight every label is simply there
+  // stylesheet lets it wait for the map to arrive (`settled`); at the page's first sight every label comes with the map
   const [settled, setSettled] = useState(false);
   useEffect(() => setSettled(true), []);
+  // as the page opens: drawn wide for a frame, then carried to the lanes; the frame is marked until it has settled
+  const [arriving, setArriving] = useState<"wide" | "settle" | null>(() => (opening() ? "wide" : null));
+  useEffect(() => {
+    if (arriving === "wide") {
+      // two frames: the first draws the map wide, and only then is it carried in
+      let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => setArriving("settle")); });
+      return () => cancelAnimationFrame(raf);
+    }
+    if (arriving === "settle") {
+      const t = setTimeout(() => setArriving(null), SETTLE_MS);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [arriving]);
   // the tip follows the pointer without drawing the map again: its place is written straight to the element, as a
   // move (not a new left and top), so following lays nothing out
   const frame = useRef<HTMLDivElement | null>(null);
@@ -186,12 +207,13 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
   const lanesOn = picked ? drawn.filter((d) => d.on.includes(picked)) : [];
   const zoomed = !!picked && (!!strait || lanesOn.length > 0) && full.w < 360;      // a view over the date line stays whole
   const v = zoomed ? around(strait ? [strait.p] : lanesOn.flatMap((d) => d.lines.flat()), full) : full;
+  const view = arriving === "wide" ? wide(v) : v;      // where the map is drawn: wide for its first frame as the page opens
   if (!drawn.length) return null;
 
   // a name's place in the view, as a share of the frame's width and height. Each name sits at the corner of a layer
   // the size of the frame (`routemap-at`), and the layer is moved by that share of itself: so the stylesheet can carry
   // a name along with the map when the view changes, and a resized window moves it at once (the share is the same)
-  const spot = ([x, y]: P) => ({ translate: `${(((x - v.x) / v.w) * 100).toFixed(3)}% ${(((y - v.y) / v.h) * 100).toFixed(3)}%` });
+  const spot = ([x, y]: P) => ({ translate: `${(((x - view.x) / view.w) * 100).toFixed(3)}% ${(((y - view.y) / view.h) * 100).toFixed(3)}%` });
   // every name is on the page all the time, so it can travel with the map; one outside the view is hidden (`out`)
   const inView = ([x, y]: P) => x >= v.x + v.w * 0.02 && x <= v.x + v.w * 0.98 && y >= v.y + v.h * 0.04 && y <= v.y + v.h * 0.96;
   type Lane = (typeof drawn)[number];
@@ -245,10 +267,10 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
         <h2 className="h2">Your lanes on a map</h2>
         <span className="muted s15">The usual way between the two countries, not a ship's track</span>
       </div>
-      <div className={`routemap-frame${settled ? " settled" : ""}`} style={{ aspectRatio: `${full.w} / ${full.h}` }} ref={frame}>
+      <div className={`routemap-frame${settled ? " settled" : ""}${arriving ? " arriving" : ""}`} style={{ aspectRatio: `${full.w} / ${full.h}` }} ref={frame}>
         <svg viewBox={`${full.x} ${full.y} ${full.w} ${full.h}`} preserveAspectRatio="xMidYMid meet" role="img"
           aria-label={`Map of ${drawn.length} ${plural(drawn.length, "lane")}. ${drawn.map(laneText).join(" ")}`}>
-          <g className="routemap-cam" style={{ transform: camera(v, full) }}>
+          <g className="routemap-cam" style={{ transform: camera(view, full) }}>
             <path d={LAND} className="routemap-land" />
             {order.map((d) => d.lines.map((line, i) => (
               <g key={`${d.origin}>${d.dest}:${i}`} className={[picked && !d.on.includes(picked) ? "dim" : "", onLane && d.on.length ? "press" : ""].filter(Boolean).join(" ") || undefined}

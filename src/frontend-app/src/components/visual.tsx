@@ -1,33 +1,58 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
-import { byKeys, motionOk } from "../motion";
+import { byKeys, motionOk, opening } from "../motion";
 
 /* Small pictures that stand beside the words and say the same thing faster. Each is hidden from assistive
  * technology: the status word, the percentage or the count next to it is the accessible text. */
 
 /** How long a count takes to reach a new value: long enough to be seen to change, short enough not to be waited for. */
 const COUNT_MS = 280;
+/** As a page opens a count counts up from 0, as it did before step 3 of the redesign (abd37b8): over 700ms, easing
+ *  out. */
+const OPEN_MS = 700;
 
-/** A number that is simply there when the page opens, and counts to its new value when it changes while the reader
- *  is looking (a new batch of reports): the change is what is worth seeing. The text is the number itself. */
+/** A number that counts up from 0 as the page opens (motion.ts, `opening`), and later counts to its new value when it
+ *  changes while the reader is looking (a new batch of reports): the change is what is worth seeing. The text is the
+ *  number itself. */
 export function Count({ n }: { n: number }) {
-  const [shown, setShown] = useState(n);
-  const at = useRef(n);      // the number on the page now: a count overtaken by a newer value goes on from here
+  const [from0] = useState(opening);
+  const [shown, setShown] = useState(from0 ? 0 : n);
+  const at = useRef(from0 ? 0 : n);          // the number on the page now: a count overtaken by a newer value goes on from here
+  const first = useRef(from0 ? n : null);    // the value the count from 0 runs to, until it gets there
   useEffect(() => {
     const a = at.current;
     const show = (v: number) => { at.current = v; setShown(v); };
-    if (a === n || !motionOk() || byKeys()) { show(n); return; }
+    const opens = first.current === n;
+    if (!opens) first.current = null;
+    if (a === n || !motionOk() || byKeys()) { first.current = null; show(n); return; }
+    const ms = opens ? OPEN_MS : COUNT_MS;
+    // from 0 as before step 3 (cubic); a change later on as the stylesheet's --ease-out, near enough
+    const ease = (t: number) => 1 - Math.pow(1 - t, opens ? 3 : 5);
     let raf = 0;
     const t0 = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / COUNT_MS);
-      show(Math.round(a + (n - a) * (1 - Math.pow(1 - t, 5))));      // the stylesheet's --ease-out, near enough
+      const t = Math.min(1, Math.max(0, (now - t0) / ms));      // a frame stamped before the start counts as the start
+      show(Math.round(a + (n - a) * ease(t)));
       if (t < 1) raf = requestAnimationFrame(step);
+      else first.current = null;
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [n]);
   return <>{shown.toLocaleString("en-US")}</>;
+}
+
+/** Whether a grid of dots falls into place, one dot after another, as before step 3 (abd37b8; styles.css, motion):
+ *  on a page that is opening, and only where the dots are on the page as they are drawn. Dots in a closed row are not,
+ *  and are simply there when the row is opened. */
+function useArriving<T extends Element>(): [RefObject<T | null>, boolean] {
+  const ref = useRef<T | null>(null);
+  const [on, setOn] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && opening() && el.checkVisibility?.() !== false) setOn(true);
+  }, []);
+  return [ref, on];
 }
 
 /** The road from talk to law as four segments (rumoured, proposed, adopted, in force), filled up to where a measure
@@ -68,6 +93,7 @@ const DOTS_MAX = 1200;
 
 /** Parts of a whole as one bar: how many forecasts came true, did not, could not be settled, are not yet due. */
 export function StackBar({ parts }: { parts: { key: string; n: number; label: string }[] }) {
+  const [grid, arriving] = useArriving<HTMLDivElement>();
   const total = parts.reduce((s, x) => s + x.n, 0);
   if (!total) return null;
   // up to about a thousand, every forecast is a dot; beyond that the dots would be dust, and a bar says it better
@@ -75,8 +101,8 @@ export function StackBar({ parts }: { parts: { key: string; n: number; label: st
   return (
     <div className="stackbar-wrap">
       {dots ? (
-        <div className="dotgrid" aria-hidden="true">
-          {dots.map((k, i) => <i key={i} className={k} />)}
+        <div ref={grid} className={`dotgrid${arriving ? " arriving" : ""}`} aria-hidden="true">
+          {dots.map((k, i) => <i key={i} className={k} style={{ "--i": i, "--dx": `${((i * 37) % 23) - 11}px`, "--dy": `${((i * 53) % 19) - 9}px` } as CSSProperties} />)}
         </div>
       ) : (
         <div className="stackbar" aria-hidden="true">
@@ -95,10 +121,11 @@ export function StackBar({ parts }: { parts: { key: string; n: number; label: st
 /** `k` of `n` as dots, one per past case, the ones that happened filled: a count drawn as a count, with no bar and no
  *  percentage to read off it. Beyond a few hundred the dots would say nothing, and it is left out. */
 export function Tally({ k, n }: { k: number; n: number }) {
+  const [grid, arriving] = useArriving<HTMLSpanElement>();
   if (n <= 0 || n > 400) return null;
   return (
-    <span className="dotgrid tally" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => <i key={i} className={i < k ? "happened" : "did_not"} />)}
+    <span ref={grid} className={`dotgrid tally${arriving ? " arriving" : ""}`} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => <i key={i} className={i < k ? "happened" : "did_not"} style={{ "--i": i } as CSSProperties} />)}
     </span>
   );
 }

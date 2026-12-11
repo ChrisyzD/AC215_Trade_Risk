@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 
 import { Shell } from "./components/Shell";
+import { notePage } from "./motion";
 import { AlertsPage } from "./pages/AlertsPage";
 import { BriefPage, DutyBriefPage } from "./pages/BriefPage";
 import { ExplorePage } from "./pages/ExplorePage";
@@ -24,6 +25,7 @@ function ScrollAndTitle() {
     const t = TITLES.find(([rx]) => rx.test(pathname))?.[1];
     document.title = t ? `${t} · Trade Risk` : "Trade Risk";
     if (!hash) window.scrollTo?.(0, 0);
+    notePage();      // what the reader presses from here on is pressed on this page (motion.ts, opening)
   }, [pathname, hash]);
   return null;
 }

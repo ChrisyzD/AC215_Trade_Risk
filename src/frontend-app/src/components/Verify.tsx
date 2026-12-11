@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { country, fmt, joinNames, plural, stamp } from "../format";
+import { opening } from "../motion";
 import type { VerifyCheck, VerifyLooked, VerifyMeasure, VerifyNote, VerifyResult, VerifyStep, VerifyVerdict } from "../types";
 import { Info } from "./Info";
 import { exploreLink, middle, short } from "./Measures";
@@ -226,8 +228,10 @@ export function Answer({ r, reportLink }: { r: VerifyResult; reportLink?: string
   const where = [rep.source, rep.seen ? fmt(rep.seen) : null].filter(Boolean).join(" · ");
   const loose = r.notes.filter((n) => !r.measures.some((m) => m.measure_id === n.measure_id));
   const said = new Set(r.measures.map((m) => m.evidence));       // a passage quoted for a measure is not shown twice
+  // an answer on the page as it opens (a link to a check already made) comes in with the page, as before step 3
+  const [arriving] = useState(opening);
   return (
-    <article className={`vf-sheet tone-${v.tone}`} aria-label={`Answer: ${v.word}`}>
+    <article className={`vf-sheet tone-${v.tone}${arriving ? " arriving" : ""}`} aria-label={`Answer: ${v.word}`}>
       <section className="vf-row vf-verdict">
         <div className="vf-key">
           <span className="k">Verdict</span>

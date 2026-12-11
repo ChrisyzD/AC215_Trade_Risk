@@ -5,7 +5,7 @@ import { api } from "../api";
 import { country, countWord, fmt, fmtRange, joinNames, named, plural, stamp, topicText, utcTime } from "../format";
 import { presets } from "../presets";
 import { useApp, useAsync } from "../state";
-import { bringIntoView } from "../motion";
+import { bringIntoView, opening } from "../motion";
 import { savedTrades } from "../trades";
 import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict, UserMeasure } from "../types";
 import { Head, Info } from "./Info";
@@ -424,6 +424,23 @@ function useStickyFit<T extends HTMLElement>(): { ref: React.RefObject<T | null>
     if (ref.current) ref.current.style.top = "16px";
   };
   return { ref, toStart };
+}
+
+/** A row opened as the page opens (a link to one measure, on a phone) comes in with the page, as before step 3 of the
+ *  redesign (styles.css, motion): marked until what it holds has come in, so the reader's own opening of it later is
+ *  as any row's. */
+function arrive(d: HTMLElement): void {
+  const content = d.querySelector(":scope > .upd-detail");
+  if (!content) return;
+  d.dataset.arriving = "";
+  const done = (e: Event) => {
+    if (e.target !== content) return;      // a tally's dots inside it end their own way
+    delete d.dataset.arriving;
+    content.removeEventListener("animationend", done);
+    content.removeEventListener("animationcancel", done);
+  };
+  content.addEventListener("animationend", done);
+  content.addEventListener("animationcancel", done);
 }
 
 /** Is the window wide enough for the list and the picked update side by side? */
@@ -1337,7 +1354,11 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     went.current = wanted;
     setPick(wanted);
     const row = document.getElementById(`upd-${wanted}`);
-    if (!wide) row?.querySelector("details")?.setAttribute("open", "");      // beside a panel the row is picked, not opened
+    const d = row?.querySelector("details");
+    if (!wide && d) {      // beside a panel the row is picked, not opened
+      if (opening()) arrive(d);
+      d.setAttribute("open", "");
+    }
     row?.scrollIntoView?.({ block: "start" });
   }, [wantedListed, wanted, wide]);
   const h = data ? headline(data, lead ? restShown : shown) : null;
@@ -1373,6 +1394,9 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   // the panel comes in (styles.css, motion) when the reader picked what it shows; the first of the list, shown
   // because nothing is picked yet, is simply there, as the rest of the page is when it opens
   const unasked = pick == null || current !== pick ? " unasked" : "";
+  // the panel on the page as it opens comes into focus with it, as before step 3 (abd37b8); one the reader asks for
+  // later brings only its content (motion.ts, opening; styles.css, motion)
+  const arriving = opening() ? " arriving" : "";
   const home = pickedS ? under.get(pickedS.storyline.id) : undefined;      // the measure a picked update hangs under
   // the map is the page's backdrop; it travels to the lane or the strait of the update the reader picks
   // show an update wherever on the page it is: open the group that holds it, pick it, bring its row into view
@@ -1609,7 +1633,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <div className="stack news-list" style={{ gap: 24 }}>{hero}{notices}{lists}</div>
           <aside className="news-side" aria-label="The selected update" ref={side}>
             {pickedM && (
-              <div className={`side-detail tone-${measureTone(pickedM)}${unasked}`} key={pickedM.measure_id}>
+              <div className={`side-detail tone-${measureTone(pickedM)}${unasked}${arriving}`} key={pickedM.measure_id}>
                 <div className="upd-meta">
                   <span className="row" style={{ gap: "6px 10px" }}><span className={`status ${measureTone(pickedM)}`}><Seal />{measureStanding(pickedM)}</span></span>
                   <span className="muted small">j / k: next, previous</span>
@@ -1619,7 +1643,7 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               </div>
             )}
             {pickedS && (
-              <div className={`side-detail tone-${status(pickedS).tone}${unasked}`} key={pickedS.storyline.id}>
+              <div className={`side-detail tone-${status(pickedS).tone}${unasked}${arriving}`} key={pickedS.storyline.id}>
                 <div className="upd-meta"><span className="row" style={{ gap: "6px 10px" }}><Standing s={pickedS} /></span><span className="muted small">j / k: next, previous</span></div>
                 {home && <button type="button" className="linkish back" onClick={() => choose(measureKey(home))}>Back to its official measure</button>}
                 <h3 className="upd-title">{title(pickedS)}</h3>

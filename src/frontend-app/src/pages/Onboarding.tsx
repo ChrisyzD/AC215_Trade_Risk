@@ -8,6 +8,7 @@ import { country, fmt, joinNames, mondayOf } from "../format";
 import { LiveStrip, useLive } from "../components/Live";
 import { goodName, TRY_KEY } from "../components/News";
 import { StageLegend } from "../components/visual";
+import { newPage } from "../motion";
 import { presets } from "../presets";
 import { useApp } from "../state";
 import { forgetTrade, savedTrades, saveTrade } from "../trades";
@@ -205,6 +206,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
     saveTrade(next);
     setProfile(next);
     navigate(link("/"));
+    newPage();      // the first page takes this one's place on "/": it opens as a page, with its motion (motion.ts)
   };
 
   return (
@@ -238,7 +240,7 @@ export function Onboarding({ initial = "" }: { initial?: string }) {
             <ul className="trade-items" aria-label="Saved trades">
               {others.map((t) => (
                 <li key={t.raw_text}>
-                  <button type="button" className="linkish saved-trade" onClick={() => { setProfile(t); navigate(link("/")); }}>{t.raw_text}</button>
+                  <button type="button" className="linkish saved-trade" onClick={() => { setProfile(t); navigate(link("/")); newPage(); }}>{t.raw_text}</button>
                   <button type="button" className="x" aria-label={`Forget: ${t.raw_text.slice(0, 40)}`} onClick={() => setTrades(forgetTrade(t.raw_text))}>×</button>
                 </li>
               ))}

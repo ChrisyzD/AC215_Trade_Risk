@@ -67,6 +67,9 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* what comes in, and what answers a press: quick off the mark */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* what travels across the screen */
   --ease-sine: cubic-bezier(0.37, 0, 0.63, 1);       /* a slow pulse, with no start or stop to notice */
+  --ease-page: cubic-bezier(0.2, 0.7, 0.2, 1);       /* what comes in as a page opens: the curve it had before step 3 (then --ease) */
+  --ease-settle: cubic-bezier(0.34, 1, 0.51, 1);     /* the map settling as the page opens. Before step 3 RouteMap eased the view's width by
+                                                        1 - (1 - t)^4; a transition eases the scale, and this curve draws the same frames (within 0.3%) */
   color-scheme: light;
 }
 
@@ -1103,9 +1106,10 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
 }
 
 /* ---- motion ----
-   What moves, and why. Each rule below answers one of four needs: a press is felt (the control gives a little); what
-   opens comes from where it was asked for; the map travels to a place instead of cutting to it; and what arrives on
-   its own (a step of a check, a number that changed) is seen to arrive. Nothing moves to decorate.
+   What moves, and why. Each rule below answers one of five needs: a press is felt (the control gives a little); what
+   opens comes from where it was asked for; the map travels to a place instead of cutting to it; what arrives on its
+   own (a step of a check, a number that changed) is seen to arrive; and a page that opens comes in as one, as it did
+   before step 3 of the redesign (abd37b8, whose values it keeps). Past that, nothing moves to decorate.
 
    What holds throughout:
    · A key gets no motion. j and k step through the list, Tab moves the focus, Enter opens a row, Escape closes a
@@ -1116,10 +1120,13 @@ details > summary.small { cursor: pointer; color: var(--link); width: fit-conten
      colours and its ring cross over on a hover, and one word ("Copied") comes into focus: painted again, never
      laid out again.
    · What opens is a transition from an entry style, not a keyframe animation: pressed again half-way, it turns round
-     from where it is. Keyframes are kept for the three pulses, which loop.
-   · An ordinary control moves for under 300ms. Two things take longer, and say why: the map's travel, and the names
-     that wait for it.
-   · A page is simply there when it opens: nothing comes in with it.
+     from where it is. Keyframes are kept for the three pulses, which loop, and for what comes in as a page opens,
+     which runs once and is not asked for again.
+   · An ordinary control moves for under 300ms. Three things take longer, and say why: the map's travel, the names
+     that wait for it, and what comes in as a page opens.
+   · As a page opens, what is on it comes in with it: the panel beside the list comes into focus, the map settles on
+     the lanes, a count counts up from 0, the dots of a tally fall into place. Only while the page is opening
+     (motion.ts, opening): from the reader's first key or press on, and on a page opened with a key, it is simply there.
    · With "reduce motion" set, fades and colours stay and movement goes.
    · A hover changes a control only where a pointer can hover: each :hover rule that changes one is inside that
      query (the four outside it only keep a link's own colour). */
@@ -1183,7 +1190,7 @@ details[open]::details-content { opacity: 1; transition: opacity 180ms var(--eas
   .swap { opacity: 0; filter: blur(2px); }
 }
 
-/* -- the map. When the page opens it is simply there, as the rest of the page is. When an
+/* -- the map. As the page opens it settles on the lanes (below, with the rest of the page). When an
    update is picked the view travels to its lane or its strait (RouteMap.tsx): the land and lanes are one group that
    is moved and scaled, and each name is moved by the same amount over the same time, so a name stays on its dot all
    the way. A name the view leaves goes at once; one it reaches waits for the map to arrive, then appears.
@@ -1227,6 +1234,25 @@ details[open]::details-content { opacity: 1; transition: opacity 180ms var(--eas
   }
 }
 @keyframes vf-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+
+/* -- as a page opens, what is on it comes in with it, with the values it had before step 3 of the redesign
+   (abd37b8): the panel beside the list comes into focus (0.34s), as do a check's answer and a row that a link opens
+   as the page opens; the map is drawn 36% wider and settles on the lanes (RouteMap.tsx, 950ms), its names and its
+   marks fading in from 0.35s; a count counts up from 0 (visual.tsx, 700ms); the dots of a tally fall into place one
+   after another, 1.2ms apart. motion.ts decides, as each part is drawn, that the page is still opening (`arriving`).
+   Longer than a control's 300ms: it happens once a page, and nothing waits for it, since the page can be read and
+   pressed all the while. What comes in this way does not also come in as above */
+@keyframes blur-in { from { opacity: 0; filter: blur(8px); transform: translateY(6px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes dot-in { from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.2); } }
+.side-detail.arriving > *, .vf-sheet.arriving, details[data-arriving][open]::details-content { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .side-detail.arriving, .vf-sheet.arriving, details[data-arriving][open] > .upd-detail { animation: blur-in 0.34s var(--ease-page) both; }
+  .routemap-frame.arriving .routemap-cam { transition: transform 950ms var(--ease-settle); }
+  .routemap-frame.arriving .routemap-at { transition: translate 950ms var(--ease-settle); }
+  .routemap-frame.arriving :is(.routemap-names, .routemap-reset, .routemap-info) { animation: fade-in 0.45s 0.35s var(--ease-page) both; }
+  .dotgrid.arriving i { animation: dot-in 0.55s var(--ease-page) both; animation-delay: calc(var(--i, 0) * 1.2ms); }
+}
 
 /* -- a key: at once. (These come last, so they win over the rules above.) Nothing a key reaches crosses over or
    moves: not a control's colours when the focus lands on it, not what Enter opens or turns */
