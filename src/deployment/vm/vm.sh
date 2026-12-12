@@ -115,7 +115,7 @@ publish() {
       '[Service]' 'Type=oneshot' 'ExecStart=/usr/local/bin/trade-risk-publish $SERVING_BUCKET' \
       | sudo tee /etc/systemd/system/trade-risk-publish.service >/dev/null \
     && printf '%s\n' '[Unit]' 'Description=Publish the live app data every 2 minutes' \
-      '[Timer]' 'OnBootSec=2min' 'OnUnitActiveSec=2min' '[Install]' 'WantedBy=timers.target' \
+      '[Timer]' 'OnCalendar=*:0/2' '[Install]' 'WantedBy=timers.target' \
       | sudo tee /etc/systemd/system/trade-risk-publish.timer >/dev/null \
     && sudo systemctl daemon-reload && sudo systemctl enable --now trade-risk-publish.timer \
     && sudo systemctl start trade-risk-publish.service && sudo journalctl -u trade-risk-publish -n 5 --no-pager"

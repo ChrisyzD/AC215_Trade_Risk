@@ -16,7 +16,8 @@ BUCKET=${1:?usage: publish.sh <bucket>}
 # The data folder of whichever deployment the VM's API serves (its /live mount), wherever on the VM it was deployed
 live=$(docker inspect mlops-api-service \
   --format '{{range .Mounts}}{{if eq .Destination "/live"}}{{.Source}}{{end}}{{end}}' 2>/dev/null || true)
-[[ -n $live ]] || { echo "no API container with a /live mount on this VM; nothing to publish"; exit 0; }
+# Exit 1, so the unit shows as failed (systemctl status trade-risk-publish): the cluster is serving an old copy
+[[ -n $live ]] || { echo "no API container with a /live mount on this VM; nothing published" >&2; exit 1; }
 data=$(dirname "$live")
 
 sync() { gcloud storage rsync --recursive --quiet "$@"; }

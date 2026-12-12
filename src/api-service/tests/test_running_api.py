@@ -75,7 +75,8 @@ def test_measures_filter_by_country():
     status, page = get("/v2/measures?country=CN&limit=200")
     assert status == 200
     status, everything = get("/v2/measures?limit=200")
-    assert page["total"] <= everything["total"]
+    assert 0 < page["total"] < everything["total"]            # the filter leaves some measures out, and not all
+    assert page["items"] and all("CN" in {c["code"] for c in m["countries"]} for m in page["items"])
 
 
 def test_unknown_measure_is_404():

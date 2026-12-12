@@ -237,6 +237,7 @@ Written under `data/live/`, which the API reads (`API_LIVE_DIR`):
 |---|---|
 | `stories/<day>.jsonl` | The day's stories so far: layer 3's relevant and borderline rows, one per dedupe key, each with the card the relevance model reads (`stories.py`). Replaced atomically after each run |
 | `batches.jsonl` | One line per run: the batch, when the run started and ended, what the batch held at each layer, the stories that are new and the ones whose card changed, calls and cost |
+| `unfinished.jsonl` | One line per run that paid for calls and then stopped (an earlier day caught up, then the limit reached): the day, the batch and the cost. Both spending limits count these lines |
 | `LATEST.json` | The last line, so the API can tell cheaply that there is something new |
 
 Rules:
