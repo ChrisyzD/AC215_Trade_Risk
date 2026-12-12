@@ -28,8 +28,16 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | unset, `global` | The Vertex AI project and location. |
 | `GEMINI_API_KEY` | unset | Fallback for teammates without GCP access. Used on its own, or after a failed Vertex AI call. With neither set, a keyword parser runs. |
 | `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
-| `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze` and `settle` write (the API only reads it, for the track record), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
+| `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
+| `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
+| `API_VERIFY_DIR` | `data/verify` | Where the verify agent writes its runs (`runs/<id>.json`), which link or text each checked (`keys/`) and what each cost (`ledger/<day>/<id>.json`). The only folder the API writes to besides the feedback file; compose mounts `<pipeline data>/verify`. Several processes may share it (the pods on Kubernetes mount one bucket there): no file has two writers. See [Check a report](#check-a-report-the-verify-agent-v2verify). |
+| `API_VERIFY_DAY_USD`, `API_VERIFY_DAY_RUNS` | `3`, `200` | The verify agent's own cap per UTC day, read from the ledger, so it holds across restarts; past it `POST /v2/verify` answers 429 `day_cap`. |
+| `API_VERIFY_MODEL`, `API_VERIFY_LOCATION` | `gemini-3.8-flash`, `us` | The agent's model and its Vertex AI endpoint. `us` is the multi-region endpoint (10% dearer than `global`): on 2026-12-06 `global` took 2 to 68 s a call with gateway timeouts, `us` 1.4 to 3.4 s. |
+| `API_VERIFY_TURNS`, `API_VERIFY_RUN_USD`, `API_VERIFY_RUN_SECONDS` | `8`, `0.25`, `150` | What one run may take: model calls, cost, time. |
+| `API_VERIFY_WORKERS`, `API_VERIFY_QUEUE`, `API_VERIFY_REUSE_H` | `2`, `8`, `6` | Runs at a time, runs waiting (more answer 429 `busy`), and for how many hours the same link or text gets the stored answer. |
+| `API_VERIFY_COMPARE` | `1` | `0` leaves the report's rate, start and stage beside the record's out of the answer. |
+| `API_FETCH_TIMEOUT_S`, `API_FETCH_MAX_BYTES` | `10`, `2000000` | The one page a run may fetch: seconds in all (robots.txt and redirects included) and bytes. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for both calls. Vertex AI has no versioned ids, so each call logs the served `model_version` and a change logs `ALERT gemini model version changed`; `/health` shows the versions seen. |
 | `API_SEED_PATH` | `seed/events.jsonl` | Events to serve |
 | `API_AS_OF` | unset | Default as-of date. Unset means the Monday after the newest real data in the seed. |
@@ -253,11 +261,15 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `GET /v2/track-record/news` | The news forecasts' track record, live: per question issued, settled and not yet due, by probability range beside the baselines, and each forecast with its outcome and documents. `question`, `outcome`, `limit` (at most 100), `offset`. See [below](#the-track-record-of-the-news-forecasts-step-4). |
 | `GET /v2/countries` | Origins in the cases, for the profile editor |
 | `POST /v2/profile/read` | `{text, order_text}`: the matching profile from the user's side: `home`, `buys` (goods, HS-4 headings, `from` countries, `use`: input or resale), `sells` (goods, `to` markets, home included when sold at home), `horizon`, `role` (derived), each item with the words it came from |
-| `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `odds`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
+| `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `official`: the measures it is linked to, `questions`, `history`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
 | `POST /v2/explain` | `{text}`: one query taken apart for the how-it-works page: the matching profile, its lanes, the stories that touch them and how, every model call with its input and answer, the result |
 | `POST /v2/stories/feedback` | `{story_id, verdict, profile, text, shown}`, verdict `useful`, `not_relevant` or `already_knew`: appended to `API_FEEDBACK_PATH` with the exact input the model saw (204) |
-| `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. `source: "none"` when no record is built |
-| `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number) |
+| `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. Each measure as the record holds it, with its dates (below), `landed` and `read` (what a model read from its documents, shown beside the rules' values). `source: "none"` when no record is built |
+| `POST /v2/official/alerts` | The alerts the official record raised for the user's goods over the last `weeks` (12; 1 to 52), the newest first: a first document, a new step, a start date set or changed, a CBP message, each with its documents and the news that followed. Body: a profile, as `/v2/stories` takes it. See [Alerts from the record](#alerts-from-the-record-post-v2officialalerts) |
+| `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number), with `landed` and `read` |
+| `GET /v2/verify` | Whether the verify agent can run here (the record is built and Gemini is reachable), today's runs and cost against its daily cap, and the limits on a pasted text. See [Check a report](#check-a-report-the-verify-agent-v2verify) |
+| `POST /v2/verify` | Start a check of one report against the official record: `{url}`, `{text, title}` or `{report_id}` (a report of the feed); `force` checks again though a recent answer is stored. 202 `{run, reused}`. A refusal is an HTTP error whose `detail` is `{code, message}`: `not_url`, `private_address`, `too_short`, `too_long` (400), `day_cap`, `busy` (429), `no_record`, `no_model` (503) |
+| `GET /v2/verify/{run_id}` | The run as it stands: `queued`, `running` (its `steps` so far), `done` (its `result`) or `failed` (its `error`, `{code, message}`) |
 
 Profiles are not stored: the client sends its profile with each request. Rules: an importer into the US matches a case
 if an origin is one of the case's countries and a product shares an HS prefix or all its words with the case's
@@ -285,9 +297,12 @@ and the first line carries the model's instruction, so only the user is rendered
    the `RELEVANCE_SHORTLIST` (24) strongest: direct first, closest goods, newest;
 3. asks the tuned `gemini-3.1-flash-lite` on its Vertex AI endpoint (`RELEVANCE_ENDPOINT`, on the multi-region `us`
    endpoint) about each, 8 at a time; answers are cached in memory by their full input;
-4. drops `none`, puts direct before indirect and high urgency first, and adds how the storyline's next stage compares with the usual
-   within a week (a band, the band's record and the signals behind it) (`v2/odds.py`, fitted by `scripts/odds_train.py` into `seed/odds.json`) and what a trader
-   would check (`v2/playbook.py`).
+4. drops `none`, puts direct before indirect and high urgency first, and adds where the storyline stands: the
+   official measures it is linked to (`official`, [below](#linking-storylines-to-the-record)), whose stage the card
+   takes, else the stage two of its reports confirm (`v2/odds.py`, `confirmed`); what may happen next
+   (`questions`, [Forecasts](#forecasts-step-3)); and what a trader would check (`v2/playbook.py`). The one-week
+   odds of the next stage that cards showed before step 3 (`seed/odds.json`) were removed in step 7 of
+   [PLAN.md](../../docs/official-verification/PLAN.md).
 
 A cold request takes about 5 s; a repeated one is served from the cache. A failed call skips that story; if every
 call fails, the matched stories are returned with a `note`. Reading the profile is scored by `scripts/parse_eval.py`
@@ -326,12 +341,140 @@ again when a new batch arrives. Tests: `tests/test_live.py`.
 With `API_OFFICIAL_DIR` set to the folder `registry official-build` writes (`<pipeline data>/official`, see
 [measure-registry](../measure-registry/README.md#official-record-2025-on)), `/v2/official` serves its `measures.json`:
 every US trade measure from 2025 on that the Federal Register, the White House, CBP and the USITC show, built by rules
-from those documents alone (no news, no model). The API looks at `manifest.json`, which each build writes last, every
+from those documents alone (no news; a model's readings are set beside the rules' values, below). The API looks at
+`manifest.json`, which each build writes last, every
 `API_OFFICIAL_CHECK_S` (60) seconds and reads the measures again when it has changed, so the hourly rebuild is served
 without a restart. Unset, or before the first build, the endpoints answer `"source": "none"` with no items.
 
 The web app shows it on Explore, as the default list ("Official record, 2025 on"); the 2018-2024 duty cases are the
 other list (`/explore?list=duty`). Tests: `tests/test_official.py`.
+
+**A measure's dates** (step 3 of [PLAN_V2.md](../../docs/official-verification/PLAN_V2.md); the registry's rules:
+[The next official date](../measure-registry/README.md#the-next-official-date)). Every measure the API shows as it
+stands (the list, one measure, the first page's rows and cases, a card's links, a Check a report answer) carries
+them, read for the moment it is shown at (`View.public`, from the registry's `dates` with `known_at`, `closed_at` and
+`due_until`); `GET /v2/official` gives them as the record holds them at its build:
+
+| Field | Meaning | Example |
+|---|---|---|
+| `next_date`, `next_date_kind`, `next_date_label` | the next official date still ahead: a determination due, a vote, a hearing, a comment deadline, the scheduled start or end | `2027-01-13T23:59:00+00:00`, `commerce_preliminary`, "Commerce's preliminary determination due" |
+| `due_date`, `due_date_kind`, `due_date_label`, `due_date_note`, `due_until` | a determination's day is over and no notice is printed yet, inside the grace in which it may still be printed (8 days for Commerce, 9 for the USITC) | `2026-12-04T12:00:00+00:00`, `itc_determination`, "USITC determination due", "no notice printed yet", `2026-12-13T12:00:00+00:00` |
+| `passed_date`, `passed_date_kind`, `passed_date_label` | the latest official date whose day is over with no document since (and past any grace), for a measure not in force: shown as passed, not dropped | "comments closed" |
+
+All are null where the record has none, and for a measure in force or ended no date is due or passed. `landed` is
+the line of [Announced against decided](#announced-against-decided).
+
+**What a model read from the documents: `read`** (step 5 of
+[PLAN_READING.md](../../docs/official-verification/PLAN_READING.md); the registry's side:
+[The model's readings in the record](../measure-registry/README.md#the-models-readings-in-the-record-step-5-built-2026-12-09-in-dataofficial-since-2026-12-10)).
+The registry sets a model's rates, countries and dates beside the rules' on each measure (`read`), where the rules
+read none in a document. `official.read_shown` shapes them for the pages. It is display only: matching, alerts,
+`next_date`, the linker, forecasts and settlement read the rules' fields alone, and a test runs them on the same
+record with and without the readings (`tests/test_official_read.py`).
+
+`read` is null without a reading, else it has:
+
+- `read_by: "model"`, the model, the prompt and its fingerprint;
+- `rates` (`rate`, `status`, `applies_to`, `applies_to_kind`) and `countries` (`country`, ISO). Each value, and each
+  date below, also has `quote`, `doc_id`, `date_of_document`, `measure_id`, `source_label`, `url` and `read_by`;
+- `dates` (`kind`, `date`, `time`, `what`), what a reader plans by: `ahead` (every kind from the view's day on,
+  soonest first; none once the measure has ended), `starts` (effective, in-transit cutoff) and `ends` before it,
+  newest first, and `more`, how many other dates are left out;
+- `review`: the fields where the model read other values than the rules in a document; the rules' stand.
+
+It is read for the moment shown, from the documents public then. It appears:
+
+- on every measure of `GET /v2/official`, list and one. This is the shaped block: the record's own, with `held` and
+  `elsewhere`, stays in `measures.json`;
+- on every row of `POST /v2/official`. A row of AD/CVD cases has one block for all its cases, each value naming
+  its case;
+- on every alert, as of its moment;
+- on each of a card's `official.links`;
+- on the measures of a Check a report answer, but not in the agent's tools, which are unchanged.
+
+The page's hand-over: [HANDOVER_READING.md](../../docs/official-verification/HANDOVER_READING.md).
+
+### Your measures (`POST /v2/official`)
+
+Step 2 of [docs/official-verification/PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): the first page starts
+from the official measures on the user's goods, not from the news. The body is a profile, as `/v2/stories` takes it
+(`matching`, `profile` or `text`). The answer (`v2/user_measures.py`, rules only):
+
+- `in_process`: measures proposed or decided and not yet in force, the nearest next official date first.
+- `in_force`: measures in force, the most recently changed first. Ended measures are not listed.
+- Each measure is listed whether or not any news is about it. It carries what `/v2/official` gives, as it stood at the
+  page's time, plus `match` (the lane it meets and how: `hs4` a heading on its own list, `hs4_shared` on a document it
+  shares with other measures, `words` its product names the good, `unstated` the record reads no goods for it, so it
+  is matched on country and legal basis), `cbp` (CBP's message that the duties are collected, when the record holds
+  one), `storylines` (the storylines `official.link` ties to it, each with its newest reports) and `landed` (what was
+  announced against what was decided, or null: [below](#announced-against-decided)).
+- Words are matched only against the product of a Section 232 action, a safeguard or an antidumping or countervailing
+  case, never against a title (decided 2026-12-05: the Section 338 actions "... With Respect to Motor Vehicles"
+  matched "auto parts", and their duty list has no heading of auto parts). So a measure of another legal basis whose
+  headings the record does not read is listed for nobody; the six Section 338 actions on Canada are in that state.
+- Antidumping and countervailing cases on the same product are one row: the case with the nearest next date leads
+  it, `cases` says where each stands (its stage, its own dates as above, its `landed` and its `questions`), and the
+  row carries every case's countries, lanes, documents and news. `total` counts rows, `measures` the measures they
+  hold.
+- `questions`: what happens next, for a measure in process (and each case of a row); `[]` for one in force. Q2 at 8
+  and 12 weeks, priced as a card's Q2 is, from the base rates (step 6's model for antidumping and countervailing cases
+  failed its sealed test), and shown as a card shows it (`forecast.shown`, [Forecasts](#forecasts-step-3)): `step`
+  (where the measure stands, in the words of the base rate's cell: "Section 232 measure proposed, no start set"),
+  `said` (a fact about past measures: "13 measures have stood at this step since 2025; in 33 of their 559 weeks there,
+  the measure was in force within 8 weeks.") and `enough`. The base rate counts measure-weeks: `m` is how many
+  measures, `n` the weeks they stood at that step, `k` the weeks from which the measure was in force within the
+  window. Where fewer than 10 past measures stood there (`forecast.Q2_ENOUGH`), no rate is shown: `p`, `word` and
+  `priced_by` are null and `said` is "9 measures have stood at this step since 2025: too few to give a rate (at least
+  10 are needed)." A measure with no news says "In force by", not "Duties collected by".
+- `unconfirmed`: the user's storylines about a US measure that link to no official measure. A storyline whose reports
+  state a duty rate or have reached a formal proposal comes first, then the higher score of the news model's Q1
+  (`API_NEWS_MODEL`). The score orders the list and is not returned.
+- A measure meets a lane on the side of the border its legal basis works on (export controls: lanes out of the US;
+  every other basis: lanes into the US), the country, and the goods. A measure that names its goods, none of them the
+  user's, is not matched: that includes a title that ends "With Respect to Dairy".
+- The measures are read as of the feed's newest report, as the cards are; when a live feed is behind the record, as
+  of the record's own time. Without a record: `"source": "none"` and empty lists.
+
+Tests: `tests/test_user_measures.py`.
+
+### Alerts from the record (`POST /v2/official/alerts`)
+
+Step 5 of [docs/official-verification/PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): an alert is raised
+by the official record, not by a storyline changing state. The body is a profile, as `POST /v2/official` takes it,
+with `weeks` (12) and `limit` (100). The answer (`v2/record_alerts.py`, rules only) lists the alerts of the weeks
+before the page's time, the newest first.
+
+- **One alert per measure and moment**: the time one of its documents was published, or the time its documents say
+  it starts or ends. It is raised when the moment brought one of `kinds`:
+  - `first_document`: the measure's first official document;
+  - `step`: it moved on, and `step` says where to: `passed` (decided), `in_force`, `ended`, and for an antidumping
+    or countervailing case `preliminary` (Commerce's preliminary determination) and `itc_final` (the ITC's final
+    vote), the steps the forecast of "duties collected" reads. A start or an end reached on the date the documents
+    state has no document of its own: `by_date` is true and `documents` holds the one that states the date;
+  - `start_date`: its documents state a start, still ahead then, that they did not state before (`start`, and
+    `start_before` when it moved);
+  - `cbp`: a CBP message to the trade (CSMS) about it. A message that names countries, none of them a partner on
+    the user's lanes, is not theirs (a quota bulletin for another country);
+  - `goods`: its documents now cover the user's goods and did not before, so the measure became theirs with it.
+- Any other document raises no alert: a postponement, a hearing notice, a correction, a step published a second
+  time. `quiet` counts them.
+- **For whom.** The measure, as it stood at that moment, meets one of the user's lanes
+  ([as on the first page](#your-measures-post-v2official), read at the alert's own time). So an alert is raised
+  with what was public then, and a later document neither adds nor removes one. `row` is the measure's row on the
+  first page when it is listed there now (null once it has ended or its documents name other goods).
+- **One alert, several measures.** Measures that share the moment and a document raise one alert (one CBP message
+  about three of the user's measures), and so do antidumping and countervailing cases on the same product.
+  `measures` says what the moment brought to each. The alert's own fields are those of the measure that moved
+  furthest; `title` is the measure's, the product's for cases on one product, or null for different measures.
+- **The news after it.** `news`: the reports of the storylines `official.link` ties to the measure that came after
+  the alert, each under the latest alert before it, the newest three listed. With a live feed they are added as
+  they arrive. The alerts are the same with no news at all.
+- Each alert also says how the measure meets the user's trade (`match`, `also`, as on the first page). Without a
+  record: `"source": "none"` and no items.
+
+Nothing is stored: the list is computed from the record on each request, which is a pure function of the record,
+the profile and the time, so the same alert comes back as long as the record keeps the document. Nothing is sent
+either (no email, no push). Tests: `tests/test_record_alerts.py`.
 
 ### Linking storylines to the record
 
@@ -339,7 +482,9 @@ Step 2 of [docs/official-verification/PLAN.md](../../docs/official-verification/
 record, as_of)` gives the official measures a storyline is about, best first, or none (the storyline is news-only).
 It is rules, no model, and a pure function of the reports, the record and the time: it reads only the reports seen
 by `as_of` and the documents public by then (`official.view`, from each timeline entry's own date, countries, HS
-headings and duty rates), so the card, forecasting (step 3) and a replay of past days (step 6) call the same function.
+headings and duty rates; the goods follow the registry's running list: a shared document's `hs4_own` joins the
+measure's own headings and `hs4_removed` leaves them), so the card, forecasting (step 3) and a replay of past days
+(step 6) call the same function.
 The storyline grouping is taken as given.
 
 One rule stands over the others (the team's decision of 2026-12-02): **a link rests on evidence in the report itself,
@@ -351,8 +496,11 @@ words); the rarer words it shares with the measure's own title; a duty rate it s
 set; and a date it states that is the measure's. Another basis named, other countries, or a measure ended long before
 rule a measure out; so does having nothing but countries to go on. A report links to the measures scoring at least
 `THRESHOLD` and within `MARGIN` of its best; of one legal basis only those whose own name it uses best (steel does not
-link aluminum); a rate or a date alone only when it singles out one measure. A storyline links to every measure one
-of its reports links to, with how many support it.
+link aluminum); a rate or a date alone only when it singles out one measure. A report that layer 3 reads as about a
+trade agreement (its talks, its review, a deal) and that names no law and no legal basis links to a measure on
+countries only by an HS heading, the day of one of its steps or a rate no other measure sets (step 6 of PLAN_V2.md:
+reports on the USMCA review were tied to the Section 338 duties on Canada by a country and goods). A storyline links
+to every measure one of its reports links to, with how many support it.
 
 - **The card** (`stories._line`): a thread about a US measure carries `official` (its linked measures, at most three,
   each with its stage, dates and newest documents, and how many more), and its `stage` is the best link's official
@@ -363,12 +511,53 @@ of its reports links to, with how many support it.
 - **`/v2/live`**: each batch also lists what the official record gained in its window (`official`): a document, or
   the start of duties, on a US measure that a storyline in the feed is about or that moves the measure's stage, with
   the stage before and after and those storylines.
-- **Evaluation**: `uv run python scripts/links_eval.py [--set tune,dev|test] [--sweep] [--errors]` scores it against
-  blind reference labels in `tests/eval/links/` (README there: the sets, the two labelling rounds, every change tried).
-  On the test set (60 storylines never used in development, scored once): precision 0.69, recall 0.69 over
-  (storyline, measure) pairs, 0.82 and 0.73 over single report links; the linked-or-not verdict is right for 83% of
-  storylines. `scripts/links_explore.py` measures one rule at a time on the development sets. Tests:
-  `tests/test_links.py`, `tests/test_links_eval.py` (the development score held as a floor).
+- **Evaluation**: `uv run python scripts/links_eval.py [--set tune,dev,test,dev2|test2] [--sweep] [--errors]
+  [--strata]` scores it against blind reference labels in `tests/eval/links/` (README there: the sets, the labelling
+  rounds, every change tried). On the first test set (60 storylines never used in development, scored once on
+  2026-12-02): precision 0.69, recall 0.69 over (storyline, measure) pairs, 0.82 and 0.73 over single report links;
+  the linked-or-not verdict is right for 83% of storylines. On the second (`test2`, 60 storylines of the backfill's
+  fitting weeks, drawn by what the linker did with them, scored once on 2026-12-05 for step 6's rule): 0.67 and 0.77
+  over pairs, weighted to all storylines 0.60 and 0.69; 0.82 and 0.76 over report links; verdict right 87%. The rule
+  changed none of its links. `scripts/links_explore.py` measures one rule at a time on the development sets. Tests:
+  `tests/test_links.py`, `tests/test_links_eval.py` (the development scores held as a floor).
+
+### Announced against decided
+
+Step 6 of [docs/official-verification/PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): for a measure that has
+been decided, what the reports before the decision said would come, beside what the decision set. The page does not
+show it yet. The data is `landed`, null when there is no line, wherever a measure is shown: every measure of
+`GET /v2/official` and `GET /v2/official/{id}`, every row and case of `POST /v2/official`, each entry of a card's
+`official.links`, and the measures of a Check a report answer (`measures`, `looked_at`). A line is given only to a
+measure read at or after the time it was written (`computed_at`): a saved sample, or a report checked as of its own
+day, does not see a line written later (`v2/landed.py`). Alerts and the live strip show a moment, not the measure
+now, and carry none.
+
+```json
+{"text": "Announced 12.5% from 24 July 2026; decided 10% and 12.5% from 24 July 2026.",
+ "announced": {"rates": [12.5], "date": "2026-07-24", "reports": 342, "first_seen": "...", "last_seen": "...",
+               "sources": [{"title": "...", "source": "...", "url": "...", "crawl_time": "..."}]},
+ "decided": {"rates": [10.0, 12.5], "date": "2026-07-24",
+             "document": {"date": "...", "title": "...", "url": "...", "source": "federal_register"}},
+ "decided_at": "...", "computed_at": "..."}
+```
+
+- **Which reports** (`official.landings`): reports of something still ahead (stage rumor or proposal) that state a
+  duty rate or a full date, seen before the measure's first decision, and tied to that measure alone by its name, the
+  law it carries out or its legal basis. A report that links to two measures, or by goods and a rate only, is not
+  counted. `announced.rates` and `announced.date` are what most of them state (a value fewer than half as many
+  reports give is left out); `sources` are up to three of them.
+- **Decided**: the rates every document of the first decision agrees on (the action, its notice and the agency's
+  release within seven days), and the record's start date. Only the first decision gets a line: a later change of
+  rate is a new step, not the landing of the first announcement. AD/CVD cases get none (the record holds no margins).
+- **Written once.** The live feed forgets a report after `API_LIVE_DAYS`, so `forecast freeze` also keeps each day's
+  announcing reports (`issued/<YYYYMMDD>.announced.jsonl`), and `forecast land` appends one line per measure to
+  `landed.jsonl`, three days after its decision (for the reports of the decision's own day to arrive) and for
+  decisions at most 30 days old. `v2/landed.py` reads the file as the track record reads its own. A measure decided
+  before `forecast-live` kept reports has no line, and neither has one no report announced.
+- **No count of "decided lower".** The hand check of step 6 failed: of 120 report links with a decided rate below
+  the announced one, at most two of the 23 read were real (`tests/eval/links/README.md`). The line is built to avoid
+  the causes found there; a share over many measures is not served.
+- Tests: `tests/test_links.py` (the line and its conditions), `tests/test_forecast.py` (`freeze` and `land`).
 
 ## Forecasts (step 3)
 
@@ -382,23 +571,34 @@ storyline about a US measure, each a probability that the official record settle
 | `q3_date`, `q3_rate` | reports announcing a date or a duty rate the record does not yet hold | does it take effect later? is the rate lower? | 30 days after the date |
 
 - **`v2/forecast.py`**: `questions(reports, record, as_of, rates)` gives the questions that apply to a storyline, each
-  with its full event definition, its probability, and the baselines it has to beat. `freeze` writes, once a UTC day,
-  one line per forecast to `<API_FORECAST_DIR>/issued/<YYYYMMDD>.jsonl`, and the reports a news-only forecast rests on
-  to `<YYYYMMDD>.storylines.jsonl`; `settle` appends every forecast that has come due to `settled.jsonl`. Append-only:
+  with its full event definition, its probability, what priced it (`priced_by`: `base_rate`, or null when nothing
+  did; step 6's model prices nothing, as its test decided), and the baselines it has to beat. `q2(view, as_of)` is
+  Q2 for one measure, which the cards and `measure_questions` (the measures page) share, and `shown(question, rates)`
+  is a question as both pages show it. `freeze` writes, once a UTC day,
+  one line per forecast (with `model`, the base rates' version, and `priced_by`) to
+  `<API_FORECAST_DIR>/issued/<YYYYMMDD>.jsonl`, and the reports a news-only forecast rests on
+  to `<YYYYMMDD>.storylines.jsonl`; `settle` appends every forecast that has come due to `settled.jsonl`. `freeze`
+  also keeps the day's announcing reports and `land` writes `landed.jsonl`
+  ([Announced against decided](#announced-against-decided)). Append-only:
   an issued day is never rewritten and a settled forecast never reopened. A storyline's id changes as reports join it,
   so a forecast is keyed by its storyline's earliest report (`anchor`).
 - **`v2/settle.py`**: `settle(forecast, record, as_of, reports)`, a pure function: `not_due`, `happened`,
   `did_not_happen`, or `void` when the record cannot answer (the measure gone, a quota CBP runs with no start the record
   reads, no AD/CVD margins). Step 6 takes its training labels from it.
-- **Base rates**: `seed/base_rates.json` (seed/README.md). `BaseRates.estimate` shrinks a cell toward its parent and keeps
+- **Base rates**: `seed/base_rates.json` (seed/README.md), rebuilt on 2026-12-09 on the official record of that day
+  (Q2: 357 measures, 11,790 measure-weeks) and the 16 backfilled weeks, 2026-05-18 to 2026-09-06 (Q1 and Q3: 1,225
+  storylines, 3,265 questions settled). `BaseRates.estimate` shrinks a cell toward its parent and keeps
   probabilities within 1% and 99%; a probability resting on fewer than 10 cases is marked `few`.
 - **The card**: `storyline.questions` (each with `p`, `word`, `k` of `n` similar past cases, what "similar" means). The
   page shows "What may happen next" instead of the old one-week bands, and the row the question an importer times
-  orders by. `playbook.actions()` reads them.
-- **Running it**: `python -m trade_risk_api.v2.forecast freeze|settle|watch [--out DIR] [--as-of TIME] [--stories FILE]`.
-  On the VM the compose service `forecast-live` (profile `live`) runs `watch` hourly, with `API_LIVE_DIR`,
-  `API_OFFICIAL_DIR` and `API_FORECAST_DIR=/forecasts` (`<pipeline data>/forecasts`). It calls no model. Tests:
-  `tests/test_forecast.py`.
+  orders by. `playbook.actions()` reads them. Since 2026-12-09 a card shows Q2 as the measures page does
+  (`forecast.shown`): with `step`, `said` and `enough`, and no rate (`p`, `word`, `priced_by` null) where fewer than
+  10 past measures stood at its step; the playbook then times nothing by it. Display only: what `freeze` issues,
+  freezes and settles is priced as before, thin cells included.
+- **Running it**: `python -m trade_risk_api.v2.forecast freeze|settle|land|watch [--out DIR] [--as-of TIME]
+  [--stories FILE]`. On the VM the compose service `forecast-live` (profile `live`) runs `watch` (all three) hourly,
+  with `API_LIVE_DIR`, `API_OFFICIAL_DIR` and `API_FORECAST_DIR=/forecasts` (`<pipeline data>/forecasts`). It calls
+  no model. Tests: `tests/test_forecast.py`.
 
 ## The track record of the news forecasts (step 4)
 
@@ -424,11 +624,19 @@ read-only in the API container) by `v2/track.py`. Live, not as of a date; `sourc
 ## The news model (step 6)
 
 Step 6 of `docs/official-verification/PLAN.md`: a logistic regression per question, fitted on the 2026 backfill and
-the official record and compared with the base rates. Offline only: nothing is served from it yet.
+the official record and compared with the base rates. No probability from it is served; Q1's weights order the
+reported-only news of [Your measures](#your-measures-post-v2official) (`seed/news_model.json`: the fit the test
+scored, `20260802-5c511f29`).
+
+**The sealed test, opened once on 2026-12-09.** Q1's model passed the rule (Brier 0.025 against the base rate's
+0.029 on 337 new units, better in all resamples); it stays an order, never a probability. Q2's failed (14 new units,
+20 needed, and worse than its base rate: 0.135 against 0.127 on all units), so Q2 keeps its base rates everywhere.
+Q3 has no model. The plan's step 6 has the table; the test period is used, so a change to the signals, the model or
+the rule needs new weeks.
 
 ```
 scripts/forecast_step6.sh                # the backfill's whole weeks -> fit, validation, report (no model call)
-scripts/forecast_step6.sh --open-test    # once, when the record is rebuilt after 2026-12-06: also score the sealed test period
+scripts/forecast_step6.sh --open-test    # done once (2026-12-09): also scores the sealed test period
 ```
 
 - **`v2/replay.py`**: `run(rows, record)` replays each past day as the live path would have seen it: the feed of the
@@ -453,11 +661,164 @@ scripts/forecast_step6.sh --open-test    # once, when the record is rebuilt afte
   refused until the record is built after the period's last forecast comes due and is logged in `TEST_OPENED.jsonl`.
   The module's docstring gives the units, the decision events, why these signals, and the rule by which a model
   replaces a base rate.
-- Validation on the 11 fitting weeks (2026-05-18 to 2026-08-02), Brier score of model against base rate: Q1 0.027
-  against 0.030 in time and 0.042 against 0.043 with decisions held out; Q2 0.073 against 0.077 and 0.084 against
-  0.097. The plan's step 6 status has the full table and what was tried and not kept.
+- Validation on the 11 fitting weeks (2026-05-18 to 2026-08-02), run again on 2026-12-09 on the record rebuilt that
+  day and the current linker (the first run, of 2026-12-03, is kept in `step6/2026-12-03/`). Brier score of model
+  against base rate: Q1 has no model in the view in time (4 decision events came true before its cut, 5 are needed),
+  0.044 against 0.045 rolling and 0.046 against 0.046 with decisions held out; Q2 0.090 against 0.108 in time, 0.099
+  against 0.117 rolling, 0.094 against 0.111 held out. The plan's step 6 status has both runs side by side, why they
+  differ, and what was tried and not kept.
 - Tests: `tests/test_replay.py`, `tests/test_forecast_train.py` (the fit itself needs scikit-learn and is skipped
   without it: `uv run --with scikit-learn pytest`).
+
+## Check a report: the verify agent (`/v2/verify`)
+
+[docs/official-verification/PLAN_VERIFY.md](../../docs/official-verification/PLAN_VERIFY.md): the user gives one news
+report, as a link or as pasted text, and gets a checked answer. It says which official US measures the report is
+about and where each stands, and whether the rate, the start date and the stage the report gives agree with the
+record; or that nothing official stands behind the report. A model decides which measures the report is about. Code
+checks what the model says and builds the answer from the record. No probability is given.
+
+| Verdict | When |
+|---|---|
+| `official` | The report is about one or more measures of the record (`measures`) |
+| `reported_only` | It names a specific US measure of a kind the record holds, and no document exists yet (`history`, `first_document`) |
+| `outside_record` | A US measure of a kind the record does not hold; `outside` says which kinds it holds |
+| `not_us` | Another government's measure |
+| `no_specific_measure` | Tariffs in general, commentary, forecasts |
+| `unclear` | The run ended without an accepted answer and the rule linker found no measure either |
+
+**The harness, `trade_risk_api/agent/`.** It knows nothing about trade; the verify task is its first user.
+
+- `loop.py`: sends the model a message, runs the tools it calls and sends their answers back, until the task's final
+  tool accepts an answer or a limit is reached (model calls, USD, seconds). Every call is a step of the trace. The
+  model sits behind a small interface (`Chat`), so the tests run the loop with scripted turns and no network.
+- `gemini.py`: Gemini on Vertex AI with Application Default Credentials. There is no API-key fallback here: a run
+  costs about ten of the API's other calls. Every turn is a tool call (function calling in mode ANY), temperature 0,
+  thinking low. A failed call is tried again (2 and 6 seconds; after a 429: 5, 15 and 30). Each turn is priced at the
+  list price, 10% more on a regional endpoint.
+- `ledger.py`: what each run cost. The verify runs keep it as one file per run, `<API_VERIFY_DIR>/ledger/<day>/<id>.json`
+  (`RunLedger`), written once by the process that ran it, so pods sharing the folder never write over each other.
+  The daily cap lists the day's folder. `Ledger`, one appended file, is for a single process (`scripts/verify_eval.py`).
+- `fetch.py`: the one guarded fetch of a link a user gives, and the page's text (below).
+
+**The task, `v2/verify.py`** (instructions in `v2/verify_prompt.py`, the documents' text from `v2/official_docs.py`).
+
+1. **The report.** A report of the feed is used as stored, with layer 3's reading and no fetch (by its id, or when the
+   link is one the feed holds). Another link is fetched once. Pasted text is used as given. A feed report that layer 3
+   read as not about a US measure is answered from that reading with no model call (`verdict_by: "reading"`).
+2. **The loop**, at most `API_VERIFY_TURNS` model calls. The tools only read the record as it stood at the time asked:
+
+   | Tool | What it returns |
+   |---|---|
+   | `find_candidates` | The model hands in its reading of the report (who acts, on whom, legal basis, goods, rate, date, stage). `official.score` returns up to 12 candidate measures, with the five rules that drop a measure for want of evidence switched off for this call only (the LLM linker's shortlist). The served linker is not touched |
+   | `search_measures` | Measures by words, legal basis, country or HS heading: at most 8, and twice in a run |
+   | `get_measure` | One measure: stage, dates, rates, headings, and its documents |
+   | `read_document` | Passages of one official document around the words asked for, from the registry's raw files |
+   | `finish` | The answer, in a fixed form |
+
+3. **Checks** (`Session._check`). Every measure id is in the record and was shown to the model. Every quote is in the
+   text it claims to come from (the report, or the document). A failed check goes back to the model once; what still
+   fails is dropped and listed in `dropped`.
+4. **The answer** (`Session.result`). A measure's facts come from the record (`official.View.public`). The model
+   supplies only which measures, the report's words that tie it to each (`evidence`), and the rate, start and stage
+   the report gives, each with its quote. `checks` sets those beside the record's own fields: `agrees`, `differs`,
+   `record_silent`, `report_ahead` or `record_ahead` (`API_VERIFY_COMPARE=0` leaves them out). `differs` is kept for
+   a report that gives the measure the stage the record holds, or a later one: a report of a plan on a measure
+   already further along is about a new step, and its rate or date is `record_silent`. A report older than the
+   step the record holds is told so, by its date. A reported-only answer carries the base rates' count of past
+   reports that got a document (`history`), not a chance for this report, and the measures the run opened
+   (`looked_at`, each as the record holds it): a report of a new step on a measure that exists is answered
+   reported only while the measure itself is official, and the run has often opened that measure. The list is built
+   from the run's steps by code (`verify.looked_at`), with no model call; with other verdicts it is empty.
+   `trail` is every step in the page's words (a step that opened a measure carries its `measure_id`), `reason` the
+   model's own sentence, shown only under "How this was checked". When the run ends without an accepted answer the
+   rule linker's links are given and `verdict_by` is `rules`.
+
+**The instructions hold the labellers' guideline.** `verify_prompt.GUIDELINE` is a copy of the labellers' part of
+`tests/eval/links/GUIDELINE.md` (evidence in the report itself, never timing or context), and a test fails when the
+two differ. `verify_prompt.fingerprint()` names the instructions and tool descriptions; a stored run carries it.
+
+**Runs are jobs** (`v2/verify_runs.py`, routes in `v2/verify_routes.py`). `POST /v2/verify` starts a run and returns
+its id; the page polls `GET /v2/verify/{id}` and shows the steps as they happen. A run is one JSON file,
+`<API_VERIFY_DIR>/runs/<id>.json`, so an answer can be opened again by its link and survives a restart. It stores
+the link, or for a pasted text its title and length, the steps and the answer, and nothing about who asked. The
+folder may be shared by several API processes, as by the pods on Kubernetes, which mount one Cloud Storage bucket
+there: the page's next request may reach another pod, which reads the same run. A run's file is written only by
+the process running it; which link or text it checked is an empty file of its own (`keys/<key>/<time>-<id>`) and
+its cost another (`ledger/`), so nothing is appended and the daily cap and the reuse of an answer hold across the
+pods. A run no process finished long after its time is up (its pod was replaced) is failed as `interrupted` by
+whichever reads it. A pasted
+text is never written: the runner holds it in memory until the run has read it, and keeps only its hash, so the same
+text asked again still gets the stored answer. A restart before then fails the run with `text_gone` ("Paste it
+again").
+
+| Risk | What is done |
+|---|---|
+| Cost: the page is open to anyone | A cap per UTC day in USD and in runs, read from the ledger in the folder, across all processes that share it. `API_VERIFY_WORKERS` runs at a time and `API_VERIFY_QUEUE` waiting, in each process; more are refused. The same link or text within `API_VERIFY_REUSE_H` hours gets the stored run unless `force` is set. Each run has its own limits |
+| A link that points inside our network | `fetch.py`: http and https on ports 80 and 443, no user name in the address; an address written out must be public, and a name is resolved first and every address it resolves to must be public; the connection is made to the address that was checked; each redirect is checked again; `API_FETCH_TIMEOUT_S` is one deadline for robots.txt, the redirects and the page together, and the page is read up to `API_FETCH_MAX_BYTES` |
+| A site that refuses robots | robots.txt is honoured under the processor's user agent. When the page cannot be read, the run fails with a sentence that asks the user to paste the text |
+| Instructions hidden in a page's text | The text is passed as data, the tools only read our own record, and the wording of the answer is built by code |
+| An invented measure, document or quote | The checks of step 3 |
+
+**From the command line**, as the page runs it (same store, same ledger, same daily cap):
+
+```bash
+uv run python scripts/verify.py https://example.com/a-report
+uv run python scripts/verify.py --text report.txt --title "The headline"   # "-" reads the text from stdin
+uv run python scripts/verify.py --again --json https://example.com/a-report
+```
+
+It needs `API_OFFICIAL_DIR`, `GOOGLE_CLOUD_PROJECT` and gcloud's application-default credentials. Exit code 0 is an
+answer, 1 a failed run, 2 a refusal.
+
+**Measured** on 2026-12-06 with `scripts/verify_eval.py`, on the linker's labelled storylines, each report checked
+against the record of its own time. The account, with the errors, the hand checks and the cautions, is
+[tests/eval/verify/README.md](tests/eval/verify/README.md).
+
+| | Development (521 reports) | test (220) | test2 (216) |
+|---|---|---|---|
+| Report links, precision / recall | 0.93 / 0.83 | 0.96 / 0.78 | 0.92 / 0.74 |
+| ... the LLM linker's | 0.89 / 0.86 | 0.96 / 0.87 | 0.86 / 0.77 |
+| ... the rule linker's | 0.85 / 0.60 | 0.81 / 0.71 | 0.80 / 0.73 |
+| Storyline pairs, precision / recall | 1.00 / 0.81 | 0.97 / 0.88 | 0.93 / 0.81 |
+| Official or not, per report | 97% | 91% | 86% |
+
+- It is precise and it names fewer measures than the labels do, above all for a report of a plan to change a
+  measure that exists: it answers "reported only" where the labels link the measure.
+- A run takes 2.2 model calls, USD 0.021 and 7 seconds from a stored reading; about USD 0.036 and 15 seconds from a
+  fetched page.
+- The same report asked twice named the same measures for 102 of 102 stored readings and for 13 of 15 fetched pages.
+- The comparison of rate, start and stage was checked by hand and corrected twice; no "differs" is left on the
+  labelled sets, so a "differs" is the least tested line of the answer.
+- "Measures the check looked at" (`looked_at`), measured from the cache with no call
+  (`scripts/verify_eval.py looked`): on the test sets 23 of 51 reported-only answers list one or two measures; 18
+  of the 28 listed are the labelled measure (13 of 15 on test, 5 of 13 on test2), and they hold 18 of the 23 links
+  those answers missed. With the other verdicts none of the 38 measures runs opened was labelled, so the list is
+  shown on reported-only answers alone.
+
+**In containers** (checked 2026-12-07 with compose, the `app` profile): the API writes its runs and ledger to the
+`/verify` volume (`<pipeline data>/verify`; the image runs as root, so the files it writes there are root's), reads
+the ADC file from the read-only `~/.config/gcloud` mount, and a check ran end to end through the web app's nginx: a
+feed report from a card's "Check this report", and a fetched link. After a restart the day's runs and cost are read
+back from the ledger, a stored run is served again and the same report asked again gets the stored answer. The
+compose file names its containers (`mlops-api-service`, `trade-risk-frontend-app`) and the local `.env` sets the
+project name, so a second copy beside a running stack needs a project, names and ports of its own; with
+`API_RELOAD=false`, an edit to the mounted code does not restart the API in the middle of a run:
+
+```yaml
+# side.yml
+services:
+  api-service: {container_name: side-api-service, image: side/api-service:local, environment: [API_RELOAD=false]}
+  frontend-app: {container_name: side-frontend-app, image: side/frontend-app:local}
+```
+
+```bash
+API_PORT=18090 WEB_PORT=13090 docker compose -p side -f docker-compose.yml -f side.yml --profile app \
+  up -d --build api-service frontend-app        # http://localhost:13090/verify; `down` with the same flags
+```
+
+**Tests**, all without network (a scripted model, a stand-in fetcher and resolver): `tests/test_agent_loop.py`,
+`tests/test_agent_gemini.py`, `tests/test_agent_fetch.py`, `tests/test_verify.py`, `tests/test_verify_runs.py`.
 
 ## Rebuild the seed
 

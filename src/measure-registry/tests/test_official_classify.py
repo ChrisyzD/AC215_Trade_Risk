@@ -107,3 +107,81 @@ def test_bis_rule_under_a_proclamation_is_section_232():
     r = classify.bis({"title": "Measures To Restrict Stockpiling of Polysilicon and Polysilicon Derivatives Under "
                                "Proclamation 11052", "type": "Rule"})
     assert (r["instrument"], r["stage"], r["role"]) == ("s232", "passed", "member")
+
+
+def test_ustr_press_releases():
+    """A release is read when its headline announces a Section 301 step; only a new investigation may start a
+    measure, and the stage is the lowest the headline supports."""
+    start = classify.ustr_release("USTR Announces Initiation of Section 301 Investigation of Freedonia’s Acts, "
+                                  "Policies, and Practices Related to Widgets")
+    assert (start["instrument"], start["stage"], start["role"], start["kinds"]) == ("s301", "proposal", "root", ["initiated"])
+    action = classify.ustr_release("USTR Announces Section 301 Action on Freedonia’s Widget Practices")
+    assert (action["stage"], action["role"], action["kinds"]) == ("passed", "join_only", ["final"])
+    both = classify.ustr_release("USTR Modifies Section 301 Action and Proposes Further Action on Sylvanian Ships")
+    assert both["stage"] == "proposal" and set(both["kinds"]) == {"modified", "proposed"}
+    assert classify.ustr_release("USTR Extends Exclusions From Section 301 Tariffs on Sylvania")["stage"] == "procedural"
+    for out in ("American Farmers Applaud Section 301 Action on Freedonia",                 # a reaction
+                "Statement by the Ambassador on the Section 301 Determination",             # a statement
+                "USTR Releases 2026 Special 301 Report on Intellectual Property",           # another law
+                "USTR Seeks Public Comment on Section 301 Investigation of Sylvania’s Technology Transfer",
+                "USTR Announces Trade Deal With Freedonia"):
+        r = classify.ustr_release(out)
+        assert r["instrument"] is None and r["rule"] == "out.ustr_release" and not classify.ustr_release_wanted(out)
+
+
+def test_release_and_notice_name_the_same_kind_of_step():
+    assert "initiated" in classify.notice_kinds("Initiation of Section 301 Investigation and Request for Public "
+                                                "Comments: Freedonia's Acts, Policies, and Practices Related to Widgets")
+    assert "final" in classify.notice_kinds("Notice of Implementation of Actions: Freedonia's Acts, Policies, and Practices")
+    a = classify.subject_words("USTR Announces Initiation of Section 301 Investigation of Freedonia’s Acts, "
+                               "Policies, and Practices Related to Widgets")
+    assert a == classify.subject_words("Initiation of Section 301 Investigation and Request for Public Comments: "
+                                       "Freedonia's Acts, Policies, and Practices Related to Widget") == {"freedonia", "widget"}
+
+
+def test_ustr_notices_by_subject_and_in_a_safeguard_case():
+    # a notice of action that never says "Section 301": its title names the investigation by subject
+    act = classify.ustr({"title": "Notice of Action: Freedonia's Acts, Policies, and Practices Related to Labor Rights",
+                         "abstract": "", "action": "Notice."}, "")
+    assert (act["instrument"], act["rule"], act["stage"]) == ("s301", "in.title_301_subject", "passed")
+    impl = classify.ustr({"title": "Notice of Implementation of Actions in the Section 301 Investigation of Sylvania",
+                          "abstract": "", "action": ""}, "")
+    assert (impl["stage"], impl["role"], impl["stage_rule"]) == ("passed", "root", "final.title_implementation_of_action")
+    # USTR's step in a Section 201 case: comments and a hearing on the President's action; a member, never a root
+    hearing = classify.ustr({"title": "Request for Comments and Public Hearing About the Administration's Action "
+                                      "Following a Determination of Import Injury With Regard to Granite Slabs"}, "")
+    assert (hearing["instrument"], hearing["stage"], hearing["role"]) == ("s201", "proposal", "member")
+    late = classify.ustr({"title": "Notice of Extended Deadline for Written Responses About the Administration's Action "
+                                   "Following a Determination of Import Injury With Regard to Granite Slabs"}, "")
+    assert (late["instrument"], late["stage"]) == ("s201", "procedural")
+    assert classify.wants_text({"title": "Request for Comments About the Administration's Action Following a "
+                                         "Determination of Import Injury With Regard to Granite Slabs"}, "ustr")
+
+
+def test_itc_safeguard_notices_by_docket():
+    """A safeguard notice is titled by its product alone: the docket carries the investigation number."""
+    docket = ["Investigation No. TA-201-99"]
+    inst = classify.itc({"title": "Granite Slabs; Institution of Investigation, Scheduling of Public Hearings, and "
+                                  "Determination That the Investigation Is Extraordinarily Complicated",
+                         "docket_ids": docket}, "")
+    assert (inst["instrument"], inst["stage"], inst["role"], inst["stage_rule"]) == (
+        "s201", "proposal", "root", "itc_201.institution")           # "Determination" is not a "Termination"
+    report = classify.itc({"title": "Granite Slabs", "docket_ids": docket},
+                          "The Commission determined that granite slabs are being imported in such increased "
+                          "quantities ... \\1\\ Commissioner X made a negative determination.")
+    assert (report["stage"], report["role"], report["stage_rule"]) == ("proposal", "member", "itc_201.report")
+    negative = classify.itc({"title": "Granite Slabs", "docket_ids": docket},
+                            "the Commission determines that granite slabs are not being imported into the United "
+                            "States in such increased quantities as to be a substantial cause of serious injury")
+    assert (negative["stage"], negative["stage_rule"]) == ("ended", "itc_201.negative_determination")
+    assert classify.itc({"title": "Granite Slabs; Termination of Investigation", "docket_ids": docket}, "")["stage"] == "ended"
+    after = classify.itc({"title": "Solar Cells: Monitoring Developments in the Domestic Industry",
+                          "docket_ids": ["Investigation No. TA-204-14"]}, "")
+    assert (after["instrument"], after["stage"], after["role"]) == ("s201", "procedural", "member")
+    assert classify.itc({"title": "Practice and Procedure: Rules of General Application", "docket_ids": docket}, "")[
+        "instrument"] is None
+
+
+def test_product_of_an_investigation_title():
+    assert classify.product_phrase("Notice of Request for Public Comments on Section 232 National Security "
+                                   "Investigation of Imports of Trucks") == "Trucks"

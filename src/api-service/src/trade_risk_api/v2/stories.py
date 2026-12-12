@@ -33,7 +33,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from trade_risk_api import config, nl, spend
-from trade_risk_api.v2 import forecast, matching, odds, official, playbook, storylines
+from trade_risk_api.v2 import forecast, landed, matching, odds, official, playbook, storylines
 from trade_risk_api.v2.data import EU
 
 log = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ class Stories:
 
     @functools.cached_property
     def now(self):
-        """The newest report's time: the data's "now", which the odds are computed at."""
+        """The newest report's time: the data's "now", at which a card and its official record are read."""
         return max((odds._t(r) for r in self.rows), default=None)
 
     @property
@@ -164,9 +164,6 @@ def shortlist(p: matching.Profile, stories: Stories, k: int) -> list[tuple[dict,
     return out
 
 
-_ODDS: list = []
-
-
 REL_RANK = {"direct": 0, "indirect": 1, "none": 2}
 
 
@@ -181,12 +178,6 @@ def _second(stories: Stories, li: int, shown: str) -> dict | None:
         return None
     r = max(evs, key=lambda e: len(e.members)).members[0]
     return r if r["id"] != shown else None
-
-
-def odds_model() -> odds.Model | None:
-    if not _ODDS:
-        _ODDS.append(odds.Model.load())
-    return _ODDS[0]
 
 
 _INSTRUMENT = {"import_barrier": "tariffs and import limits", "trade_defence": "trade-defence duties",
@@ -342,15 +333,18 @@ def official_of(reps: list[dict], now: datetime | None) -> dict | None:
     if not data:
         return None
     links = official.link(reps, data, now)
-    return {"links": [k.public() for k in links[:LINKS_SHOWN]], "more": max(0, len(links) - LINKS_SHOWN),
-            "record_built_at": data.get("built_at")}
+    # `landed`: for a measure decided or in force, what had been announced beside what was decided (landed.py)
+    # `read`: what a model read from the measure's documents, shown beside the rules' values (official.read_shown)
+    return {"links": [{**k.public(), "landed": landed.of(k.view), "read": official.read_shown(k.view)}
+                      for k in links[:LINKS_SHOWN]],
+            "more": max(0, len(links) - LINKS_SHOWN), "record_built_at": data.get("built_at")}
 
 
 def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.Hit | None = None) -> dict:
     """What the shown report belongs to, described the same way for every reader: the reports on its thread, how many
-    and from whom, where the thread stands and the dates its reports give, the official measures it is about, the
-    report that stands for it, and how likely its next stage is within a week; as of the newest report in the data
-    (the data's "now")."""
+    and from whom, where the thread stands (the official record's stage when a measure is linked, else the reports')
+    and the dates its reports give, the official measures it is about, the report that stands for it, and what may
+    happen next (the questions of forecast.py); as of the newest report in the data (the data's "now")."""
     sm = stories.lines.summary(li)
     reps = sorted(thread_of(stories, li, shown), key=lambda m: m["crawl_time"])
     srcs = sorted({m["source"] for m in reps})
@@ -385,10 +379,16 @@ def _line(stories: Stories, li: int, shown: str, days: int = 56, hit: matching.H
     sm["distinct"] = len({_headline(m) for m in reps})
     sm["direction"] = _most(reps, "direction")
     # what may happen next: the three questions (step 3 of docs/official-verification/PLAN.md), each with its
-    # probability from the base rates and how many similar past cases came true; for a thread about a US measure only
+    # probability from the base rates and how many similar past cases came true; for a thread about a US measure only.
+    # The card shows Q2 alone (PLAN_V2.md, step 1); the others are still issued and settled by forecast-live. Shown as
+    # the measures page shows Q2 (forecast.shown: the step, a sentence about past measures, no rate where too few
+    # stood there); what forecast-live issues and freezes is unchanged
     data = official.RECORD.get()
-    qs = forecast.questions(reps, data, now, forecast.RATES.get()) if off is not None and now else []
-    sm["questions"] = [q.public() for q in qs]
+    rates = forecast.RATES.get()
+    qs = forecast.questions(reps, data, now, rates) if off is not None and now else []
+    sm["questions"] = [forecast.shown(q, rates) for q in qs]
+    # only reported: how many past storylines like it got an official document within 90 days, as counts
+    sm["history"] = forecast.history(qs, rates)
     # how much is being written, today against yesterday: a fact every thread has, ladder or not
     age = [(now - odds._t(r)).total_seconds() / 86400 for r in reps] if now else []
     sm["activity"] = {"last24h": sum(a <= 1 for a in age), "prev24h": sum(1 < a <= 2 for a in age),

@@ -163,3 +163,7 @@ src/relevance-tuner/work/
 # Playwright
 src/frontend-app/test-results/
 src/frontend-app/playwright-report/
+
+# Design-review working notes: kept locally, not in the repository
+/PRODUCT.md
+/CRITIQUE.md

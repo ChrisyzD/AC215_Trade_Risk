@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api } from "./api";
+import { still } from "./motion";
 import type { Meta, Profile } from "./types";
 
 const PROFILE_KEY = "trw.profile.v2";
@@ -72,8 +73,9 @@ export function AppProvider({ children, metaOverride }: { children: ReactNode; m
     api.meta().then(setMeta, (e: Error) => setError(e.message));
   }, [meta]);
 
+  // the whole page changes colour in one step: nothing crosses over while the theme changes (motion.ts)
   useEffect(() => {
-    document.documentElement.className = dark ? "trw trw-dark" : "trw";
+    still(() => { document.documentElement.className = dark ? "trw trw-dark" : "trw"; });
   }, [dark]);
 
   const raw = params.get("as_of");

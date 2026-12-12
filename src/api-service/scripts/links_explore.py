@@ -1,6 +1,6 @@
-"""Measure changes to the storyline linker one at a time, on the development sets (tune and dev) of
-tests/eval/links/. The test set is not read here: it is scored once, with scripts/links_eval.py, when a variant is
-chosen.
+"""Measure changes to the storyline linker one at a time, on the development sets of tests/eval/links/: tune and dev
+by default (the first round's rules were chosen on them), and with --sets also test (read since 2026-12-02) and dev2.
+test2 is not read here: it is scored once, with scripts/links_eval.py, when a variant is chosen.
 
     uv run python scripts/links_explore.py                 # the variants below, one line each
     uv run python scripts/links_explore.py --sweep NAME    # a variant over thresholds
@@ -10,7 +10,7 @@ A variant is the linker's weights (official.W), switches (official.OPT), THRESHO
 changed. For each: precision, recall and F1 over (report, measure) links, the finest reading and the one with the most
 cases; the same over (storyline, measure) pairs, the reading scripts/links_eval.py reports; and how often the
 storyline's news-only verdict is right. All as of the storyline's last report plus 90 days, capped at the record's
-build.
+build, each set against the record its labellers saw.
 """
 
 from __future__ import annotations
@@ -32,8 +32,9 @@ BASE = {"W": dict(official.W), "OPT": dict(official.OPT), "THRESHOLD": official.
 OLD = {"W": {"near": 1.0, "rate": 0.0, "general": 0.0, "other_share": 1.0, "rate_rarity": 0.0, "hs_specific": 0.0,
              "goods_max": 3.0, "summary_share": 0.5},
        "OPT": {"kind": False, "siblings": False, "law": None, "bill": False, "evidence": False, "unique": False,
-               "narrow": False, "unit": False},
+               "narrow": False, "unit": False, "weak": False, "exempt": False, "plain": False},
        "THRESHOLD": 4.5, "MARGIN": 1.0}
+STEP6 = {"weak": False, "exempt": False, "plain": False}      # off: the linker as the first round left it
 
 
 def plus(base: dict, W: dict | None = None, OPT: dict | None = None, **kw) -> dict:
@@ -55,6 +56,7 @@ L = plus(K, W={"hs_specific": 1.0})
 M = plus(L, W={"goods_max": 4.0})
 N = plus(M, OPT={"narrow": True})
 P = plus(N, OPT={"unit": True})
+Q = plus(P, W={"other_share": 0.5, "rate": 2.0})
 VARIANTS: dict[str, dict] = {
     "old": OLD,
     "A no timing": A,
@@ -82,16 +84,24 @@ VARIANTS: dict[str, dict] = {
     "P, goods up to 3": plus(P, W={"goods_max": 3.0}),
     "P, no rate": plus(P, W={"rate": 0.0}),
     "P, with timing": plus(P, W={"near": 1.0}),
-    "Q = P, other titles half, rate 2": plus(P, W={"other_share": 0.5, "rate": 2.0}),
-    "Q, law by name (strict)": plus(P, W={"other_share": 0.5, "rate": 2.0}, OPT={"law": "strict"}),
-    "Q, no bill rule": plus(P, W={"other_share": 0.5, "rate": 2.0}, OPT={"bill": False}),
-    "Q, no evidence rule": plus(P, W={"other_share": 0.5, "rate": 2.0}, OPT={"evidence": False}),
-    "Q, no AD/CVD rule": plus(P, W={"other_share": 0.5, "rate": 2.0}, OPT={"kind": False}),
-    "Q, no unique rule": plus(P, W={"other_share": 0.5, "rate": 2.0}, OPT={"unique": False}),
-    "Q, no narrow rule": plus(P, W={"other_share": 0.5, "rate": 2.0}, OPT={"narrow": False}),
-    "Q, no siblings": plus(P, W={"other_share": 0.5, "rate": 2.0}, OPT={"siblings": False}),
-    "Q, no general bonus": plus(P, W={"other_share": 0.5, "rate": 2.0, "general": 0.0}),
-    "Q, no heading specificity": plus(P, W={"other_share": 0.5, "rate": 2.0, "hs_specific": 0.0}),
+    "Q = P, other titles half, rate 2": Q,
+    "Q, law by name (strict)": plus(Q, OPT={"law": "strict"}),
+    "Q, no bill rule": plus(Q, OPT={"bill": False}),
+    "Q, no evidence rule": plus(Q, OPT={"evidence": False}),
+    "Q, no AD/CVD rule": plus(Q, OPT={"kind": False}),
+    "Q, no unique rule": plus(Q, OPT={"unique": False}),
+    "Q, no narrow rule": plus(Q, OPT={"narrow": False}),
+    "Q, no siblings": plus(Q, OPT={"siblings": False}),
+    "Q, no general bonus": plus(Q, W={"general": 0.0}),
+    "Q, no heading specificity": plus(Q, W={"hs_specific": 0.0}),
+    # step 6 of PLAN_V2.md, on top of Q (the first round's linker)
+    "R unnamed: a heading or a word only": plus(Q, OPT={"weak": "strict"}),
+    "R' or its day, or a rate of its own": plus(Q, OPT={"weak": "any"}),
+    "R', or a goods' word of its own": plus(Q, OPT={"weak": "word"}),
+    "R'' only reports on an agreement": plus(Q, OPT={"weak": True}),
+    "S = R'' + goods listed as left out": plus(Q, OPT={"weak": True, "exempt": True}),
+    "T = S + words that single out nothing": plus(Q, OPT={"weak": True, "exempt": True, "plain": True}),
+    "T, without the unnamed rule": plus(Q, OPT={"exempt": True, "plain": True}),
     "current": {},
 }
 
@@ -103,6 +113,9 @@ def apply(v: dict) -> None:
     official.OPT.update({**BASE["OPT"], **v.get("OPT", {})})
     official.THRESHOLD = v.get("THRESHOLD", BASE["THRESHOLD"])
     official.MARGIN = v.get("MARGIN", BASE["MARGIN"])
+    official.words_of.cache_clear()              # the words read depend on the switches
+    for data in E._RECORDS.values():
+        data.pop("_links", None)                 # and so do the measures' words and the links kept on the record
 
 
 def prf(tp: int, fp: int, fn: int) -> tuple[float, float, float]:
@@ -111,18 +124,17 @@ def prf(tp: int, fp: int, fn: int) -> tuple[float, float, float]:
     return p, r, (2 * p * r / (p + r) if p + r else 0.0)
 
 
-def measure(v: dict, data: dict, rows: list[dict], labels: dict, errors: bool = False) -> dict:
+def measure(v: dict, rows: list[dict], labels: dict, errors: bool = False) -> dict:
     """One variant's counts over the given storylines."""
     apply(v)
-    data.pop("_links", None)                     # the memo holds links made under other settings
-    built = datetime.fromisoformat(data["as_of"])
     rep = [0, 0, 0]
     line = [0, 0, 0]
     right = n = 0
     wrong = []
     for s in rows:
         a = labels[s["storyline"]]
-        as_of = min(max(E._t(r) for r in s["reports"]) + timedelta(days=90), built)
+        data = E.record(set_=s["set"])
+        as_of = min(max(E._t(r) for r in s["reports"]) + timedelta(days=90), datetime.fromisoformat(data["as_of"]))
         got_line: set[str] = set()
         want_line = {m for m in E.gold(a) if E.visible(data, m, as_of)}
         for r in s["reports"]:
@@ -143,7 +155,6 @@ def measure(v: dict, data: dict, rows: list[dict], labels: dict, errors: bool = 
         right += bool(got_line) == bool(want_line)
         n += 1
     apply({})
-    data.pop("_links", None)
     return {"report": prf(*rep), "report_counts": rep, "storyline": prf(*line), "storyline_counts": line,
             "verdict": right / n if n else 0.0, "n": n, "errors": wrong}
 
@@ -164,27 +175,27 @@ def main() -> None:
     ap.add_argument("--only", metavar="NAME", action="append")
     a = ap.parse_args()
     sets = a.sets.split(",")
-    if "test" in sets:
-        raise SystemExit("the test set is not for exploring: score it once with links_eval.py")
-    data = E.record()
+    if "test2" in sets:
+        raise SystemExit("test2 is not for exploring: score it once with links_eval.py")
     labels = {x["storyline"]: x for x in E.read(E.EVAL / "labels.jsonl")}
     rows = [s for s in E.read(E.EVAL / "storylines.jsonl") if s["set"] in sets and s["storyline"] in labels]
     if a.sweep:
         for i in range(13):
             th = 3.0 + 0.5 * i
-            print(show(f"{a.sweep} @ {th}", measure({**VARIANTS[a.sweep], "THRESHOLD": th}, data, rows, labels)))
+            print(show(f"{a.sweep} @ {th}", measure({**VARIANTS[a.sweep], "THRESHOLD": th}, rows, labels)))
         return
     if a.errors:
-        m = measure(VARIANTS[a.errors], data, rows, labels, errors=True)
+        m = measure(VARIANTS[a.errors], rows, labels, errors=True)
         print(show(a.errors, m))
+        sets_of = {s["storyline"]: s["set"] for s in rows}
         for sid, r, kind, mid, why in m["errors"]:
-            title = (data["by_id"].get(mid) or {}).get("title", "?")
+            title = (E.record(set_=sets_of[sid])["by_id"].get(mid) or {}).get("title", "?")
             print(f"{kind:6} {sid} | {r['title'][:70]} | {mid[:48]} {title[:50]} | {why[:110]}")
         return
     print(f"{len(rows)} storylines of {'+'.join(sets)}")
     for name, v in VARIANTS.items():
         if not a.only or name in a.only:
-            print(show(name, measure(v, data, rows, labels)))
+            print(show(name, measure(v, rows, labels)))
 
 
 if __name__ == "__main__":

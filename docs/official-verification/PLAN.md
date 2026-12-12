@@ -5,9 +5,10 @@ of steps 3 and 4 show, after step 6's validation and the lead-time measurement. 
 was built.
 
 2026-12-01. Status: draft, not yet confirmed by the team. Steps 1, 2, 3 and 5 are committed on
-`feat/official-verification` and run on the VM since 2026-12-02; step 4 is implemented in the working tree, not
-committed or deployed; step 6 is fitted and validated there on the finished backfill's 11 fitting weeks, with its
-test period still sealed.
+`feat/official-verification` and run on the VM since 2026-12-02, step 4 (`27a19b3`) since 2026-12-04. Step 6's code is
+committed (`ba5bc4b`) and on the VM, nothing served from it; it was validated on the finished backfill's 11 fitting
+weeks on 2026-12-03 and again on 2026-12-09, with its test period still sealed; the user confirmed its rule and
+design on 2026-12-09. Step 7's clean-up is done (2026-12-09).
 
 The starting point is `947d2d1` on `milestone4`, the live version running on the VM. This plan replaces, step by
 step, the card's "next stage within 7 days" bands with three forecasts that US official records settle.
@@ -95,8 +96,8 @@ root and can still write there).
 
 ## Step 1: the official record
 
-Status: implemented in the working tree (`src/measure-registry/src/trade_risk_registry/official/`, `GET /v2/official`,
-the Explore list); not yet deployed to the VM.
+Status: built (`src/measure-registry/src/trade_risk_registry/official/`, `GET /v2/official`, the Explore list);
+committed on `feat/official-verification` and on the VM since 2026-12-02.
 
 **What.** Collect the official documents of US trade measures into tables, updated every hour.
 
@@ -132,7 +133,7 @@ effective 2026-07-24, Section 338 on Canada effective 2026-08-22, and Section 23
 
 ## Step 2: link storylines to official measures
 
-Status (2026-12-02): implemented in the working tree, not committed, not deployed. `official.view` and `official.link`
+Status (2026-12-02): built, committed and on the VM since 2026-12-02. `official.view` and `official.link`
 in `v2/official.py` (rules; each registry timeline entry now carries its document's countries, HS headings and duty
 rates, so a measure can be seen as it stood at any time); the card's stage, `official` block and "No official document
 yet"; the live page's new kind; `scripts/links_eval.py`, `scripts/links_explore.py` and `tests/eval/links/`.
@@ -211,7 +212,7 @@ Other changes:
 
 ## Step 3: the three questions, settlement, base rates
 
-Status (2026-12-02): implemented in the working tree, not committed, not deployed.
+Status (2026-12-02): built, committed and on the VM since 2026-12-02, where `forecast-live` runs.
 
 - **Code.** `v2/forecast.py` (the questions, freeze, settle on disk, the command line), `v2/settle.py` (settlement, a
   pure function), `scripts/base_rates.py` (writes `seed/base_rates.json`), `processor stories START END --out FILE`
@@ -278,10 +279,10 @@ with the official documents.
 
 ## Step 4: track record
 
-Status (2026-12-02): implemented in the working tree, not committed, not deployed. `v2/track.py` reads the forecast
+Status (2026-12-02): built; committed (`27a19b3`) and on the VM since 2026-12-04. `v2/track.py` reads the forecast
 folder and serves `GET /v2/track-record/news`; the API container mounts `<data>/forecasts` read-only
-(`API_FORECAST_DIR`), so deploying it means recreating `api-service` with the new mount. The Track Record page shows it
-above the duty cases' backtest, which is unchanged (`/track-record#duty-cases`).
+(`API_FORECAST_DIR`). The Track Record page shows it above the duty cases' backtest, which is unchanged
+(`/track-record#duty-cases`).
 
 - **Counted once per event.** The same forecast on several threads about one measure on one day (same question,
   window, event and probability, another anchor) counts once, and the page says on how many threads it was shown. In
@@ -427,8 +428,11 @@ the actual spend.
 
 ## Step 6: the news model
 
-Status (2026-12-03): fitted and validated on the finished backfill, in the working tree. Not committed, not deployed,
-nothing served, and the test period has not been opened. The backfill gives 16 weeks, 18 May to 6 September: 11
+Status (2026-12-03, validated again and tested 2026-12-09): fitted and validated on the finished backfill, then
+scored once on the sealed test period ("The test"). Q1's model passed the rule and Q2's did not; Q3 has no model.
+The code is committed (`ba5bc4b`, the rule as confirmed in `41c7859`). The numbers below are the first run's; the
+second run, on the record rebuilt on 2026-12-09, follows them ("Validated again"), then the test. The
+backfill gives 16 weeks, 18 May to 6 September: 11
 fitting weeks (to 2 August) and 5 test weeks. `src/api-service/scripts/forecast_step6.sh` re-runs all of it in about
 a minute. It reads the backfill and the record and calls no model.
 
@@ -474,6 +478,89 @@ a minute. It reads the backfill and the record and calls no model.
 - **Q3's base rate is weak.** In time its Brier score is 0.191 (date) and 0.205 (rate), about what one fixed number
   for every forecast would get; with decisions held out it is 0.347 and 0.332, worse than saying 50% each time.
   "As announced" is far worse (0.73 to 0.83). There are too few decisions to do better now.
+- **Validated again on 2026-12-09**, test still sealed: same script, same weeks, same signals and rule, on the record
+  rebuilt that day (5,591 documents, 357 measures) and that day's code (since 2026-12-03: PLAN_V2's steps 3, 4 and
+  6 in the record and the linker). The first run's outputs are kept in
+  `$COLLECTOR_DATA_DIR/forecast-history/step6/2026-12-03/`. Brier scores, first run → second run (units in the
+  second run):
+
+  | View | Q1: model / base rate | Q2: model / base rate / official date | The rule's verdict |
+  |---|---|---|---|
+  | In time, all units | 0.027 / 0.030 → no model / 0.035 (341) | 0.073 / 0.077 / 0.099 → 0.090 / 0.108 / 0.104 (59) | Q1: met → no model fitted; Q2: met → met |
+  | the same, new units | 0.025 / 0.028 → no model / 0.033 (306) | 0.055 / 0.066 / 0.054 → 0.059 / 0.074 / 0.058 (26) | |
+  | Rolling, all units | 0.042 / 0.044 → 0.044 / 0.045 (579) | 0.077 / 0.085 / 0.103 → 0.099 / 0.117 / 0.117 (65) | Q1: met → met; Q2: not met → not met (new units better in 90% → 82% of resamples) |
+  | the same, new units | 0.032 / 0.035 → 0.034 / 0.035 (508) | 0.044 / 0.050 / 0.085 → 0.062 / 0.068 / 0.106 (39) | |
+  | Decisions held out, all units | 0.042 / 0.043 → 0.046 / 0.046 (706) | 0.084 / 0.097 / 0.131 → 0.094 / 0.111 / 0.144 (79) | both met → both met |
+  | the same, new units | 0.044 / 0.045 → 0.049 / 0.050 (652) | 0.083 / 0.097 / 0.068 → 0.097 / 0.112 / 0.097 (56) | |
+
+  - **Q1 is weaker, and no result is reversed.** About as many storylines came true in the fitting weeks (53; 56
+    before), but they go back to 5 decisions, not 8, and only 4 of them came before 6 July, so the view in time fits
+    no model (5 are needed). Where a model is fitted it still beats the base rate in 100% of the resamples, by less:
+    −0.0013 rolling and −0.0005 with decisions held out (0.6% to 3% of the Brier score; 3% to 11% before). The fit
+    for the test has 706 units and 5 decisions that came true (726 and 8); its weights keep their signs (on
+    standardised signals: stated rate +0.42, proposal +0.25, news says in force −0.15; before +0.46, +0.34, −0.25).
+    The first run's 8 decisions, one by one:
+    - Three are gone because their measure now starts at its first official step (PLAN_V2 step 4), which came before
+      the news: Section 301 on Vietnam (USTR's announcement of 29 May; the news from 1 June) and on Germany's drug
+      prices (18 June; the news from 19 June), and the quartz safeguard (now from the ITC's investigation, November
+      2025).
+    - Two are gone because the linker now links their storylines on their first day to a measure already in the
+      record: copper and pharmaceuticals (Section 232).
+    - Two are new: investigations that are now measures, which the news came before: the lamb safeguard (the ITC's
+      investigation of 13 July; the news from 4 June) and Section 232 on anthracite coal (2 July; the news from 8
+      June).
+    - Five storylines now link to the drones proclamation (Section 232, 13 August), and through them drones joins the
+      chain of decisions that was already one event: the DPAS order, the Graham Act, Section 301 on Brazil and on
+      forced labour. That event now holds 44 of the 53 storylines (36 before).
+    - The agreement rule took 5 of the 11 storylines on the Section 338 duties on Canada; the event stays (checked
+      by a run with the rule off).
+
+    Most of what Q1 lost were storylines counted as news ahead of the record when an official step had in fact come
+    first: the measurement is corrected, not the news worse.
+  - **Q2's model gains on the base rate.** In time −0.0177 (better in 100% of the resamples; −0.0048 and 92% before);
+    the other views agree. The units barely changed (in time 59, 62 before: four antidumping and countervailing cases
+    on Chinese goods and a Section 301 case left the window, the lamb safeguard and the anthracite coal investigation
+    joined). Both scores rose, the base rate's more. Its largest errors are measures it gave little chance that took
+    effect (the drones proclamation at 8%, the forced-labour Section 301 case at 19%), where the model is the base rate,
+    and cases left without an order that it gave 66% to 75% and the model 57% to 64% (mushrooms, plywood). Against the
+    official date the model ties on new units in time (0.059 against 0.058) and with decisions held out (0.097 against
+    0.097), and is better rolling (0.062 against 0.106) and on all units in every view. The fit for the test has 216
+    units and 30 decisions that took effect (220 and 30); its table moved by a point at most (decided: 59% and 69%;
+    with the ITC's final vote: 85% and 98%).
+  - **Q3** still has no model, now with 1 decision of the rarer outcome for each part (2 and 3 before). Its base
+    rate: date 0.189 in time, 0.281 rolling, 0.443 held out (0.191, 0.202, 0.347 before); rate 0.212, 0.239, 0.352
+    (0.205, 0.230, 0.332).
+  - **Not separated: how much of Q2's change is the record and how much the code.** The record of 2026-12-02 rebuilt
+    from today's raw files with that day's registry code, run through the code of 2026-12-03, reproduces Q1's scores
+    within 0.001 and Q2's units and outcomes, but not Q2's base rate (0.097 in time, where the first run had 0.078).
+    The first run's replay cache cannot be compared: a run keeps one cache key per day, and the second run replaced
+    it.
+- **The test, opened once on 2026-12-09** (`forecast_step6.sh --open-test`, on the record rebuilt that day; logged
+  in `step6/TEST_OPENED.jsonl`; outputs kept in `step6/2026-12-09-test/`). The fit is the one validated above, made
+  on what came before 3 August (model `20260802-5c511f29`, base rates `20260802-db7d414a`), and the rule is the one
+  the user confirmed before the run. Brier scores (log loss for new units in brackets), forecasts issued 3 August to
+  6 September:
+
+  | Question | Units: all / new | All units: model / base rate / fixed baseline | New units: model / base rate | Model − base rate on new units (90% interval), better in | The rule's verdict |
+  |---|---|---|---|---|---|
+  | Q1 | 402 / 337 | 0.025 / 0.029 | 0.025 / 0.029 (0.104 / 0.137) | −0.0042 (−0.0091 to −0.0009), 100% | **passes**: the model |
+  | Q2 | 54 / 14 | 0.135 / 0.127 / official date 0.144 | 0.242 / 0.220 (0.732 / 0.637) | +0.0221 (−0.0430 to +0.1000), 30% | **fails**: the base rate (only 14 new units, 20 needed; it also scores worse than the base rate on all units and on log loss) |
+  | Q3, date | 9 / 5 | no model / 0.386 / as announced 1.000 | no model / 0.218 | | no model: the base rate |
+  | Q3, rate | 46 / 34 | no model / 0.269 / as announced 0.659 | no model / 0.249 | | no model: the base rate |
+
+  - **Q1 passes**, by more than in any view of the validation: 13% to 15% of the base rate's Brier score (0.6% to
+    11% there), better in all of the resamples. Q1's model is never shown as a probability: it orders the
+    reported-only list (PLAN_V2, step 2), and the test backs that order.
+  - **Q2 fails**, and would have on every condition against the base rate; it does beat trusting the official
+    date (0.135 against 0.144 on all units). Most of its loss is one decision: the six antidumping and
+    countervailing cases on hardwood and decorative plywood (China, Indonesia, Vietnam), decided by Commerce on 20
+    and 21 July, most with the ITC's final vote in. The model gave them 85% to 98% at 8 and 12 weeks (the base
+    rate 69% to 79%); the orders took effect on 17 November, 17 weeks after the decision, so most of those
+    forecasts did not come true. At 12 weeks alone the model is a little better (0.161 against 0.166); at 8 weeks
+    worse (0.109 against 0.087). Q2 keeps its base rates; its model is not served.
+  - **Q3**: the base rates stay. Every announced date in the test period was late (23 forecasts, all came true).
+  - **Not scored**: 242 Q2 forecasts are void, all on one measure (the White House's action on beef of February 2026,
+    decided with no start the record reads); one Q3 rate forecast.
 - **Tried and not kept**, each because it scored worse or no better in the views above. For Q1: the kind of measure,
   the volume and age of the news, how close the story is to an existing measure, the model as a correction to the
   base rate, gradient boosting, and a penalty chosen by cross-validation (it jumped between 0.01 and 1.0 from fold to
@@ -483,14 +570,19 @@ a minute. It reads the backfill and the record and calls no model.
   counts once: the storyline (followed from day to day) for a forecast on news alone, the measure for a forecast on a
   linked measure. Intervals resample decision events: measures that share a document, with the storylines they
   settle.
-- **The rule, to confirm before the test is opened.** A question's model replaces its base rate when, on the test
-  period's new units (at least 20), its Brier score is lower in 95% of the resamples and its log loss is not higher,
-  and on all units its Brier score is not higher. A question with fewer than 30 units, or fewer than 5 decision
-  events of either outcome, gets no model. On the first validation view both Q1 and Q2 pass it.
+- **The rule, confirmed by the user on 2026-12-09, before the test was opened.** A question's model replaces its
+  base rate when, on the test period's new units (at least 20), its Brier score is lower in 95% of the resamples and
+  its log loss is not higher, and on all units its Brier score is not higher. Q2's model must also, on all units,
+  have a Brier score not higher than trusting the official date (added by the user on 2026-12-09; it holds in all
+  three views of the second validation: 0.090 against 0.104 in time, 0.099 against 0.117 rolling, 0.094 against
+  0.144 held out). A question with fewer than 30 units, or fewer than 5 decision events of either outcome, gets no
+  model. On the first validation view both Q1 and Q2 met it on 2026-12-03; on 2026-12-09 Q2 meets it and Q1 has no
+  model there. The user also confirmed the test period's dates, those thresholds, each unit counting once, and the
+  models (Q1's signals, not re-tuned; Q2 for antidumping and countervailing cases only; none for Q3).
 - **Limits.**
-  - Few independent decisions. Q1 has 726 storylines, but every one that came true goes back to 8 decisions, and two
-    of them (Section 338 duties on Canada, the forced-labour Section 301 case) account for most. Q2 has 82 measures
-    in the news, from 45 decisions, 9 of which took effect within a window.
+  - Few independent decisions. Q1 has 706 storylines (726 on 2026-12-03), but every one that came true goes back to
+    5 decisions, and one of them, a chain of five measures joined through two storylines, holds 44 of the 53. Q2 has
+    79 measures in the news, from 43 decisions.
   - The signals and penalties were chosen on the same weeks the validation reads, so the validation flatters the
     models. Only the test period is an untouched check, and it can be used once.
   - The fitting weeks mix two layer-3 models (gemini-3.8-flash and gemini-3.7-flash); the test period is all 3.8.
@@ -500,9 +592,9 @@ a minute. It reads the backfill and the record and calls no model.
   - The base rates' news replay uses the live feed's 7 days (it used every earlier day of a stretch, which does not
     scale to months): on step 3's own inputs Q1's 30-day count moves from 9 of 203 to 9 of 212, and Q2 and Q3 not at
     all. The served file is not rebuilt.
-- **Left.** Confirm the rule and the design above, rebuild the record on or after 7 December, open the test once.
-  Then pricing from the model in `forecast.py` where the rule says so, the track record saying which, and
-  `seed/base_rates.json` rebuilt on every backfilled week.
+- **Since the test** (2026-12-09): `seed/news_model.json` is the tested fit, `seed/base_rates.json` is rebuilt on
+  all 16 backfilled weeks, Q2 is priced from the base rates everywhere, and each forecast in the log says what priced
+  it (PLAN_V2, step 7). The test period is used: a change to the signals, the model or the rule needs new weeks.
 
 **What.** On the backfilled history, fit models for the three questions on news features, and compare them with the
 baselines.
@@ -525,6 +617,12 @@ moves dozens of storylines at once, so results are grouped by decision event, no
 base rate stays, and the track record says so.
 
 ## Step 7: clean-up
+
+Status (2026-12-09): the first two items are done. `seed/odds.json`,
+`scripts/odds_train.py` and the one-week model in `odds.py` are gone, and so is the `odds` field of `/v2/live`'s
+storylines. What other modules read stays in `odds.py`: the stage ladder (`LADDER`), the stage two reports confirm
+(`confirmed`), and the two time readers. `scripts/hist2024.sh` stays as the record of how the 2024 month was built.
+Step 6's validation and fit give the same numbers before and after the clean-up. The third item waits for PR #24.
 
 - Remove what is no longer used in `odds.py`, `seed/odds.json` and their tests.
 - Update the product's description in `docs/matching/SPEC.md`, the READMEs and `CLAUDE.md`.

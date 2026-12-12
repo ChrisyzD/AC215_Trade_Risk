@@ -76,7 +76,7 @@ describe("the live feed on the brief", () => {
     expect(rows[0]).toHaveTextContent("decided → in force");
     expect(within(rows[0]).getByRole("link", { name: "Pressure Washers From Vietnam: Antidumping Duty Order" }))
       .toHaveAttribute("href", "https://www.federalregister.gov/d/2026-20001");
-    expect(rows[0]).toHaveTextContent("1 storyline in the news about it");
+    expect(rows[0]).toHaveTextContent("1 update in the news about it");
     expect(rows[1]).toHaveTextContent("A port strike in Santos");
   });
 
@@ -95,10 +95,10 @@ describe("the live feed on the brief", () => {
     expect(strip).toHaveTextContent("1,912 articles read, 2 kept · on the page 4 min after the batch");
     expect(calls.find((c) => c.path === "/v2/live")?.body).toMatchObject({ batches: 8, profile: { home: "US" } });
 
-    await userEvent.click(within(strip).getByText("What changed in the last 2 batches: 1 storyline on your lanes"));
+    await userEvent.click(within(strip).getByText("What changed in the last 2 batches: 1 update on your lanes"));
     const rows = within(strip).getAllByRole("listitem").filter((li) => li.className === "live-line");
     expect(rows[0]).toHaveTextContent("On your lane: pressure washers, VN → US");       // before the port strike
-    expect(rows[0]).toHaveTextContent("New storyline");
+    expect(rows[0]).toHaveTextContent("New update");
     expect(rows[2]).toHaveTextContent("proposal → passed");
     expect(rows[2]).toHaveTextContent("+1 report, now 6");
     expect(strip).toHaveTextContent("14:30 UTC · 1,912 articles read, 1 kept, 1 changed stage");
@@ -108,7 +108,7 @@ describe("the live feed on the brief", () => {
     expect(within(items[1]).queryByText(/New report/)).toBeNull();
   });
 
-  it("shows a few storylines per batch and counts the rest", async () => {
+  it("shows a few updates per batch and counts the rest", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
     const lines = [...Array(8)].map((_, i) => line(`Mine ${i}`, true)).concat([...Array(6)].map((_, i) => line(`Other ${i}`, false)));
     const feed = live([batch("14:45", lines)]);
@@ -119,7 +119,7 @@ describe("the live feed on the brief", () => {
     const rows = within(strip).getAllByRole("listitem").filter((li) => li.className === "live-line");
     expect(rows.map((r) => within(r).getByRole("link").textContent)).toEqual(
       ["Mine 0", "Mine 1", "Mine 2", "Mine 3", "Mine 4", "Other 0", "Other 1", "Other 2"]);
-    expect(strip).toHaveTextContent("and 6 more storylines");
+    expect(strip).toHaveTextContent("and 6 more updates");
   });
 
   it("asks for the stories again when a new batch arrives, without a reload", async () => {
@@ -156,7 +156,7 @@ describe("the live feed on the brief", () => {
 
     feed = { source: "seed", stories: 974, days: ["20260926", "20260927"], storylines: 500, check_every_s: 20, latest: null, batches: [] };
     renderAt("/?as_of=2023-09-04");
-    expect(await screen.findByRole("status", { name: "News feed" })).toHaveTextContent("Not live: a saved sample of reports from 26 Sep 2026 to 27 Sep 2026.");
+    expect(await screen.findByRole("status", { name: "News feed" })).toHaveTextContent("Not live: a saved sample of reports from 26 to 27 Sep 2026.");
   });
 
   it("leaves the brief as it is when the feed does not answer", async () => {

@@ -26,7 +26,8 @@ test("the news shows the feed's state and what each batch changed", async ({ pag
     await strip.locator("summary").click();
     await expect(strip.locator(".live-batch").first()).toContainText("articles read");
   }
-  await expect(news.locator("details.upd").first()).toBeVisible({ timeout: 60_000 });   // the tuned model has answered
+  // the tuned model has answered: a row, or a group of rows closed until asked for
+  await expect(news.locator("details.upd, details.unconfirmed, details.folded").first()).toBeVisible({ timeout: 60_000 });
   await news.scrollIntoViewIfNeeded();
   await news.screenshot({ path: `${SHOTS}/news-${live.source}.png` });
   await page.screenshot({ path: `${SHOTS}/brief-${live.source}.png`, fullPage: true });
@@ -37,7 +38,7 @@ test("the same on a phone", async ({ page }) => {
   await page.goto("/");
   const news = page.getByRole("region", { name: "From the news" });
   await expect(news.getByRole("status", { name: "News feed" })).toBeVisible();
-  await expect(news.locator("details.upd").first()).toBeVisible({ timeout: 60_000 });
+  await expect(news.locator("details.upd, details.unconfirmed, details.folded").first()).toBeVisible({ timeout: 60_000 });
   await news.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/news-phone.png` });
 });

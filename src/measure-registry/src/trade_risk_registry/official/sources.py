@@ -17,6 +17,7 @@ BIG_TIMEOUT_S = 300          # the USITC dump is ~40 MB
 RETRIES = 3
 RSS = "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
 JSON = "application/json"
+HTML = "text/html, */*;q=0.5"
 
 # Federal Register: open API, no key. At most 2,000 results per query; a month of the busiest agency (ITA) is ~100.
 FR_DOCUMENTS = "https://www.federalregister.gov/api/v1/documents.json"
@@ -52,7 +53,13 @@ USITC_IDS = "https://ids.usitc.gov/investigations.json"
 USITC_IDS_EVERY_H = 20       # the dump is regenerated about daily; fetched at most this often
 USITC_CASE_URL = "https://ids.usitc.gov/case/{case}/investigation/{inv}"
 
-ALL_SOURCES = ("fr", "public_inspection", "white_house", "csms", "hts", "usitc")
+# USTR press releases. The press office's index links one page per year, and a year's page lists every release of
+# that year with its day; a release's own page holds its text. No feed carries them (the site feed keeps ten items
+# of every kind). USTR announces a Section 301 step days before its Federal Register notice.
+USTR_PRESS = "https://ustr.gov/about-us/policy-offices/press-office/press-releases"
+
+# attachments reads what white_house and csms stored, so it runs after them
+ALL_SOURCES = ("fr", "public_inspection", "white_house", "csms", "attachments", "hts", "usitc", "ustr_press")
 
 
 def _repo_data() -> Path | None:

@@ -12,6 +12,12 @@ export const PROFILE: Profile = {
   raw_text: "We import gas-powered pressure washers from Vietnam into the US.", created_week: "2023-08-28",
 };
 
+/** The dates the API sends besides the next one, for a measure that has none of them (most measures). */
+export const NO_DATES = {
+  passed_date: null, passed_date_kind: null, passed_date_label: null,
+  due_date: null, due_date_kind: null, due_date_label: null, due_date_note: null, due_until: null,
+};
+
 /** Stub fetch with a router: (method, path, body) -> JSON. Records every call. */
 export function stubApi(route: (method: string, path: string, body: any) => unknown) {
   const calls: { method: string; path: string; body: any }[] = [];

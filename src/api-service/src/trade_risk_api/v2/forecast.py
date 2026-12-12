@@ -15,17 +15,28 @@ One forecast covers one measure (or, for Q1, the storyline's unlinked news) and 
 event definition: the measure and what it stood at, or a frozen copy of the reports it rests on, so that settlement is
 a pure function of the forecast and the official record. Probabilities come from base rates (seed/base_rates.json,
 written by scripts/base_rates.py): for Q2 the official record's history, for Q1 and Q3 the backfilled news replayed
-through this module and settle.py. The news model of step 6 replaces them where it beats them; each forecast also
-carries the baselines it has to beat.
+through this module and settle.py. The news model of step 6 was to replace them where it beat them on its sealed
+test; none did (2026-12-09: Q1's model passed but is never a probability, Q2's failed, Q3 has none), so every
+probability is a base rate, and each forecast says what priced it (`priced_by`). Each also carries the baselines it
+has to beat. A page shows a question through `shown`: a Q2 says where the measure stands and how many past measures
+stood there, and shows no rate where too few did; what is frozen is unchanged. A measure with no storyline gets Q2 on
+the measures page (`measure_questions`).
 
     python -m trade_risk_api.v2.forecast freeze [--out DIR] [--as-of TIME] [--stories FILE]
     python -m trade_risk_api.v2.forecast settle [--out DIR] [--as-of TIME]
+    python -m trade_risk_api.v2.forecast land   [--out DIR] [--as-of TIME]
     python -m trade_risk_api.v2.forecast watch  [--out DIR] [--every SECONDS]    # what the forecast-live service runs
 
 `freeze` writes, once per UTC day, `<out>/issued/<YYYYMMDD>.jsonl` (one line per forecast) and
 `<out>/issued/<YYYYMMDD>.storylines.jsonl` (the reports each storyline's forecasts rest on). Both are append-only and
 never edited. `settle` appends every due forecast, settled, to `<out>/settled.jsonl`; a settled forecast is never
 reopened.
+
+**Announced against decided** (step 6 of PLAN_V2.md) is not a forecast; it uses the same folder. `freeze` also writes
+`<out>/issued/<YYYYMMDD>.announced.jsonl`: the reports first seen that announce a duty rate or a start day
+(official.announces), kept because the feed forgets them within a week. `land` appends to `<out>/landed.jsonl`, once
+per measure and three days after its decision, what those reports had announced beside what was decided
+(official.landings). The API reads it (v2/landed.py).
 """
 
 from __future__ import annotations
@@ -192,12 +203,16 @@ class Question:
     n: int | None = None
     m: int | None = None              # how many distinct measures (Q2) or storylines (Q1, Q3) the n cases come from
     cell: str | None = None
+    # what priced it: "base_rate" (seed/base_rates.json), or None when nothing did. Step 6's news model would be
+    # "model"; it prices nothing, as its test decided (PLAN.md, step 6)
+    priced_by: str | None = None
 
     def price(self, rates: BaseRates | None) -> Question:
         got = rates.estimate(self.chain) if rates else None
         if got:
             self.p, self.k, self.n, self.cell = got
             self.m = rates.cells[self.cell].get("measures")
+            self.priced_by = "base_rate"
             for name in list(self.baselines):
                 if self.baselines[name] is None:          # the historical rate is the base rate itself
                     self.baselines[name] = round(self.p, 4)
@@ -209,7 +224,7 @@ class Question:
                 "by": self.event.get("by") or self.event.get("announced"),
                 "p": round(self.p, 3) if self.p is not None else None, "word": word(self.p) if self.p is not None else None,
                 "k": self.k, "n": self.n, "m": self.m, "few": self.n is not None and self.n < FEW,
-                "cell": self.cell, "similar": cell_label(self.cell) if self.cell else None,
+                "cell": self.cell, "similar": cell_label(self.cell) if self.cell else None, "priced_by": self.priced_by,
                 "measure_id": (self.measure or {}).get("measure_id"), "measure_title": (self.measure or {}).get("title"),
                 "baselines": self.baselines, "event": self.event}
 
@@ -269,24 +284,7 @@ def questions(reports: list[dict], data: dict | None, as_of: datetime, rates: Ba
                                 f"An official document within {w} days", chain("q1", instrument=instrument, window=w),
                                 {"instrument_rate": None}))
     for k in links:
-        v = k.view
-        if v.stage == "in_force":
-            continue
-        start = v.effective_at()
-        if start is None and any(d.get("source") == "csms" for d in v.docs):
-            continue          # CBP already runs it, with no start the record reads: settlement could only say void
-        what = ("The rule in effect" if v.instrument == "export_control" else
-                "In force" if _most(us, "direction") == "liberalising" else "Duties collected")
-        for w in WINDOWS["q2"]:
-            by = as_of + timedelta(days=w)
-            sched = "none" if start is None else "due" if start <= by else "later"
-            out.append(Question(
-                "q2", w, as_of, by + Q2_GRACE,
-                {**ref, "kind": "q2", "measure_id": v.id, "instrument_official": v.instrument, "stage": v.stage,
-                 "start_at_issue": iso(start), "by": iso(by)},
-                v.public(), f"{what} by {by:%-d %b %Y}",
-                chain("q2", group=group(v.instrument), stage=v.stage, sched=sched, window=w),
-                {"official_date": 1.0 if sched == "due" else 0.0, "instrument_stage_rate": None}))
+        out += q2(k.view, as_of, ref, liberalising=_most(us, "direction") == "liberalising")
     # Q3 only for an announcement: what the reports say is ahead of the record, of a kind the record holds
     ahead = (odds.confirmed(us) or 0) < odds.LADDER["in_force"] and instrument not in NOT_IN_RECORD
     day = announced_date(us, as_of) if ahead else None
@@ -311,6 +309,35 @@ def questions(reports: list[dict], data: dict | None, as_of: datetime, rates: Ba
                                  "announced": day.isoformat() if day else None},
                                 v.public() if v else None, f"A rate lower than the announced {rate:g}%",
                                 chain("q3_rate", linked=linked), {"as_announced": 0.0}))
+    return _priced(out, rates)
+
+
+def q2(v: official.View, as_of: datetime, ref: dict | None = None, liberalising: bool | None = None) -> list[Question]:
+    """Q2 for one measure as it stood at as_of, one question per window: is it in force by then? None for a measure in
+    force, or one CBP already runs with no start the record reads (settlement could only say void). `ref`: the
+    storyline the forecast is issued on, if any; `liberalising`: what its reports say (unknown without news)."""
+    if v.stage == "in_force":
+        return []
+    start = v.effective_at()
+    if start is None and any(d.get("source") == "csms" for d in v.docs):
+        return []
+    what = ("The rule in effect" if v.instrument == "export_control" else
+            "Duties collected" if liberalising is False else "In force")
+    out = []
+    for w in WINDOWS["q2"]:
+        by = as_of + timedelta(days=w)
+        sched = "none" if start is None else "due" if start <= by else "later"
+        out.append(Question(
+            "q2", w, as_of, by + Q2_GRACE,
+            {**(ref or {}), "kind": "q2", "measure_id": v.id, "instrument_official": v.instrument, "stage": v.stage,
+             "start_at_issue": iso(start), "by": iso(by)},
+            v.public(), f"{what} by {by:%-d %b %Y}",
+            chain("q2", group=group(v.instrument), stage=v.stage, sched=sched, window=w),
+            {"official_date": 1.0 if sched == "due" else 0.0, "instrument_stage_rate": None}))
+    return out
+
+
+def _priced(out: list[Question], rates: BaseRates | None) -> list[Question]:
     out = [q.price(rates) for q in out]
     # a longer window holds the shorter one: its probability is never lower (the cells of the longer windows are
     # counted on fewer, older cases, so they can come out lower)
@@ -323,6 +350,92 @@ def questions(reports: list[dict], data: dict | None, as_of: datetime, rates: Ba
             q.p = best[key]
         best[key] = q.p
     return out
+
+
+# --- the questions as a page shows them -----------------------------------------------------------------------------
+
+Q2_ENOUGH = 10       # a Q2 is shown with a rate only when its own cell rests on at least this many past measures
+Q2_KIND = {"adcvd": "Antidumping or countervailing case", "s232": "Section 232 measure", "s301": "Section 301 measure",
+           "s201": "Section 201 safeguard", "export_control": "Export-control rule",
+           "presidential": "Other presidential action", "all": "Measure"}
+
+
+def q2_step(key: str) -> str:
+    """A Q2 cell as the step a measure stands at, in words: the step the past measures in its count stood at. An
+    antidumping or countervailing case is decided by Commerce's final determination."""
+    g, st, sc, w = key.split("|")[1:5]
+    weeks = int(w) // 7
+    if g == "adcvd":
+        step = {"proposal": "Antidumping or countervailing case before Commerce's final determination",
+                "passed": "Commerce's final determination is made", "all": Q2_KIND[g]}[st]
+    else:
+        step = Q2_KIND.get(g, g) + {"proposal": " proposed", "passed": " decided, not yet in force",
+                                    "all": " not yet in force"}[st]
+    sched = {"due": f"its start set within the {weeks} weeks", "later": f"its start set after the {weeks} weeks",
+             "none": "no start set", "all": ""}[sc]
+    return f"{step}, {sched}" if sched else step
+
+
+def _have_stood(m: int) -> str:
+    return "No measure has" if m == 0 else "1 measure has" if m == 1 else f"{m:,} measures have"
+
+
+def shown(q: Question, rates: BaseRates | None) -> dict:
+    """A question as a page shows it, on a card or on the measures page (step 7 of docs/official-verification/
+    PLAN_V2.md). Display only: what is issued, frozen and settled is the Question itself, priced as before, whatever
+    is shown here. A Q2 also says where the measure stands and what its count is, as a fact about past measures:
+
+    - `step`: where the measure stands, in the words of the cell its count is read from;
+    - `said`: "m measures have stood at this step since 2025; in k of their n weeks there, the measure was in force
+      within w weeks." The base rate is counted week by week: n counts each of those measures once for every week it
+      stood at the step, and k the weeks from which it was in force within the window;
+    - `enough`: whether that cell rests on at least Q2_ENOUGH past measures. Where it does not, no rate is shown (`p`,
+      `word` and `priced_by` are None, `k`, `n`, `m` are the cell's own, however few) and `said` says so.
+
+    Other questions as Question.public gives them."""
+    pub = q.public()
+    if q.question != "q2":
+        return pub
+    own = q.chain[0]
+    c = (rates.cells.get(own) if rates else None) or {}
+    m = c.get("measures", 0)
+    enough = m >= Q2_ENOUGH
+    if rates is None:
+        said = None
+    elif enough:          # the cell has cases, so the price's k and n are its own (BaseRates.estimate)
+        said = (f"{_have_stood(m)} stood at this step since 2025; in {pub['k']:,} of their {pub['n']:,} weeks there, "
+                f"the measure was in force within {q.window_days // 7} weeks.")
+    else:
+        said = (f"{_have_stood(m)} stood at this step since 2025: too few to give a rate (at least {Q2_ENOUGH} are "
+                "needed).")
+        pub.update(p=None, word=None, priced_by=None, k=c.get("k", 0), n=c.get("n", 0), m=m, few=True, cell=own,
+                   similar=cell_label(own), baselines={**pub["baselines"], "instrument_stage_rate": None})
+    return {**pub, "step": q2_step(own), "said": said, "enough": enough}
+
+
+def measure_questions(v: official.View, as_of: datetime, rates: BaseRates | None) -> list[dict]:
+    """Q2 for a measure in process, with no storyline (step 7 of docs/official-verification/PLAN_V2.md): priced as a
+    card's Q2 is and shown as a card's is (shown). Empty for a measure in force, or one CBP already runs with no start
+    the record reads."""
+    return [shown(q, rates) for q in _priced(q2(v, as_of), rates)]
+
+
+HISTORY_WINDOW = 90                  # days: the window the card's sentence of history is counted on
+
+
+def history(qs: list[Question], rates: BaseRates | None) -> dict | None:
+    """For a storyline that is only reported (it has Q1: no official measure is linked): how many past storylines with
+    no official document got a first one within 90 days. Counts from the base rates, said as counts and never as a
+    probability (step 1 of docs/official-verification/PLAN_V2.md). Always the count over every kind of measure, never
+    a kind's own: one sentence, the same on every such card, resting on the most cases."""
+    if rates is None or not any(q.question == "q1" for q in qs):
+        return None
+    key = chain("q1", instrument="all", window=HISTORY_WINDOW)[-1]
+    c = rates.cells.get(key) or {}
+    if not c.get("n"):
+        return None
+    return {"k": c["k"], "n": c["n"], "window_days": HISTORY_WINDOW, "cell": key,
+            "similar": "past groups of reports about US measures of any kind that had no official document"}
 
 
 # --- freezing ---------------------------------------------------------------------------------------------------------
@@ -368,13 +481,20 @@ def freeze(rows: list[dict], data: dict, rates: BaseRates | None, as_of: datetim
             fid = ":".join([day, anchor, q.question, str(q.window_days or "-"), q.event.get("measure_id") or "-"])
             forecasts.append({"forecast_id": fid, "issued_at": iso(as_of), "question": q.question,
                               "window_days": q.window_days, "due": iso(q.due), "p": q.p, "word": word(q.p) if q.p is not None else None,
-                              "model": model_name(rates), "cell": q.cell, "k": q.k, "n": q.n, "baselines": q.baselines,
+                              "model": model_name(rates), "priced_by": q.priced_by,
+                              "cell": q.cell, "k": q.k, "n": q.n, "baselines": q.baselines,
                               "anchor": anchor, "storyline_id": sid,
                               "snapshot": f"{day}/{anchor}" if q.event.get("storyline") else None,
                               "event": q.event, "measure": q.measure, "text": q.text,
                               "record_built_at": data.get("built_at")})
     folder.mkdir(parents=True, exist_ok=True)
-    for path, items in ((snaps, kept), (target, forecasts)):     # the forecasts last: a day is written when they are
+    # the reports that announce a rate or a start day, each kept on the first day it is seen: the feed forgets them
+    # within the week, and a decision can come months later (land)
+    old = {r["id"] for p in sorted(folder.glob("[0-9]*.announced.jsonl"))[-config.LIVE_DAYS - 1:] for r in _jsonl(p)}
+    said = [{k: r.get(k) for k in (*official._READ, "source", "url")} for r in rows
+            if official.announces(r) and r["id"] not in old]
+    for path, items in ((snaps, kept), (folder / f"{day}.announced.jsonl", said), (target, forecasts)):
+        # the forecasts last: a day is written when they are
         tmp = path.with_name(path.name + ".tmp")
         with tmp.open("w", encoding="utf-8") as fh:
             for x in items:
@@ -382,7 +502,7 @@ def freeze(rows: list[dict], data: dict, rates: BaseRates | None, as_of: datetim
         tmp.replace(path)
     by = Counter(f["question"] for f in forecasts)
     return {"day": day, "written": True, "forecasts": len(forecasts), "by_question": dict(by),
-            "storylines": len({f["anchor"] for f in forecasts}), "snapshots": len(kept)}
+            "storylines": len({f["anchor"] for f in forecasts}), "snapshots": len(kept), "announcing": len(said)}
 
 
 def issued(out: Path) -> list[dict]:
@@ -421,6 +541,37 @@ def settle_all(data: dict, as_of: datetime, out: Path) -> dict:
     return {"settled": len(new), "by_outcome": dict(Counter(x["outcome"] for x in new)), "already": len(done)}
 
 
+# --- announced against decided (step 6 of docs/official-verification/PLAN_V2.md) --------------------------------------
+
+LAND_AFTER = timedelta(days=3)       # a decision is compared this long after it: its notice is in the record by then
+LAND_WITHIN = timedelta(days=30)     # ... and a run looks no further back than this
+
+
+def land(data: dict, as_of: datetime, out: Path) -> dict:
+    """Append to landed.jsonl how each measure decided LAND_AFTER to LAND_WITHIN ago landed against what the news had
+    announced (official.landings over the reports freeze kept), once per measure: a line is never rewritten, and a
+    measure with nothing announced gets a line too, so it is not looked at again."""
+    target = out / "landed.jsonl"
+    done = {x["measure_id"] for x in _jsonl(target)}
+    due = [v.id for v in official._index(data, as_of).views
+           if v.id not in done and (at := official.decided_at(v)) and as_of - LAND_WITHIN <= at <= as_of - LAND_AFTER]
+    if not due:
+        return {"landed": 0, "already": len(done)}
+    reports: dict[str, dict] = {}
+    for p in sorted((out / "issued").glob("[0-9]*.announced.jsonl")):
+        for r in _jsonl(p):
+            reports.setdefault(r["id"], r)
+    new = [x for x in official.landings(list(reports.values()), data, as_of, since=as_of - LAND_WITHIN)
+           if x["measure_id"] in due]
+    if new:
+        out.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as fh:
+            for x in new:
+                fh.write(json.dumps(x, ensure_ascii=False, default=str) + "\n")
+    return {"landed": len(new), "with_an_announcement": sum(bool(x["announced"]) for x in new), "already": len(done),
+            "reports_kept": len(reports)}
+
+
 # --- command line ---------------------------------------------------------------------------------------------------
 
 def _rows(stories_file: str | None) -> list[dict]:
@@ -447,7 +598,7 @@ def _out(given: str | None) -> Path:
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m trade_risk_api.v2.forecast", description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("freeze", "settle", "watch"))
+    ap.add_argument("cmd", choices=("freeze", "settle", "land", "watch"))
     ap.add_argument("--out", help="the forecast folder (default API_FORECAST_DIR)")
     ap.add_argument("--as-of", help="issue or settle as of this time (ISO), not now: for replays and checks")
     ap.add_argument("--stories", help="a JSONL of story rows to issue on, instead of the live feed")
@@ -467,6 +618,8 @@ def main(argv: list[str] | None = None) -> None:
             log.info("freeze %s", json.dumps(freeze(_rows(a.stories), data, rates, now, out)))
         if a.cmd in ("settle", "watch"):
             log.info("settle %s", json.dumps(settle_all(data, now, out)))
+        if a.cmd in ("land", "watch"):
+            log.info("land %s", json.dumps(land(data, now, out)))
 
     if a.cmd != "watch":
         once()

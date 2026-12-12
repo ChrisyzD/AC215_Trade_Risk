@@ -8,9 +8,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from test_links import DAIRY, GRAHAM, PIPES, POLY, T0, doc, measure, record, report
+from test_links import BRAZIL, DAIRY, GRAHAM, PIPES, POLY, T0, _card, _said, dairy_report, doc, measure, record, report
+from test_links import served  # noqa: F401  (a fixture: an official record on disk)
 
-from trade_risk_api.v2 import forecast, settle
+from trade_risk_api.v2 import forecast, official, settle
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "base_rates.py"
 spec = importlib.util.spec_from_file_location("base_rates", SCRIPT)
@@ -77,6 +78,43 @@ def test_news_only_gets_q1_and_a_kind_the_record_holds_no_document_for_does_not(
     assert forecast.questions([report(3, "x", implementers=["CN"])], data, T0, RATES) == []     # not a US measure
 
 
+def test_a_reported_only_storyline_gets_its_history_as_counts():
+    """PLAN_V2, step 1: in place of Q1's percentage, how many past storylines with no official document got one within
+    90 days. Always counted over every kind of measure, never over the storyline's own kind."""
+    data = record(DAIRY, POLY, PIPES)
+    rates = forecast.BaseRates(version="t", cells={
+        "q1|all|90": {"k": 10, "n": 117}, "q1|sanctions|90": {"k": 4, "n": 29}, "q1|export_barrier|90": {"k": 0, "n": 2},
+        "q1|all|30": {"k": 9, "n": 203}})
+    bill = forecast.questions([report(1, "US weighs curbs on Russian oil buyers", **GRAHAM_BILL)], data, T0, rates)
+    h = forecast.history(bill, rates)
+    assert (h["k"], h["n"], h["window_days"], h["cell"]) == (10, 117, 90, "q1|all|90")     # not the 4 of 29 on sanctions
+    assert h["similar"] == "past groups of reports about US measures of any kind that had no official document"
+    assert "p" not in h                                               # counts, never a probability
+    diesel = report(2, "Energy secretary may limit diesel exports", instrument="export_barrier", stage="rumor",
+                    affected=["ALL"], products="diesel", hs_codes=["2710"])
+    assert forecast.history(forecast.questions([diesel], data, T0, rates), rates) == h          # the same on every card
+    assert forecast.history(bill, forecast.BaseRates(version="t", cells={"q1|sanctions|90": {"k": 4, "n": 29}})) is None
+    # a storyline linked to a measure has no Q1, so no such sentence; nor is there one without base rates
+    at = datetime(2026, 10, 20, tzinfo=UTC)
+    assert forecast.history(forecast.questions([poly(1, at)], record(DELAYED, DAIRY, PIPES), at, rates), rates) is None
+    assert forecast.history(bill, None) is None and forecast.history([], rates) is None
+
+
+def test_the_card_carries_the_history_only_when_no_official_measure_is_linked(served, monkeypatch):  # noqa: F811
+    served(DAIRY)
+    rates = forecast.BaseRates(version="t", cells={"q1|all|90": {"k": 10, "n": 117}, "q1|export_barrier|90": {"k": 0, "n": 2}})
+    monkeypatch.setattr(forecast.RATES, "_rates", rates)
+    monkeypatch.setattr(forecast.RATES, "_read", True)
+    diesel = report(1, "Energy secretary may limit diesel exports", instrument="export_barrier", stage="rumor",
+                    affected=["ALL"], products="diesel", hs_codes=["2710"])
+    sm = _card([diesel])
+    assert sm["official"]["links"] == [] and sm["history"] == {
+        "k": 10, "n": 117, "window_days": 90, "cell": "q1|all|90",
+        "similar": "past groups of reports about US measures of any kind that had no official document"}
+    assert _card([dairy_report(1), dairy_report(2)])["history"] is None          # linked: the record speaks instead
+    assert _card([dairy_report(1, implementers=["CA"], affected=["US"])])["history"] is None    # not a US measure
+
+
 def test_a_linked_measure_not_in_force_gets_q2_with_the_start_known_then():
     data = record(DELAYED, DAIRY, PIPES)
     at = datetime(2026, 10, 20, tzinfo=UTC)
@@ -84,10 +122,86 @@ def test_a_linked_measure_not_in_force_gets_q2_with_the_start_known_then():
     assert [q.window_days for q in qs] == [56, 84] and qs[0].event["measure_id"] == "s232-poly2"
     assert qs[0].event["start_at_issue"] == "2026-11-15T05:01:00+00:00"        # the delay is not public yet
     assert qs[0].chain[0] == "q2|s232|passed|due|56" and qs[0].baselines["official_date"] == 1.0
-    assert qs[0].text == "Duties collected by 15 Dec 2026"
+    assert qs[0].text == "Duties collected by 15 Dec 2026" and qs[0].public()["priced_by"] == "base_rate"
     # once in force (and for a measure already in force) there is nothing left to forecast
     later = datetime(2026, 12, 20, tzinfo=UTC)
     assert not [q for q in forecast.questions([poly(2, later)], data, later, RATES) if q.question == "q2"]
+
+
+def test_a_q2_cell_is_said_as_the_step_a_measure_stands_at():
+    assert forecast.q2_step("q2|adcvd|passed|none|84") == "Commerce's final determination is made, no start set"
+    assert forecast.q2_step("q2|adcvd|proposal|none|56") == (
+        "Antidumping or countervailing case before Commerce's final determination, no start set")
+    assert forecast.q2_step("q2|presidential|passed|later|84") == (
+        "Other presidential action decided, not yet in force, its start set after the 12 weeks")
+    assert forecast.q2_step("q2|all|all|all|56") == "Measure not yet in force"
+
+
+# Q2 on s232-poly2 as of 2026-10-20, its start set within both windows: 12 past measures stood there at 8 weeks, 3 at 12
+THIN = {"q2|s232|passed|due|56": {"k": 30, "n": 40, "measures": 12}, "q2|all|all|all|56": {"k": 10, "n": 100},
+        "q2|s232|passed|due|84": {"k": 4, "n": 5, "measures": 3}, "q2|all|all|all|84": {"k": 95, "n": 100}}
+
+
+def test_a_measure_with_no_storyline_gets_q2_as_a_count_of_past_measures_and_no_rate_on_too_few():
+    data = record(DELAYED, DAIRY, PIPES)
+    at = datetime(2026, 10, 20, tzinfo=UTC)
+    m = next(m for m in data["measures"] if m["measure_id"] == "s232-poly2")
+    rates = forecast.BaseRates(version="t", cells=THIN)
+    eight, twelve = forecast.measure_questions(official.view(m, at), at, rates)
+    # the shape and the price of the card's Q2 on the same measure; no news, so no direction: "In force"
+    card = [q.public() for q in forecast.questions([poly(1, at)], data, at, rates) if q.question == "q2"]
+    assert set(eight) == set(card[0]) | {"step", "said", "enough"}
+    assert [eight[k] for k in ("p", "k", "n", "m", "cell")] == [card[0][k] for k in ("p", "k", "n", "m", "cell")]
+    assert eight["event"] == {k: v for k, v in card[0]["event"].items() if k not in ("anchor", "instrument")}
+    assert (eight["k"], eight["n"], eight["m"]) == (30, 40, 12)
+    assert eight["text"] == "In force by 15 Dec 2026" and (eight["priced_by"], eight["enough"]) == ("base_rate", True)
+    assert eight["step"] == "Section 232 measure decided, not yet in force, its start set within the 8 weeks"
+    # measures first, then what is counted: the weeks they stood there, not "cases"
+    assert eight["said"] == ("12 measures have stood at this step since 2025; in 30 of their 40 weeks there, the "
+                             "measure was in force within 8 weeks.")
+    # 3 past measures are too few: no rate, and the counts are the cell's own, not a parent's
+    assert (twelve["p"], twelve["word"], twelve["priced_by"], twelve["enough"]) == (None, None, None, False)
+    assert (twelve["k"], twelve["n"], twelve["m"], twelve["cell"]) == (4, 5, 3, "q2|s232|passed|due|84")
+    assert twelve["baselines"] == {"official_date": 1.0, "instrument_stage_rate": None}
+    assert twelve["said"] == ("3 measures have stood at this step since 2025: too few to give a rate (at least 10 are "
+                              "needed).")
+    none = forecast.measure_questions(official.view(m, at), at, forecast.BaseRates(version="t", cells={}))
+    assert none[0]["said"].startswith("No measure has stood at this step since 2025: too few") and none[0]["p"] is None
+    one = forecast.BaseRates(version="t", cells={"q2|s232|passed|due|56": {"k": 1, "n": 3, "measures": 1}})
+    assert forecast.measure_questions(official.view(m, at), at, one)[0]["said"].startswith("1 measure has stood")
+    later = datetime(2026, 12, 20, tzinfo=UTC)
+    assert forecast.measure_questions(official.view(m, later), later, rates) == []       # in force: nothing to ask
+
+
+def test_a_card_shows_q2_as_the_measures_page_does(served, monkeypatch, tmp_path):  # noqa: F811
+    """Display only: the card's Q2 says where the measure stands and shows no rate where too few past measures stood
+    there; the forecasts issued and frozen keep their rates, and they are what is settled."""
+    served(DELAYED, DAIRY, PIPES)
+    rates = forecast.BaseRates(version="t", cells=THIN)
+    monkeypatch.setattr(forecast.RATES, "_rates", rates)
+    monkeypatch.setattr(forecast.RATES, "_read", True)
+    at = datetime(2026, 10, 20, tzinfo=UTC)
+    sm = _card([poly(1, at)])
+    eight, twelve = [q for q in sm["questions"] if q["question"] == "q2"]
+    data = record(DELAYED, DAIRY, PIPES)
+    m = next(m for m in data["measures"] if m["measure_id"] == "s232-poly2")
+    page = forecast.measure_questions(official.view(m, at), at, rates)
+    shown = ("step", "said", "enough", "p", "word", "k", "n", "m", "few", "cell", "similar", "priced_by", "baselines")
+    assert [[q[k] for k in shown] for q in (eight, twelve)] == [[q[k] for k in shown] for q in page]
+    assert eight["enough"] and eight["p"] is not None and (twelve["enough"], twelve["p"]) == (False, None)
+    assert (eight["text"], page[0]["text"]) == ("Duties collected by 15 Dec 2026", "In force by 15 Dec 2026")  # news
+    # what forecast-live issues is unchanged: both windows priced, the thin one too
+    issued = [q for q in forecast.questions([poly(1, at)], data, at, rates) if q.question == "q2"]
+    assert [q.p is not None for q in issued] == [True, True] and {q.priced_by for q in issued} == {"base_rate"}
+    forecast.freeze([poly(1, at)], data, rates, at, tmp_path)
+    frozen = [json.loads(x) for x in (tmp_path / "issued" / "20261020.jsonl").read_text().splitlines()]
+    assert [(f["window_days"], f["p"]) for f in frozen if f["question"] == "q2"] == [
+        (q.window_days, q.p) for q in issued]
+    assert all("said" not in f and "enough" not in f for f in frozen)
+    # other questions are shown as they are
+    q1 = forecast.questions([report(9, "US weighs curbs on Russian oil buyers", **GRAHAM_BILL)], data, T0, RATES)
+    assert q1 and all(q.p is not None for q in q1)
+    assert [forecast.shown(q, RATES) for q in q1] == [q.public() for q in q1]
 
 
 def test_q3_asks_whether_an_announcement_lands_late_or_lower():
@@ -206,6 +320,7 @@ def test_freeze_writes_once_a_day_and_settle_appends_each_forecast_once(tmp_path
     assert got["written"] and got["by_question"] == {"q1": 3} and got["storylines"] == 1
     lines = [json.loads(x) for x in (tmp_path / "issued" / "20260926.jsonl").read_text().splitlines()]
     assert {f["model"] for f in lines} == {"base_rates:t"} and lines[0]["anchor"] == "r1"
+    assert {f["priced_by"] for f in lines} == {"base_rate"}                   # what priced each forecast
     assert lines[0]["snapshot"] == "20260926/r1" and lines[0]["event"]["by"].startswith("2026-10-26")
     assert forecast.snapshots(tmp_path, "20260926")["r1"][0]["id"] == "r1"
     assert forecast.freeze(rows, data, RATES, at, tmp_path) == {"day": "20260926", "written": False,
@@ -222,6 +337,31 @@ def test_freeze_writes_once_a_day_and_settle_appends_each_forecast_once(tmp_path
 
 
 # --- base rates from past cases ---------------------------------------------------------------------------------------
+
+def test_freeze_keeps_the_announcing_reports_and_land_writes_each_decision_once(tmp_path):
+    """The feed forgets a report within a week and a decision can come months later: freeze keeps the reports that
+    announce a rate or a start day, each once, and land puts them beside the decision three days after it."""
+    early = record(BRAZIL, DAIRY, as_of="2026-06-10T00:00:00+00:00")
+    rows = [_said(1, 4), _said(2, 5), dairy_report(3, at=datetime(2026, 6, 5, tzinfo=UTC), stage="in_force")]
+    got = forecast.freeze(rows, early, RATES, datetime(2026, 6, 5, 23, tzinfo=UTC), tmp_path)
+    assert got["written"] and got["announcing"] == 2
+    more = [*rows, _said(4, 6)]
+    assert forecast.freeze(more, early, RATES, datetime(2026, 6, 6, 23, tzinfo=UTC), tmp_path)["announcing"] == 1
+    kept = [json.loads(x) for p in sorted((tmp_path / "issued").glob("*.announced.jsonl"))
+            for x in p.read_text().splitlines()]
+    assert [r["id"] for r in kept] == ["r1", "r2", "r4"] and kept[0]["announced_rate"] == 25.0 and kept[0]["url"]
+    assert len(forecast.issued(tmp_path)) > 0 and all("forecast_id" in f for f in forecast.issued(tmp_path))
+    data = record(BRAZIL, DAIRY)
+    assert forecast.land(early, datetime(2026, 6, 9, tzinfo=UTC), tmp_path)["landed"] == 0       # nothing decided
+    assert forecast.land(data, datetime(2026, 7, 17, tzinfo=UTC), tmp_path)["landed"] == 0       # too soon after it
+    first = forecast.land(data, datetime(2026, 7, 24, tzinfo=UTC), tmp_path)
+    assert first["landed"] == 2 and first["with_an_announcement"] == 1 and first["reports_kept"] == 3
+    lines = [json.loads(x) for x in (tmp_path / "landed.jsonl").read_text().splitlines()]
+    brazil = next(x for x in lines if x["measure_id"] == "s301-brazil")
+    assert brazil["text"] == "Announced 25%; decided 25%." and brazil["announced"]["reports"] == 3
+    again = forecast.land(data, datetime(2026, 7, 25, tzinfo=UTC), tmp_path)
+    assert again == {"landed": 0, "already": 2}                      # a line is never rewritten
+
 
 def test_base_rates_count_past_cases_by_the_same_code(tmp_path):
     data = record(DELAYED, DAIRY, PIPES, GRAHAM, as_of="2027-03-01T00:00:00+00:00")

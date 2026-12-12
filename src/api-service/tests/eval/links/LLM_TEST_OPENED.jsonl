@@ -1,0 +1,4 @@
+{"variant": "v1", "sets": ["test"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "at": "2026-12-06T04:42:28+00:00"}
+{"variant": "v1", "sets": ["test"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "at": "2026-12-06T04:47:03+00:00"}
+{"variant": "v1", "sets": ["test2"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "at": "2026-12-06T04:47:09+00:00"}
+{"variant": "v1", "sets": ["test2"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "at": "2026-12-06T04:51:25+00:00"}

@@ -53,6 +53,15 @@ export function fmt(isoDate: string, ref?: string): string {
   return ref && parse(ref).getUTCFullYear() === d.getUTCFullYear() ? s : `${s} ${d.getUTCFullYear()}`;
 }
 
+/** A span of days, saying the month and the year once where the two share them: "26 to 27 Sep 2026",
+ *  "28 Sep to 3 Oct 2026", "30 Dec 2026 to 2 Jan 2027"; one day alone is that day. */
+export function fmtRange(a: string, b: string): string {
+  const A = parse(a), B = parse(b);
+  if (A.getUTCFullYear() !== B.getUTCFullYear()) return `${fmt(a)} to ${fmt(b)}`;
+  if (A.getUTCMonth() !== B.getUTCMonth()) return `${fmt(a, b)} to ${fmt(b)}`;
+  return A.getUTCDate() === B.getUTCDate() ? fmt(b) : `${A.getUTCDate()} to ${fmt(b)}`;
+}
+
 /** "Mon 4 Sep 2023" */
 export function fmtDay(isoDate: string, ref?: string): string {
   return `${DAYS[parse(isoDate).getUTCDay()]} ${fmt(isoDate, ref)}`;

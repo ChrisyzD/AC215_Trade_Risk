@@ -30,9 +30,18 @@ policy report with the US among its implementers is scored against every measure
 A contradiction (another basis named, other countries, a measure ended long before) rules a measure out, and so does
 having nothing but countries to go on. A report links to the measures scoring at least THRESHOLD and within MARGIN of
 its best; of one legal basis, only those whose own name it uses best (a report on steel does not link aluminum); and a
-rate or a date alone links only when it singles out one measure. A storyline links to every measure one of its
-reports links to, best first, with how many reports support it. With none, the storyline is news-only. What each
-rule adds is measured by scripts/links_explore.py; the linker as a whole by scripts/links_eval.py.
+rate or a date alone links only when it singles out one measure. A report on a trade agreement that names no law and
+no legal basis links to a measure on countries only by an HS heading, the day of one of its steps or a rate no other
+measure sets (step 6 of PLAN_V2.md: the reports on the USMCA review and the Section 338 duties on Canada). A storyline
+links to every measure one of its reports links to, best first, with how many reports support it. With none, the
+storyline is news-only. What each rule adds is measured by scripts/links_explore.py; the linker as a whole by
+scripts/links_eval.py.
+
+Announced against decided (`landings`, step 6 of PLAN_V2.md): for a measure's first decision, what the reports
+before it said would come (the rate and the day most of them state) beside what its decision documents set. Only
+reports tied to that measure alone by its name, the law it carries out or its legal basis count. The feed forgets a
+report after a week, so `forecast freeze` keeps the announcing ones each day and `forecast land` writes each
+measure's line once (`landed.py` serves it).
 """
 
 from __future__ import annotations
@@ -207,19 +216,56 @@ class View:
         """Every start time its decided documents public by as_of set, oldest first."""
         return sorted({t for d in self.docs for x in d.get("starts") or [] if (t := ts(x))})
 
+    def awaited(self) -> list[dict]:
+        """The official dates the measure's documents had set by as_of and that no later document had settled by
+        then (the registry's `dates`: a comment deadline, a hearing, the day a determination is due, a USITC vote)."""
+        out = []
+        for e in self.m.get("dates") or []:
+            known, closed = ts(e.get("known_at")), ts(e.get("closed_at"))
+            if known is not None and known <= self.as_of and (closed is None or closed > self.as_of):
+                out.append(e)
+        return out
+
+    def _next(self) -> dict | None:
+        built, nxt = ts(self.m.get("_as_of")), ts(self.m.get("next_date"))
+        if built and self.as_of >= built and nxt and nxt > self.as_of:      # the record's own answer, while it holds
+            return {"at": self.m["next_date"], "kind": self.m.get("next_date_kind") or "",
+                    "label": self.m.get("next_date_label")}
+        ahead = [] if self.ended else [e for e in self.awaited() if ts(e["at"]) > self.as_of]
+        eff = self.effective_at()
+        if eff and eff > self.as_of:
+            ahead.append({"at": eff.isoformat(), "kind": "scheduled_effective", "label": "duties start"})
+        return min(ahead, key=lambda e: ts(e["at"])) if ahead else None
+
     def next_date(self) -> tuple[str, str] | None:
         """The next official date after as_of, and its kind, as the record knew it then (a scheduled start or end, a
-        comment deadline, a USITC vote)."""
-        built = ts(self.m.get("_as_of"))
-        if built and self.as_of >= built and self.m.get("next_date"):
-            return self.m["next_date"], self.m.get("next_date_kind") or ""
-        eff = self.effective_at()
-        return (eff.isoformat(), "scheduled_effective") if eff and eff > self.as_of else None
+        comment deadline, a hearing, the day a determination is due, a USITC vote)."""
+        nxt = self._next()
+        return (nxt["at"], nxt["kind"]) if nxt else None
+
+    def _over(self, due: bool) -> dict | None:
+        """The latest awaited date whose day was over by as_of: still `due` while the notice that settles it may be
+        printed (until its `due_until`, the registry's grace for that kind), else passed."""
+        if self.ended or self.stage == "in_force":
+            return None
+        over = [e for e in self.awaited() if ts(e["at"]) <= self.as_of
+                and ((u := ts(e.get("due_until"))) is not None and self.as_of < u) == due]
+        return max(over, key=lambda e: ts(e["at"])) if over else None
+
+    def passed_date(self) -> dict | None:
+        """The latest official date that had passed by as_of with no document since, nor within its grace, for a
+        measure still in process: it is shown as passed, not dropped."""
+        return self._over(due=False)
+
+    def due_date(self) -> dict | None:
+        """The latest official date whose day was over by as_of with no notice yet, while the notice can still be
+        printed (Commerce signs on the day, the Federal Register prints days later): due, not passed."""
+        return self._over(due=True)
 
     def public(self) -> dict:
         """The measure as a card shows it: what it is, where it stood, its dates and its documents, newest first."""
         m = self.m
-        nxt = self.next_date()
+        nxt, gone, due = self._next(), self.passed_date(), self.due_date()
         eff = self.effective_at()
         docs = [{"date": d.get("date"), "source_label": d.get("source_label"), "title": d.get("title"),
                  "url": d.get("url"), "stage": d.get("stage")} for d in reversed(self.docs)]
@@ -230,7 +276,13 @@ class View:
                 "passed_at": m.get("passed_at") if self.stage != "proposal" else None,
                 "effective_at": eff.isoformat() if eff else None,
                 "ended_at": m.get("ended_at") if self.ended else None,
-                "next_date": nxt[0] if nxt else None, "next_date_kind": nxt[1] if nxt else None,
+                "next_date": nxt["at"] if nxt else None, "next_date_kind": nxt["kind"] if nxt else None,
+                "next_date_label": nxt.get("label") if nxt else None,
+                "passed_date": gone["at"] if gone else None, "passed_date_kind": gone["kind"] if gone else None,
+                "passed_date_label": gone.get("label_passed") if gone else None,
+                "due_date": due["at"] if due else None, "due_date_kind": due["kind"] if due else None,
+                "due_date_label": due.get("label") if due else None, "due_date_note": due.get("note_due") if due else None,
+                "due_until": due.get("due_until") if due else None,
                 "documents": docs[:6], "n_documents": len(docs), "as_of": self.as_of.isoformat()}
 
 
@@ -278,8 +330,10 @@ def view(m: dict, as_of: datetime) -> View | None:
     ended = (e := ts(m.get("ended_at"))) is not None and e <= as_of
     own, shared, named, rates, rates_shared = set(), set(), set(), set(), set()
     timeline = m.get("timeline") or []
-    for d in docs:
+    for d in docs:      # in time order, as the registry's running list: what a document adds, then what it took off
         (shared if d.get("shared") else own).update(d.get("hs4") or [])
+        own.update(d.get("hs4_own") or [])          # a shared document's codes under this measure's own heading
+        own.difference_update(d.get("hs4_removed") or [])
         (rates_shared if d.get("shared") else rates).update(d.get("rates") or [])
         named.update(d.get("countries") or [])
     if not any("hs4" in d for d in timeline):       # a build from before the timeline carried its documents' goods
@@ -300,6 +354,79 @@ def view(m: dict, as_of: datetime) -> View | None:
                 hs4=frozenset(own), hs4_shared=frozenset(shared - own), words=title_words, goods=goods, own=name,
                 rates=frozenset(float(r) for r in rates), rates_shared=frozenset(float(r) for r in rates_shared) -
                 frozenset(float(r) for r in rates), law=law_tokens(law.group(1)) if law else frozenset(), start=eff)
+
+
+# --- what a model read from the documents: shown, never used --------------------------------------------------------
+
+READ_STARTS = ("effective", "in_transit_cutoff")     # the model's date kinds shown as starts ...
+READ_ENDS = ("end",)                                  # ... and as ends
+
+
+def _read_value(v: View, doc: dict, x: dict) -> dict:
+    """One value as the page shows it: the registry's item, its measure, and where its document can be read."""
+    return {**{k: y for k, y in x.items() if k != "read_by"}, "measure_id": v.id,
+            "source_label": doc.get("source_label"), "url": doc.get("url"), "read_by": "model"}
+
+
+def read_shown(views: View | list[View] | None) -> dict | None:
+    """The values a model read from a measure's documents (the registry's `read`, step 5 of
+    docs/official-verification/PLAN_READING.md), as a page shows them beside the rules' own. Display only: the
+    matching of a measure to a user's lanes, alerts, `next_date`, the linker, forecasts and their settlement read
+    the rules' fields alone, and nothing here is read back by them. Only the documents public by each view's as_of
+    count. Several views (the cases on one product, the measures of one alert) give one block, each value naming its
+    measure. None when the record holds no reading for any of them.
+
+    - `rates`, `countries`: what the model added where the rules read nothing in that document, each with its
+      measure, its document and the words it was read from, marked `read_by: "model"`. A country is given once.
+    - `dates`: what a reader plans by, not the whole list (an antidumping case carries about 14). `ahead`: every
+      date on or after the view's day, soonest first, none for a measure that has ended. `starts` (kinds effective
+      and in_transit_cutoff) and `ends` (kind end): those before that day, newest first. `more`: how many of its
+      other dates are left out (past comment deadlines, hearings and the ITC's steps). A date is what its document
+      said: a later notice may have moved it, which the record's `next_date` follows and these do not.
+    - `review`: the fields where the model read other values than the rules in a document the field draws on; the
+      values shown for them are the rules'."""
+    vs = [v for v in (views if isinstance(views, list) else [views]) if v is not None and v.m.get("read")]
+    if not vs:
+        return None
+    first = vs[0].m["read"]
+    dates: dict = {"ahead": [], "starts": [], "ends": [], "more": 0}
+    out = {"read_by": "model", "model": first.get("model"), "prompt": first.get("prompt"),
+           "fingerprint": first.get("fingerprint"), "rates": [], "countries": [], "dates": dates, "review": []}
+    seen: set = set()
+    review: set[str] = set()
+    for v in vs:
+        r, day = v.m["read"], v.as_of.date().isoformat()
+        docs = {d["doc_id"]: d for d in v.docs if d.get("doc_id")}
+        for x in r["rates"]["added"]:                       # a rate is its case's: AD margins, CVD subsidy rates
+            if x["doc_id"] in docs and (k := ("rate", v.id, x["rate"])) not in seen:
+                seen.add(k)
+                out["rates"].append(_read_value(v, docs[x["doc_id"]], x))
+        for x in r["countries"]["added"]:
+            if x["doc_id"] in docs and (k := ("country", x["country"])) not in seen:
+                seen.add(k)
+                out["countries"].append(_read_value(v, docs[x["doc_id"]], x))
+        for x in r["dates"]["added"]:
+            if x["doc_id"] not in docs or (k := ("date", x["kind"], x["date"])) in seen:
+                continue
+            seen.add(k)
+            to = (("ahead" if not v.ended else None) if x["date"] >= day else
+                  "starts" if x["kind"] in READ_STARTS else "ends" if x["kind"] in READ_ENDS else None)
+            if to:
+                dates[to].append(_read_value(v, docs[x["doc_id"]], x))
+            else:
+                dates["more"] += 1
+        review |= {x["field"] for x in r.get("review") or [] if x["doc_id"] in docs}
+    dates["ahead"].sort(key=lambda x: (x["date"], x.get("time") or "", x["kind"]))
+    for k in ("starts", "ends"):
+        dates[k].sort(key=lambda x: x["date"], reverse=True)
+    out["review"] = sorted(review)
+    return out
+
+
+def read_of(m: dict, as_of: str | datetime | None) -> dict | None:
+    """read_shown for a measure as the record holds it (GET /v2/official), as of the record's time."""
+    t = ts(as_of)
+    return read_shown(view(m, t)) if t is not None and m.get("read") else None
 
 
 # --- words ---------------------------------------------------------------------------------------------------------
@@ -404,11 +531,19 @@ def words_of(text: str) -> frozenset[str]:
         s = _SAME.get(s, _SAME.get(w, s))
         if s in _STOP or s in _GENERIC_STEMS or w in _GENERIC or s in _COUNTRY_WORDS or w in _COUNTRY_WORDS:
             continue
+        if OPT["plain"] and s in _PLAIN:
+            continue
         out.add(s)
     return frozenset(out)
 
 
 _GENERIC_STEMS = _GENERIC | frozenset(_stem(w) for w in _GENERIC)
+# more of the same, found in step 6 (PLAN_V2.md): one measure's title has "Various Economies" and "proposed action",
+# and reports on any other proposal shared those words with it alone
+_PLAIN = frozenset({"various", "propose"})
+# goods a report lists as left out ("many imports excluding beef, coffee and aircraft") are not the measure's goods
+_EXEMPT = re.compile(r"\b(?:excluding|excludes?|except(?:ing)?|other than|not including|exempting|exempts?|"
+                     r"with (?:certain |some )?(?:exemptions?|exclusions?|exceptions?))\b.*", re.I | re.S)
 
 
 # --- linking --------------------------------------------------------------------------------------------------------
@@ -469,7 +604,15 @@ OPT = {"kind": True,         # a report on dumping links to the AD case only, on
        "evidence": True,     # a link needs evidence in the report itself; countries and timing alone never link
        "unique": True,       # a rate or a date alone links only when it singles out one measure
        "unit": True,         # a word only one measure uses counts in full: the two points goods' words can give
-       "narrow": True}       # an export-control rule or an AD/CVD case needs more than its legal basis and a country
+       "narrow": True,       # an export-control rule or an AD/CVD case needs more than its legal basis and a country
+       # step 6 of PLAN_V2.md, chosen on tests/eval/links' development sets and the backfill's fitting weeks:
+       "weak": True,         # a report on a trade agreement that names no law and no legal basis links to a measure on
+                             # countries (not one about named goods by its nature) only by an HS heading, the day of
+                             # one of its steps or a rate no other measure sets. Tried on every report that names
+                             # neither: "any" (also by a word of its documents beyond the goods'), "word" (also by a
+                             # goods' word no other measure has), "strict" (only by the heading or the word)
+       "exempt": True,       # the goods a report lists as left out are not read as the measure's goods
+       "plain": True}        # "various" and "propose" single out nothing
 IDF_UNIT = 3.0           # the IDF a shared word must reach to count one point, when OPT["unit"] is off
 MOVES = ("proposal", "passed", "in_force", "ended")      # a document at one of these stages moves a measure
 _PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)")
@@ -515,7 +658,10 @@ def _report(r: dict) -> _Report:
         d = None
     aff = set(r.get("affected") or [])
     named = {COUNTRY_NAMES[w] for w in _WORD.findall(text.replace("u.s.", "us")) if w in COUNTRY_NAMES}
-    words = words_of(" ".join(str(r.get(k) or "") for k in ("title", "measure_name", "products")))
+    products = str(r.get("products") or "")
+    if OPT["exempt"]:
+        products = _EXEMPT.sub(" ", products)
+    words = words_of(" ".join((str(r.get("title") or ""), str(r.get("measure_name") or ""), products)))
     rates = {float(x) for x in _PCT.findall(text)}
     if r.get("announced_rate") is not None:
         rates.add(float(r["announced_rate"]))
@@ -527,7 +673,7 @@ def _report(r: dict) -> _Report:
                    instrument=r.get("instrument"), affected=frozenset(aff - {"US", "ALL"}),
                    mentioned=frozenset((aff | named) - {"US", "ALL"}), general="ALL" in aff,
                    hs4=frozenset(h[:4] for h in hs if len(h) >= 4), hs2=frozenset(h[:2] for h in hs if len(h) >= 2),
-                   goods=words_of(" ".join(str(r.get(k) or "") for k in ("products", "measure_name"))),
+                   goods=words_of(" ".join((products, str(r.get("measure_name") or "")))),
                    words=words, summary=words_of(str(r.get("summary") or "")) - words, date=d,
                    month=eff[:7] if len(eff) == 7 and eff[4] == "-" else None, rates=frozenset(rates),
                    kinds=frozenset(k for k, rx in (("AD", _AD), ("CVD", _CVD)) if rx.search(text)), bill=bill,
@@ -609,9 +755,12 @@ class Hit:
     x: dict[str, float] = field(default_factory=dict)     # each piece of evidence, before its weight
 
 
-def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
-    """How strongly one report points to one measure, with the reasons; None when something rules it out."""
-    idf, unit = idx.idf, idx.unit if OPT["unit"] else IDF_UNIT
+def score(rep: _Report, v: View, idx: _Index, opt: dict | None = None) -> Hit | None:
+    """How strongly one report points to one measure, with the reasons; None when something rules it out. `opt`
+    replaces the switches (OPT) for this call alone: a shortlist that turns rules off must not change them for the
+    served linker, which other requests are running at the same time."""
+    o = OPT if opt is None else opt
+    idf, unit = idx.idf, idx.unit if o["unit"] else IDF_UNIT
     if v.times[0] > rep.t + AFTER:
         return None                                           # the measure came too long after the report
     ended = ts(v.m.get("ended_at")) if v.ended else None
@@ -620,8 +769,8 @@ def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
     inst = v.instrument
     reasons: list[str] = []
     x: dict[str, float] = {}
-    law = bool(OPT["law"] and v.law and names_law(rep, v))
-    if OPT["bill"] and rep.bill and not law:
+    law = bool(o["law"] and v.law and names_law(rep, v))
+    if o["bill"] and rep.bill and not law:
         return None                # a bill or a law is about the measure that carries it out, and only by name
     if law:
         s = W["law"]
@@ -640,7 +789,7 @@ def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
         x["basis_kind"] = 1.0
     else:
         return None                                           # a kind of measure this basis does not carry
-    if OPT["kind"] and inst == "adcvd" and len(rep.kinds) == 1 and v.m.get("kind") and v.m["kind"] not in rep.kinds:
+    if o["kind"] and inst == "adcvd" and len(rep.kinds) == 1 and v.m.get("kind") and v.m["kind"] not in rep.kinds:
         return None                                           # dumping is the AD case; subsidies, the CVD case
     # countries: the measure's own decide; a country only its documents name, or only the report's text names, helps
     if rep.affected & v.countries and not (v.all_partners and len(v.countries) > MANY):
@@ -730,10 +879,29 @@ def score(rep: _Report, v: View, idx: _Index) -> Hit | None:
     heading = bool(rep.hs4 & (v.hs4 | v.hs4_shared))
     named = bool(law or heading or gw or gw2 or ws or ws2 or ss)          # its name, its goods, its documents' words
     timed = bool(dated or (rate and W["rate"]))
-    if OPT["evidence"] and not (named or rep.basis or timed):
+    if o["evidence"] and not (named or rep.basis or timed):
         return None             # nothing in the report itself points to it: its countries and its timing are not enough
-    if OPT["narrow"] and inst in ("export_control", "adcvd") and not (named or timed):
+    if o["narrow"] and inst in ("export_control", "adcvd") and not (named or timed):
         return None             # one of many rules or cases: the legal basis and a country do not single it out
+    if o["weak"] and not (law or rep.basis) and inst not in NAMED_GOODS:
+        # A report that names no law and no legal basis, a measure on countries. When the report is about a trade
+        # agreement (its talks, its review, a deal), the country and the goods it shares with the measure fit every
+        # measure on that partner: the reports on the USMCA review named Canada, dairy and autos, and so do the
+        # Section 338 duties. Something must single the measure out: an HS heading, the day of one of its steps or a
+        # rate no other measure sets. Asked of every such report ("any", "word", "strict"), the same test also drops
+        # the reports of the day a measure is signed, which state its country, its goods and its rate and no more
+        mode = o["weak"]
+        single = bool(heading or x.get("date") or (rate and rare >= 1.0 - 1e-9))
+        word = bool(ws or ws2 or ss)
+        if mode is True:
+            drop = rep.instrument == "trade_agreement" and not single
+        elif mode == "strict":
+            drop = not (heading or word)
+        else:
+            drop = not (single or word or (mode == "word" and any(
+                idf.get(w, 0.0) >= 2 * idx.unit - 1e-9 for w in gw + gw2)))
+        if drop:
+            return None
     # how much of the measure's own name the report uses: all of it when a heading of its own documents is named
     whole = _idf_sum(mine, idf)[0]
     own = 1.0 if rep.hs4 & v.hs4 else _idf_sum((rep.goods | rep.words | rep.summary) & mine, idf)[0] / whole if whole else 0.0
@@ -812,3 +980,107 @@ def link(reports: list[dict], data: dict | None, as_of: datetime, threshold: flo
                 if h.score > k.score:
                     k.score, k.reasons = h.score, h.reasons
     return sorted(out.values(), key=lambda k: (-k.score, -k.support, k.measure_id))
+
+
+# --- announced against decided (step 6 of docs/official-verification/PLAN_V2.md) -------------------------------------
+
+DECISION_SPAN = timedelta(days=7)      # one decision's documents: the action, its notice, the agency's release
+ANNOUNCING = ("rumor", "proposal")     # a report of something still ahead; "passed" is the decision's own news
+
+
+def announces(r: dict) -> bool:
+    """A report worth remembering for the day its measure is decided: about a US measure still ahead, stating a duty
+    rate or the day it would start."""
+    return (about_us(r) and r.get("stage") in ANNOUNCING
+            and (r.get("announced_rate") is not None or len(str(r.get("effective_date") or "")) >= 10))
+
+
+def decided_at(v: View) -> datetime | None:
+    """When the measure was decided: its first decided document. None for a proposal, and for an AD/CVD case (the
+    record holds no margins to put beside an announced rate)."""
+    if v.stage == "proposal" or v.instrument == "adcvd":
+        return None
+    return next((t for d, t in zip(v.docs, v.times) if d.get("stage") in ("passed", "in_force")), None)
+
+
+def _agreed(values: list, speaking: int) -> list:
+    """What the reports state: the value most of them give and any other that at least half as many give, each by
+    two reports at least (one, when fewer than four speak). One report in many is as likely an error, and a report on
+    one measure often cites another's rate."""
+    c = Counter(values)
+    floor = max(2 if speaking >= 4 else 1, max(c.values(), default=0) / 2)
+    return sorted(v for v, k in c.items() if k >= floor)
+
+
+def _rates_text(rates: list[float]) -> str:
+    rs = [f"{r:g}%" for r in rates]
+    return rs[0] if len(rs) == 1 else f"{rs[0]} and {rs[1]}" if len(rs) == 2 else f"{rs[0]} to {rs[-1]}"
+
+
+def _day_text(day: str) -> str:
+    d = date.fromisoformat(day)
+    return f"{d.day} {d:%B %Y}"
+
+
+def landings(reports: list[dict], data: dict | None, as_of: datetime, since: datetime | None = None) -> list[dict]:
+    """How each measure decided since `since` landed against what the news had announced, as of `as_of`.
+
+    The decision is the measure's first decided document; a later change to a measure already decided is not one
+    (the generic-drug tariffs of July 2026 were announced as a schedule years ahead, on a measure in force). The
+    announcement: the reports seen before it that `announces`, that the linker ties to this measure alone (a report
+    tied to several says nothing about which rate is whose) and by its name, the law it carries out or its legal
+    basis. Announced: the rates and the start day most of them state (`_agreed`). Decided: the rates that every
+    document of the decision stating one agrees on (its documents are those of its first DECISION_SPAN; a notice
+    also repeats the figures of the comments it answers, the action itself does not) and the start as the record
+    knows it. An AD/CVD case is left out: the record holds no margins. `announced` is None when no such report
+    states a rate or a day that the decision also gives; the entry still says the measure was looked at."""
+    if not data:
+        return []
+    per: dict[str, list[dict]] = {}
+    for r in reports:
+        if not announces(r):
+            continue
+        hits = link_report(r, data, as_of)
+        if len(hits) == 1 and (hits[0].x.get("law") or hits[0].x.get("basis_named")):
+            per.setdefault(hits[0].view.id, []).append(r)
+    out = []
+    for v in _index(data, as_of).views:
+        at = decided_at(v)
+        if at is None or (since is not None and at < since):
+            continue
+        docs = [d for d, t in zip(v.docs, v.times) if d.get("stage") in ("passed", "in_force") and t <= at + DECISION_SPAN]
+        stated = [{float(x) for x in d["rates"]} for d in docs if d.get("rates")]
+        rates = sorted(set.intersection(*stated)) if stated else []
+        start = v.effective_at()
+        got = {"rates": rates, "date": start.date().isoformat() if start else None,
+               "document": {"date": docs[0].get("date"), "title": docs[0].get("title"), "url": docs[0].get("url"),
+                            "source": docs[0].get("source_label")}}
+        before = sorted((r for r in per.get(v.id, []) if ts(r["crawl_time"]) < at), key=lambda r: str(r["crawl_time"]))
+        said_rates = _agreed([float(r["announced_rate"]) for r in before
+                              if r.get("announced_rate") is not None and float(r["announced_rate"]) > 0], len(before))
+        days = []
+        for r in before:
+            try:
+                days.append(date.fromisoformat(str(r.get("effective_date") or "")[:10]).isoformat())
+            except ValueError:
+                continue
+        day = max(_agreed(days, len(before)), key=lambda d: (days.count(d), d), default=None)
+        said = None
+        if (said_rates and rates) or (day and got["date"]):       # something of each side to put beside the other
+            said = {"rates": said_rates if rates else [], "date": day if got["date"] else None,
+                    "reports": len(before), "first_seen": str(before[0]["crawl_time"]),
+                    "last_seen": str(before[-1]["crawl_time"]),
+                    "sources": [{"title": r.get("title"), "source": r.get("source"), "url": r.get("url"),
+                                 "crawl_time": str(r["crawl_time"])} for r in before[-3:]]}
+
+            def side(word: str, x: dict) -> str:
+                bits = ([_rates_text(x["rates"])] if x["rates"] and said["rates"] else []) + (
+                    [f"from {_day_text(x['date'])}"] if x["date"] and said["date"] else [])
+                return f"{word} {' '.join(bits)}"
+
+            text = f"{side('Announced', said)}; {side('decided', got)}."
+        out.append({"measure_id": v.id, "decided_at": at.astimezone(UTC).isoformat(timespec="seconds"),
+                    "computed_at": as_of.astimezone(UTC).isoformat(timespec="seconds"),
+                    "record_built_at": data.get("built_at"), "announced": said, "decided": got,
+                    "text": text if said else None})
+    return out

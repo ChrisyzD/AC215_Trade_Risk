@@ -18,7 +18,8 @@ export function MeasurePage() {
   const { data, error } = useAsync(() => api.measure(id, profile, asOf), [id, asOf, JSON.stringify(profile)]);
   if (error) return <Problem message={error.includes("No measure") ? `${error} Pick a later date to see it.` : error} />;
   if (!data) return <Loading label="Loading the measure" />;
-  return <MeasureView m={data} />;
+  // one view per measure: a bar that slides says a value changed, and between two measures nothing did
+  return <MeasureView key={data.id} m={data} />;
 }
 
 export function MeasureView({ m }: { m: Measure }) {
@@ -315,7 +316,7 @@ function WhySection({ m }: { m: Measure }) {
             <div className="eyebrow">Comparable cases</div>
             <div className="mid">{comp.in_force} of {comp.ended} ended in force</div>
             <div role="img" aria-label={`${comp.in_force} of ${comp.ended} past cases that reached this step and ended, ended in force`} className="bar ink">
-              <div style={{ width: `${(100 * comp.in_force) / comp.ended}%` }} />
+              <div style={{ transform: `translateX(${(100 * comp.in_force) / comp.ended - 100}%)` }} />
             </div>
             <p className="muted s15" style={{ margin: 0 }}>
               Of past cases that reached this step and have ended. Learned from {w.train_cases} past cases in all, none after {fmt(addDays(w.fit_before, -1))}.
@@ -331,7 +332,7 @@ function Rate({ label, rate, max }: { label: string; rate: number; max: number }
   return (
     <>
       <span>{label}</span>
-      <div className="bar"><div style={{ width: `${Math.max(rate > 0.005 ? 4 : 0, (85 * rate) / max)}%` }} /></div>
+      <div className="bar"><div style={{ transform: `translateX(${Math.max(rate > 0.005 ? 4 : 0, (85 * rate) / max) - 100}%)` }} /></div>
       <span className="bold" style={{ textAlign: "right" }}>{rate < 0.005 ? "0%" : `about ${pct(rate)}`}</span>
     </>
   );

@@ -5,10 +5,15 @@ Writes, each file replaced whole and `manifest.json` last (the API reloads when 
 - `documents.parquet`: one row per document, in scope or not (`instrument` is empty when out of scope)
 - `measures.parquet`: one row per measure; `timeline` is a JSON string
 - `measures.json`: the measures as the API serves them, with coverage and counts
-- `manifest.json`: inputs, outputs (rows, SHA-256), counts, coverage, code version, build time
+- `manifest.json`: inputs, outputs (rows, SHA-256), counts, coverage, code version, build time, and how long after a
+  deadline the agencies' notices appear against the grace the dates use (`print_delays`, `date_grace`)
 
 With `as_of`, only what was public by then is used, and the tables go to `<out>/as-of-<time>/` instead, so a
 point-in-time build never replaces the live one.
+
+A model's readings (`<out>/readings/`, readings.py) are merged when the folder holds any: each measure gains `read`,
+the model's values beside the rules', and the manifest `readings`. The build calls no model and needs no network;
+with no readings its tables are what they were without the step.
 """
 
 from __future__ import annotations
@@ -22,10 +27,10 @@ from pathlib import Path
 import pandas as pd
 
 from .. import config
-from . import documents, measures, sources
+from . import documents, measures, readings, sources
 
 LIST_COLUMNS = ("instruments", "keys", "cites", "countries", "hs", "ch99", "hs_shared", "ch99_shared", "same_as",
-                "target_countries",
+                "target_countries", "hs_removed", "ch99_defined", "attachments",
                 "rate_spans", "aliases", "doc_ids", "review_reasons")
 
 
@@ -37,7 +42,8 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-JSON_COLUMNS = ("effective_times", "events", "subs", "orders", "timeline", "sources", "schedule")
+JSON_COLUMNS = ("effective_times", "events", "subs", "orders", "timeline", "sources", "schedule", "deadlines",
+                "dates", "renumbers", "renumbered", "codes", "read")
 
 
 def _frame(rows: list[dict]) -> pd.DataFrame:
@@ -98,7 +104,8 @@ def build(out: Path, as_of: datetime | None = None, since=sources.SINCE) -> dict
     t = as_of or built_at
     docs = documents.load(raw, as_of, since)
     first, snaps = hts_first_release(raw)
-    rows, counts = measures.build(docs, t, first)
+    read = readings.load(docs, raw, readings.Store(out))      # None: no readings, and nothing below changes
+    rows, counts = measures.build(docs, t, first, read)
     target = out if as_of is None else out / f"as-of-{t:%Y%m%dT%H%M}"
     target.mkdir(parents=True, exist_ok=True)
     cov = coverage(raw, docs)
@@ -106,6 +113,8 @@ def build(out: Path, as_of: datetime | None = None, since=sources.SINCE) -> dict
               "documents_by_source": dict(sorted(Counter(d["source"] for d in docs).items())), **counts}
     meta = {"built_at": _iso(built_at), "as_of": _iso(t), "since": since.isoformat(),
             "code_version": config.code_version(), "coverage": cov, "hts_snapshots": snaps, "counts": counts}
+    if read is not None:
+        meta["readings"] = readings.summary(rows, read)
     outputs = [
         _write(target, "documents.parquet", lambda p: _frame(docs).to_parquet(p, index=False)),
         _write(target, "measures.parquet", lambda p: _frame(rows).to_parquet(p, index=False)),
@@ -113,6 +122,8 @@ def build(out: Path, as_of: datetime | None = None, since=sources.SINCE) -> dict
                                                                            default=str), encoding="utf-8")),
     ]
     manifest = {**meta, "outputs": outputs,
-                "inputs": {"raw": str(raw), "pulls": cov["last_pull"], "usitc": cov["usitc_snapshot"]}}
+                "inputs": {"raw": str(raw), "pulls": cov["last_pull"], "usitc": cov["usitc_snapshot"]},
+                # how long after a deadline the agencies' notices appear, against the grace in use (measures.GRACE_DAYS)
+                "date_grace": measures.GRACE_DAYS, "print_delays": measures.print_delays(rows, docs)}
     _write(target, "manifest.json", lambda p: p.write_text(json.dumps(manifest, indent=1, default=str), encoding="utf-8"))
     return manifest

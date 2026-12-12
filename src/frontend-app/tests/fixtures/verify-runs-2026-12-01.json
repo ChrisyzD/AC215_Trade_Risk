@@ -1,0 +1,883 @@
+{
+ "f1a7c0de0001": {
+  "id": "f1a7c0de0001",
+  "status": "done",
+  "key": "fixture-f1a7c0de0001",
+  "input": {
+   "kind": "link",
+   "url": "https://example.com/news/wooden-fence-components"
+  },
+  "created_at": "2026-12-01T06:00:00+00:00",
+  "started_at": "2026-12-01T06:00:00+00:00",
+  "finished_at": "2026-12-01T06:00:08+00:00",
+  "steps": [
+   {
+    "turn": 0,
+    "ms": 0,
+    "tool": "fetch",
+    "label": "Fetched the page",
+    "detail": "example.com: US trade panel lets duty probe of Chinese wooden fence components go ahead",
+    "ok": true
+   },
+   {
+    "turn": 1,
+    "tool": "find_candidates",
+    "label": "Read the report",
+    "detail": "The USITC let the duty probes of Chinese wooden fence components go ahead. Rules drew 4 candidate measures.",
+    "ok": true,
+    "ms": 900
+   },
+   {
+    "turn": 2,
+    "tool": "get_measure",
+    "label": "Opened a measure",
+    "detail": "Certain Wooden Fence Components from China (countervailing duty)",
+    "ok": true,
+    "ms": 900,
+    "measure_id": "adcvd-c-570-244"
+   },
+   {
+    "turn": 2,
+    "tool": "get_measure",
+    "label": "Opened a measure",
+    "detail": "Certain Wooden Fence Components from China (antidumping duty)",
+    "ok": true,
+    "ms": 900,
+    "measure_id": "adcvd-a-570-243"
+   },
+   {
+    "turn": 3,
+    "tool": "finish",
+    "label": "Gave the answer",
+    "detail": "",
+    "ok": true,
+    "ms": 900
+   }
+  ],
+  "result": {
+   "verdict": "official",
+   "verdict_by": "model",
+   "headline": "An official document stands behind this report.",
+   "explain": "",
+   "report": {
+    "id": null,
+    "title": "US trade panel lets duty probe of Chinese wooden fence components go ahead",
+    "url": "https://example.com/news/wooden-fence-components",
+    "source": "example.com",
+    "origin": "link",
+    "seen": "2026-11-30T22:10:00+00:00",
+    "claim": {
+     "what": "The USITC voted that the duty investigations on Chinese wooden fence components go ahead.",
+     "quote": "imports of wooden fence components from China may be injuring American producers"
+    },
+    "reading": null
+   },
+   "measures": [
+    {
+     "measure_id": "adcvd-c-570-244",
+     "title": "Certain Wooden Fence Components from China (countervailing duty)",
+     "instrument": "adcvd",
+     "instrument_label": "Antidumping / countervailing duty",
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "stage": "proposal",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": null,
+     "effective_at": null,
+     "ended_at": null,
+     "next_date": "2027-01-07T23:59:00+00:00",
+     "next_date_kind": "commerce_preliminary",
+     "next_date_label": "Commerce's preliminary determination due",
+     "passed_date": null,
+     "passed_date_kind": null,
+     "passed_date_label": null,
+     "due_date": "2026-11-30T12:00:00+00:00",
+     "due_date_kind": "itc_determination",
+     "due_date_label": "USITC determination due",
+     "due_date_note": "no notice printed yet",
+     "due_until": "2026-12-09T12:00:00+00:00",
+     "documents": [
+      {
+       "date": "2026-11-20",
+       "source_label": "USITC",
+       "title": "ITC preliminary vote: affirmative",
+       "url": "https://ids.usitc.gov/case/8412/investigation/9005",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-11-06",
+       "source_label": "Federal Register",
+       "title": "Certain Wooden Fence Components From the People's Republic of China: Initiation of Countervailing Duty Investigation",
+       "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-10-20",
+       "source_label": "Federal Register",
+       "title": "Wooden Fence Pickets From China; Revised Schedule for the Subject Investigations",
+       "url": "https://www.federalregister.gov/documents/2026/10/21/2026-21504/wooden-fence-pickets-from-china-revised-schedule-for-the-subject-investigations",
+       "stage": "procedural"
+      },
+      {
+       "date": "2026-09-28",
+       "source_label": "Federal Register",
+       "title": "Wooden Fence Pickets From China; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+       "url": "https://www.federalregister.gov/documents/2026/09/29/2026-19875/wooden-fence-pickets-from-china-institution-of-antidumping-and-countervailing-duty-investigations",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-09-24",
+       "source_label": "USITC",
+       "title": "Petition filed; ITC investigation instituted",
+       "url": "https://ids.usitc.gov/case/8412/investigation/9005",
+       "stage": "proposal"
+      }
+     ],
+     "n_documents": 5,
+     "as_of": "2026-12-01T06:00:00+00:00",
+     "product": "Certain Wooden Fence Components",
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [
+        {
+         "kind": "comments_close",
+         "date": "2026-12-03",
+         "time": "5:00 p.m. ET",
+         "what": "scope rebuttal comments deadline",
+         "quote": "Any rebuttal comments, which may include factual information, and should also be limited to public information, must be filed by 5:00 p.m. ET on December 3, 2026",
+         "doc_id": "fr:2026-22764",
+         "date_of_document": "2026-11-06",
+         "measure_id": "adcvd-c-570-244",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+         "read_by": "model"
+        }
+       ],
+       "starts": [
+        {
+         "kind": "effective",
+         "date": "2026-11-03",
+         "time": "",
+         "what": "Applicable date of initiation",
+         "quote": "DATES: Applicable November 3, 2026.",
+         "doc_id": "fr:2026-22764",
+         "date_of_document": "2026-11-06",
+         "measure_id": "adcvd-c-570-244",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+         "read_by": "model"
+        }
+       ],
+       "ends": [],
+       "more": 8
+      },
+      "review": []
+     },
+     "evidence": "countervailing duty investigations",
+     "evidence_checked": true,
+     "by": "model",
+     "checks": [
+      {
+       "what": "stage",
+       "report": "proposed",
+       "quote": "the Commerce Department's antidumping and countervailing duty investigations go ahead",
+       "record": "Proposed or under investigation.",
+       "result": "agrees"
+      }
+     ]
+    },
+    {
+     "measure_id": "adcvd-a-570-243",
+     "title": "Certain Wooden Fence Components from China (antidumping duty)",
+     "instrument": "adcvd",
+     "instrument_label": "Antidumping / countervailing duty",
+     "countries": [
+      "CN"
+     ],
+     "all_partners": false,
+     "stage": "proposal",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": null,
+     "effective_at": null,
+     "ended_at": null,
+     "next_date": "2027-03-23T23:59:00+00:00",
+     "next_date_kind": "commerce_preliminary",
+     "next_date_label": "Commerce's preliminary determination due",
+     "passed_date": null,
+     "passed_date_kind": null,
+     "passed_date_label": null,
+     "due_date": "2026-11-30T12:00:00+00:00",
+     "due_date_kind": "itc_determination",
+     "due_date_label": "USITC determination due",
+     "due_date_note": "no notice printed yet",
+     "due_until": "2026-12-09T12:00:00+00:00",
+     "documents": [
+      {
+       "date": "2026-11-20",
+       "source_label": "USITC",
+       "title": "ITC preliminary vote: affirmative",
+       "url": "https://ids.usitc.gov/case/8412/investigation/9005",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-11-06",
+       "source_label": "Federal Register",
+       "title": "Certain Wooden Fence Components From the People's Republic of China: Initiation of Less-Than-Fair-Value Investigation",
+       "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22763/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-10-20",
+       "source_label": "Federal Register",
+       "title": "Wooden Fence Pickets From China; Revised Schedule for the Subject Investigations",
+       "url": "https://www.federalregister.gov/documents/2026/10/21/2026-21504/wooden-fence-pickets-from-china-revised-schedule-for-the-subject-investigations",
+       "stage": "procedural"
+      },
+      {
+       "date": "2026-09-28",
+       "source_label": "Federal Register",
+       "title": "Wooden Fence Pickets From China; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+       "url": "https://www.federalregister.gov/documents/2026/09/29/2026-19875/wooden-fence-pickets-from-china-institution-of-antidumping-and-countervailing-duty-investigations",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-09-24",
+       "source_label": "USITC",
+       "title": "Petition filed; ITC investigation instituted",
+       "url": "https://ids.usitc.gov/case/8412/investigation/9005",
+       "stage": "proposal"
+      }
+     ],
+     "n_documents": 5,
+     "as_of": "2026-12-01T06:00:00+00:00",
+     "product": "Certain Wooden Fence Components",
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [
+        {
+         "kind": "comments_close",
+         "date": "2026-12-03",
+         "time": "5:00 p.m. ET",
+         "what": "rebuttal scope comments due",
+         "quote": "Any rebuttal comments, which may include factual information, and should also be limited to public information, must be filed by 5:00 p.m. ET on December 3, 2026",
+         "doc_id": "fr:2026-22763",
+         "date_of_document": "2026-11-06",
+         "measure_id": "adcvd-a-570-243",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22763/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of",
+         "read_by": "model"
+        }
+       ],
+       "starts": [
+        {
+         "kind": "effective",
+         "date": "2026-11-03",
+         "time": "",
+         "what": "applicable date of the initiation",
+         "quote": "DATES: Applicable November 3, 2026.",
+         "doc_id": "fr:2026-22763",
+         "date_of_document": "2026-11-06",
+         "measure_id": "adcvd-a-570-243",
+         "source_label": "Federal Register",
+         "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22763/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of",
+         "read_by": "model"
+        }
+       ],
+       "ends": [],
+       "more": 8
+      },
+      "review": []
+     },
+     "evidence": "antidumping and countervailing duty investigations",
+     "evidence_checked": true,
+     "by": "model",
+     "checks": [
+      {
+       "what": "stage",
+       "report": "proposed",
+       "quote": "the Commerce Department's antidumping and countervailing duty investigations go ahead",
+       "record": "Proposed or under investigation.",
+       "result": "agrees"
+      }
+     ]
+    }
+   ],
+   "notes": [],
+   "history": null,
+   "first_document": null,
+   "outside": null,
+   "looked_at": [],
+   "reason": "The report names the duty investigations on wooden fence components from China.",
+   "dropped": [],
+   "record": {
+    "as_of": "2026-12-01T06:00:00+00:00",
+    "built_at": "2026-12-10T03:01:06+00:00",
+    "measures": 354
+   },
+   "trail": [
+    {
+     "turn": 0,
+     "ms": 0,
+     "tool": "fetch",
+     "label": "Fetched the page",
+     "detail": "example.com: US trade panel lets duty probe of Chinese wooden fence components go ahead",
+     "ok": true
+    },
+    {
+     "turn": 1,
+     "tool": "find_candidates",
+     "label": "Read the report",
+     "detail": "The USITC let the duty probes of Chinese wooden fence components go ahead. Rules drew 4 candidate measures.",
+     "ok": true,
+     "ms": 900
+    },
+    {
+     "turn": 2,
+     "tool": "get_measure",
+     "label": "Opened a measure",
+     "detail": "Certain Wooden Fence Components from China (countervailing duty)",
+     "ok": true,
+     "ms": 900,
+     "measure_id": "adcvd-c-570-244"
+    },
+    {
+     "turn": 2,
+     "tool": "get_measure",
+     "label": "Opened a measure",
+     "detail": "Certain Wooden Fence Components from China (antidumping duty)",
+     "ok": true,
+     "ms": 900,
+     "measure_id": "adcvd-a-570-243"
+    },
+    {
+     "turn": 3,
+     "tool": "finish",
+     "label": "Gave the answer",
+     "detail": "",
+     "ok": true,
+     "ms": 900
+    }
+   ],
+   "run": {
+    "stop": "finished",
+    "turns": 3,
+    "seconds": 8.2,
+    "model": "gemini-3.8-flash",
+    "error": null,
+    "usage": {
+     "calls": 4,
+     "prompt": 0,
+     "cached": 0,
+     "output": 0,
+     "thoughts": 0,
+     "usd": 0.02
+    },
+    "model_ms": []
+   }
+  },
+  "error": null
+ },
+ "f1a7c0de0002": {
+  "id": "f1a7c0de0002",
+  "status": "done",
+  "key": "fixture-f1a7c0de0002",
+  "input": {
+   "kind": "link",
+   "url": "https://example.com/news/brazil-section-301"
+  },
+  "created_at": "2026-12-01T06:00:00+00:00",
+  "started_at": "2026-12-01T06:00:00+00:00",
+  "finished_at": "2026-12-01T06:00:06+00:00",
+  "steps": [
+   {
+    "turn": 0,
+    "ms": 0,
+    "tool": "fetch",
+    "label": "Fetched the page",
+    "detail": "example.com: US Section 301 tariffs on Brazilian goods take effect",
+    "ok": true
+   },
+   {
+    "turn": 1,
+    "tool": "find_candidates",
+    "label": "Read the report",
+    "detail": "Section 301 tariffs on Brazil took effect. Rules drew 3 candidate measures.",
+    "ok": true,
+    "ms": 900
+   },
+   {
+    "turn": 2,
+    "tool": "get_measure",
+    "label": "Opened a measure",
+    "detail": "Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation",
+    "ok": true,
+    "ms": 900,
+    "measure_id": "s301-ustr-2025-0043"
+   },
+   {
+    "turn": 3,
+    "tool": "finish",
+    "label": "Gave the answer",
+    "detail": "",
+    "ok": true,
+    "ms": 900
+   }
+  ],
+  "result": {
+   "verdict": "official",
+   "verdict_by": "model",
+   "headline": "An official document stands behind this report.",
+   "explain": "",
+   "report": {
+    "id": null,
+    "title": "US Section 301 tariffs on Brazilian goods take effect",
+    "url": "https://example.com/news/brazil-section-301",
+    "source": "example.com",
+    "origin": "link",
+    "seen": "2026-07-23T09:30:00+00:00",
+    "claim": {
+     "what": "Section 301 tariffs of 25% on Brazilian goods took effect.",
+     "quote": "additional tariffs of 25% on a range of Brazilian goods"
+    },
+    "reading": null
+   },
+   "measures": [
+    {
+     "measure_id": "s301-ustr-2025-0043",
+     "title": "Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation",
+     "instrument": "s301",
+     "instrument_label": "Section 301 (unfair trade practices)",
+     "countries": [
+      "BR"
+     ],
+     "all_partners": false,
+     "stage": "in_force",
+     "status": "active",
+     "in_force_evidence": "text",
+     "passed_at": "2026-07-16T04:00:00+00:00",
+     "effective_at": "2026-07-22T04:01:00+00:00",
+     "ended_at": null,
+     "next_date": "2026-12-07T23:59:00+00:00",
+     "next_date_kind": "hearing_requests_close",
+     "next_date_label": "requests to appear at the hearing close",
+     "passed_date": null,
+     "passed_date_kind": null,
+     "passed_date_label": null,
+     "due_date": null,
+     "due_date_kind": null,
+     "due_date_label": null,
+     "due_date_note": null,
+     "due_until": null,
+     "documents": [
+      {
+       "date": "2026-11-27",
+       "source_label": "Federal Register",
+       "title": "Request for Comments Concerning Proposed Modification of Section 301 Action on Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation",
+       "url": "https://www.federalregister.gov/documents/2026/11/30/2026-24231/request-for-comments-concerning-proposed-modification-of-section-301-action-on-brazils-acts-policies",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-11-25",
+       "source_label": "USTR",
+       "title": "USTR Invites Public Comment on Proposed Modifications of the Section 301 Action Regarding Brazil’s Unreasonable Acts, Policies, and Practices",
+       "url": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/november/ustr-invites-public-comment-proposed-modifications-section-301-action-regarding-brazils-unreasonable",
+       "stage": "proposal"
+      },
+      {
+       "date": "2026-07-17",
+       "source_label": "Federal Register",
+       "title": "Action by the United States in the Investigation Under Section 301 of the Trade Act of 1974 of Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation",
+       "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14654/action-by-the-united-states-in-the-investigation-under-section-301-of-the-trade-act-of-1974-of",
+       "stage": "passed"
+      },
+      {
+       "date": "2026-07-17",
+       "source_label": "Federal Register",
+       "title": "Notice of Action: Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation",
+       "url": "https://www.federalregister.gov/documents/2026/07/20/2026-14542/notice-of-action-brazils-acts-policies-and-practices-related-to-digital-trade-and-electronic-payment",
+       "stage": "passed"
+      },
+      {
+       "date": "2026-07-15",
+       "source_label": "USTR",
+       "title": "USTR Section 301 Action on Brazil’s Unreasonable Acts, Policies, and Practices",
+       "url": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/july/ustr-section-301-action-brazils-unreasonable-acts-policies-and-practices",
+       "stage": "passed"
+      },
+      {
+       "date": "2026-06-03",
+       "source_label": "Federal Register",
+       "title": "Notice of Determination and Request for Comments Concerning Action Pursuant to Section 301: Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation",
+       "url": "https://www.federalregister.gov/documents/2026/06/04/2026-11158/notice-of-determination-and-request-for-comments-concerning-action-pursuant-to-section-301-brazils",
+       "stage": "proposal"
+      }
+     ],
+     "n_documents": 9,
+     "as_of": "2026-12-01T06:00:00+00:00",
+     "product": null,
+     "landed": {
+      "measure_id": "s301-ustr-2025-0043",
+      "decided_at": "2026-07-16T04:00:00+00:00",
+      "computed_at": "2026-07-19T04:00:00+00:00",
+      "record_built_at": "2026-12-10T03:01:06+00:00",
+      "announced": {
+       "rates": [
+        25.0
+       ],
+       "date": "2026-07-22",
+       "reports": 14,
+       "first_seen": "2026-07-10T13:15:00+00:00",
+       "last_seen": "2026-07-17T21:45:00+00:00",
+       "sources": []
+      },
+      "decided": {
+       "rates": [
+        25.0
+       ],
+       "date": "2026-07-22",
+       "document": {
+        "date": "2026-07-15",
+        "title": "USTR Section 301 Action on Brazil’s Unreasonable Acts, Policies, and Practices",
+        "url": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/july/ustr-section-301-action-brazils-unreasonable-acts-policies-and-practices",
+        "source": "USTR"
+       }
+      },
+      "text": "Announced 25% from 22 July 2026; decided 25% from 22 July 2026."
+     },
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [],
+       "starts": [],
+       "ends": [],
+       "more": 4
+      },
+      "review": [
+       "dates",
+       "rates"
+      ]
+     },
+     "evidence": "the Section 301 action over Brazil's digital trade and payment practices",
+     "evidence_checked": true,
+     "by": "model",
+     "checks": [
+      {
+       "what": "rate",
+       "report": "25%",
+       "quote": "additional tariffs of 25%",
+       "record": "Its documents set 25%, 37.5%.",
+       "result": "agrees"
+      },
+      {
+       "what": "start",
+       "report": "2026-07-22",
+       "quote": "began collecting additional tariffs of 25% on a range of Brazilian goods on Wednesday",
+       "record": "Its start is 2026-07-22.",
+       "result": "agrees"
+      },
+      {
+       "what": "stage",
+       "report": "in force",
+       "quote": "began collecting additional tariffs",
+       "record": "In force since 2026-07-22.",
+       "result": "agrees"
+      }
+     ]
+    }
+   ],
+   "notes": [],
+   "history": null,
+   "first_document": null,
+   "outside": null,
+   "looked_at": [],
+   "reason": "The report names the Section 301 action on Brazil and its start.",
+   "dropped": [],
+   "record": {
+    "as_of": "2026-12-01T06:00:00+00:00",
+    "built_at": "2026-12-10T03:01:06+00:00",
+    "measures": 354
+   },
+   "trail": [
+    {
+     "turn": 0,
+     "ms": 0,
+     "tool": "fetch",
+     "label": "Fetched the page",
+     "detail": "example.com: US Section 301 tariffs on Brazilian goods take effect",
+     "ok": true
+    },
+    {
+     "turn": 1,
+     "tool": "find_candidates",
+     "label": "Read the report",
+     "detail": "Section 301 tariffs on Brazil took effect. Rules drew 3 candidate measures.",
+     "ok": true,
+     "ms": 900
+    },
+    {
+     "turn": 2,
+     "tool": "get_measure",
+     "label": "Opened a measure",
+     "detail": "Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation",
+     "ok": true,
+     "ms": 900,
+     "measure_id": "s301-ustr-2025-0043"
+    },
+    {
+     "turn": 3,
+     "tool": "finish",
+     "label": "Gave the answer",
+     "detail": "",
+     "ok": true,
+     "ms": 900
+    }
+   ],
+   "run": {
+    "stop": "finished",
+    "turns": 3,
+    "seconds": 6.4,
+    "model": "gemini-3.8-flash",
+    "error": null,
+    "usage": {
+     "calls": 3,
+     "prompt": 0,
+     "cached": 0,
+     "output": 0,
+     "thoughts": 0,
+     "usd": 0.02
+    },
+    "model_ms": []
+   }
+  },
+  "error": null
+ },
+ "f1a7c0de0003": {
+  "id": "f1a7c0de0003",
+  "status": "done",
+  "key": "fixture-f1a7c0de0003",
+  "input": {
+   "kind": "link",
+   "url": "https://example.com/news/anthracite-tariffs"
+  },
+  "created_at": "2026-12-01T06:00:00+00:00",
+  "started_at": "2026-12-01T06:00:00+00:00",
+  "finished_at": "2026-12-01T06:00:07+00:00",
+  "steps": [
+   {
+    "turn": 0,
+    "ms": 0,
+    "tool": "fetch",
+    "label": "Fetched the page",
+    "detail": "example.com: White House weighs tariffs on anthracite coal after security review",
+    "ok": true
+   },
+   {
+    "turn": 1,
+    "tool": "find_candidates",
+    "label": "Read the report",
+    "detail": "Tariffs on anthracite coal are being weighed. Rules drew 2 candidate measures.",
+    "ok": true,
+    "ms": 900
+   },
+   {
+    "turn": 2,
+    "tool": "search_measures",
+    "label": "Searched the record",
+    "detail": "“anthracite coal”: 1 found.",
+    "ok": true,
+    "ms": 900
+   },
+   {
+    "turn": 3,
+    "tool": "get_measure",
+    "label": "Opened a measure",
+    "detail": "Section 232 investigation of imports of Anthracite Coal",
+    "ok": true,
+    "ms": 900,
+    "measure_id": "s232-fr-2026-13663"
+   },
+   {
+    "turn": 4,
+    "tool": "finish",
+    "label": "Gave the answer",
+    "detail": "",
+    "ok": true,
+    "ms": 900
+   }
+  ],
+  "result": {
+   "verdict": "reported_only",
+   "verdict_by": "model",
+   "headline": "No official document yet.",
+   "explain": "The report describes a specific US measure, and the official record holds no document for it: nothing in the Federal Register, from the White House, USTR, CBP or the US International Trade Commission.",
+   "report": {
+    "id": null,
+    "title": "White House weighs tariffs on anthracite coal after security review",
+    "url": "https://example.com/news/anthracite-tariffs",
+    "source": "example.com",
+    "origin": "link",
+    "seen": "2026-11-28T15:00:00+00:00",
+    "claim": {
+     "what": "The White House is weighing tariffs on anthracite coal imports.",
+     "quote": "Officials are weighing tariffs on imported anthracite coal"
+    },
+    "reading": null
+   },
+   "measures": [],
+   "notes": [],
+   "history": {
+    "k": 58,
+    "n": 1033,
+    "window_days": 90,
+    "similar": "past storylines about US measures of any kind that had no official document"
+   },
+   "first_document": "A US trade measure becomes official with a document of the President, USTR, the Commerce Department, Customs and Border Protection or the US International Trade Commission.",
+   "outside": null,
+   "looked_at": [
+    {
+     "measure_id": "s232-fr-2026-13663",
+     "title": "Section 232 investigation of imports of Anthracite Coal",
+     "instrument": "s232",
+     "instrument_label": "Section 232 (national security)",
+     "countries": [],
+     "all_partners": true,
+     "stage": "proposal",
+     "status": "active",
+     "in_force_evidence": null,
+     "passed_at": null,
+     "effective_at": null,
+     "ended_at": null,
+     "next_date": null,
+     "next_date_kind": null,
+     "next_date_label": null,
+     "passed_date": "2026-07-21T23:59:00+00:00",
+     "passed_date_kind": "comments_close",
+     "passed_date_label": "comments closed",
+     "due_date": null,
+     "due_date_kind": null,
+     "due_date_label": null,
+     "due_date_note": null,
+     "due_until": null,
+     "documents": [
+      {
+       "date": "2026-07-02",
+       "source_label": "Federal Register",
+       "title": "Notice of Request for Public Comments on Section 232 National Security Investigation of Anthracite Coal",
+       "url": "https://www.federalregister.gov/documents/2026/07/07/2026-13663/notice-of-request-for-public-comments-on-section-232-national-security-investigation-of-anthracite",
+       "stage": "proposal"
+      }
+     ],
+     "n_documents": 1,
+     "as_of": "2026-12-01T06:00:00+00:00",
+     "product": "Anthracite Coal",
+     "landed": null,
+     "read": {
+      "read_by": "model",
+      "model": "gemini-3.8-flash",
+      "prompt": "reading-v4",
+      "fingerprint": "a9c6e05c9afe2b46",
+      "rates": [],
+      "countries": [],
+      "dates": {
+       "ahead": [],
+       "starts": [],
+       "ends": [],
+       "more": 0
+      },
+      "review": []
+     }
+    }
+   ],
+   "reason": "The record holds the investigation, and no decision on tariffs.",
+   "dropped": [],
+   "record": {
+    "as_of": "2026-12-01T06:00:00+00:00",
+    "built_at": "2026-12-10T03:01:06+00:00",
+    "measures": 354
+   },
+   "trail": [
+    {
+     "turn": 0,
+     "ms": 0,
+     "tool": "fetch",
+     "label": "Fetched the page",
+     "detail": "example.com: White House weighs tariffs on anthracite coal after security review",
+     "ok": true
+    },
+    {
+     "turn": 1,
+     "tool": "find_candidates",
+     "label": "Read the report",
+     "detail": "Tariffs on anthracite coal are being weighed. Rules drew 2 candidate measures.",
+     "ok": true,
+     "ms": 900
+    },
+    {
+     "turn": 2,
+     "tool": "search_measures",
+     "label": "Searched the record",
+     "detail": "“anthracite coal”: 1 found.",
+     "ok": true,
+     "ms": 900
+    },
+    {
+     "turn": 3,
+     "tool": "get_measure",
+     "label": "Opened a measure",
+     "detail": "Section 232 investigation of imports of Anthracite Coal",
+     "ok": true,
+     "ms": 900,
+     "measure_id": "s232-fr-2026-13663"
+    },
+    {
+     "turn": 4,
+     "tool": "finish",
+     "label": "Gave the answer",
+     "detail": "",
+     "ok": true,
+     "ms": 900
+    }
+   ],
+   "run": {
+    "stop": "finished",
+    "turns": 4,
+    "seconds": 7.1,
+    "model": "gemini-3.8-flash",
+    "error": null,
+    "usage": {
+     "calls": 4,
+     "prompt": 0,
+     "cached": 0,
+     "output": 0,
+     "thoughts": 0,
+     "usd": 0.02
+    },
+    "model_ms": []
+   }
+  },
+  "error": null
+ }
+}

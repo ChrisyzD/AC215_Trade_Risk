@@ -54,6 +54,72 @@ def test_hts_codes_split_chapter_99():
     assert ch99 == ["9903.01.25", "9903.03.14"]
 
 
+def test_a_cited_regulation_is_not_goods():
+    """'Adjusting Imports of Automobiles' had hs ['1320.13']: Commerce's notice cited the Paperwork Reduction Act's
+    emergency clearance, 5 CFR 1320.13."""
+    t = ("OMB approved this collection under the emergency processing procedures of 5 CFR 1320.13; see also 19 "
+         "U.S.C. 1862 and § 1320.13. Covered parts include subheading 8708.29.50.")
+    assert tx.hts_codes(t)[0] == ["8708.29"]
+
+
+def test_a_list_of_htsus_headings_is_read_whole():
+    """CBP's Section 338 bans name their goods as a list of headings: every one is read, a range of one chapter
+    written out; a product description's 'of headings 8519 to 8521' is not a list of goods."""
+    t = ("Products of Canada classified under Harmonized Tariff Schedule of the United States (HTSUS) headings 0404, "
+         "1702, 1703, 2202-2208, and 8711.")
+    assert [c for c, _, _ in tx.code_lines(t)] == ["0404", "1702", "1703", *[f"{h}" for h in range(2202, 2209)], "8711"]
+    assert [c for c, _, _ in tx.code_lines("parts of apparatus of headings 8519 to 8521")] == ["8519"]
+
+
+def test_a_list_says_what_it_does_with_its_codes():
+    """Roles: codes a list takes off ('removed'), codes a duty says it does not apply to ('exempt'), else covered;
+    the chapter 99 heading the list sits under; both end with their list."""
+    t = ("Heading 9903.03.13 applies to articles classifiable in the following provisions: 0406.10.04 0406.20.28\n"
+         "Part A. - Products No Longer Covered\n9903.03.14\n8433.11.00\n3920.10.00\n"
+         "(b) The duties imposed by heading 9903.03.14 shall not apply to articles of civil aircraft classifiable in "
+         "the following provisions: 8708.29.50\n")
+    assert tx.code_lines(t) == [("0406.10.04", "covered", "9903.03.13"), ("0406.20.28", "covered", "9903.03.13"),
+                                ("8433.11.00", "removed", "9903.03.14"), ("3920.10.00", "removed", "9903.03.14"),
+                                ("8708.29.50", "exempt", "9903.03.14")]
+    assert tx.defined_headings(t) == ["9903.03.13"]
+    far = "deleting the following subheadings: 8433.11.00 " + "x" * (tx.LIST_REACH + 10) + " subheading 8703.23.01"
+    assert tx.code_lines(far) == [("8433.11.00", "removed", ""), ("8703.23.01", "covered", "")]
+    # a duty that "shall not apply to the declared value" lists no exempt goods
+    assert tx.code_lines("the duty imposed by heading 9903.01.25 shall not apply to the declared value of 8708.29.50")[0][1] \
+        == "covered"
+
+
+def test_an_annex_reads_its_entries_not_its_descriptions():
+    """In an annex (pdftotext's layout) a code after 'heading' or 'not in' inside a description is a reference;
+    a code that starts its line is an entry, its description wrapped around it."""
+    t = ("Men's or boys' trousers, other than of heading 6203.41.25\n"
+         "6203.42.40 Trousers of cotton\n"
+         " Plywood sheets, outerply of nonconiferous wood not in 4412.33, face\n"
+         "44123432 ply nesoi\n"
+         " Black tea (fermented) and partly fermented tea, other than\n"
+         "0902.40.00 in immediate packings of a content not exceeding 3 kg\n"
+         " Printed circuit assemblies of articles of subheading\n"
+         " 8519.81.41, consisting of two or more pieces\n")
+    assert [c for c, _, _ in tx.code_lines(t, annex=True)] == ["6203.42.40", "0902.40.00"]
+
+
+def test_an_annex_note_holds_for_the_whole_annex_and_a_new_annex_starts_afresh():
+    """'All products ... listed in this Annex are not covered by the duties': exempt to the end of the annex,
+    however long its notes on scope; the next annex ('Annex III: ...') starts again from covered, and a removal
+    list's role does not run into it."""
+    notes = "Notes on certain HTSUS provisions. " * 60
+    t = (" ANNEX II\nNote: All products that are properly classified in the provisions of the HTSUS that are listed "
+         f"in this Annex are not covered by the duties imposed by Executive Order 14257.\n{notes}\n"
+         "0201.10.05 Carcasses\n0902.40.00 Black tea\n"
+         " Annex II: Removed from Scope of Section 232 Steel and Aluminum Derivatives\n"
+         "Note: The following articles will not be subject to Section 232 aluminum, steel or copper tariffs.\n"
+         "7321.11.10 Cooking appliances\n"
+         "\f Annex III: Temporary Reduction List\nNote: The tariff shall be reduced for products listed in this Annex.\n"
+         "8432.10.00 Ploughs\n")
+    assert tx.code_lines(t, annex=True) == [("0201.10.05", "exempt", ""), ("0902.40.00", "exempt", ""),
+                                            ("7321.11.10", "removed", ""), ("8432.10.00", "covered", "")]
+
+
 def test_citations():
     c = tx.citations(CANADA + " Docket No. USTR-2025-0001; Inv. Nos. 701-TA-754 and 731-TA-1732; case A-570-198; "
                               "Proc. 11052; RIN 0694-AJ84; TA-201-079")

@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from trade_risk_registry import config
-from trade_risk_registry.official import build, documents, sources
+from trade_risk_registry.official import build, classify, documents, sources
 
 AUTH_338 = ("NOW, THEREFORE, I, DONALD J. TRUMP, by the authority vested in me by the Constitution and the laws of the "
             "United States, including section 338 of the Tariff Act of 1930 and section 301 of title 3, United States "
@@ -55,6 +55,25 @@ class Archive:
         p.write_text(json.dumps({"title": f"CSMS # {number} - {title}", "link": f"https://example/csms/{number}",
                                  "guid": number, "published_at": at, "categories": [], "html": f"<p>{body}</p>",
                                  "number": number, "first_seen_at": at}))
+
+    def attachment(self, doc_id: str, name: str, text: str) -> None:
+        """A file a post or a CBP message links, as the attachments source stores it (its text, its meta)."""
+        folder = self.raw / "attachments"
+        folder.mkdir(parents=True, exist_ok=True)
+        stem = f"{name[:-4]}-{len(list(folder.glob('*.meta.json'))):08x}"
+        (folder / f"{stem}.txt").write_text(text)
+        (folder / f"{stem}.meta.json").write_text(json.dumps({"url": f"https://example/{name}", "name": name,
+                                                              "linked_from": [doc_id], "text_by": "pdftotext -layout"}))
+
+    def ustr_press(self, slug: str, title: str, day: str, first_seen: str = "2026-12-05T22:04:33+00:00") -> str:
+        """A release as the archive holds it: listed under its day, first seen when the source was added."""
+        from trade_risk_registry.official.pull import ustr_id
+        month = datetime.fromisoformat(day).strftime("%B").lower()
+        link = f"https://ustr.gov/about/policy-offices/press-office/press-releases/{day[:4]}/{month}/{slug}"
+        p = self.raw / "ustr_press" / f"{ustr_id(link, day)}.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"date": day, "link": link, "title": title, "first_seen_at": first_seen}))
+        return f"ustr:{p.stem}"
 
     def usitc(self, records: list[dict]) -> None:
         p = self.raw / "usitc" / "ids-20261130.json.gz"
@@ -244,6 +263,72 @@ def test_section_338_siblings_share_documents_not_details(tmp_path):
     assert list(meas.set_index("title").loc[MV_TITLE, "hs_shared"]) == ["0404.10"]
 
 
+def test_section_338_goods_are_the_running_list_of_its_annexes_and_cbps_list(tmp_path):
+    """Each duty's goods are what its annex lists under its chapter 99 heading; CBP's one list for all three duties
+    gives each the codes under its own heading (`hs4_own` on the shared entry); a later list takes codes off first
+    ('Products No Longer Covered'), then adds; a code an exemption lists is not goods."""
+    from trade_risk_registry.official.pull import wh_id
+    a = Archive(tmp_path)
+    start = ("articles of Canada shall be subject to an additional 50 percent ad valorem rate of duty, effective with "
+             "respect to goods entered for consumption on or after 12:01 a.m. eastern daylight time on August 19, 2026.")
+    annex = {"Alcoholic Beverages": ("9903.03.12", ["2204.21.50"]), "Dairy": ("9903.03.13", ["0406.10.04", "0402.10.10"]),
+             "Motor Vehicles": ("9903.03.14", ["8433.11.00", "3920.10.00", "8708.29.50"])}
+    for i, (what, (heading, codes)) in enumerate(annex.items()):
+        slug = f"imposing-additional-duties-{what.lower().replace(' ', '-')}"
+        a.white_house(slug, MV_TITLE.replace("Motor Vehicles", what), f"2026-07-20T22:0{i}:00+00:00", AUTH_338 + start)
+        post = "wh:" + wh_id(f"https://www.whitehouse.gov/presidential-actions/2026/07/{slug}/")
+        a.attachment(post, f"Annex-{i}.pdf", f"Annex {'I' * (i + 1)}\nA. Effective ... Heading {heading} applies to "
+                                             "articles classifiable in the following provisions:\n" + "\n".join(codes))
+        a.fr_doc("president", _fr(f"2026-1499{i}", MV_TITLE.replace("Motor Vehicles", what), "2026-07-23",
+                                  signing_date="2026-07-20", presidential_document_number=f"1104{6 + i}"),
+                 AUTH_338 + start)
+    a.csms("70054007", "Section 338 Additional Duties on Certain Goods of Canada", "2026-08-25T15:00:00+00:00",
+           "Pursuant to Proclamations 11046, 11047, and 11048, see the attached list. Section 338 HTS LIST.pdf")
+    a.attachment("csms:70054007", "Section 338 HTS LIST.pdf",
+                 "9903.03.12\n2208.30.60\n9903.03.13\n0406.10.04\n9903.03.14\n8708.29.50\n8708.99.81\n"
+                 "The duties imposed by headings 9903.03.12 to 9903.03.14 shall not apply to articles of civil aircraft "
+                 "classifiable in the following provisions:\n8708.29.50 4011.30.00\n")
+    a.csms("70314289", "Further Modifying Section 338 Additional Duties on Motor Vehicles", "2026-10-29T14:03:25+00:00",
+           "Pursuant to Proclamation 11048, see the attached list. Further Modified HTS LIST.pdf")
+    a.attachment("csms:70314289", "Further Modified HTS LIST.pdf",
+                 "Part A. - Products No Longer Covered\n9903.03.14\n8433.11.00\n3920.10.00\n"
+                 "Part B. - New Products Covered\n9903.03.14\n8716.39.00\n")
+    # one message for all three, its headings in one list: each duty's own lines are not lent to its siblings
+    a.csms("70050970", "Certain Canadian Products Subject to Section 338 Duties", "2026-09-28T15:00:00+00:00",
+           "Pursuant to Proclamations 11046, 11047, and 11048, products of Canada classified under HTSUS headings "
+           "0402, 2204, 4011 and 8708 are subject to the additional duties.")
+    a.save()
+    ms = {m["title"].split("Respect to ")[-1]: m for m in _built(tmp_path).values() if m["instrument"] == "s338"}
+    alcohol, dairy, mv = ms["Alcoholic Beverages"], ms["Dairy"], ms["Motor Vehicles"]
+    assert alcohol["hs"] == ["2204.21", "2208.30"] and dairy["hs"] == ["0402.10", "0406.10"]
+    assert mv["hs"] == ["8708.29", "8708.99", "8716.39"] and mv["hs_removed"] == ["3920.10", "8433.11"]
+    assert "4011.30" not in alcohol["hs"] + alcohol["hs_shared"] + mv["hs"] + mv["hs_shared"]     # civil aircraft
+    # 0402 is dairy's, 2204 alcohol's, 8708 the motor vehicles'; 4011 is no duty's own, so it stays shared for all
+    assert alcohol["hs_shared"] == dairy["hs_shared"] == mv["hs_shared"] == ["4011"]
+    assert "goods_only_in_shared_documents" not in alcohol["review_reasons"]
+    lent = next(e for e in dairy["timeline"] if e["doc_id"] == "csms:70050970")
+    assert (lent["shared"], lent["hs4"]) == (True, ["0402", "4011"])          # its own 0402 is listed, not a sibling's
+    cbp = next(e for e in alcohol["timeline"] if e["doc_id"] == "csms:70054007")
+    assert (cbp["shared"], cbp["hs4"], cbp["hs4_own"]) == (True, [], ["2208"])
+    later = next(e for e in mv["timeline"] if e["doc_id"] == "csms:70314289")
+    assert (later["hs4"], later["hs4_removed"]) == (["8716"], ["3920", "8433"])
+    docs = pd.read_parquet(tmp_path / f"as-of-{DEC1:%Y%m%dT%H%M}" / "documents.parquet").set_index("doc_id")
+    assert list(docs.loc["csms:70054007", "attachments"]) == ["Section 338 HTS LIST.pdf"]
+
+
+def test_titles_that_share_their_start_are_two_keys():
+    """The two modifications of 8 September 2026 share their first 120 characters: each is its own key, and a text
+    that cites one cites that one only."""
+    base = ("Further Modifying the Scope of Products of Canada Subject to the Additional Duties Imposed To Offset "
+            "Canadian Discrimination Against the Commerce of the United States With Respect to ")
+    rows = [{"title": base + w, "agency": sources.PRESIDENT, "rule": "in.president", "keys": [], "cites": []}
+            for w in ("Alcoholic Beverages", "Motor Vehicles")]
+    rows.append({"title": "CSMS # 1", "agency": "cbp", "rule": "out.csms", "keys": [], "cites": [],
+                 "_search": documents.norm_title(f"Pursuant to the Proclamation of September 8, 2026 ({base}Motor Vehicles)")})
+    documents.cite_titles(rows)
+    assert rows[0]["keys"] != rows[1]["keys"] and rows[2]["cites"] == rows[1]["keys"]
+
+
 def test_a_cbp_message_that_cites_an_action_by_title_joins_it(tmp_path):
     """A quota bulletin is not a duty message, but it cites the proclamation it carries out by its title: it joins
     that measure as CBP's implementation record."""
@@ -335,3 +420,191 @@ def test_documents_twins_and_titles(archive):
     assert wh["title"].startswith("Imposing Additional Duties to Offset")      # capitals made readable
     assert fr["same_as"] == [wh["doc_id"]] and wh["same_as"] == ["fr:2026-14997"]
     assert {"PROC:11048", "FR:91:46663"} <= set(fr["keys"])
+
+
+# ---------------------------------------------------------------- earlier official steps (PLAN_V2 step 4)
+
+WIDGETS = "Acts, Policies, and Practices Related to Widget Subsidies"
+
+
+def _notice(dn, title, published, **kw):
+    return _fr(dn, title, published, type="Notice", subtype=None, **kw)
+
+
+@pytest.fixture
+def releases(tmp_path) -> tuple[Path, dict[str, str]]:
+    """A Section 301 case on Vietnam: USTR announces it on a Friday, the notice is filed the next Tuesday; months
+    later the action, announced a day before its notice. The same day's release about Germany has no notice yet."""
+    a, ids = Archive(tmp_path), {}
+    ids["start"] = a.ustr_press("ustr-announces-section-301-investigation-vietnams-widget-subsidies",
+                                f"USTR Announces Section 301 Investigation of Vietnam\u2019s {WIDGETS}", "2026-05-29")
+    ids["germany"] = a.ustr_press("ustr-announces-initiation-section-301-investigation-germanys-widget-subsidies",
+                                  f"USTR Announces Initiation of Section 301 Investigation of Germany\u2019s {WIDGETS}",
+                                  "2026-05-29")
+    a.fr_doc("ustr", _notice("2026-11043", "Initiation of Section 301 Investigation and Request for Public Comments: "
+                                           f"Vietnam's {WIDGETS}", "2026-06-03", docket_ids=["Docket No. USTR-2026-0364"]))
+    ids["action"] = a.ustr_press("ustr-announces-section-301-action-vietnams-widget-subsidies",
+                                 "USTR Announces Section 301 Action on Vietnam\u2019s Widget Subsidies", "2026-10-08",
+                                 first_seen="2026-10-08T19:30:00+00:00")
+    a.fr_doc("ustr", _notice("2026-21000", f"Notice of Action: Vietnam's {WIDGETS}", "2026-10-13",
+                             docket_ids=["Docket No. USTR-2026-0364"]))
+    # not steps: a reaction, and comments on which exclusions to extend (no notice of that kind follows)
+    a.ustr_press("farmers-applaud", "American Farmers Applaud Section 301 Action on Vietnam", "2026-10-09")
+    ids["exclusions"] = a.ustr_press("ustr-extends-exclusions", "USTR Extends Exclusions From Section 301 Tariffs on "
+                                                                "Vietnam\u2019s Widgets", "2026-11-20")
+    a.save()
+    return tmp_path, ids
+
+
+def test_a_release_starts_the_measure_its_notice_continues(releases):
+    root, ids = releases
+    ms = _built(root)
+    m = ms["s301-ustr-2026-0364"]                                    # the docket still names the measure ...
+    assert ids["start"].replace("ustr:", "s301-ustr-") in m["aliases"]   # ... and the id it had before the notice resolves
+    first = m["timeline"][0]
+    assert (first["doc_id"], first["source"], first["source_label"]) == (ids["start"], "ustr_press", "USTR")
+    assert first["at"] == m["proposed_at"] == "2026-05-30T04:00:00+00:00"     # the end of the release's day in Washington
+    assert first["date"] == "2026-05-29" and first["note"] == "Press release"
+    assert [e["doc_id"] for e in m["timeline"]] == [ids["start"], "fr:2026-11043", ids["action"], "fr:2026-21000"]
+    assert m["title"] == f"Vietnam's {WIDGETS}" and m["countries"] == ["VN"]   # named from the notice, not the headline
+    assert m["stage"] == "passed" and m["passed_at"] == "2026-10-08T19:30:00+00:00"   # seen that afternoon: earlier than midnight
+    docs = pd.read_parquet(root / "as-of-20261201T0000" / "documents.parquet").set_index("doc_id")
+    assert docs.loc[ids["start"], "announces"] == "fr:2026-11043" and docs.loc[ids["action"], "announces"] == "fr:2026-21000"
+    assert docs.loc[ids["action"], "stage"] == "passed" and docs.loc[ids["start"], "rates"].tolist() == []
+    # another country's release is not tied to Vietnam's notice: it starts its own measure, on its own id
+    g = ms[ids["germany"].replace("ustr:", "s301-ustr-")]
+    assert g["countries"] == ["DE"] and [e["doc_id"] for e in g["timeline"]] == [ids["germany"]] and g["stage"] == "proposal"
+    assert not any(ids["exclusions"] == e["doc_id"] for x in ms.values() for e in x["timeline"])   # joins nothing
+    assert docs.loc[ids["exclusions"], "instrument"] == "s301" and pd.isna(docs.loc[[i for i in docs.index if "farmers" in i][0], "instrument"])
+
+
+def test_a_release_before_its_notice_point_in_time(releases):
+    """Between the announcement and the filing only the release exists: the measure is there, under the release's id."""
+    root, ids = releases
+    ms = _built(root, datetime(2026, 6, 1, tzinfo=UTC))
+    own = ids["start"].replace("ustr:", "s301-ustr-")
+    assert set(ms) == {own, ids["germany"].replace("ustr:", "s301-ustr-")}
+    assert ms[own]["stage"] == "proposal" and [e["doc_id"] for e in ms[own]["timeline"]] == [ids["start"]]
+    assert _built(root, datetime(2026, 5, 29, 20, tzinfo=UTC)) == {}        # the day is known, the hour is not: not yet
+
+
+def test_tie_needs_the_same_step_country_and_subject():
+    def rel(title, day="2026-05-29"):
+        c = classify.ustr_release(title)
+        return {"source": "ustr_press", "agency": "ustr", "instrument": c["instrument"], "published_on": day,
+                "title": title, "countries": documents.countries.countries_in(title), "kinds": c["kinds"], "cites": [],
+                "stage": c["stage"], "doc_id": "ustr:x"}
+
+    def notice(title, at, countries_):
+        return {"source": "federal_register", "agency": "ustr", "instrument": "s301", "available_at": at, "title": title,
+                "countries": countries_, "number": "2026-1", "doc_id": "fr:2026-1", "stage": "proposal"}
+
+    start = f"Initiation of Section 301 Investigation and Request for Public Comments: Vietnam's {WIDGETS}"
+    for title, at, where, tied in (
+            (start, "2026-06-02T12:45:00+00:00", ["VN"], True),
+            (start, "2026-06-20T12:45:00+00:00", ["VN"], False),                         # more than two weeks later
+            (start, "2026-05-20T12:45:00+00:00", ["VN"], False),                         # before the release
+            (start.replace("Vietnam", "Germany"), "2026-06-02T12:45:00+00:00", ["DE"], False),      # another country
+            (f"Notice of Action: Vietnam's {WIDGETS}", "2026-06-02T12:45:00+00:00", ["VN"], False),   # another step
+            ("Initiation of Section 301 Investigation: Vietnam's Acts, Policies, and Practices Related to Timber and "
+             "Currency Valuation", "2026-06-02T12:45:00+00:00", ["VN"], False)):         # another subject
+        r = rel(f"USTR Announces Section 301 Investigation of Vietnam\u2019s {WIDGETS}")
+        documents.tie_releases([r, notice(title, at, where)])
+        assert (r.get("announces") == "fr:2026-1") is tied, (title, at)
+        assert (r["cites"] == ["FRDOC:2026-1"]) is tied
+
+
+AUTH_201 = AUTH_338.replace("section 338 of the Tariff Act of 1930",
+                            "sections 201, 203, 204, and 604 of the Trade Act (19 U.S.C. 2251, 2253, 2254, and 2483)")
+GRANITE = "To Facilitate Positive Adjustment to Competition From Imports of Granite Slabs"
+
+
+def _safeguard(a: Archive, injury_votes=("Affirmative",), remedy=True) -> None:
+    sub = {"number": "201-99", "country": "Global", "category": "Global Safeguard", "determinations": []}
+    recs = [{"investigation_id": 9001, "case_id": 9000, "number": "201-TA-99", "type": "Import Injury", "phase": "Injury",
+             "status": "Completed", "categories": ["Global Safeguard"], "countries": ["Global"], "topic": "Granite Slabs",
+             "title": "Granite Slabs; Inv. No. TA-201-99 (Injury)",
+             "dates": {"Start Date": "2025-11-17", "Initiating Document Received Date": "2025-09-15",
+                       "Vote Date": "2026-04-01", "Investigation End Date": "2026-04-01"},
+             "subs": [{**sub, "phase": "Injury", "votes": list(injury_votes)}], "orders": [], "hts": []}]
+    if remedy:
+        recs.append({**recs[0], "investigation_id": 9002, "phase": "Remedy",
+                     "title": "Granite Slabs; Inv. No. TA-201-099 (Remedy)",
+                     "dates": {"Start Date": "2026-04-01", "Vote Date": "2026-05-05", "Investigation End Date": "2026-05-18"},
+                     "subs": [{**sub, "phase": "Remedy", "votes": []}]})
+    a.usitc(recs)
+    a.fr_doc("itc", _notice("2025-21715", "Granite Slabs; Institution of Investigation, Scheduling of Public Hearings, "
+                                          "and Determination That the Investigation Is Extraordinarily Complicated",
+                            "2025-12-01", docket_ids=["Investigation No. TA-201-99"]))
+
+
+def test_a_safeguard_starts_at_the_commission_not_at_the_proclamation(tmp_path):
+    """Section 201: the ITC's investigation, its votes and report, USTR's hearing on the action and the proclamation
+    are one measure, named by the investigation; the proclamation's id, published before, still resolves."""
+    a = Archive(tmp_path)
+    _safeguard(a)
+    a.fr_doc("ustr", _notice("2026-09809", "Request for Comments and Public Hearing About the Administration's Action "
+                                           "Following a Determination of Import Injury With Regard to Granite Slabs (GS)",
+                             "2026-05-15"))
+    a.white_house("to-facilitate-positive-adjustment-granite-slabs", GRANITE.upper(), "2026-07-31T21:00:00+00:00",
+                  AUTH_201 + "a tariff-rate quota on imports of granite slabs, with an additional 25 percent ad valorem "
+                             "duty, effective on or after 12:01 a.m. eastern daylight time on August 15, 2026.")
+    a.save()
+    ms = [m for m in _built(tmp_path).values() if m["instrument"] == "s201"]
+    assert len(ms) == 1
+    m = ms[0]
+    assert m["measure_id"] == "s201-ta-201-99" and m["title"].lower() == GRANITE.lower()
+    assert [x for x in m["aliases"] if x.startswith("s201-wh-2026-07-to-facilitate-positive-adjustment-granite-slabs")]
+    assert m["proposed_at"][:10] == "2025-11-17" and m["passed_at"] == "2026-07-31T21:00:00+00:00"
+    assert m["stage"] == "in_force" and m["effective_at"] == "2026-08-15T04:01:00+00:00"
+    steps = [(e["date"][:10], e["title"]) for e in m["timeline"]]
+    assert steps[0] == ("2025-11-17", "ITC safeguard investigation instituted")
+    assert ("2026-04-01", "ITC injury vote: affirmative") in steps and ("2026-05-05", "ITC remedy vote") in steps
+    assert ("2026-05-18", "ITC report sent to the President") in steps
+    assert [d for d, t in steps if t.startswith("Request for Comments and Public Hearing")] == ["2026-05-15"]
+    order = [t for _, t in steps]
+    assert order.index("ITC report sent to the President") < order.index(m["title"])     # the decision comes last
+    # before the proclamation the case is already on the record, as a proposal
+    early = [x for x in _built(tmp_path, datetime(2026, 6, 1, tzinfo=UTC)).values() if x["instrument"] == "s201"]
+    assert [(x["measure_id"], x["stage"]) for x in early] == [("s201-ta-201-99", "proposal")]
+
+
+def test_a_negative_injury_vote_ends_the_safeguard_case(tmp_path):
+    a = Archive(tmp_path)
+    _safeguard(a, injury_votes=("Negative",), remedy=False)
+    a.save()
+    m = _built(tmp_path)["s201-ta-201-99"]
+    assert (m["stage"], m["status"], m["ended_at"][:10]) == ("proposal", "ended", "2026-04-01")
+    assert m["timeline"][-1]["title"] == "ITC injury vote: negative"
+
+
+def test_a_232_decision_joins_the_investigation_it_names(tmp_path):
+    """The investigation was of 'trucks'; the proclamation is titled by other words and says which investigation it
+    acts on. One measure, from the investigation's notice; the proclamation's own id is kept as an alias."""
+    a = Archive(tmp_path)
+    a.fr_doc("bis", _notice("2025-07260", "Notice of Request for Public Comments on Section 232 National Security "
+                                          "Investigation of Imports of Trucks", "2025-04-23", comments_close_on="2025-05-16"))
+    a.fr_doc("bis", _notice("2025-07261", "Notice of Request for Public Comments on Section 232 National Security "
+                                          "Investigation of Imports of Lumber", "2025-04-23"))
+    title = "Adjusting Imports of Heavy Vehicles and Buses Into the United States"
+    a.white_house("adjusting-imports-of-heavy-vehicles", title.upper(), "2025-10-17T21:00:00+00:00",
+                  "The Secretary of Commerce transmitted to me a report on his investigation into the effects of imports "
+                  "of heavy vehicles (such as trucks) and buses on the national security of the United States under "
+                  "section 232 of the Trade Expansion Act of 1962. " + AUTH_232 +
+                  "an additional 25 percent ad valorem duty on heavy vehicles, effective on or after 12:01 a.m. eastern "
+                  "daylight time on November 1, 2025.")
+    a.save()
+    ms = {m["measure_id"]: m for m in _built(tmp_path).values() if m["instrument"] == "s232"}
+    assert set(ms) == {"s232-fr-2025-07260", "s232-fr-2025-07261"}
+    trucks = ms["s232-fr-2025-07260"]
+    assert trucks["stage"] == "in_force" and trucks["proposed_at"][:10] == "2025-04-23" and trucks["rates"] == [25.0]
+    assert [x for x in trucks["aliases"] if x.startswith("s232-wh-2025-10-adjusting-imports-of-heavy-vehicles")]
+    assert ms["s232-fr-2025-07261"]["stage"] == "proposal" and len(ms["s232-fr-2025-07261"]["timeline"]) == 1
+
+
+def test_an_alias_names_one_measure_only(tmp_path, releases):
+    root, _ = releases
+    ms = _built(root)
+    ids = set(ms)
+    aliases = [a for m in ms.values() for a in m["aliases"]]
+    assert len(aliases) == len(set(aliases)) and not ids & set(aliases)

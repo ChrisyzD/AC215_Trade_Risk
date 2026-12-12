@@ -42,8 +42,8 @@ function DutyLine({ profile }: { profile: Profile }) {
           : `US duty cases: none of the ${meta.cases} we hold (to ${fmt(meta.data_ends)}) matches your goods. Not a clearance.`}
       </summary>
       <p className="muted" style={{ margin: 0 }}>
-        A separate, older dataset: US anti-dumping and countervailing duty cases from official notices, ending on{" "}
-        {fmt(meta.data_ends)}. {cases.length ? "A match is by product family and country and may not be your supplier or your product." : "No match here does not mean your goods are outside a duty order."}
+        A separate, older dataset: US antidumping and countervailing duty cases from official notices.{" "}
+        {cases.length ? "A match is by product family and country and may not be your supplier or your product." : "No match here does not mean your goods are outside a duty order."}
         {" "}Confirm AD/CVD scope with your broker.
       </p>
       {cases.length > 0 && <ul className="checks">{cases.slice(0, 6).map((c) => <li key={c.id}><Link to={link(`/measures/${c.id}`)}>{c.title}</Link></li>)}</ul>}

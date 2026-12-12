@@ -12,11 +12,10 @@ has changed, the stories are read again, so a new batch reaches /v2/stories with
 or before the first batch, the committed export (seed/stories.jsonl.gz) is served and `source` says "seed".
 
 status() is the page's "what just changed": per batch, the storylines its new reports started or joined, with the
-storyline's stage before and after the batch and, for a policy storyline, the odds of its next stage before and
-after. With a user, each storyline says whether it lands on one of their lanes (matching.recall: rules, no model
-call). A story is listed under the batch it was seen in, whichever run first reported it: a run that starts with
-several batches on disk, or one that gets an answer Gemini failed to give earlier, reports stories of earlier
-batches too.
+stage their reports confirm before and after the batch (odds.confirmed). With a user, each storyline says whether it
+lands on one of their lanes (matching.recall: rules, no model call). A story is listed under the batch it was seen
+in, whichever run first reported it: a run that starts with several batches on disk, or one that gets an answer
+Gemini failed to give earlier, reports stories of earlier batches too.
 
 Each batch also lists what the official record (official.RECORD, rebuilt hourly) gained in its window: a document,
 or the start of duties, on a US measure that a storyline in the feed is about or that moves the measure's stage,
@@ -127,13 +126,12 @@ def _stage(reports: list[dict]) -> str | None:
     return STAGES.get(c) if c is not None else None
 
 
-def _touched(st: stories.Stories, batch: str, new: list[dict], p: matching.Profile | None, days: int) -> list[dict]:
+def _touched(st: stories.Stories, batch: str, new: list[dict], p: matching.Profile | None) -> list[dict]:
     """The storylines a batch's new reports started or joined, the ones that land on the user's lanes first."""
     t = _when(batch)
     lines: dict[int, list[dict]] = {}
     for s in new:
         lines.setdefault(st.lines.of_story[s["id"]], []).append(s)
-    m = stories.odds_model()
     out = []
     for li, new in lines.items():
         reps = [x for e in st.lines.lines[li] for x in st.lines.events[e].members]
@@ -141,15 +139,9 @@ def _touched(st: stories.Stories, batch: str, new: list[dict], p: matching.Profi
         before = [x for x in upto if odds._t(x) < t]
         hits = [h for s in new if p and (h := matching.recall(p, s))] if p else []
         hit = min(hits, key=lambda h: h.rank()) if hits else None
-        o1 = m.odds(upto, t, days) if m else None
-        o0 = m.odds(before, t - timedelta(seconds=1), days) if m and before else None
-        same = o0 and o1 and o0["next"] == o1["next"]
         out.append({
             "storyline": st.lines.summary(li)["id"], "started": not before, "reports": len(upto),
             "reports_before": len(before), "stage_before": _stage(before), "stage": _stage(upto),
-            "odds": o1 and {"next": o1["next"], "days": o1["days"], "p": o1["p"], "base": o1["base"],
-                            "band": o1["band"], "p_before": o0["p"] if same else None,
-                            "band_before": o0["band"] if same else None},
             "for_you": hit.public() if hit else None,
             "new": [{k: s.get(k) for k in ("id", "title", "source", "url", "category", "stage", "summary",
                                            "crawl_time", "available_at", "text_source")} for s in new]})
@@ -212,7 +204,6 @@ def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, n
     and what the official record gained in their windows."""
     recs = batches(n) if st.meta.get("source") == "live" else []
     now = now or datetime.now(UTC)
-    days = p.horizon_days if p else 56
     latest = recs[0] if recs else None
     out = {"source": "live" if recs else "seed", "stories": len(st.rows), "days": st.meta.get("days", []),
            "storylines": len(st.lines.lines), "check_every_s": config.LIVE_CHECK_S, "latest": None, "batches": []}
@@ -233,7 +224,7 @@ def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, n
     gained = _official(st, [_when(rec["batch"]) for rec in recs], p)
     for rec in recs:
         new = seen_in.get(rec["batch"], [])
-        touched = _touched(st, rec["batch"], new, p, days)
+        touched = _touched(st, rec["batch"], new, p)
         docs = gained.get(_when(rec["batch"]), [])
         out["batches"].append({
             "batch": _when(rec["batch"]).isoformat(), "finished_at": rec["finished_at"], "in_batch": rec["in_batch"],

@@ -1,7 +1,10 @@
 # Matching: from a user's words to the storylines that move their business
 
 Status: agreed direction (2026-11-15), built step by step on `feat/user-matching`. One page on what is matched to
-what, and why; the code follows it.
+what, and why; the code follows it. What the card says will happen next is no longer the probability below: since
+step 3 of [PLAN.md](../official-verification/PLAN.md) the official record settles it, and the one-week odds were removed
+in that plan's step 7 (2026-12-09). The Probability section and the odds' results are kept as the record of the first
+design.
 
 ## What the user is shown
 
@@ -9,7 +12,8 @@ One card per **storyline** (a cluster of reports on one development, across its 
 
 > **US plans duties on plywood from China** · latest: Commerce preliminary determination, 15 min ago
 > **Why you:** you buy plywood (HS 4412) from China as an input for the furniture you sell in the US. Cost goes up.
-> **What could happen next:** in force within your 10-week lead time: 62% (was 35% yesterday).
+> **What could happen next:** in force within your 10-week lead time: 62% (was 35% yesterday). *(First design. The
+> card now gives the official record's stage and next date, and the questions of PLAN.md's step 3.)*
 > **What a trader would look at:** goods already shipped vs not; the price clause with the supplier; other origins
 > for plywood; whether the rate applies to goods on the water.
 
@@ -83,6 +87,11 @@ stage, and say nothing about the stage when it is unknown.
 
 ## Probability
 
+Superseded. The official record now gives a storyline's stage and what happens next, and the questions of step 3 of
+[PLAN.md](../official-verification/PLAN.md) are settled by official documents
+([PLAN_V2.md](../official-verification/PLAN_V2.md) says which of them a card shows). The first design, which follows,
+was built as the one-week odds and removed in that plan's step 7.
+
 Per storyline, the next step on its ladder within the user's horizon: rumor/threatened → proposal → passed →
 in_force, or → suspended_or_lifted / resolved. First attempt (deliberately light): base rates of stage transitions
 by instrument × current stage, measured on storylines built from ~1 month of 2024 H2 GDELT (2025 is the team's
@@ -94,7 +103,8 @@ calibrated, not certain: the card shows the change, not just the level.
 - Parsing: a fixed set of user sentences with expected fields (`api-service/tests/eval/profiles_eval.jsonl`).
 - Recall: the tuner's held-out teacher-labelled (user, story) pairs; share of teacher direct/indirect pairs that pass
   recall, and how many pairs pass in total. Measured before and after each change.
-- Probability: Brier and calibration on held-out storylines, against the base-rate-only baseline.
+- Probability: Brier and calibration on held-out storylines, against the base-rate-only baseline. (The questions that
+  replaced it are scored the same way, against their base rates, in step 6 of PLAN.md.)
 
 ## Results so far (2026-11-15, `feat/user-matching`)
 
@@ -103,7 +113,7 @@ calibrated, not certain: the card shows the change, not just the level.
 | Reading the user (`profile.read`) | `scripts/parse_eval.py`, 20 sentences | 0.744 | 0.993 (Gemini); 0.635 rules fallback |
 | Recall (`matching`) | teacher-relevant pairs recalled, unbiased random pairs, dev days | 24.5% | 91.2% (precision 15% -> 37%) |
 | Storylines (interim) | teacher agrees with itself, same user, story pairs in one event vs across | - | 83% vs 73% |
-| Odds (`odds`, C=0.15) | Brier skill vs stage base rate, held-out 2024-10-01..10 | - | daily 4.5%, 7-day 8% |
+| Odds (`odds`, C=0.15; removed 2026-12-09) | Brier skill vs stage base rate, held-out 2024-10-01..10 | - | daily 4.5%, 7-day 8% |
 | | same, 2026-09-21..27 (out of time) | - | daily 16% |
 
 The odds were fitted on 2024-09-10..10-10 (20,618 stories; layers 2 and 3 cost about $123). Advances are rare

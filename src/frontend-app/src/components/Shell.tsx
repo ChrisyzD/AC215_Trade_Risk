@@ -53,6 +53,7 @@ function Header() {
         <nav aria-label="Main" className="dock">
           <NavLink to={link("/")} end><DockIcon kind="news" />News</NavLink>
           <NavLink to={link("/explore")} aria-current={section ? "page" : undefined}><DockIcon kind="measures" />US measures</NavLink>
+          <NavLink to={link("/verify")} aria-label="Check a report"><DockIcon kind="check" /><span>Check<span className="dock-more"> a report</span></span></NavLink>
           <NavLink to={link("/how")}><DockIcon kind="how" />How it works</NavLink>
         </nav>
         {profile && <NavLink to={link("/profile")} className="trade-pill"><DockIcon kind="trade" />Your trade</NavLink>}
@@ -61,15 +62,17 @@ function Header() {
   );
 }
 
-/** Under the bar on the US-measure pages: which list, what it is read from, and the date it is shown as of. */
+/** Under the bar on the US-measure pages: which list, and for the duty cases the date they are shown as of. What the
+ *  official record is read from is said once, on its own page. */
 function SubBar() {
   const { profile, link, meta } = useApp();
   const { pathname, search } = useLocation();
   const section = DUTY.test(pathname);
-  // /explore opens the official record (2025 on); ?list=duty the duty cases (to 2024), with the date picker
-  const official = pathname === "/explore" && new URLSearchParams(search).get("list") !== "duty";
-  const record = pathname === "/track-record";      // both lines: the news forecasts live, the duty cases as of a date
-  const duty = section && !official && !record;
+  // /explore opens the official record (2025 on); ?list=duty the duty cases (to 2024), with the date picker.
+  // /alerts does the same: the record's alerts, or the duty cases' with ?list=duty
+  const record = new URLSearchParams(search).get("list") !== "duty";
+  const official = pathname === "/explore" && record;
+  const duty = section && !official && !(pathname === "/alerts" && record);
   const sub: [string, string, boolean][] = [
     ["/explore", "Official record, 2025 on", official],
     ["/explore?list=duty", `Duty cases, to ${fmt(meta.data_ends).slice(-4)}`, pathname === "/explore" && !official],
@@ -82,28 +85,14 @@ function SubBar() {
       <nav aria-label="US measures" className="subnav">
         {sub.map(([to, label, on]) => <Link key={to} to={link(to)} aria-current={on ? "page" : undefined}>{label}</Link>)}
       </nav>
-      {record ? (
+      {duty ? (
         <>
           <span className="small muted">
-            Forecasts on the news, settled by the official documents as they come due. The duty cases' backtest at
-            the bottom of the page is shown as of the date on the right.
+            Duty cases to {fmt(meta.data_ends)}: dates and chances here are as of the date on the right, not today.
           </span>
           <AsOfPicker />
         </>
-      ) : duty ? (
-        <>
-          <span className="small muted">
-            US anti-dumping and countervailing duty cases, from official notices. This data ends on {fmt(meta.data_ends)}:
-            dates and chances on these pages are as of the date on the right, not today.
-          </span>
-          <AsOfPicker />
-        </>
-      ) : (
-        <span className="small muted">
-          Every US measure from 2025 on that the official documents show: no news and no model, so a step appears
-          here only once it is on paper.
-        </span>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -171,14 +160,14 @@ export function AsOfPicker() {
 }
 
 function Footer() {
-  const { theme, setTheme, meta, profile } = useApp();
-  // the duty cases are US ones: of no use to a reader whose trade does not touch the US
+  const { theme, setTheme, profile } = useApp();
+  // the official record is the US one: not named to a reader whose trade does not touch the US
   const m = profile?.matching;
   const us = !profile || (m ? [m.home, ...m.buys.flatMap((x) => x.from), ...m.sells.flatMap((x) => x.to)] : [profile.home]).includes("US");
   return (
     <footer className="footer">
       <span>
-        News from the GDELT index of online news, read every 15 minutes when the feed is live.{us ? ` Duty cases from the US Federal Register (${meta.cases} cases, to ${fmt(meta.data_ends)}).` : ""}
+        News from the GDELT index of online news{us ? "; measures from US official documents" : ""}. Not advice: check the documents and ask your broker before you act.
       </span>
       <label className="row" style={{ alignItems: "center", gap: 8 }}>
         Theme

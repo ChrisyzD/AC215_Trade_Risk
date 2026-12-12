@@ -131,7 +131,7 @@ def test_the_record_s_history_is_made_once_and_a_unit_can_be_left_out_of_the_cou
 
 # --- the features -----------------------------------------------------------------------------------------------------
 
-def test_the_news_signals_follow_odds_state_and_go_on_past_in_force():
+def test_the_news_signals_read_what_was_seen_by_then_and_go_on_past_in_force():
     t = at(9, 26)
     reps = [report(1, "a", t - timedelta(days=3), stage="rumor"), report(2, "b", t - timedelta(hours=30), stage="rumor"),
             report(3, "c", t - timedelta(hours=2), stage="proposal", effective_date="2026-10-01", announced_rate=25.0)]

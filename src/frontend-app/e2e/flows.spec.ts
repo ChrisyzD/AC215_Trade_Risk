@@ -23,9 +23,9 @@ test("a new user describes their business and gets their brief", async ({ page }
   await expect(page.getByRole("heading", { name: "Tell us what you trade." })).toHaveCount(0);
   const news = page.getByRole("region", { name: "From the news" });
   await expect(news).toBeVisible({ timeout: 60_000 });
-  // the stories have loaded: cards, or the sentence that says none touches this user
-  // the updates have loaded: rows, or the heading that says none affects this trade
-  await expect(news.locator("details.upd").first().or(news.getByRole("heading", { name: /No update affects/ }))).toBeVisible({ timeout: 90_000 });
+  // the updates have loaded: rows, a group of them closed until asked for, or the heading that says none affects this trade
+  await expect(news.locator("details.upd, details.unconfirmed, details.folded").first()
+    .or(news.getByRole("heading", { name: /No update affects/ }))).toBeVisible({ timeout: 90_000 });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("trw.profile.v2") ?? "null"));
   expect(saved.products.length).toBeGreaterThan(0);
   expect(saved.matching.buys.length).toBeGreaterThan(0);

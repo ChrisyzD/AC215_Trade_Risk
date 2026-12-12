@@ -75,10 +75,30 @@ def test_a_trader_checks_timing_terms_and_other_origins_when_cost_goes_up():
     assert 2 <= len(lines) <= 4 and "effective date" in text and "FOB" in text and "other than {CN}" in text
     assert "Map your open orders" in text      # duties likely within the window: act as if they will
     assert "unit cost" in text   # plywood is an input to their furniture
+    slow = " ".join(playbook.actions(h, [{**q2, "p": 0.05, "word": "Very unlikely"}], "proposal"))
+    assert "No need to move orders yet (very unlikely, 5%: duties collected by 24 Jan 2027)" in slow
+    # a Q2 shown with no rate (too few past measures stood at its step: forecast.shown) times nothing; the next
+    # window's rate does, and with none the advice is the stage's
+    thin = {**q2, "p": None, "word": None, "enough": False}
+    later = {**q2, "window_days": 84, "p": 0.05, "word": "Very unlikely", "text": "Duties collected by 21 Feb 2027"}
+    assert "(very unlikely, 5%: duties collected by 21 Feb 2027)" in " ".join(playbook.actions(h, [thin, later], "proposal"))
+    assert " ".join(playbook.actions(h, [thin, {**thin, "window_days": 84}], "proposal")) == " ".join(
+        playbook.actions(h, None, "proposal"))
+
+
+def test_a_reported_only_measure_gets_its_stage_and_no_timing():
+    """PLAN_V2, step 1: only Q2 times the advice. A storyline with no official measure has Q1 at most, and Q1 is no
+    longer read: the advice is the one for its stage, with no percentage and no date."""
+    from trade_risk_api.v2 import playbook
+
+    h = recall(MAKER, policy(implementers=["US"], affected=["CN"], hs_codes=["4412"]))
     q1 = {"question": "q1", "window_days": 30, "p": 0.05, "word": "Very unlikely",
           "text": "An official document within 30 days"}
-    calm = " ".join(playbook.actions(h, [q1, {**q1, "window_days": 60, "p": 0.09}], "proposal"))
-    assert "No need to move orders yet (very unlikely, 5%: an official document within 30 days)" in calm
+    q3 = {"question": "q3_rate", "window_days": None, "p": 0.7, "word": "Likely", "text": "A rate lower than the announced 50%"}
+    calm = " ".join(playbook.actions(h, [q1, {**q1, "window_days": 60, "p": 0.09}, q3], "proposal"))
+    assert "No need to move orders yet (early stage)" in calm
+    assert "%" not in calm and "official document within" not in calm and "Map your open orders" not in calm
+    assert calm == " ".join(playbook.actions(h, None, "proposal"))            # the same as with no forecast at all
 
 
 def test_an_unknown_stage_claims_no_stage():

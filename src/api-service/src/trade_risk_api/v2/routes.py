@@ -12,7 +12,9 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
-from trade_risk_api.v2 import live, matching, official, onboard, stories, track, views
+from trade_risk_api.v2 import (
+    landed, live, matching, official, onboard, record_alerts, stories, track, user_measures, views,
+)
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
 from trade_risk_api.v2.views import Profile
@@ -107,6 +109,23 @@ class LiveIn(BaseModel):
     matching: dict | None = None
     text: str = Field(default="", max_length=2000)
     batches: int = Field(default=8, ge=1, le=96)
+
+
+class MeasuresIn(BaseModel):
+    profile: ProfileIn | None = None
+    matching: dict | None = Field(default=None, description="The matching profile from /v2/profile/read; when given, "
+                                  "it decides the lanes instead of `profile`")
+    text: str = Field(default="", max_length=2000)
+    limit: int = Field(default=30, ge=1, le=100, description="Measures listed per group, and unconfirmed storylines")
+
+
+class RecordAlertsIn(BaseModel):
+    profile: ProfileIn | None = None
+    matching: dict | None = Field(default=None, description="The matching profile from /v2/profile/read; when given, "
+                                  "it decides the lanes instead of `profile`")
+    text: str = Field(default="", max_length=2000)
+    weeks: int = Field(default=12, ge=1, le=52, description="How many weeks back from the page's time")
+    limit: int = Field(default=100, ge=1, le=300)
 
 
 class ExplainIn(BaseModel):
@@ -301,17 +320,63 @@ def official_list(instrument: str | None = Query(None, pattern=r"^[a-z0-9_]{2,20
                   status: Literal["active", "ended"] | None = None, q: str | None = Query(None, max_length=200),
                   limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)) -> dict:
     """US trade measures from 2025 on, from the official record (Federal Register, White House, CBP, USITC): each with
-    its stage, dates and a timeline of the documents, most recently active first. No model: rules on the documents
-    (src/measure-registry, official-build). `source` is "none" when no record has been built here."""
-    return official.listing(record.get(), instrument, country, stage, status, q or "", limit, offset)
+    its stage, dates and a timeline of the documents, most recently active first. No model call: rules on the documents
+    (src/measure-registry, official-build). Each measure as the record holds it (its `next_date`, `passed_date` and
+    `due_date` as of the build), with `landed`: what the news had announced beside what was decided, once that line
+    is written (landed.py), and `read`: the rates, countries and dates a model read from its documents, shown beside
+    the rules' and read by nothing else (official.read_shown; the record's whole block stays in measures.json).
+    `source` is "none" when no record has been built here."""
+    data = record.get()
+    out = official.listing(data, instrument, country, stage, status, q or "", limit, offset)
+    out["items"] = [_as_held(m, data) for m in out["items"]] if data else []
+    return out
+
+
+def _as_held(m: dict, data: dict) -> dict:
+    """A measure as the record holds it, with `landed` and the model's values as the pages show them."""
+    return {**m, "landed": landed.of_measure(m, data.get("as_of")), "read": official.read_of(m, data.get("as_of"))}
+
+
+@router.post("/official")
+def official_for_user(body: MeasuresIn) -> dict:
+    """The official measures that concern this user's goods (step 2 of docs/official-verification/PLAN_V2.md), listed
+    whether or not any news is about them, in two groups: `in_process` (proposed or decided, not in force; the nearest
+    next official date first) and `in_force` (the most recently changed first). Each measure says how it meets the
+    user's lanes (`match`: an HS heading on its list, the words of its goods, or `unstated` when the record reads no
+    goods for it and it is matched on the country and the legal basis) and carries the storylines linked to it with
+    their newest reports. `unconfirmed` is the user's news about a US measure with no official document, ordered by
+    the news model (a stated rate or a formal proposal first); the score is not returned. Rules only, no model call."""
+    p = (matching.Profile.from_read(body.matching) if body.matching
+         else _user(body.profile, body.text) if body.profile else None)
+    if p is None:
+        raise HTTPException(422, "Send a profile or a matching profile: the measures are matched to its goods.")
+    return user_measures.for_user(story_store(), record.get(), p, body.limit, config.RELEVANCE_SHORTLIST)
+
+
+@router.post("/official/alerts")
+def official_alerts(body: RecordAlertsIn) -> dict:
+    """The alerts the official record raised for this user's goods over the last `weeks` (step 5 of
+    docs/official-verification/PLAN_V2.md), the newest first: for a measure that met one of their lanes at that
+    moment, its first document, a new step (decided, in force, ended; for an antidumping or countervailing case also
+    Commerce's preliminary determination and the ITC's final vote), a start date set or changed, a CBP message, or a
+    document that first covers their goods. Each alert lists its documents and the news reports linked to the measure
+    that came after it. Antidumping and countervailing cases on one product raise one alert (`cases`). `quiet` counts
+    the documents on these measures that raised none. Rules only, no model call."""
+    p = (matching.Profile.from_read(body.matching) if body.matching
+         else _user(body.profile, body.text) if body.profile else None)
+    if p is None:
+        raise HTTPException(422, "Send a profile or a matching profile: the alerts are for its goods.")
+    return record_alerts.for_user(story_store(), record.get(), p, body.weeks, body.limit)
 
 
 @router.get("/official/{measure_id}")
 def official_measure(measure_id: str) -> dict:
-    m = official.one(record.get(), measure_id)
+    """One measure as the record holds it, with `landed` and `read` as in the list."""
+    data = record.get()
+    m = official.one(data, measure_id)
     if m is None:
         raise HTTPException(404, f"No official measure {measure_id}.")
-    return m
+    return _as_held(m, data)
 
 
 @router.post("/stories/feedback", status_code=204)
@@ -336,3 +401,10 @@ def explain(body: ExplainIn) -> dict:
     tr = stories.trace(story_store(), p, config.RELEVANCE_SHORTLIST)
     shown = stories.for_user(story_store(), p, 10, config.RELEVANCE_SHORTLIST)   # answers come from the cache now
     return {"query": body.text, "parsed": r, "user_card": tr["user_card"], "trace": tr, "result": shown}
+
+
+# The verify agent: check one report against the record (docs/official-verification/PLAN_VERIFY.md). Its routes live in
+# their own module; they read the same feed and the same record as the routes above.
+from trade_risk_api.v2 import verify_routes  # noqa: E402
+
+router.include_router(verify_routes.make(story_store, record))

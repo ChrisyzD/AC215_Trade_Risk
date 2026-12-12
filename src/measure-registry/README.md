@@ -257,27 +257,39 @@ watch loop into `data/official`, and the API serves it at `/v2/official`
 | White House presidential actions (RSS) | Proclamations, orders and memoranda on the day they are signed; nominations skipped | `white_house/` | The FR prints them 3 to 11 days later. The feed pages back to 2025-01-20 |
 | CBP CSMS (GovDelivery widget feed) | The last 100 messages to importers, full text | `csms/` | The feed forgets after ~11 weeks, so the archive starts on the first pull (here 2026-09-15). Older messages exist only in CBP's monthly PDFs, which are not read |
 | USITC HTS | The release list; chapter 99 of each current release | `hts/` | Confirmation only. Older releases are PDFs, so a heading's first release is known only from the first snapshot on |
-| USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day |
+| USITC Investigations Data System | Import-injury records (AD/CVD, safeguards) with any date from 2024 on, without staff and parties; their votes, and the scheduled conference, hearing, vote and determination days | `usitc/ids-<date>.json.gz` | ~40 MB, fetched at most once a day, and again when the code keeps more of a record (`IDS_REDUCER`) |
+| USTR press releases | Every release listed on the press office's year pages (day, title, link); the page of each one whose headline announces a Section 301 step | `ustr_press/`, `ustr_press/text/`, `ustr_press/listings/` | USTR announces an investigation or an action days before its Federal Register notice. The listing gives only a day, so a release counts as public from the end of that day in Washington, or from our first sighting when that is earlier |
+| Attachments | The PDFs a stored White House post links (its annexes, not its own print `eo-NNNNN.pdf`) and the files a CSMS message attaches (CBP's lists), each fetched once, with its text | `attachments/<name>-<hash>.pdf`, `.txt`, `.meta.json` (`linked_from`: the documents that link it); `csms/pages/` | A message only names its files ("ANNEX-I-DAIRY.pdf"): its bulletin page, which links them, is fetched once for a message that names a PDF. Text by poppler's `pdftotext -layout` (the Docker image installs `poppler-utils`; run locally, install it too): it keeps an annex's labels with their lists. A file's text is read again, offline, when the extractor changes (`TEXT_BY`) |
 
 Every stored item carries when it was fetched; `raw/pulls.jsonl` has one line per pull. A source that fails is
-reported and the others still run.
+reported and the others still run. Attachments runs after the White House and CSMS sources, from what they stored;
+it needs `pdftotext` only when it has a file to read.
 
 ### Outputs
 
 Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the API reloads when it changes):
 
-- `documents.parquet`: one row per document, in scope or not. `doc_id` (`fr:`, `wh:`, `csms:`, `usitc:`), source,
+- `documents.parquet`: one row per document, in scope or not. `doc_id` (`fr:`, `wh:`, `csms:`, `usitc:`, `ustr:`), source,
   agency, number, title, url, `published_on`, `signed_on`, `public_inspection_at`, `available_at` (when it became
   public), `instrument`, `stage`, `role`, the rules that decided them (`rule`, `stage_rule`), `product`,
-  `countries`, `effective_times` (each with the sentence it came from), `in_transit_until`, `rates`, `hs`, `ch99`,
-  `keys` (identifiers it is known by) and `cites` (identifiers it names), `same_as` (its other appearance).
+  `countries`, `effective_times` (each with the sentence it came from), `in_transit_until`, `rates`, `hs` (the codes
+  its lists cover), `hs_removed` (the codes a list takes off), `codes` (each listed code as written, with its role
+  and the chapter 99 heading its list sits under: see [goods](#goods)), `ch99`, `ch99_defined` (the headings whose
+  list of goods it writes), `attachments` (the files read with it), `keys` (identifiers it is known by) and `cites`
+  (identifiers it names), `same_as` (its other appearance), `announces` (the notice a USTR release is tied to),
+  `deadlines` (the dates still ahead that it sets: see [the next official date](#the-next-official-date)).
 - `measures.parquet` and `measures.json`: one row per measure. `measure_id` (stable: instrument plus its first
-  document's key, e.g. `s232-fr-2025-13100`, `adcvd-a-570-198`), `aliases`, `instrument`, `title`, `product`,
+  document's key, e.g. `s232-fr-2025-13100`, `adcvd-a-570-198`; a safeguard by its investigation, `s201-ta-201-79`),
+  `aliases` (ids the measure had or would have had without its earlier steps), `instrument`, `title`, `product`,
   `countries` or `all_partners`, `stage` (proposal, passed, in_force), `status` (active, ended), `in_force_evidence`,
   `proposed_at`, `passed_at`, `effective_at` and the document that states it, `in_transit_until`, `in_force_at`,
-  `ended_at`, `next_date` and its kind, `rates`, `hs`, `ch99`, `hts_release`, `needs_review` and the reasons, and
+  `ended_at`, `next_date` with its kind and label, `passed_date` with its kind and label, `dates`
+  ([the next official date](#the-next-official-date)), `rates`, `hs`, `hs_removed` (subheadings taken off, none of
+  their lines left), `ch99`, `hts_release`, `needs_review` and the reasons, and
   the `timeline` (every document and dated USITC step, plus the start time, each with its link). Each document's
-  entry also says what that document names: `countries`, `all_partners`, `hs4` (its HS headings), `rates` (the duty
+  entry also says what that document names: `countries`, `all_partners`, `hs4` (the HS headings it put on the list,
+  or for a shared document the headings it lists), `hs4_own` (a shared document's headings listed under this
+  measure's own chapter 99 heading), `hs4_removed` (headings that left the list with it), `rates` (the duty
   rates a decision or an implementation notice sets), `starts` (the start times a decided document sets) and
   `shared` (it sits on other measures too), and the measure's `schedule` lists its start as known over time
   (`known_at`, `effective_at`), so a reader can see the measure as it stood at any time (the API's linker and
@@ -296,10 +308,11 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
 | Source | In scope | proposal | passed | in_force | ended |
 |---|---|---|---|---|---|
 | President (FR or White House) | A proclamation, order or memorandum whose authority clause names section 232, 301, 122, 338, 201 or IEEPA (or that sets an ad valorem rate under another law: `other`) and that speaks of duties | An order directing a 232 investigation | Signed action; a memorandum only when it directs Section 301 action | | Titles that end duties ("Ending ...") |
-| USTR | The 2018-2024 scope rules (Section 301) | Initiation, proposal, determination | Notice of action(s), modification, continuation | | Termination |
+| USTR | The 2018-2024 scope rules (Section 301), and a notice of action titled by its subject alone; its comment and hearing notices in a Section 201 case | Initiation, proposal, determination; a safeguard hearing notice | Notice of action(s), of implementation, modification, continuation | | Termination |
+| USTR press release | A headline that announces a Section 301 step (not a reaction, statement or readout) | A new investigation (may start a measure); a determination or proposed action | An action or a modification | | |
 | BIS | Section 232 notices and rules; other rules are `export_control` | 232 investigation; proposed rule | Rule | | |
 | ITA (Commerce) | AD/CVD investigation notices ('<product> From <country>: <step>') | Initiation, preliminary determination | Final affirmative determination | Order | Termination, negative final |
-| ITC | AD/CVD notices with an investigation header; safeguard notices | Institution, preliminary determination | Final affirmative determination | | Negative determination |
+| ITC | AD/CVD notices with an investigation header; safeguard notices, by title or by docket (`TA-201-79`) | Institution (starts a safeguard measure), preliminary determination, a safeguard report | Final affirmative determination | | Negative determination, termination |
 | CBP (FR and CSMS) | Notices and messages about duties | | | Implementation record (joins only) | |
 
 A presidential title that starts with what it does to imports ("Imposing", "Adjusting Imports", "Excluding", ...)
@@ -320,6 +333,24 @@ the suspension of all three joins motor vehicles only). Known miss: a CBP notice
 amendments they share joins only the order it names directly (`fr:2025-07325`, the April 2025 increases on goods of
 China, sits on the fentanyl measure, not on the reciprocal tariff).
 
+**Earlier steps** (step 4 of [PLAN_V2.md](../../docs/official-verification/PLAN_V2.md)): a measure starts at its
+first official step, not at its decision.
+
+- A USTR release is tied to the notice that follows it (`documents.tie_releases`): USTR's first Section 301 notice
+  from a day before the release to two weeks after it that is the same kind of step, names no other country and
+  shares at least half of the shorter title's subject words. The release then sits on the notice's measure and takes
+  its stage. The announcement of a new investigation starts the measure on its own until the notice is out; the
+  measure then takes the docket's id and keeps the release's id as an alias. Any other release joins the
+  investigation whose subject it names, or stays unattached. A release's dates, rates and goods are not read.
+- A safeguard case (Section 201) is one measure from the ITC's investigation on: the USITC record gives the
+  institution, the injury vote (the Commission's vote as a whole; a negative one ends the case), the remedy vote and
+  the report to the President; the ITC's notices join by their docket, USTR's hearing notice and the proclamation by
+  the product. The proclamation's id stays as an alias.
+- A Section 232 proclamation that names its goods differently from the investigation joins the investigation its
+  text says it acts on ("investigation into the effects of imports of ... on the national security"), when exactly
+  one undecided investigation matches.
+- Aliases are unique: one that equals another measure's id, or that two measures claim, is dropped.
+
 **Start time** (`schedule`): the signed texts set it ("on or after 12:01 a.m. eastern daylight time on August 22,
 2026", "will not take effect until March 4, 2025, at 12:01 a.m."), and a later document published before that time
 re-sets it (a suspension, a pause). A start CBP states within a week of that wins (it is the implemented time).
@@ -328,6 +359,97 @@ the FR) exist for it, else `text`. AD/CVD: in force from Commerce's order. Expor
 date. Eastern time is converted to UTC with the US daylight-saving rules (no tz database needed).
 
 **Point in time**: `--as-of` keeps only documents with `available_at` by then (and USITC steps dated by then).
+
+#### Goods
+
+A document's codes come from its text and from each file it links, read on its own (`text.code_lines`,
+`documents.goods_of`):
+
+- **What is a code.** A dotted tariff line ("2208.30.6020"), cut to six digits in `hs`. A heading ("heading 8703")
+  counts too, and so does a whole list stated as HTSUS headings ("HTSUS headings 0404, 1702, 1703, 2202-2208, and
+  8711", a range within one chapter written out).
+- **What is not.**
+  - A section of a regulation or a statute: "5 CFR 1320.13", the Paperwork Reduction Act clearance that
+    "Adjusting Imports of Automobiles" had read as goods.
+  - In an annex, a description's reference written mid-line ("other than of heading 6203.41.25", "not in 4412.33").
+    A code that starts its line is an entry, its description wrapped around it.
+- **What a list does with its codes.** It covers them by default.
+  - **Removed:** "deleting the following", "Products No Longer Covered", "Removed from Scope ... will not be
+    subject to".
+  - **Exempt:** "the duties imposed by ... shall not apply to ... the following", or an annex noted "listed in this
+    Annex are not covered by the duties". Exempt codes are not goods.
+  - **Reach.** A role holds for its list: up to the next one, or a gap of 1,500 characters. An annex's note holds to
+    the next annex, and a line that starts an annex starts afresh.
+  - **Overlaps.** A code a document lists plainly and also exempts is an amendment of the exemption note ("inserting
+    in the new subdivision (v)(iii)(a) the following provisions"), so it is not goods. A code listed under a
+    chapter 99 heading stays (CBP's civil-aircraft carve-out from the motor-vehicle list).
+- **Whose goods.** The chapter 99 heading a list sits under says whose goods they are: a line holding only
+  "9903.03.14" (CBP's lists), "Heading 9903.03.13 applies to articles ...", "corresponding to HTSUS 9903.03.14".
+- **The running list** (`measures.goods`). Each measure takes its documents in the order they became public.
+  - Each document first takes codes off, then puts codes on. A line of 8 digits or more takes its longer lines
+    with it. A shorter code takes only itself.
+  - A code under a heading that another measure's own documents define goes to that measure.
+  - A document shared with other measures puts on the list only the codes under this measure's own heading. The
+    rest is `hs_shared`, except codes that another measure holding the document already had on its own list by
+    then: those are that measure's and are not lent. CBP's message on the three Section 338 bans lists "HTSUS
+    headings 0404, 1702, 1703, 2202-2208, and 8711" once. Each ban's annex says which are its own, so none is lent
+    to the other five Section 338 measures.
+  - Each timeline entry says what changed (`hs4`, `hs4_own`, `hs4_removed`), so the API rebuilds the list at any
+    time.
+
+### The next official date
+
+Step 3 of [PLAN_V2.md](../../docs/official-verification/PLAN_V2.md): a measure in process says what happens next
+and when. `dates` lists every official date its documents set; `next_date` is the first one still ahead (or the
+scheduled start or end of the duties), and `passed_date` the latest one whose day is over with no document since,
+for a measure not yet in force: it is shown as passed, not dropped. A determination's date is first `due_date` for
+a grace period (below): its day is over, and its notice may still be printed.
+
+| Kind | From | Closed by |
+|---|---|---|
+| `commerce_preliminary`, `commerce_final` | Commerce's own notices. A stated day wins ("will issue its preliminary determination no later than January 20, 2027", "postponing ... until October 5, 2026"); otherwise the notice counts days, from the initiation (140 for antidumping, 65 for countervailing) or from the publication or signature of the preliminary determination (135, 75), moved off a weekend | The determination (or an order, a termination), or a later notice that sets the same deadline again (a postponement) |
+| `comments_close`, `hearing_requests_close`, `hearing` | The DATES section of a notice, read from its text ("July 7, 2026: The Section 301 Committee will convene a public hearing"), else the API's `comments_close_on` | The next step in the case after that day, or a later notice that sets the same kind of date |
+| `itc_conference`, `itc_hearing` | USITC's file | The day itself |
+| `itc_vote`, `itc_determination` | USITC's file: a vote with no result recorded, the day the determination goes to Commerce | Any later step |
+| `scheduled_effective`, `scheduled_end` | The measure's `schedule` and stated end (not in `dates`) | |
+
+Each entry of `dates` has `date`, `at`, `kind`, `label` and `label_passed` (how it reads ahead and once passed),
+`note_due` and `due_until` (below), `doc_id` (the document that sets it), `basis` (`stated`, or "140 days after the
+initiation on 2026-05-27"), `known_at`, `closed_at`, `closed_by` and its `status` at the build (`upcoming`, `due`,
+`passed`, `closed`). `known_at`, `closed_at` and `due_until` let a reader ask what was awaited at any time: the API
+does (`View.awaited`).
+
+**Due, not passed.** Commerce signs a determination on the day it is due and the Federal Register prints it days
+later; the USITC's notices lag the same way. So a determination's date (`commerce_preliminary`, `commerce_final`,
+`itc_determination`, `itc_vote`) with no notice yet stays `due` until `due_until`, `GRACE_DAYS` after its day, and
+only then is `passed`. The measure then has `due_date`, `due_date_kind`, `due_date_label` ("Commerce's final
+determination due"), `due_date_note` ("no notice printed yet"; for a vote "no result printed yet") and `due_until`,
+and no `passed_date` for it. Dates that await no notice (a comment deadline, a hearing) pass on their day.
+
+The grace comes from the record's own history (`print_delays`, written to the manifest on every build). Of the dates
+the agency's own notice closed after their day, the delays up to the first gap of a week are printing; later ones
+are decisions taken late. The grace is the first whole day past the longest printing delay:
+
+| Agency | Closed after the day by its own notice | Printing | Longest | Next, after the gap | Grace |
+|---|---|---|---|---|---|
+| Commerce (`commerce_preliminary`, `commerce_final`) | 268 | 199 | 7.6 days | 18.6 days (the 2025 shutdown tolling) | 8 days |
+| USITC (`itc_determination`; `itc_vote` takes the same, having no history) | 59 | 45 | 8.0 days | 47.0 days | 9 days |
+
+A notice that closes the same date of several cases counts once. When a build's `print_delays` gives another grace
+than `GRACE_DAYS`, the constants are due for a look; they are not changed by the build itself, so that a
+point-in-time view reads every date the same way.
+
+- A countervailing case aligned with its antidumping companion (same goods and country, a shared USITC record)
+  takes the companion's later deadlines for the final determination; if the companion's notice sets one that
+  cannot be read, the aligned date is dropped, not kept stale.
+- Commerce sometimes corrects a case number it gave in an initiation ("correct the case number from A-570-203 to
+  A-570-207"). The initiation then joins the case's later notices, and the old number stays as an alias.
+- A USITC vote counts as held when the file records the Commission's vote, also where it lists no determinations
+  per country.
+
+Limits: federal holidays are not known (a counted deadline may be a day early); a deadline Commerce tolls for every
+case at once, as in the 2025 shutdown, keeps the date its notice gave; a preliminary determination that states no
+deadline for the final one gives none (27 of 181).
 
 ### Results of the run on 2026-12-01
 
@@ -372,9 +494,14 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
 
 - **The CSMS archive starts on 2026-09-15.** Measures that started earlier have `in_force_evidence: cbp` only when CBP
   also put a notice in the Federal Register (it did for the 2025 IEEPA duties); otherwise `text`.
-- **Rates, HS codes and countries are what the texts name**, not what a measure covers: an annex of exempted goods
-  adds its codes, and a rate mentioned as background is listed. Countries come from the title, else from the
-  countries the text keeps returning to after "articles of".
+- **Rates, HS codes and countries are what the texts name.** HS codes are read as [goods](#goods) say: a list the
+  text calls exempt or removed is not goods. An exemption list that does not say so stays covered. A rate mentioned
+  as background is listed. Countries come from the title, else from the countries the text keeps returning to after
+  "articles of".
+- **Annexes printed only in the Federal Register are not read.** The FR prints them as images, and no White House
+  post links them. "Adjusting Imports of Automobiles and Automobile Parts" (Proclamation 10908, Annex I) therefore
+  has no goods of its own. It is flagged `goods_only_in_shared_documents` and matched on country and legal basis.
+  Codes written without dots ("05080000", the April 2025 reciprocal tariff's Annex II) are not read.
 - **Several start times** (phased duties, parts after vehicles) give the earliest; such measures are flagged
   `several_effective_times`.
 - **One order ending many measures** ("Ending Certain Tariff Actions") ends every measure it cites; flagged
@@ -398,10 +525,186 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
 | `cli.py` | `registry fetch-fr`, `registry build`; `registry official-pull`, `registry official-build` |
 | `official/sources.py` | The official record's sources, politeness and folder (refuses the sealed data folder) |
 | `official/net.py` | The official record's only network access: one GET at a time, retries |
-| `official/pull.py` | One function per source into `raw/`; one line per pull in `pulls.jsonl` |
-| `official/text.py` | Effective times (Eastern to UTC), in-transit cutoffs, rates, HTS codes, citations, authorities, target countries (pure) |
+| `official/pull.py` | One function per source into `raw/` (attachments read with `pdftotext`); one line per pull in `pulls.jsonl` |
+| `official/text.py` | Effective times (Eastern to UTC), in-transit cutoffs, rates, HTS codes with their lists' roles and headings, citations, authorities, target countries (pure) |
 | `official/countries.py` | Country names and Commerce country codes to ISO codes |
 | `official/classify.py` | Scope, instrument, stage and role of each document (pure) |
-| `official/documents.py` | Raw archive to one row per document; White House and FR twins; title citations |
-| `official/measures.py` | Acts, grouping into measures, start times, stages, timelines |
+| `official/documents.py` | Raw archive to one row per document, its attachments' codes included; White House and FR twins; title citations |
+| `official/measures.py` | Acts, grouping into measures, start times, stages, timelines, the running list of goods |
 | `official/build.py` | Writes the tables and the manifest, or a point-in-time build |
+
+### Earlier steps, run on 2026-12-05
+
+USTR press: 256 releases since 2025-01-01, 23 in scope, 21 tied to a notice, 19 on a measure (the two others are
+tied to exclusion-extension notices of the 2018 China action, which no 2025 measure holds). 5,549 documents, 361
+measures; no id of the 2026-12-02 build is lost (old ids are ids or aliases).
+
+| Measure | Started | Now starts |
+|---|---|---|
+| Section 201, quartz surface products (`s201-ta-201-79`) | 2026-07-31, the proclamation | 2025-11-17, the ITC's institution; votes, report and USTR's hearing notice (2026-05-14) on the timeline |
+| Section 301, Vietnam, intellectual property | 2026-06-02 | 2026-05-29, USTR's release |
+| Section 301, Germany, pharmaceutical pricing | 2026-06-23 | 2026-06-18, USTR's release |
+| Section 301: Brazil, Nicaragua, China (Phase One), structural excess capacity, forced labor | the notice | USTR's release, 1 to 4 days earlier |
+| Section 232, trucks | two measures (investigation, proclamation) | one, from the investigation (2025-04-23) |
+
+New measures: the lamb-meat safeguard investigation (`s201-ta-201-80`) and the anthracite-coal 232 investigation.
+
+The lead-time analysis again (fitting weeks 2026-05-18 to 2026-08-02, the production linker): 27 measures have their
+first document in the window, and no report leads any of them by a real margin. The linker still puts reports before
+6: Vietnam and Germany by 0.2 to 3.8 hours (the news of the release itself: a release's hour is not known, so it
+counts from the end of its day), and four on links that name neither the measure nor its legal basis (the three
+Section 338 measures on Canada, and anthracite coal), the kind step 6 of the plan is about.
+
+Known gaps: the 14 structural-excess-capacity determinations (2026-12-03, new dockets) form their own measure
+(`s301-ustr-2026-0729`) apart from the investigation (`s301-ustr-2026-0067`), because nothing in their identifiers
+ties them; releases about exclusion extensions and the October 2025 ship-fee modification stay unattached.
+
+### The next official date, run on 2026-12-05
+
+357 measures (four cases Commerce renumbered in 2025 are whole again; their old ids are aliases). Of the 121 not in
+force, 75 have a next date; the build of 2026-12-02 gave 27 of 128.
+
+| | |
+|---|---|
+| In process (not in force, not ended) | 107: 75 with a next date, 6 with only a passed one, 26 with neither (decided without a start date, or waiting for a step no notice dates) |
+| Next date | 29 Commerce preliminary determinations, 24 Commerce final determinations, 13 USITC hearings, 4 USITC conferences, 4 USITC votes, 1 comment deadline |
+| Passed, no document since | 3 comment deadlines, 3 public hearings |
+| Due, no notice printed yet (with the grace, 2026-12-06) | 2 Commerce final determinations (Fresh Mushrooms, due 30 November, until 8 December), 2 USITC determinations (Railway Tank Cars, due 4 December, until 13 December); before the grace these four read as passed |
+| Commerce deadlines read | 84 of 84 initiations, 78 of 78 postponements of the preliminary determination, 154 of 181 preliminary determinations, 7 of 9 postponements of the final one |
+
+Check against what happened: from March 2026 on, every one of the 107 deadlines later closed by its determination
+was met by a notice within 12 days of the date (Commerce signs on the day, the Federal Register prints it some days
+later; the grace above measures this per agency). Of the 157 earlier ones, 62 came weeks late, 60 of them due between October 2025 and February 2026: "Due to
+the lapse in appropriations and Federal Government shutdown, on November 14, 2025, Commerce tolled all deadlines in
+administrative proceedings by 47 days", as later notices say in a footnote. No notice per case moved those dates.
+
+### Goods from annexes and CBP's lists, run on 2026-12-05
+
+**Archive.** 58 attachments, 19 MB: White House annexes and CBP's lists, from 4 CSMS bulletin pages. The new build
+has the same 357 measures as the build of the same day without them. One document moved: an October 2026
+modification of the motor-vehicle duty had sat on the alcohol duty too, because the `TITLE:` key kept only 120
+characters.
+
+**Section 338.** Each duty's running list, just before CBP's message 70314289, equals CBP's consolidated list line
+for line:
+
+| Measure | Heading | Lines (ours / CBP's) | Headings now |
+|---|---|---|---|
+| Alcohol duty | 9903.03.12 | 101 / 101 | 24 |
+| Dairy duty | 9903.03.13 | 52 / 52 | 13 |
+| Motor-vehicle duty | 9903.03.14 | 591 / 591 | 214 |
+
+The bans have the headings of their own annexes: dairy 0404, 1702, 1703, 2202; motor vehicles 8711; alcohol
+2203-2208.
+
+**Other measures.**
+- The blanket duties have no goods of their own again, that is all goods: the reciprocal tariff, Section 122, and the
+  Brazil IEEPA duty, which drops from 132 headings to none. The two Section 301 actions on Brazil and on "various
+  economies" drop from 384 to 5 and from 13 to 0. In each case their exemption lists had been read as goods.
+- Section 232 measures gain goods from their annexes: trucks 1 to 42, timber 0 to 5, drones 0 to 4, semiconductors
+  0 to 2.
+- The metals' shared lists now leave out Annex II ("Removed from Scope").
+- Pharmaceuticals and polysilicon lose "1320.13".
+
+**Links**, on the 494 policy reports of the committed seed (each on its own day): 489 are unchanged.
+- **Right:** a report on tariffs on Canadian art now links the motor-vehicle duty, whose list includes chapter 97. A
+  report on Chile loses a Section 301 measure it had matched only through that measure's exemption list.
+- **Losses:** three reports on the three Section 338 bans together keep only the ban whose heading they name (8711
+  or 1703). Layer 3 wrote the other goods as chapters ('22', '04'), and the linker's margin (1.0) drops a sibling
+  that matches by chapter only.
+
+### A model reads the documents: the test of 2026-12-09
+
+An experiment, not part of the build: `official/reading.py` and `scripts/reading_*.py`
+([plan](../../docs/official-verification/PLAN_READING.md), account in `tests/eval/reading/PILOT.md`). gemini-3.8-flash
+on Vertex AI (`us`), prompt `reading-v4`, reads a document's text and gives its countries, goods lists by role, rates
+and dates, each with the words it was read from; a check drops what the text does not bear out. It was tuned on 120
+labelled documents and scored once on 80 others, against blind labels (Opus 5.5 subagents, two readings a document,
+differences settled by a third). The rule, fixed before the test: precision at least 0.95 (dates 0.90) and recall 10
+points above the rules'.
+
+| Field | Model P / R | Rules P / R | Meets the rule |
+|---|---|---|---|
+| Rates | 1.00 / 0.97 | 0.69 / 0.34 | yes |
+| Countries a measure falls on | 0.96 / 1.00 | 0.96 / 0.24 | yes |
+| Dates, day and kind | 0.90 / 0.91 (165 of 184 right: 0.897) | 0.94 / 0.25 | no |
+| All partners (share of documents alike) | 0.91 | 0.88 | no |
+| Countries exempted | 0.62 / 1.00 (one document) | none read | no |
+| Codes, covered | 0.65 / 0.80 | 0.64 / 0.80 | no |
+
+The user chose to take the model's dates as well, against the rule (a decision, not a pass). Step 5 of the plan,
+first put off, was restarted the same day: the next section.
+
+### The model's readings in the record (step 5, built 2026-12-09, in `data/official` since 2026-12-10)
+
+`official/readings.py`. reading-v4 as scored (fingerprint `a9c6e05c9afe2b46`, pinned in a test): gemini-3.8-flash
+on Vertex AI's `us` endpoint, ADC, temperature 0, thinking LOW, at most 4 calls at a time. Only rates, the countries
+a measure falls on and dates are taken from it; everything else stays with the rules.
+
+```bash
+cd src/measure-registry
+uv run registry official-read --seed-from tests/eval/reading/pilot/cache    # the pilot's 200 readings, no call
+uv run registry official-read --dry-run [--active] [--instruments s232,s301] [--since 2026-01-01] [--one-per-act]
+export GOOGLE_CLOUD_PROJECT=...                                             # Vertex AI, Application Default Credentials
+uv run --with google-genai==2.32.0 registry official-read --cap 5 [scope options]
+uv run registry official-build                                              # merges what the cache holds
+```
+
+- **The folder.** `<data>/official/readings/` holds `cache/` (one file per part), `ledger.jsonl` (every call and its
+  price) and `runs.jsonl` (one line per run). Keep it with the data volume: it is what has been paid for.
+- **Caps.** A run needs `--cap` (USD for the run), `--daily-cap` (USD for the UTC day on the ledger) or both. Each
+  call holds 1.5 times its estimate against them while it runs.
+- **Failures.** A part whose calls failed twice waits for `--retry-failed`. A quota error or a timeout is not held
+  against a document. A public-inspection filing is read once the Federal Register prints it.
+- **Price.** By the pilot's measure: USD 0.0087 a call plus 0.733 a million characters, doubled from 2027-01-01.
+  The live archive brings about two in-scope documents a day (USD 0.05; 20 on the busiest day of the last 90).
+  `official-pull --read-daily-cap USD` reads them after each pull; it is off by default. google-genai is not a
+  dependency of the registry or its image.
+- **The build.** `official-build` merges what the cache holds, offline. Each document is checked again against its
+  text (reading.check2) and its values counted as `scripts/reading_score.py` counted them. With no readings, the
+  tables are byte for byte the tables without the step.
+- **On each measure: `read`.** The model, the prompt and its fingerprint; the documents a reading covers and how
+  many are read. Per field (`rates`, `countries`, `dates`):
+  - `added`: the values the page shows beside the rules', each with `read_by: "model"`, its document and its words;
+  - `agrees`: the values the rules hold too;
+  - `held`: the model's values in a document where the rules read others (the rules' stand, `review` lists the
+    document);
+  - `elsewhere`: values from documents the field does not draw on.
+- **Which documents a field draws on.** The same as the rules' fields: rates from the own documents of decided acts,
+  countries from the root act (an AD/CVD case keeps its case number's country, or takes the model's when the rules
+  have none and the model names exactly one), dates from every document. One exception: an AD/CVD case takes the
+  model's rates only from acts that are its alone. A notice shared by several cases (AD and CVD orders in one
+  notice, several countries' orders) lists each case's rates, and the reading does not say whose; its rates are
+  `elsewhere` on every case. The hand check found 5 of 15 sampled AD/CVD rates on the wrong case before this.
+- **A measure on every partner keeps its reach.** When the rules read a measure as reaching every partner
+  (`all_partners`), the countries a model reads in it are `held`, not added. A proclamation names partners for other
+  reasons: the ones whose exemptions end (steel, aluminum), the ones with rates of their own (the reciprocal tariff),
+  or the ones it exempts (the Section 122 surcharge, where the model read Canada, Mexico and six others as subject).
+  Five measures, 88 countries, found when the API showed them.
+- **A shared notice's dates go to the case they are about.** A document an AD/CVD case shares with other cases gives
+  it the dates that are not plainly another case's, by the model's words for each date (`what`;
+  `readings.Case`): a start or end that names only the other kind (an AD and CVD order notice states both cases'
+  provisional periods), or a day that names only another case's country ("Q&V questionnaire responses for Chinese
+  producers" on the Taiwan case). Hearings, votes and deadlines that name neither stay on every case; a deadline
+  naming the other kind stays too (an aligned CVD final falls on the AD final's day). A case whose country the rules
+  do not know keeps the days that name countries. Found by looking at the page (2026-12-10): the fencing CVD case
+  showed the AD case's provisional period. 104 dates on 62 cases moved to `elsewhere`, none of them still ahead.
+- **Not read by anything else.** The rules' fields, `needs_review`, `next_date`, the timeline, the API's matching,
+  alerts, the linker and the forecasts are unchanged. The manifest's `readings` counts what the model added. The API
+  shows the values (`official.read_shown`; the hand-over is `docs/official-verification/HANDOVER_READING.md`).
+- **In `data/official` (2026-12-10).** The cache read into a staging folder (1,026 documents, USD 22.88) was moved in
+  and the record rebuilt from the same raw files, with no new pull. Every rules-built field is identical to the
+  record before the readings, which the base rates and the tested news model were built on:
+  - `documents.parquet` is the same file, byte for byte;
+  - `measures.parquet` has the same 49 columns and the new `read`;
+  - each `measures.json` row is the same, `read` left out;
+  - the manifest differs only in its times, its code version and `readings`.
+
+  The model added rates to 133 measures (327 values), countries to 23 (156), dates to 301 (4,070; taken by the
+  user's decision against the rule). Rebuilt again on 2026-12-10 with the rule for a shared notice's dates, from the
+  same raw files: every rules-built field identical, dates 3,966.
+- **Known limits.** A case whose final rates are printed only in a shared notice gets none from the model (16 of the
+  147 cases with model rates before the exception). Dates still come from every document, shared ones too: the
+  ITC's schedule and Commerce's initiation dates hold for every case of a joint investigation. A shared notice's
+  date whose words name no case stays on all of them, even when it is one case's. The model's values
+  are per document: a later document's rate is listed beside an earlier one's, with its date.

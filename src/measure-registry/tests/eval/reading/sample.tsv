@@ -1,0 +1,204 @@
+# The sample of PLAN_READING.md's labels, drawn once (scripts/reading_labels.py draw, seed in the script).
+# A test document is not read by the reader or by whoever builds it until the one scoring; neither is a twin
+# (the same act's other printing). sha256 is of the text a labeller and a reading are given.
+# doc_id	set	drawn	stratum	kind	kind_size	review	chars	sha256	twins
+fr:2024-31449	dev	draw	adcvd-ita	proposal	261	False	9114	e065ce11883b389fa8ac0db315472cfac101e6d2d7e65e6b831cc8690e15cac1	
+fr:2025-00258	dev	pilot	adcvd-ita	proposal	261	False	37709	d4cbdfd222849b5238bfb6707d9856fc92a5b94a08661ee8a4be84e8ad3611bf	
+fr:2025-00657	dev	pilot	adcvd-ita	proposal	261	False	32657	3564e625865f2102aad7abfcafa63b3b9bc387f31ac3398bdecc8df18f4d8786	
+fr:2025-02001	dev	pilot	adcvd-ita	in_force	72	True	18464	1f5b75c607c04ff6f2ba016b787e0cd26a52b244fd3140db71d6e78122304ff1	
+fr:2025-03639	dev	pilot	adcvd-ita	proposal	261	False	16932	dfa1be252c91f60b343b0a74e11c0d3694d2f5b873537858e39decb12d76df1a	
+fr:2025-04764	dev	pilot	adcvd-ita	in_force	72	False	27240	5bdd000512ad53ac97fda7cfba48985352e54c2c43e183904ebe9669373239a8	
+fr:2025-05757	dev	draw	adcvd-ita	ended	14	False	22389	3d948baf6045ccbec59a286354ffe650a3ed7f8ac1b3431f80597f9bacfb7128	
+fr:2025-06134	dev	draw	adcvd-ita	proposal	261	False	26641	cf05b92db680ed41ddcd6f3c695d8b76797082d9e51f5870bb6621cb29da4475	
+fr:2025-06224	dev	draw	adcvd-ita	procedural	107	False	3297	4f287784058cda90aa683c35f156723b2ab175ad2cff345d8dd404a5ae52ce68	
+fr:2025-07137	dev	draw	adcvd-ita	passed	160	False	32717	5298f4074d4dca3691e6e75946d7014cb91cc61b821284b1834c92835f854442	
+fr:2025-09690	dev	pilot	adcvd-ita	procedural	107	False	5206	0f932bc7b612452ff67945cbc5149dba0f237acb775c90e4c92e682e0d047762	
+fr:2025-09782	dev	draw	adcvd-ita	procedural	107	False	5852	88218a9dacb4d39af7109b93c0997da5c521012428be62a69702967a53473c08	
+fr:2025-11175	dev	draw	adcvd-ita	in_force	72	False	22880	7f651a0e4ed47be8588620070c76f82ffaa6815a30b54ee257c8acf1b7d435f3	
+fr:2025-11706	dev	draw	adcvd-ita	procedural	107	False	4301	3ceec3c05475b4f1457bc54a77b7940c8c04f40d6e37760eb0c1c601e833556e	
+fr:2025-12045	dev	draw	adcvd-ita	proposal	261	False	46149	bbf44ba7866a785d73e7c4e74f4c9998ab8d119d60a28cda18be8d057e686635	
+fr:2025-15094	dev	draw	adcvd-ita	passed	160	False	14434	7fde1add8e02e9058612b15e9135ece96a9467d0eefe813447d37a75fc3a1aa1	
+fr:2025-15633	dev	draw	adcvd-ita	proposal	261	False	42360	b75430dc7e8c5df49f9a5829f9eb1ddb92c92b0ecc49c89e384a9d8ba4a62a55	
+fr:2025-15781	dev	draw	adcvd-ita	proposal	261	False	35001	77345cf275b2e3a3bca76687da46333e3652382e972d2c4751872ee33fed7143	
+fr:2025-18885	dev	pilot	adcvd-ita	proposal	261	False	23318	2012d5ad71a2504595cdd42ca7a700c0cb5686530b7ec7ee316cc9a2482b9660	
+fr:2025-18890	dev	draw	adcvd-ita	passed	160	False	24619	ecaadc67d8018218848091de8fd9c88e3f7f37e20c0e5fd8507502e5a968cf23	
+fr:2025-18899	dev	draw	adcvd-ita	passed	160	False	22421	292bb30e5f3e3acf1fae95c7dbd050b8d206cdb7b5851dacd3f61cbc55fedf69	
+fr:2025-23822	dev	draw	adcvd-ita	passed	160	False	16923	2459f31eeceb5caf64e96e629da13a0f5d97d1c3332367eda643ced404870915	
+fr:2026-01599	dev	draw	adcvd-ita	procedural	107	False	5944	e18454454c26fce7fccf991271dd4d38a0d4f0f7ed85e5b60d9aafddf8f6c06f	
+fr:2026-04766	dev	draw	adcvd-ita	in_force	72	False	26214	15675d2ee6f27174c4e0b5e8c003b823eef261e8002b032ac93268e51c04067d	
+fr:2026-07466	dev	draw	adcvd-ita	in_force	72	False	14222	6253843da38a993979a2a1ae085d4de27ce79e67b4ddd453fba5b10afb297d8e	
+fr:2026-08042	dev	pilot	adcvd-ita	passed	160	False	23668	408f593dcff64b9b0e5bf9ff0bd7613f685b691b79d61789bb381e381a0b2dcf	
+fr:2026-08488	dev	draw	adcvd-ita	proposal	261	False	27070	85a09608109ac9092ad802fd66f4064c50a40010ac3822d38e4f6a41c465947e	
+fr:2026-11349	dev	pilot	adcvd-ita	ended	14	False	3747	9b66cae1e8ee6b4c3a0850a29f453e05564fa71819b9b88f1b914484c405fb44	
+fr:2026-14097	dev	draw	adcvd-ita	procedural	107	False	3927	8de5f85587baf3ebc2875a389181c5b8706747bbcfb2f773cc7169b7df8b928c	
+fr:2026-14611	dev	draw	adcvd-ita	passed	160	False	31058	d3e90e1239fdd4e6b00849298662c9d926fe5d853128114a40b1bfae7fa817a4	
+fr:2026-15438	dev	draw	adcvd-ita	passed	160	False	18612	348c22d2c6c4cfe380561d067802ca850521e01d1dbcba24e24c8106b0d0ede7	
+fr:2026-15764	dev	draw	adcvd-ita	proposal	261	False	26627	6308d533e70e079b278c2610f3849d615b591e4c0bc7f3ffcbda7aa41274824f	
+fr:2026-16033	dev	draw	adcvd-ita	in_force	72	False	27209	5dda3c239ddc39bef992c567e2261e81fa73780f29aae300ebc2182b6be412f6	
+fr:2026-16194	dev	draw	adcvd-ita	proposal	261	False	34954	d6a1086f9e077f47ae32f48b7e12abf03234c406fa5dc7bd7dbd768025aca373	
+fr:2026-17047	dev	draw	adcvd-ita	ended	14	False	18627	bb6e2be148bebbb678d28f0884e3653ba58af5922ca3c332350bdbc2f041baf5	
+fr:2026-19263	dev	draw	adcvd-ita	procedural	107	False	5451	4226384c313516a342be08292bf1e5ace621a5059ad843fb0ca081e90c7354c1	
+fr:2026-19379	dev	draw	adcvd-ita	proposal	261	False	22404	23c352f3a5c6c5a93e9486190715713395f667112787d1b07ab97e726738d4f0	
+fr:2026-24456	dev	draw	adcvd-ita	proposal	261	False	22649	aa327dab990b178bdeb50230d7718861f1dd62812232c4420d9a0b9c86f967d2	
+fr:2025-00156	dev	draw	adcvd-itc	procedural	139	False	11832	36c5637002735d35edc67a6a0e3d1a35b6502e688f153ec13cf79d03e919390e	
+fr:2025-07458	dev	pilot	adcvd-itc	proposal	66	False	8999	c32ece8d94e9838126a2ccdd05ea3236fe70aada9d183db89ecd8a89b506c702	
+fr:2025-07831	dev	draw	adcvd-itc	ended	7	False	2437	4e615a5bea8a60222d074eea486b6ea830b387522c9a254ac932e8cbb24df8ee	
+fr:2025-12283	dev	draw	adcvd-itc	proposal	66	False	8651	c6339ffd6d9a7abaf2c4c07be8fd47954cbab25ecfcf413b7aacec6a2aa15d8a	
+fr:2025-15351	dev	draw	adcvd-itc	procedural	139	False	11940	d49def74b6e039b061d4d19be2127be36b2780b8e485c6f50bc5041ed45c3900	
+fr:2025-16339	dev	pilot	adcvd-itc	procedural	139	False	12900	c5f2fdaad35c846141da7b55cd9b62e2c29c17abcd35c205e04d6dabf748ca83	
+fr:2025-23929	dev	draw	adcvd-itc	passed	36	False	5847	ce9fdac5afe255d995ec498e37c7dd229e7bdf46a262d7b39d23e658fdcbf25b	
+fr:2026-03071	dev	draw	adcvd-itc	passed	36	False	4080	cc9ac38893e4648e1e893a7a1d21399c6f21dc9cfe4f9ecc424e3adb925c31c3	
+fr:2026-12206	dev	draw	adcvd-itc	ended	7	False	2685	02b028745a28a712ba4473d38c89d608a8efb824791d8a47ce72f2fd8a08a600	
+fr:2026-24415	dev	draw	adcvd-itc	proposal	66	False	5545	817158d43e1eeeb75e3317c624dd0ad8c6718e6630d59630d885ab42bfadff31	
+fr:2026-24461	dev	pilot	adcvd-itc	ended	7	False	3707	ded49dfae4ef924d8b13e45d3f52aee8882a24912dfb322fe0373133a88cc4f4	
+fr:2025-00723	dev	draw	export_control	federal_register	35	False	33763	4f08550005eba7dd161179f78c07a95c763da8089f42bef1d40a312337cd0ecb	
+fr:2025-17893	dev	draw	export_control	federal_register	35	False	77290	89110048bf7d2b23cc3bbca60e21d3e6a041ee99dcb3b0072855776324e04845	
+fr:2025-19846	dev	pilot	export_control	federal_register	35	False	10019	85a327497101eb7583e3abcb21f7326494ecdc8c2d82d5cbbb56b81cfce29130	
+fr:2026-00789	dev	draw	export_control	federal_register	35	False	31532	6ed473695bb8c061eb8637a5627f441d6240c063f4e9bcfdfc9c85eb78215082	
+fr:2026-16078	dev	draw	export_control	federal_register	35	False	41197	571fa9b869e60c7cc3a19e8247155f80961348da1dc141a1da11b87acc363ca0	
+fr:2026-16628	dev	draw	export_control	federal_register	35	False	51741	37df6413e43d78af447716eb3d0e5a7171ddf32216115a93f33ec7f7782be897	
+fr:2026-23999	dev	draw	export_control	federal_register	35	False	13603	29fe8a3868fffbc38ebbe29714f6e6ba9cc5cf2806eec552584aaabb4d773eae	
+fr:2025-02512	dev	pilot	ieepa	federal_register	28	True	3003	769a7b6cdd639a8e7c8ee6febb63548a44e2ffdc747af8581b5a279714be3fb0	wh:2025-02-amendment-to-duties-addressing-the-synthetic-opioid-supply-c-05d63943
+fr:2025-03729	dev	draw	ieepa	federal_register	28	True	2965	6f12215e4333f9020567da6df927434b42e65c23aa7ef29e8f5448ec6fd76a80	wh:2025-03-amendment-to-duties-to-address-the-situation-at-our-southern-c23719e2
+fr:2025-07325	dev	pilot	ieepa	federal_register	28	True	22127	eb7426190a15b8f744211371bcca7cd8e9e076df38474e06b4179f5a86429507	
+fr:2025-09066	dev	draw	ieepa	federal_register	28	True	18840	d213b26e2f90662f7cde608025e197e22f247f11cfbb21002f9794efe7ae7df8	
+fr:2025-16419	dev	draw	ieepa	federal_register	28	True	18109	887fcd00b7d81463db6bc98020d448130a64302489b789395f2d814fb1fe2cce	
+fr:2025-16802	dev	draw	ieepa	federal_register	28	True	26055	b5cb36de4d23b7b9a02cbdaea129cbe861ca06178d7e91e7b59ae46a07dac631	
+fr:2026-03832	dev	pilot	ieepa	federal_register	28	True	7404	dcad97a6b1ee5415280743b2c78459f8f56273173ecbb7f0c1479393e26a6832	wh:2026-02-ending-certain-tariff-actions-0913a201
+wh:2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03	dev	pilot	ieepa	white_house	19	True	12705	d916cba8d1e078b4058a03f6682f427e796e9088bfd58f035f1f0763e591ed63	fr:2025-02408
+wh:2025-02-progress-on-the-situation-at-our-southern-border-a8b19bf7	dev	draw	ieepa	white_house	19	True	4440	7894715468fdafc183fee12b684a49168c4ae6d56db9676b41a7b5d4ae46b077	fr:2025-02479
+wh:2025-03-further-amendment-to-duties-addressing-the-synthetic-opioid-4cdf272f	dev	draw	ieepa	white_house	19	True	3037	dded9f7a3fe7b160df81f3dfa03ded5a03462755b6f7315d46ce8952b6dcb4f2	fr:2025-03775
+wh:2025-04-clarification-of-exceptions-under-executive-order-14257-of-a-7a9a6b74	dev	pilot	ieepa	white_house	19	True	4188	49454fed7acc7f589bb8edf966c5270745b1cbb8c97358df89dd47ac97bf3a27	
+wh:2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661	dev	pilot	ieepa	white_house	19	True	172964	0af1a0ccac48fe1ebf6529b6936570b4538d033827483abc2fdcda15035699b4	fr:2025-06063
+wh:2025-07-addressing-threats-to-the-us-7556ddb3	dev	draw	ieepa	white_house	19	True	112333	f58a0baaef12a6805fd06f9f40e677d0c2c0eba0ba9ae89e8e0a98af07992287	fr:2025-14896
+wh:2025-08-addressing-threats-to-the-united-states-by-the-government-of-e0c98504	dev	draw	ieepa	white_house	19	True	11058	66aeb21bfbe8a535fca42b03bcc6c61cc0073855934cb7f563ae8091f02c745c	fr:2025-15267
+wh:2025-08-further-modifying-reciprocal-tariff-rates-to-reflect-ongoing-3b693a2e	dev	draw	ieepa	white_house	19	True	6082	ef73b5290db295a48531838be80cad54a76f4123aa71e25073d698afdf37c9d5	fr:2025-15554
+wh:2025-09-modifying-the-scope-of-reciprocal-tariffs-and-establishing-p-490ab144	dev	draw	ieepa	white_house	19	True	306373	cf56879b10cda2b97ac3eb274cfeba8d997bd79b311384f9aa8a320308081963	fr:2025-17507
+wh:2026-01-addressing-threats-to-the-united-states-by-the-government-of-a7621b43	dev	draw	ieepa	white_house	19	True	14414	21c0178050bc0867574627df8cac06341297870ea8d3790cbbd24a624238ec4b	fr:2026-02250
+fr:2026-03824	dev	pilot	other	federal_register	2	True	25751	b3fe3bf3340cc05fbe193c0304027a681288588e36414e0c81e9cac9aaff7e73	wh:2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190
+wh:2026-02-ensuring-affordable-beef-for-the-american-consumer-cda2dafc	dev	pilot	other	white_house	2	True	14036	35a7cf8d0f79ce107ae9de8fcc1e18d740e4fb559ac017bf799ce46c02462e8e	fr:2026-03050
+fr:2025-21715	dev	pilot	s201	federal_register	6	False	16740	c96ef4c993b0c24ca9f138b33fad0d663545facf6fc5e367244910e1cace1f32	
+fr:2026-09809	dev	pilot	s201	federal_register	6	False	13148	464d094aa903e09e2c6247f4177e46d316af1edb914bb1c29f7ef4ce1038bfe5	
+fr:2026-10545	dev	draw	s201	federal_register	6	False	10338	3fb95d7dd8a8cd58c9889c5f8fe0a9a6704e6988f94185a4996e42a0acb263ce	
+fr:2026-11937	dev	draw	s201	federal_register	6	False	4017	ff2388436162217e50f2e332b62dac92b5f7e770c2d2f771f1b21521a4b7ad3c	
+wh:2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30	dev	pilot	s201	white_house	None	False	35054	36e2404614211475a54668ea4c29e36c68776dbcb56eb161dc98e24958c87079	fr:2026-15975
+csms:70054007	dev	pilot	s232	csms	2	True	10899	55b1aeae690610815d222160c9d5de9964715e3cf404f789dece06f8f6ef801a	
+fr:2025-01074	dev	pilot	s232	federal_register	32	False	157707	45bca36ccfc32ff01d15525a44ca511cf2c218b1cb2601b7ee25f0a583b099be	
+fr:2025-02833	dev	draw	s232	federal_register	32	True	43258	2c45e0f7e0fb5119fae56f06adde35e3466e5468f745b764d7a131ac2ebfa43a	wh:2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772
+fr:2025-04061	dev	draw	s232	federal_register	32	True	7272	1764c084c8796f60ef70118bdecfa600e13779ccd3b57e8780d42207e67bd5fb	
+fr:2025-05930	dev	pilot	s232	federal_register	32	True	14791	e68025e9349c61c29d6c4a2a71f2c6379c57d2ba238f797f7b11cb26c4dd69c6	wh:2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958
+fr:2025-07676	dev	pilot	s232	federal_register	32	True	40212	7818d8c915d44e8f5e0c2f39c6791e8ed7778d967152767d70a4bdf0ff51fc15	
+fr:2025-14893	dev	draw	s232	federal_register	32	True	16654	c77fd9f439cec6be35091e91a000840f6f9f367262492b2cc5f712270fdc3876	wh:2025-07-adjusting-imports-of-copper-into-the-united-states-9281dde2
+fr:2025-16191	dev	pilot	s232	federal_register	32	True	7515	e254f91df4f91a23a1560e7071ddb8f58f4c249e654e03d17080523772bc208d	
+fr:2025-18015	dev	draw	s232	federal_register	32	True	33391	8e432cab7bf16161ae6975d80db08cee84e5cace9c35b5cfe93f4c39a3403154	
+fr:2025-18749	dev	draw	s232	federal_register	32	True	8894	4ecaa4d3b56cede5fe871bde015afb2bafa8d2de1c68735321f18cfabce5c7c4	
+fr:2026-01052	dev	draw	s232	federal_register	32	False	21138	3f8550c7f00ef5fbd5e033678436c723f796db737e56007e1c7b41f4905d998d	wh:2026-01-adjusting-imports-of-semiconductors-semiconductor-manufactur-1b530efa
+fr:2026-16979	dev	draw	s232	federal_register	32	True	26218	4d442f26e5b51429c545c4ec1c8dfae80f9b9210a4d8b156ae62e22af64441af	wh:2026-08-adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-a6d89840
+wh:2025-10-adjusting-imports-of-medium-and-heavy-duty-vehicles-medium-a-ab7e3218	dev	pilot	s232	white_house	6	False	72840	2c77637d021c6ebd1718c78eefbcb6affd7a133609106c03757c20cb8afe6ea0	fr:2025-19639
+wh:2025-12-amendments-to-adjusting-imports-of-timber-lumber-and-their-d-03b803c4	dev	draw	s232	white_house	6	False	6865	713302c29c9fd5b873e5d28b9012ff44b7a2eac7748ad52668a13422b2f3c1b1	fr:2026-00327
+wh:2026-04-adjusting-imports-of-pharmaceuticals-and-pharmaceutical-ingr-5fab50de	dev	pilot	s232	white_house	6	True	45357	526e3f96b140a9620f6c1dcf04d6999a37e8b5fb4fbc814574b9efb9c0015589	fr:2026-06956
+wh:2026-10-adjusting-imports-of-robotics-industrial-machinery-and-their-7e29ba76	dev	pilot	s232	white_house	6	True	12046	a70b9f4ccb61d702662f65b121985a95a34ad01d42cd41f7f5b5a0cf98a1e701	fr:2026-22385
+wh:2026-10-adjusting-imports-of-wind-turbines-and-their-parts-and-compo-eefb36df	dev	draw	s232	white_house	6	True	13113	cf8784d79c1e55ae0e13d442a3c06482dc82645c2f5725d0e1d05b4752026d92	fr:2026-22049
+csms:69990649	dev	pilot	s301	csms	1	False	4067	371ce62d2e8ba6db9fcb9b7e83612c657ddf8f37557812a1cf7671fe3912009b	
+fr:2025-13498	dev	pilot	s301	federal_register	45	True	27565	f0bee303275bf243b50e48f55006fbe5cf9e756ab4dd49083b57ea14748f48e0	
+fr:2025-19873	dev	pilot	s301	federal_register	45	False	11565	be4307bab9cd3fbc6241285f4db61b19800bd6490f40a7532bc8acf6a71734b4	
+fr:2025-23912	dev	draw	s301	federal_register	45	True	19375	237e215071d0350bed1c8b5779cf565d002f8c76d76f05161b21a8a746eb7a11	
+fr:2026-15181	dev	pilot	s301	federal_register	45	True	167238	6ba03dd327159c3b79463757e27504a77e903fd698dc466adf88a585ccdf4502	
+fr:2026-22867	dev	draw	s301	federal_register	45	False	9589	0ebbd432eea369bf38e0067b2136ec402310c52839b4a55441f5077d8dbcab9c	
+fr:2026-22868	dev	draw	s301	federal_register	45	False	3342	4e11fde500449a2366a23c5965d7b79b382ea3eddcca9d01c284cc4131c92557	
+fr:2026-24543	dev	pilot	s301	federal_register	45	False	47148	bc6644b66bcbacfd2006ae7de85f072dc358290b5cfd76d9ba5e98afb1261be5	
+fr:2026-24547	dev	draw	s301	federal_register	45	False	41508	9bfb9668335924acd2117404be87d57a4f2b555f21283696c533bbd5f67837ff	
+fr:2026-24551	dev	draw	s301	federal_register	45	False	45638	90ec567905ee0a6c4dee8df7f1f986b50213c4e982dd08b520fcad87325b2d93	
+fr:2026-24555	dev	draw	s301	federal_register	45	False	47124	a5246ba28d33518f86fbe6f7fd77d5316120e8b56b2e18164f57dde3e2dbdb5e	
+ustr:2025-06-ustr-opens-public-comment-process-proposed-modifications-cer-65733b66	dev	draw	s301	ustr_press	23	False	833	4d26c50824388a47b7472baad85ccd9b25aa8c4be5df2290f22c0127e05f6895	
+ustr:2026-03-ustr-initiates-section-301-investigations-relating-structura-5520c07b	dev	draw	s301	ustr_press	23	False	3856	b26cb3f8885ee0aaf8b72411c4e00fbda95604b5a7f1e7a0b91ec6e32367c3a9	
+ustr:2026-07-ustr-section-301-action-brazils-unreasonable-acts-policies-a-6c36a590	dev	draw	s301	ustr_press	23	True	4012	c26be001a827e00ca3ef712d228d3418b7db425dd277079f6958a1e7c9fb6bb5	
+wh:2026-07-actions-by-the-united-states-in-the-investigations-under-sec-b46eb24c	dev	pilot	s301	white_house	2	True	180811	e39524d3155272c6a7afc7e4b006113b5fd6da102e1cc716359a6fcf7640250e	fr:2026-15274
+csms:69915227	dev	pilot	s338	csms	2	False	1058	f09eea834854b4289dc71a4bf9a156c5749a19bf0e4ddab6cbace61248a504c5	
+csms:70050970	dev	draw	s338	csms	2	True	20344	fdf9b03cdb880791657b0a7c9da57f4c8176f9af3a563e014a77e9a529edacd4	
+csms:70314289	dev	pilot	s338	csms	2	True	26814	6a30af299f4be4ec038c18e9543163c0f40bdfc7ccd051fe9ef43dd6c889997f	
+fr:2026-14992	dev	draw	s338	federal_register	4	True	12473	d1b6facff67c06c49980bef81d51397f5cc368878c602b6a4d90ac207990da8d	wh:2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f
+fr:2026-17294	dev	pilot	s338	federal_register	4	True	9901	518e949851a0ec52c1f0df4c7e3d7c1d5af584ea7a0571f65dec08750e390331	wh:2026-08-temporary-suspension-of-additional-duties-to-offset-canadian-6f70fc32
+wh:2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6	dev	pilot	s338	white_house	4	True	69017	7016b3aecbe879e5a2601393467d7b6ce365f8c3b077af8c92ddbf1d71470b58	fr:2026-14997
+wh:2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61	dev	draw	s338	white_house	4	False	18061	7727dccb1dc674a708040acaf500ca4ab019f13a49f6763f9ccb5ab07ac7fa51	fr:2026-18835
+wh:2026-09-modifying-the-scope-of-products-of-canada-subject-to-the-add-8b496fc8	dev	draw	s338	white_house	4	True	17319	5e73c237792b1d7708d4099575b21b24725a29b29ed254c894957e5de43b4c25	fr:2026-18838
+fr:2025-03450	test	draw	adcvd-ita	procedural	107	False	5522	62d1a46987a413af2a5da5c8eb4037936a5fafaa7f8b45cb7d90f3a8df0503ab	
+fr:2025-05302	test	draw	adcvd-ita	passed	160	False	16679	9de095a42c63e3ddbbd6112c2b822f229e16bcd43249153fd12c584d0351aacc	
+fr:2025-06135	test	draw	adcvd-ita	proposal	261	False	26632	c284a19d1d4a57810d0a14b5b8eefc122f16935bdbb061c0ba77fa8643bc7609	
+fr:2025-10630	test	draw	adcvd-ita	in_force	72	False	24474	375da4607cf3fd4909db2088f0629014661ebdbfab472a2adf66f2f5ab176923	
+fr:2025-11428	test	draw	adcvd-ita	passed	160	False	41335	ee03e615dbba4f21510fe7464df8a50fb4df30d78705960568f461fb8dba20c6	
+fr:2025-16611	test	draw	adcvd-ita	ended	14	False	24861	ddadf857afb9e3081ff7aa476a0d8ff3eb2018205f01240a075cf76abd2015ff	
+fr:2026-01193	test	draw	adcvd-ita	proposal	261	False	18150	a39d85c78e377c92de53a9ca68425856011836a93f06eca5c1a547c49c55e862	
+fr:2026-03218	test	draw	adcvd-ita	proposal	261	False	15608	caed5180eca59d5f1d4cf17c839bc566acc4f5c3c877c17e700371a592b81fb8	
+fr:2026-05005	test	draw	adcvd-ita	passed	160	False	27268	e62511ca1ef57fefda12b4120c5dd170098dde45e96368a9cef30016dac77ee0	
+fr:2026-07465	test	draw	adcvd-ita	in_force	72	False	16895	0196b8eb989e274f83789d081dbcc80e1aa7b614b6bf42627cd7201c50d4f552	
+fr:2026-14421	test	draw	adcvd-ita	in_force	72	False	16672	ceca4c6372ffed2b1fa1f6f7cebc91d76d616d5a0e30d99259d59060dcd017fa	
+fr:2026-14518	test	draw	adcvd-ita	proposal	261	False	40725	bc919e777013a82194c323096e7d3e8a1d03f4cf37a6ce55d9c3cb02e6e678e3	
+fr:2026-14610	test	draw	adcvd-ita	passed	160	False	34088	ff044d12a8c4f12b682197f97df9d9223a904c7ea7a17b15e2660eedd908d417	
+fr:2026-17749	test	draw	adcvd-ita	passed	160	False	20608	f07731883e7502bdc616631589c397b2a177f9bc927bd9aac79a4fa1b51d7145	
+fr:2026-19521	test	draw	adcvd-ita	passed	160	False	19760	22e4733fe49cefe465d5c472baf9bad73de60cd61a71c3b617bf232a2b56e065	
+fr:2026-19530	test	draw	adcvd-ita	proposal	261	False	19212	744b583eb1be85334df88e70fa6fc7e3e43852fb1874b8add5f5c43077d0562c	
+fr:2026-20031	test	draw	adcvd-ita	proposal	261	False	25380	dac174125381184e30c36ea07817c77db39750eb11c11cc3744b22c676432aaf	
+fr:2026-20164	test	draw	adcvd-ita	proposal	261	False	22521	965aced426b5b77df04a200f318ba006527daaaf98a6d06ecc0df3222e6a8958	
+fr:2026-21276	test	draw	adcvd-ita	procedural	107	False	5522	e5016e342a93322ca10e97669912be08c8a1383c796ada56f2a56130423b13f7	
+fr:2026-22625	test	draw	adcvd-ita	procedural	107	False	5078	0788a6bac69d86738746687e3359765dc8c1c9855048f0451eddd7ce5587789f	
+fr:2026-22836	test	draw	adcvd-ita	proposal	261	False	33634	d24870c10ac3b90d93947b02f6ffc3b6e9d8063e2a43f98d6e3ed018a8a50933	
+fr:C1-2026-14614	test	draw	adcvd-ita	ended	14	False	1521	7b069dbec073129e78ca99742b6b91e146f2381b7dd5e4737f708bd503e1f30d	
+fr:2025-15343	test	draw	adcvd-itc	procedural	139	False	17067	90535e5111a7f6be71b1b7e1ab61122ae9dfbba62f0ad4dc0630d0545f76753b	
+fr:2025-18449	test	draw	adcvd-itc	passed	36	False	3714	a50bb261adc9fa68a1e9c3875a6eb764c64a456fc9bd57ce4ec8c11f57f2d4ec	
+fr:2025-21761	test	draw	adcvd-itc	passed	36	False	5499	92cd16e8004c9603e02748db81d8fd13be8a23568a3bdf7d0dc9e8c0eeeb8388	
+fr:2025-22938	test	draw	adcvd-itc	procedural	139	False	3766	a9171028c325bba9aa887c9cf241f06ed88b73e92b3faf71b27f1041d50fa735	
+fr:2026-00011	test	draw	adcvd-itc	proposal	66	False	8962	cb69e8fd5ccbc5580fc9a474b30e1f720a1bd48eb54e5697762a5e8ede8257e4	
+fr:2026-06488	test	draw	adcvd-itc	ended	7	False	3963	ff0971829ddcb1ef5db78c5b31db1d4e6790deadc5b0410c0c21a4deea668d91	
+fr:2026-15235	test	draw	adcvd-itc	ended	7	False	2985	f170a4184455812f79cd5095885473d69944cc38e7758cdceb017ea18b20206f	
+fr:2026-23420	test	draw	adcvd-itc	proposal	66	False	4993	703b44b4dcf59619e1d42ea01905c59ea3e03eb7b6c4aa540687fff68c7f72cd	
+fr:2024-31468	test	draw	export_control	federal_register	35	False	23719	ddb446e13342e989fcdf7c4239105c22faf5caa4c724f479abc6cc4e15941295	
+fr:2025-00704	test	draw	export_control	federal_register	35	False	21296	12ec1c7dc0424218b4c031c0cb50044da484cd8ebca747bd33154db2e950e973	
+fr:2026-14942	test	draw	export_control	federal_register	35	False	86122	a0fac2829383d7169903300ae1a979f7e53803f13b19a3fbed8a58013c146802	
+fr:2026-17231	test	draw	export_control	federal_register	35	False	9804	633f875d940d124e44f7f89ac16076056794a9c113827ab6bcba7a4c1637788c	
+fr:2026-22793	test	draw	export_control	federal_register	35	False	6440	66a60522dec02a92b29df92a5d4e88429af768fcf292b064ea69d6689d0d0768	
+fr:2025-03665	test	draw	ieepa	federal_register	28	True	20131	ac6b6cf159fe90b06b2e149497fdfd2e19c230d1c346376debf1fad240fd31fd	
+fr:2025-03728	test	draw	ieepa	federal_register	28	True	3051	4cb18b717f594498f2bc43771ed2e9736ae77c02c907a5b4d5cd3e4786744405	wh:2025-03-amendment-to-duties-to-address-the-flow-of-illicit-drugs-acr-a0406857
+fr:2025-03990	test	draw	ieepa	federal_register	28	True	3761	8234cc64f9d5136db51129656dfb3d027fa7e5e60e68ae7264d3aa0b51d4c1bb	wh:2025-03-amendment-to-duties-to-address-the-flow-of-illicit-drugs-acr-064f7619
+fr:2025-12962	test	draw	ieepa	federal_register	28	True	6341	aeb32d810abfd24af0395c3b342af76fb5579360fe044c1e49508831ed7df5e2	wh:2025-07-extending-the-modification-of-the-reciprocal-tariff-rates-a9436adb
+fr:2025-14999	test	draw	ieepa	federal_register	28	True	11229	df499d8329d5b0f63c97a532d4687b2ac6e3f2e0e36ced578535256ffe29180e	wh:2025-07-amendment-to-duties-to-address-the-flow-of-illicit-drugs-acr-d68dce78
+fr:2025-19825	test	draw	ieepa	federal_register	28	True	8719	1034047fd11e87d8a55e745f4acd37be471a3f541f849258dc46a1b13b9e4881	wh:2025-11-modifying-duties-addressing-the-synthetic-opioid-supply-chai-a1cde5a4
+fr:2025-21203	test	draw	ieepa	federal_register	28	True	12667	6766207dd023e414f4a488d0e7ed6b951155145dfb1a89cd21f24300619928c6	wh:2025-11-modifying-the-scope-of-the-reciprocal-tariff-with-respect-to-3ad21af0
+fr:2025-21417	test	draw	ieepa	federal_register	28	True	8856	535e7104e958bc97c374f3a20053687db1dbc41759ef371b8f00df2e82d1609a	wh:2025-11-modifying-the-scope-of-tariffs-on-the-government-of-brazil-c8a81ccb
+fr:2026-12670	test	draw	ieepa	federal_register	28	False	96700	46f9a957be9608775b09150c0634d826aeb137f6f7fc9d50fd82130501a396a7	
+wh:2025-02-progress-on-the-situation-at-our-northern-border-4364eae6	test	draw	ieepa	white_house	19	True	4516	1f3c8c9287dffc069a5bc73e371157356fb6c283b7be9d9d74994e232bc0b8ab	fr:2025-02478
+wh:2025-04-addressing-certain-tariffs-on-imported-articles-ca16146c	test	draw	ieepa	white_house	19	True	8974	945ca41a96406781a2365dff6b3011c16d98f3a453db2f628902c6b4e99784d8	fr:2025-07835
+wh:2025-04-amendment-to-recipricol-tariffs-and-updated-duties-as-applie-d7eed965	test	draw	ieepa	white_house	19	True	6195	a052e266b926025b75863ff60716c5042ecaf6bfde4104689f26dc1dbd4679cf	fr:2025-06378
+fr:2026-10398	test	draw	other	federal_register	2	True	9851	612f86c4b2be9b57fe38ca73006b5b0e931d5e21499bde767a984bc1a42cfd03	wh:2026-05-to-implement-certain-provisions-in-the-consolidated-appropri-d5c73d63
+fr:2026-21599	test	draw	other	federal_register	2	True	12082	e6d5cf6a7cfc7cbd3a0463dc2b5e707c7ca1f7d39e9fb3f134a5f39d7d860c09	wh:2026-10-implementing-the-lindsey-o-graham-sanctioning-russia-and-ira-ebe52dac
+wh:2025-12-to-implement-the-united-states-israel-agreement-on-trade-in-34527116	test	draw	other	white_house	2	True	19898	1a829ade534b0b7b03ea6829cee0b0686c40b05637bd28779c0c46a3481d7419	fr:2026-00245
+wh:2026-08-further-ensuring-affordable-beef-for-the-american-consumer-3a5e507a	test	draw	other	white_house	2	True	17488	ef323b837ab2705ee21f982902068ccf2d7339b3f6aba2193488d7c0b332a183	fr:2026-17842
+fr:2026-05170	test	draw	s201	federal_register	6	False	11625	c72f2470d5f503fd33c1354e0ab97f744b4434891721a9094e9746e0448a481b	
+fr:2026-10133	test	draw	s201	federal_register	6	False	12447	5d370f118312a1029fa8a6c34b32acee030a9db090a795f5993defff7ad43588	
+fr:2026-11471	test	draw	s201	federal_register	6	False	5280	d03cead3cdc89615d430dfe996e5a072f54327658dc29de552f214992baddaae	
+fr:2026-14602	test	draw	s201	federal_register	6	False	12673	4c68cecc46c6b70347de82a77332ddd9b77810aad8b74b149b5231ae453977ff	
+csms:70422566	test	draw	s232	csms	2	False	4599	3ac823eea3ed4ab5e6977ef05a30f96b0d754b352f05d8a9880d66dc907f7cca	
+csms:70580692	test	draw	s232	csms	2	False	13042	ab9c07f82da2d2b1c4950b21cc09ba12c70daf7d57a9d2a33ab6935973b7d4a9	
+fr:2025-06836	test	draw	s232	federal_register	32	True	12216	6afe52b62f1b6d602c161ac98a5693d8363d3aaaf26048531007d218363a7cc3	wh:2025-04-ensuring-national-security-and-economic-resilience-through-s-d87189f4
+fr:2025-10524	test	draw	s232	federal_register	32	True	14918	cf134d8ef40edee139d969bdfb4d5da7c46cfc39e9fe47592c30eca8014c3f0d	wh:2025-06-adjusting-imports-of-aluminum-and-steel-into-the-united-stat-52d05664
+fr:2025-13365	test	draw	s232	federal_register	32	True	7280	465eb4648ce60ff1f7a1b387d1f7006ea37088e1964f982ce3a72c2eaf82e017	
+fr:2026-15961	test	draw	s232	federal_register	32	True	11478	1b3ceea83c897f716c4ba40249d931ed104e5674706533033d59b463f1bdc513	
+fr:2026-19498	test	draw	s232	federal_register	32	True	36098	98f3a51de87e6cc9ffcdc1d891587686042ad6115a38baeda204ffd20c8e57ab	
+fr:2026-24863	test	draw	s232	public_inspection	1	False	17152	30c2c40c3970fa252494d7b61b74b68ec97de8c019ea6bcf778b6410433f42ef	
+wh:2025-04-amendments-to-adjusting-imports-of-automobiles-and-automobil-685c4ebd	test	draw	s232	white_house	6	True	14187	79e5350fb333fbb32a3632bb43ea79d64d942bd4be9b0b21bb443fb0b9472dee	fr:2025-07833
+wh:2025-09-adjusting-imports-of-timber-lumber-and-their-derivative-prod-f8970629	test	draw	s232	white_house	6	False	42204	9fdeab6cc9e959420686772d7519135599f03897489914fcd48b6f9c93bb2341	fr:2025-19482
+csms:70261629	test	draw	s301	csms	1	False	4180	fa44dfaa9ca62cf8270ea43942a399cd6ffbf9e112191241b2344f3a61b61d82	
+fr:2025-19839	test	draw	s301	federal_register	45	False	8593	82216cb329497cbe0c7feb94f7561d8779528eb9c9bb87cf477d119400f788ec	
+fr:2026-11296	test	draw	s301	federal_register	45	True	33089	ecdbdeac7e7fd0da1902eb45b6d6272e1b467d4538c5fdf9fc7814a12a97d0cc	
+ustr:2025-08-ustr-extends-certain-exclusions-china-section-301-tariffs-160d0515	test	draw	s301	ustr_press	23	False	691	1bb769d90ca388cd8392e6ed879bf058ecf82c33ebeeda0f848cbe988748e524	
+ustr:2025-11-ustr-suspension-action-section-301-investigation-chinas-targ-41ee9298	test	draw	s301	ustr_press	23	False	1429	97b425235c7870c28f7676442ba70e3377fb2e88fd605b25264e656a8edc7a54	
+ustr:2026-05-ustr-announces-section-301-investigation-vietnams-acts-polic-1479445d	test	draw	s301	ustr_press	23	False	3245	5f2590cc7a39629f479217d2373db0c1f89f160b761066acff9cf050b4127159	
+ustr:2026-06-ustr-makes-findings-and-proposes-action-60-section-301-inves-a02004a0	test	draw	s301	ustr_press	23	True	7219	4620c3cc3ef7b57f0020c92d9c2fcd8d9ccb8ec700d0a2b608a99cbf20ff2cce	
+ustr:2026-11-ustr-makes-determinations-and-proposes-actions-14-section-30-6145ff93	test	draw	s301	ustr_press	23	False	29983	01e6e29da5bd2c5cecb9f85614fb9a48815f8ce9408a0ffb800150f964c28f1e	
+wh:2025-01-america-first-trade-policy-43860a77	test	draw	s301	white_house	2	False	14916	e85425d7a7500d5b96db7bc8c0a382197fda0ebed54df150ed0c33c089fd3cf3	fr:2025-02032
+wh:2025-02-defending-american-companies-and-innovators-from-overseas-ex-6956c114	test	draw	s301	white_house	2	False	8830	7e47011859217eba7051a0a30759d5694f5ceb2c37b451909742d82d5b052c0d	fr:2025-03188
+csms:69941677	test	draw	s338	csms	2	False	1201	500d46bc9f6bfde28236cfa8301bb7db5c36e144e298267c451643520c8ec7a5	
+fr:2026-18839	test	draw	s338	federal_register	4	True	10761	31331a415fe6814c0ce18564855395a01df33a936720ea2e59759b06cd02a84a	wh:2026-09-modifying-the-scope-of-products-of-canada-subject-to-the-add-2d45a53b
+fr:2026-22292	test	draw	s338	federal_register	4	True	12107	0e226f733453feb0933518258c69d9aa8a30cd1d2d661361cda42dec4330c5df	wh:2026-10-further-modifying-the-scope-of-products-of-canada-subject-to-282b2780
+wh:2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146	test	draw	s338	white_house	4	False	11460	ec5f9af6b9647104fa2f7d10a9c78249c51e49589c10b61278357c45c49b6f5b	fr:2026-18837
+wh:2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993	test	draw	s338	white_house	4	False	12656	9f1089627ef5c37efbebfdd7a3eac9dcb8ce6893a127b269fc546833d84bfe0d	fr:2026-18836

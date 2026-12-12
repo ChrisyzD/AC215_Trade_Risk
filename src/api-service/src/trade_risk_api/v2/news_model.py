@@ -2,16 +2,18 @@
 news and the official record show when a forecast is issued.
 
 This file holds the features and the fitted model's arithmetic, so that training (scripts/forecast_train.py, on the
-backfilled history replayed by replay.py and on the record's own history) and serving cannot drift apart. Nothing
-here is served yet: a question's model replaces its base rate only once it has beaten it on the sealed test weeks
-(forecast_train.py says how that is judged), and forecast.py still prices every question from seed/base_rates.json.
+backfilled history replayed by replay.py and on the record's own history) and serving cannot drift apart. No
+probability from it is shown. Q1's weights order the user's reported-only news (user_measures.py, the fitted file in
+seed/news_model.json); a question's model replaces its base rate only once it has beaten it on the sealed test weeks
+(forecast_train.py says how that is judged), and until then forecast.py prices every question from
+seed/base_rates.json.
 
 `features` gives one forecast's signals:
 
-- the news, as odds.state() reads it, for a storyline at any stage: how many reports and sources, the last day's
-  reports and their growth, how long the storyline has run and has stood at its stage, whether a report claims a
-  later stage, whether the reports state a date (one within two weeks, one already passed) or a duty rate, and the
-  stage, kind and direction the reports give;
+- the news, for a storyline at any stage: how many reports and sources, the last day's reports and their growth, how
+  long the storyline has run and has stood at its stage, whether a report claims a later stage, whether the reports
+  state a date (one within two weeks, one already passed) or a duty rate, and the stage, kind and direction the
+  reports give;
 - the window, for the questions asked over several;
 - Q2, from the official record as it stood then: the measure's legal basis, whether it is decided, whether a start
   is set within the window or after it, the days to that start, and whether its text has an in-transit clause; for
@@ -68,8 +70,8 @@ def _days(a: datetime, b: datetime) -> float:
 
 
 def news(us: list[dict], t: datetime) -> dict[str, float]:
-    """The signals of a storyline's reports about a US measure seen by t. The same quantities as odds.state(), which
-    stops at storylines the reports call in force; a forecast is issued for those too, until the record agrees."""
+    """The signals of a storyline's reports about a US measure seen by t, at any stage: a forecast is issued for a
+    storyline its reports call in force too, until the record agrees."""
     seen = sorted((r for r in us if odds._t(r) <= t), key=odds._t)
     if not seen:
         return {}

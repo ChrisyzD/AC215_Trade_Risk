@@ -1,0 +1,423 @@
+{
+ "source": "official",
+ "built_at": "2026-12-10T03:01:06+00:00",
+ "as_of": "2026-12-01T06:00:00+00:00",
+ "news": {
+  "source": "seed",
+  "as_of": null,
+  "storylines": 0
+ },
+ "in_process": {
+  "total": 1,
+  "measures": 1,
+  "items": [
+   {
+    "measure_id": "adcvd-c-570-244",
+    "title": "Certain Wooden Fence Components (antidumping and countervailing duty)",
+    "instrument": "adcvd",
+    "instrument_label": "Antidumping / countervailing duty",
+    "countries": [
+     "CN"
+    ],
+    "all_partners": false,
+    "stage": "proposal",
+    "status": "active",
+    "in_force_evidence": null,
+    "passed_at": null,
+    "effective_at": null,
+    "ended_at": null,
+    "next_date": "2027-01-07T23:59:00+00:00",
+    "next_date_kind": "commerce_preliminary",
+    "next_date_label": "Commerce's preliminary determination due",
+    "passed_date": null,
+    "passed_date_kind": null,
+    "passed_date_label": null,
+    "due_date": "2026-11-30T12:00:00+00:00",
+    "due_date_kind": "itc_determination",
+    "due_date_label": "USITC determination due",
+    "due_date_note": "no notice printed yet",
+    "due_until": "2026-12-09T12:00:00+00:00",
+    "documents": [
+     {
+      "date": "2026-11-06",
+      "source_label": "Federal Register",
+      "title": "Certain Wooden Fence Components From the People's Republic of China: Initiation of Countervailing Duty Investigation",
+      "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-11-06",
+      "source_label": "Federal Register",
+      "title": "Certain Wooden Fence Components From the People's Republic of China: Initiation of Less-Than-Fair-Value Investigation",
+      "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22763/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-10-20",
+      "source_label": "Federal Register",
+      "title": "Wooden Fence Pickets From China; Revised Schedule for the Subject Investigations",
+      "url": "https://www.federalregister.gov/documents/2026/10/21/2026-21504/wooden-fence-pickets-from-china-revised-schedule-for-the-subject-investigations",
+      "stage": "procedural"
+     },
+     {
+      "date": "2026-09-28",
+      "source_label": "Federal Register",
+      "title": "Wooden Fence Pickets From China; Institution of Antidumping and Countervailing Duty Investigations and Scheduling of Preliminary Phase Investigations",
+      "url": "https://www.federalregister.gov/documents/2026/09/29/2026-19875/wooden-fence-pickets-from-china-institution-of-antidumping-and-countervailing-duty-investigations",
+      "stage": "proposal"
+     },
+     {
+      "date": "2026-09-24",
+      "source_label": "USITC",
+      "title": "Petition filed; ITC investigation instituted",
+      "url": "https://ids.usitc.gov/case/8412/investigation/9005",
+      "stage": "proposal"
+     }
+    ],
+    "n_documents": 5,
+    "as_of": "2026-12-01T06:00:00+00:00",
+    "product": "Certain Wooden Fence Components",
+    "rates": [],
+    "read": {
+     "read_by": "model",
+     "model": "gemini-3.8-flash",
+     "prompt": "reading-v4",
+     "fingerprint": "a9c6e05c9afe2b46",
+     "rates": [],
+     "countries": [],
+     "dates": {
+      "ahead": [
+       {
+        "kind": "comments_close",
+        "date": "2026-12-03",
+        "time": "5:00 p.m. ET",
+        "what": "scope rebuttal comments deadline",
+        "quote": "Any rebuttal comments, which may include factual information, and should also be limited to public information, must be filed by 5:00 p.m. ET on December 3, 2026",
+        "doc_id": "fr:2026-22764",
+        "date_of_document": "2026-11-06",
+        "measure_id": "adcvd-c-570-244",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+        "read_by": "model"
+       }
+      ],
+      "starts": [
+       {
+        "kind": "effective",
+        "date": "2026-11-03",
+        "time": "",
+        "what": "Applicable date of initiation",
+        "quote": "DATES: Applicable November 3, 2026.",
+        "doc_id": "fr:2026-22764",
+        "date_of_document": "2026-11-06",
+        "measure_id": "adcvd-c-570-244",
+        "source_label": "Federal Register",
+        "url": "https://www.federalregister.gov/documents/2026/11/09/2026-22764/certain-wooden-fence-components-from-the-peoples-republic-of-china-initiation-of-countervailing-duty",
+        "read_by": "model"
+       }
+      ],
+      "ends": [],
+      "more": 8
+     },
+     "review": []
+    },
+    "headings": [
+     "4404",
+     "4407",
+     "4421"
+    ],
+    "n_headings": 3,
+    "n_headings_shared": 0,
+    "changed_at": "2026-11-20T12:00:00+00:00",
+    "cbp": null,
+    "match": {
+     "goods": "hs4",
+     "headings": [
+      "4421"
+     ],
+     "lane": {
+      "good": "wooden fence components",
+      "use": "resale",
+      "origin": "CN",
+      "dest": "US",
+      "side": "buy"
+     }
+    },
+    "also": [],
+    "landed": null,
+    "questions": [
+     {
+      "question": "q2",
+      "text": "In force by 26 Jan 2027",
+      "window_days": 56,
+      "issued_at": "2026-12-01T06:00:00+00:00",
+      "due": "2027-02-02T06:00:00+00:00",
+      "by": "2027-01-26T06:00:00+00:00",
+      "p": 0.024,
+      "word": "Very unlikely",
+      "k": 189,
+      "n": 7929,
+      "m": 244,
+      "few": false,
+      "cell": "q2|adcvd|proposal|none|56",
+      "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": "base_rate",
+      "measure_id": "adcvd-c-570-244",
+      "measure_title": "Certain Wooden Fence Components from China (countervailing duty)",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": 0.0238
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "adcvd-c-570-244",
+       "instrument_official": "adcvd",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2027-01-26T06:00:00+00:00"
+      },
+      "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+      "said": "244 measures have stood at this step since 2025; in 189 of their 7,929 weeks there, the measure was in force within 8 weeks.",
+      "enough": true
+     },
+     {
+      "question": "q2",
+      "text": "In force by 23 Feb 2027",
+      "window_days": 84,
+      "issued_at": "2026-12-01T06:00:00+00:00",
+      "due": "2027-03-02T06:00:00+00:00",
+      "by": "2027-02-23T06:00:00+00:00",
+      "p": 0.083,
+      "word": "Very unlikely",
+      "k": 631,
+      "n": 7608,
+      "m": 234,
+      "few": false,
+      "cell": "q2|adcvd|proposal|none|84",
+      "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+      "priced_by": "base_rate",
+      "measure_id": "adcvd-c-570-244",
+      "measure_title": "Certain Wooden Fence Components from China (countervailing duty)",
+      "baselines": {
+       "official_date": 0.0,
+       "instrument_stage_rate": 0.0829
+      },
+      "event": {
+       "kind": "q2",
+       "measure_id": "adcvd-c-570-244",
+       "instrument_official": "adcvd",
+       "stage": "proposal",
+       "start_at_issue": null,
+       "by": "2027-02-23T06:00:00+00:00"
+      },
+      "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+      "said": "234 measures have stood at this step since 2025; in 631 of their 7,608 weeks there, the measure was in force within 12 weeks.",
+      "enough": true
+     }
+    ],
+    "storylines": [],
+    "n_storylines": 0,
+    "reports": 0,
+    "cases": [
+     {
+      "measure_id": "adcvd-c-570-244",
+      "title": "Certain Wooden Fence Components from China (countervailing duty)",
+      "countries": [
+       "CN"
+      ],
+      "stage": "proposal",
+      "passed_at": null,
+      "effective_at": null,
+      "next_date": "2027-01-07T23:59:00+00:00",
+      "next_date_kind": "commerce_preliminary",
+      "next_date_label": "Commerce's preliminary determination due",
+      "passed_date": null,
+      "passed_date_kind": null,
+      "passed_date_label": null,
+      "due_date": "2026-11-30T12:00:00+00:00",
+      "due_date_kind": "itc_determination",
+      "due_date_label": "USITC determination due",
+      "due_date_note": "no notice printed yet",
+      "due_until": "2026-12-09T12:00:00+00:00",
+      "n_documents": 5,
+      "kind": "CVD",
+      "landed": null,
+      "questions": [
+       {
+        "question": "q2",
+        "text": "In force by 26 Jan 2027",
+        "window_days": 56,
+        "issued_at": "2026-12-01T06:00:00+00:00",
+        "due": "2027-02-02T06:00:00+00:00",
+        "by": "2027-01-26T06:00:00+00:00",
+        "p": 0.024,
+        "word": "Very unlikely",
+        "k": 189,
+        "n": 7929,
+        "m": 244,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|56",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-c-570-244",
+        "measure_title": "Certain Wooden Fence Components from China (countervailing duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0238
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-c-570-244",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2027-01-26T06:00:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "244 measures have stood at this step since 2025; in 189 of their 7,929 weeks there, the measure was in force within 8 weeks.",
+        "enough": true
+       },
+       {
+        "question": "q2",
+        "text": "In force by 23 Feb 2027",
+        "window_days": 84,
+        "issued_at": "2026-12-01T06:00:00+00:00",
+        "due": "2027-03-02T06:00:00+00:00",
+        "by": "2027-02-23T06:00:00+00:00",
+        "p": 0.083,
+        "word": "Very unlikely",
+        "k": 631,
+        "n": 7608,
+        "m": 234,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|84",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-c-570-244",
+        "measure_title": "Certain Wooden Fence Components from China (countervailing duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0829
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-c-570-244",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2027-02-23T06:00:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "234 measures have stood at this step since 2025; in 631 of their 7,608 weeks there, the measure was in force within 12 weeks.",
+        "enough": true
+       }
+      ]
+     },
+     {
+      "measure_id": "adcvd-a-570-243",
+      "title": "Certain Wooden Fence Components from China (antidumping duty)",
+      "countries": [
+       "CN"
+      ],
+      "stage": "proposal",
+      "passed_at": null,
+      "effective_at": null,
+      "next_date": "2027-03-23T23:59:00+00:00",
+      "next_date_kind": "commerce_preliminary",
+      "next_date_label": "Commerce's preliminary determination due",
+      "passed_date": null,
+      "passed_date_kind": null,
+      "passed_date_label": null,
+      "due_date": "2026-11-30T12:00:00+00:00",
+      "due_date_kind": "itc_determination",
+      "due_date_label": "USITC determination due",
+      "due_date_note": "no notice printed yet",
+      "due_until": "2026-12-09T12:00:00+00:00",
+      "n_documents": 5,
+      "kind": "AD",
+      "landed": null,
+      "questions": [
+       {
+        "question": "q2",
+        "text": "In force by 26 Jan 2027",
+        "window_days": 56,
+        "issued_at": "2026-12-01T06:00:00+00:00",
+        "due": "2027-02-02T06:00:00+00:00",
+        "by": "2027-01-26T06:00:00+00:00",
+        "p": 0.024,
+        "word": "Very unlikely",
+        "k": 189,
+        "n": 7929,
+        "m": 244,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|56",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-a-570-243",
+        "measure_title": "Certain Wooden Fence Components from China (antidumping duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0238
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-a-570-243",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2027-01-26T06:00:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "244 measures have stood at this step since 2025; in 189 of their 7,929 weeks there, the measure was in force within 8 weeks.",
+        "enough": true
+       },
+       {
+        "question": "q2",
+        "text": "In force by 23 Feb 2027",
+        "window_days": 84,
+        "issued_at": "2026-12-01T06:00:00+00:00",
+        "due": "2027-03-02T06:00:00+00:00",
+        "by": "2027-02-23T06:00:00+00:00",
+        "p": 0.083,
+        "word": "Very unlikely",
+        "k": 631,
+        "n": 7608,
+        "m": 234,
+        "few": false,
+        "cell": "q2|adcvd|proposal|none|84",
+        "similar": "antidumping and countervailing measures proposed, with no start set (weekly, from 2025 on)",
+        "priced_by": "base_rate",
+        "measure_id": "adcvd-a-570-243",
+        "measure_title": "Certain Wooden Fence Components from China (antidumping duty)",
+        "baselines": {
+         "official_date": 0.0,
+         "instrument_stage_rate": 0.0829
+        },
+        "event": {
+         "kind": "q2",
+         "measure_id": "adcvd-a-570-243",
+         "instrument_official": "adcvd",
+         "stage": "proposal",
+         "start_at_issue": null,
+         "by": "2027-02-23T06:00:00+00:00"
+        },
+        "step": "Antidumping or countervailing case before Commerce's final determination, no start set",
+        "said": "234 measures have stood at this step since 2025; in 631 of their 7,608 weeks there, the measure was in force within 12 weeks.",
+        "enough": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "in_force": {
+  "total": 0,
+  "measures": 0,
+  "items": []
+ },
+ "unconfirmed": {
+  "total": 0,
+  "items": []
+ }
+}

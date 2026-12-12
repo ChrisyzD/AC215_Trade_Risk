@@ -71,8 +71,10 @@ src/deployment/k8s/k8s.sh scale api-service 2    # back down; the extra pods ter
 
 Autopilot adds nodes when the new pods do not fit (the pods show `Pending` for a minute or two), and removes them once
 they are idle. Both apps can scale freely: the web app is static, and the API's `/v2` routes, which the web app uses,
-keep no state between requests. The older `/profiles` routes keep profiles in each pod's memory, so with several
-replicas a profile is found only by the pod that created it. A deploy resets the replica counts to those in `base/`.
+keep no state in a pod between requests: Check a report's runs, which the page polls, are in the verify bucket that
+every API pod mounts, so a run started on one pod is read on any other. The older `/profiles` routes keep profiles in
+each pod's memory, so with several replicas a profile is found only by the pod that created it. A deploy resets the
+replica counts to those in `base/`.
 
 ## Credentials
 
@@ -81,7 +83,8 @@ replicas a profile is found only by the pod that created it. A deploy resets the
   project (objects inside the cluster, not the cluster itself, IAM or RBAC) and `roles/artifactregistry.writer` on the
   `trade-risk` repository. No key is stored anywhere.
 - **The API's pods** act as their Kubernetes service account `api-service`, granted roles directly through Workload
-  Identity Federation for GKE (no Google service account, no key): `roles/storage.objectViewer` on the serving bucket
+  Identity Federation for GKE (no Google service account, no key): `roles/storage.objectViewer` on the serving bucket,
+  `roles/storage.objectUser` on the verify bucket (Check a report's runs, mounted at `/verify`)
   and `roles/aiplatform.user` on the project, for Gemini (reading a visitor's description) and the tuned relevance
   model (judging the news for them). Past `API_DAY_BUDGET_USD` ($1.50 a day per pod) the rule-based paths answer.
 - **The web app's pods** have no GCP identity.

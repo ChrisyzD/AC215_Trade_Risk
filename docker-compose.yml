@@ -614,6 +614,11 @@ services:
       - API_FORECAST_DIR=/forecasts
       # What the API's own model calls may cost in one UTC day; past it the rule-based paths answer (spend.py)
       - API_DAY_BUDGET_USD=${API_DAY_BUDGET_USD:-3}
+      # The verify agent (/v2/verify, the page /verify): its runs and its cost ledger are written here, so its own
+      # daily cap survives a restart. It calls Gemini on Vertex AI's "us" endpoint (config.VERIFY_LOCATION).
+      - API_VERIFY_DIR=/verify
+      - API_VERIFY_DAY_USD=${API_VERIFY_DAY_USD:-3}
+      - API_VERIFY_DAY_RUNS=${API_VERIFY_DAY_RUNS:-200}
       # 1 on a Compute Engine VM, where credentials come from the metadata server (config.adc_available)
       - API_ASSUME_ADC=${API_ASSUME_ADC:-}
     ports:
@@ -623,6 +628,7 @@ services:
       - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
       - ${PIPELINE_DATA_DIR:-./data}/official:/official:ro
       - ${PIPELINE_DATA_DIR:-./data}/forecasts:/forecasts:ro
+      - ${PIPELINE_DATA_DIR:-./data}/verify:/verify  # written by the API: the verify agent's runs and ledger
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m
     networks:

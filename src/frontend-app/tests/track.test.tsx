@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { rangeText } from "../src/pages/TrackRecordPage";
+import { NewsTrackRecord, rangeText } from "../src/components/NewsTrackRecord";
 import type { NewsTrack, NewsTrackItem, NewsTrackQuestion, NewsTrackScores } from "../src/types";
 import { renderAt, stubApi } from "./helpers";
 
@@ -83,10 +83,24 @@ function serve(news: NewsTrack | ((path: string) => NewsTrack)) {
   });
 }
 
-describe("the track record of the forecasts on the news", () => {
+describe("the Track Record page", () => {
+  it("shows the duty cases' backtest alone: the forecasts on the news are off the page", async () => {
+    const calls = serve(track());
+    renderAt("/track-record", null);
+    expect(await screen.findByRole("heading", { level: 1, name: /US anti-dumping and countervailing duty cases, 2020 to 2024/ })).toBeTruthy();
+    expect(document.getElementById("duty-cases")).toBeTruthy();
+    expect(await screen.findByText("How often numbers like this are right")).toBeTruthy();
+    expect(screen.queryByText(/Every forecast we make on the news/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Each forecast" })).toBeNull();
+    expect(calls.some((c) => c.path.startsWith("/v2/track-record/news"))).toBe(false);      // not asked for either
+  });
+});
+
+// Not on any page since PLAN_V2's step 1; the section is kept (components/NewsTrackRecord.tsx) and so are its tests.
+describe("the track record of the forecasts on the news (kept, not mounted)", () => {
   it("counts each question beside its baselines, and lists every forecast with its outcome and documents", async () => {
     const calls = serve((p) => (p.includes("question=q2") ? track({ total: 1, items: [POLY] }) : track()));
-    renderAt("/track-record", null);
+    render(<NewsTrackRecord />);
     expect(await screen.findByRole("heading", { name: "Every forecast we make on the news, and how it came out." })).toBeTruthy();
     expect(screen.getByText(/issued on 1 day, on 1 measure and 3 news storylines\. 2 settled: 1 came true, 1 did not\./)).toBeTruthy();
     expect(screen.getByText(/\(4 shown in all\)/)).toBeTruthy();
@@ -114,17 +128,13 @@ describe("the track record of the forecasts on the news", () => {
     await userEvent.click(within(screen.getByRole("group", { name: "Question" })).getByRole("button", { name: "Official to collected" }));
     await waitFor(() => expect(calls.some((c) => c.path.includes("question=q2"))).toBe(true));
     await waitFor(() => expect(screen.queryByText("Graham sanctions bill")).toBeNull());
-
-    // the duty cases' backtest stays at the bottom, as of its own date
-    expect(await screen.findByRole("heading", { name: /US anti-dumping and countervailing duty cases, 2020 to 2024/ })).toBeTruthy();
-    expect(document.getElementById("duty-cases")).toBeTruthy();
   });
 
   it("says when nothing has come due yet, and pages through a long log", async () => {
     const calls = serve((p) => track({ settled: 0, happened: 0, did_not_happen: 0, not_due: 70, total: 70,
       offset: Number(new URLSearchParams(p.split("?")[1]).get("offset") ?? 0),
       items: [item({ outcome: "not_due", y: null, settled_at: null, result: "Due 1 Jan 2027", documents: [] })] }));
-    renderAt("/track-record", null);
+    render(<NewsTrackRecord />);
     expect(await screen.findByText(/None has come due yet: the first does on 1 Jan 2027\. For the first months/)).toBeTruthy();
     const pages = screen.getByRole("navigation", { name: "Pages of forecasts" });
     expect(within(pages).getByRole("button", { name: "Previous" })).toBeDisabled();
@@ -135,7 +145,7 @@ describe("the track record of the forecasts on the news", () => {
 
   it("says so where no forecast log is served", async () => {
     serve(track({ source: "none", ...NONE, days: 0, first_issued: null, items: [], total: 0 }));
-    renderAt("/track-record", null);
+    render(<NewsTrackRecord />);
     expect(await screen.findByText(/No forecast log is served here yet/)).toBeTruthy();
   });
 

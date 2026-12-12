@@ -93,6 +93,9 @@ OFFICIAL_CHECK_S = float(os.environ.get("API_OFFICIAL_CHECK_S", "60"))   # how o
 FORECAST_DIR = os.environ.get("API_FORECAST_DIR") or None
 FORECAST_CHECK_S = float(os.environ.get("API_FORECAST_CHECK_S", "60"))   # how often the track record looks for new files
 BASE_RATES_PATH = Path(os.environ.get("API_BASE_RATES") or SERVICE_DIR / "seed" / "base_rates.json").expanduser()
+# The fitted news model (v2/news_model.py). Only its Q1 weights are read, to order the reported-only news of
+# POST /v2/official (v2/user_measures.py); no probability from it is shown, logged or settled
+NEWS_MODEL_PATH = Path(os.environ.get("API_NEWS_MODEL") or SERVICE_DIR / "seed" / "news_model.json").expanduser()
 # Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
 FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
 
@@ -154,3 +157,28 @@ ALERT_PROB_THRESHOLD = 0.50
 # in force are excluded from calibration statistics.
 ELIGIBLE_STAGES = ("rumor", "proposal")
 CALIBRATION_BINS = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
+
+# --- The verify agent (v2/verify.py, docs/official-verification/PLAN_VERIFY.md) ----------------------------------
+# A run is a few Gemini calls on Vertex AI (never the API key) and, for a link, one fetch of the page. Runs and their
+# cost are kept on disk under VERIFY_DIR, so the daily cap survives a restart.
+VERIFY_DIR = Path(os.environ.get("API_VERIFY_DIR") or SERVICE_DIR / "data" / "verify").expanduser()
+VERIFY_MODEL = os.environ.get("API_VERIFY_MODEL", "gemini-3.8-flash")       # layer 3's quality profile
+# The "us" multi-region endpoint, not GOOGLE_CLOUD_LOCATION's global one: a person waits for this answer, and on
+# 2026-12-06 global calls took 2 to 60 seconds (with gateway timeouts) where "us" took 1.5 to 3.5. It costs 10% more.
+VERIFY_LOCATION = os.environ.get("API_VERIFY_LOCATION", "us")
+VERIFY_TURNS = int(os.environ.get("API_VERIFY_TURNS", "8"))                 # model calls in one run, at most
+VERIFY_RUN_USD = float(os.environ.get("API_VERIFY_RUN_USD", "0.25"))        # ... and what they may cost
+VERIFY_RUN_SECONDS = float(os.environ.get("API_VERIFY_RUN_SECONDS", "150"))
+VERIFY_DAY_USD = float(os.environ.get("API_VERIFY_DAY_USD", "3"))           # per UTC day, all runs
+VERIFY_DAY_RUNS = int(os.environ.get("API_VERIFY_DAY_RUNS", "200"))
+VERIFY_REUSE_H = float(os.environ.get("API_VERIFY_REUSE_H", "6"))           # the same link or text: the stored answer
+VERIFY_WORKERS = int(os.environ.get("API_VERIFY_WORKERS", "2"))             # runs at a time
+VERIFY_QUEUE = int(os.environ.get("API_VERIFY_QUEUE", "8"))                 # runs waiting, at most
+# the report's rate, start and stage beside the record's: shown only while the hand check in
+# tests/eval/verify/README.md holds (docs/official-verification/PLAN_VERIFY.md, "How it is judged")
+VERIFY_COMPARE = os.environ.get("API_VERIFY_COMPARE", "1") not in ("0", "false", "off")
+# The one page a run may fetch, with the processor's user agent (src/data-processor config.FETCH_UA)
+FETCH_UA = "Mozilla/5.0 (compatible; TradeRiskWeekly/0.1; AC215 academic research)"
+FETCH_ROBOTS_AGENT = "TradeRiskWeekly"
+FETCH_TIMEOUT_S = float(os.environ.get("API_FETCH_TIMEOUT_S", "10"))
+FETCH_MAX_BYTES = int(os.environ.get("API_FETCH_MAX_BYTES", "2000000"))

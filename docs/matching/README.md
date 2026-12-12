@@ -1,8 +1,8 @@
 # Personalised news: from a user's words to the storylines that move their business
 
 A user describes their business in one sentence. The app returns the few trade news storylines that affect it. Each
-storyline comes as a card that says what happened and why it matters to them, how likely the next stage is within
-their planning window, and what an experienced trader would check.
+storyline comes as a card that says what happened and why it matters to them, where it stands in the US official
+record and what comes next, and what an experienced trader would check.
 
 This page is the entry point. The design and every rule are in [SPEC.md](SPEC.md). How the relevance model was
 trained is in [src/relevance-tuner](../../src/relevance-tuner/README.md).
@@ -19,7 +19,7 @@ Canada. Next big order ships in about 6 weeks."*
 | 3. Recall | Fixed rules, no model call: does a story hit a lane, and in which direction? | `v2/matching.py` (`recall`) | 974 stories → 139 |
 | 4. Storylines | Reports of one event are merged; events of one development are linked (another stage, or the same chokepoint or country pair as layer 3 read it) | `v2/storylines.py` | 139 → 46 storylines; 24 go on |
 | 5. Judge | The fine-tuned model reads (user card, story card) and answers relevance, urgency, what it touches, why | `v2/stories.py` (`for_user`, `judge`) | 24 → 4 shown |
-| 6. How likely | Whether the storyline is more or less likely than usual to reach its next stage within a week, what that rating went on to do, and why | `v2/odds.py`, `seed/odds.json` | "Much more likely than usual to go from adopted to in force within a week" |
+| 6. What happens next | The official record's stage of the measure the storyline is linked to, its documents and next official date, or "No official document yet"; then the questions the official record will settle | `v2/official.py`, `v2/forecast.py`, `seed/base_rates.json` | "Official: decided", "Commerce's final determination due 24 September" |
 | 7. Checks | 2–4 trader checks, picked by the lane, the direction and the stage | `v2/playbook.py` | "Map open orders by customs-entry date" |
 
 **What a lane is.** It is one good flowing from one country to another, with the user at one end of it. News matters
@@ -44,11 +44,13 @@ src/api-service/
     matching.py      steps 2-3: lanes, direction rules, recall
     storylines.py    step 4: interim clustering, in the event-clustering contract (STUDENT_ASSIGNMENTS / RELATED_EVENT)
     stories.py       step 5: shortlist (one story per storyline, route news capped), the tuned model, the card
-    odds.py          step 6: next-stage odds (daily hazard, logistic regression)
+    official.py      step 6: the storyline's link to the official record (`link`, `view`)
+    forecast.py      step 6: the questions the official record settles, priced from seed/base_rates.json
+    odds.py          the stage ladder and the stage two reports confirm (all that is left of the one-week odds)
     playbook.py      step 7: trader checks
     routes.py        the endpoints below
-  seed/odds.json     the fitted odds model
-  scripts/           recall_eval.py, parse_eval.py, odds_train.py, hist2024.sh
+  seed/base_rates.json  how often past cases like this one went on (seed/README.md)
+  scripts/           recall_eval.py, parse_eval.py, base_rates.py, hist2024.sh
   tests/             test_matching.py, test_read.py, test_stories.py, test_odds.py; eval/profiles_eval.jsonl
 src/relevance-tuner/ the fine-tuned judge: data, teacher labels, Vertex AI tuning, evaluation
 src/frontend-app/    News page (cards) and How-it-works page (one request taken apart)
@@ -89,12 +91,12 @@ curl -s localhost:8000/v2/explain -H 'content-type: application/json' \
 |---|---|---|
 | Reading the user | `uv run python scripts/parse_eval.py` | `tests/eval/profiles_eval.jsonl` (20 sentences) |
 | Recall | `uv run python scripts/recall_eval.py` | the relevance tuner's teacher labels |
-| Odds | `uv run --with scikit-learn python scripts/odds_train.py --train <stories.jsonl> --C 0.15 --out seed/odds.json` | stories built by `scripts/hist2024.sh` |
+| What happens next | `scripts/base_rates.py`; the news model: `scripts/forecast_step6.sh` | the official record and the 2026 backfill ([PLAN.md](../official-verification/PLAN.md), steps 3 and 6) |
 | The judge | see [src/relevance-tuner](../../src/relevance-tuner/README.md) | one week of layer 3, 300 synthetic users |
 
-`scripts/hist2024.sh` rebuilds the odds' training data: one month of 2024 GDELT (2024-09-10 to 10-10) through layers
-1–3. Run each step with `plan` first. It cost about $123 (layer 2 ≈ $29, layer 3 ≈ $94). The data is not committed.
-2025 is the team's sealed test period and is not used.
+`scripts/hist2024.sh` is the record of how the one-week odds' training data was built: one month of 2024 GDELT
+(2024-09-10 to 10-10) through layers 1–3, about $123 (layer 2 ≈ $29, layer 3 ≈ $94). The odds were removed in step 7
+of PLAN.md (2026-12-09); nothing reads that data now. 2025 is the team's sealed test period and is not used.
 
 ## Results
 
@@ -104,8 +106,6 @@ curl -s localhost:8000/v2/explain -H 'content-type: application/json' \
 | Recall of teacher-relevant news (random pairs) | 24.5% | 91.2% (precision 15% → 37%) |
 | Judge: agreement with the teacher (unseen days and users) | 0.894 (untuned, full guideline) | 0.946 |
 | Judge: false alarms (of 872 "none") | 72 | 14 |
-| How likely: 7-day Brier skill vs the stage's usual rate (last 10 days held out) | — | +16% |
-| How likely: storylines rated "much more likely than usual" that moved within a week (rated by a model that had not seen them) | — | 66 of 543 (1 in 8); all ratings: 127 of 8,652 (1 in 68) |
 
 ## How good is the storyline grouping
 
@@ -170,7 +170,7 @@ after that: 0.92. On the seed, 435 storylines became 319, and the Hormuz crisis 
 
 The event rule was not changed. It still splits (recall 0.26 and 0.42). On the held-out set its precision is 0.63:
 the annotator separated "Iran proposes" from "Trump rejects" where the rule, on shared words, put them together.
-Events matter less to the user than storylines (a card is a storyline), but the stage ladder and the odds read them.
+Events matter less to the user than storylines (a card is a storyline), but the stage ladder reads them.
 
 ### Limits
 
@@ -187,55 +187,34 @@ Events matter less to the user than storylines (a card is a storyline), but the 
 
 `tests/test_storylines_eval.py` holds today's scores on both sets as a floor.
 
-## How likely is the next stage
+## What happens next
 
-A policy storyline climbs a ladder: rumoured, proposed, adopted, in force. The card says how likely the next step is
-within a week. It does not print a percentage.
+The card no longer rates how likely the next stage is within a week. That rating (the one-week odds, a model fitted
+on one month of 2024 GDELT) was replaced in step 3 of [PLAN.md](../official-verification/PLAN.md) and removed in its
+step 7 (2026-12-09); its account is in this file's history.
 
-Why not. In the month of 2024 the model is fitted on, about 1 storyline in 68 moves up within a week. The first
-version printed the model's probability for the user's own horizon ("68% within 8 weeks"). Checked on days the model
-had not seen, the storylines it gave about 26% for a week moved 11% of the time (9 cases), each higher bin held one
-or two cases, and nothing in a month of data can check eight weeks. The number looked exact and was not.
+What a card says now comes from the US official record:
 
-What the data does support is an ordering. So the card gives three things, each of which can be traced:
+- **Where it stands.** A storyline linked to an official measure takes its stage from the record (`stage_source:
+  "official"`) and lists the measure's documents; one with no link says "No official document yet". The link is
+  rules only, on evidence in the reports themselves (`v2/official.py`; PLAN.md step 2).
+- **What comes next.** The measure's next official date, a date that passed with no document, and one that is due
+  with no notice printed yet ([PLAN_V2.md](../official-verification/PLAN_V2.md), step 3).
+- **What may happen.** The questions of step 3 of PLAN.md, each settled later by official documents: Q2 (in force
+  within 8 or 12 weeks) for a linked measure in process, and for a reported-only storyline one sentence of history,
+  "k of n reports like this got an official document within 90 days" (PLAN_V2.md, step 1). Their probabilities are
+  base rates of past cases (`seed/base_rates.json`); whether a model replaces Q2's base rate waits for the test of
+  PLAN.md's step 6.
 
-1. **A band**, from the model's probability over the stage's usual rate (`odds.BANDS`: much more likely than usual at
-   3 times or more, more likely at 1.5, about as likely, less likely below two thirds). The cuts are round numbers,
-   fixed before the record below was computed.
-2. **What that rating went on to do.** Every storyline is rated by a model fitted without it (five folds, by
-   storyline), on each day whose following week is inside the month:
-
-   | Rating | Times given | Moved within the week | |
-   |---|---|---|---|
-   | Much more likely than usual | 543 | 66 | 1 in 8 |
-   | More likely than usual | 656 | 21 | 1 in 31 |
-   | About as likely as usual | 1,375 | 17 | 1 in 81 |
-   | Less likely than usual | 6,078 | 23 | 1 in 264 |
-   | All | 8,652 | 127 | 1 in 68 |
-
-   The card quotes its band's row, and says how many times as often as usual that is. That multiple comes from this
-   table, not from the model.
-3. **Why**, as the signals that set this storyline apart from a typical one at its stage, each with the fact behind
-   it: reports in the last 24 hours against the day before, reports and sources so far, a stated effective date, a
-   report that already says the next stage (quoted), and how long it has sat at this stage. A signal is named when
-   it multiplies the model's daily odds by 1.25 or more either way (`odds.FACTORS`); the card shows the direction and
-   the fact, not the multiple.
-
-Out of time (fitted on the first 21 days, scored on the last 10): 7-day Brier skill against the stage's usual rate
-+16%, and the same rising order across the bands (0.4%, 2.3%, 7.5%, 14%; 16 moves in 1,797 ratings).
-
-The model was refitted because the storyline grouping changed: a storyline now holds more reports, and the first
-model had learnt its report counts on the old, smaller ones. "What a trader would look at" reads the band: only "much
-more likely than usual" turns the advice from "no need to move orders yet" to "map your open orders".
-
-A storyline with no ladder (a disruption, or a measure already in force) gets no likelihood: nothing in the data says
-how a disruption ends. Its card says whether it is being written about more or less than yesterday, with both counts.
+A storyline with no ladder (a disruption) gets no question. Its card says whether it is being written about more
+or less than yesterday, with both counts.
 
 ## Known limits
 
-- **How likely.** One month of 2024 and 127 moves. The bands are checked; a percentage is not, and no horizon beyond
-  a week is. Ratings are per storyline per day, so one storyline counts several times. A storyline the grouping got
-  wrong is rated on reports that are not all its own.
+- **What happens next.** It rests on the link to the official record, measured against blind labels in
+  `src/api-service/tests/eval/links/` (on the two test sets, precision 0.69 and 0.67, recall 0.69 and 0.77 over
+  storyline pairs), and on base rates of past cases. The news model behind the questions is validated in step 6 of
+  PLAN.md, where its limits are.
 - **Storylines.** Scored on 81 labelled stories (below), the grouping rules almost never put different events
   together, and they split one development into many storylines: 19 reports of one day's fighting around the Strait
   of Hormuz became 11 storylines. On the two-day export they were also seen to chain different measures between the
