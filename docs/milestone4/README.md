@@ -19,7 +19,7 @@ path.
 | CI: build, lint and test on every push and pull request | [ci.yml](../../.github/workflows/ci.yml) | Done; green on every merge into `milestone4` |
 | Unit, integration and system tests; coverage of at least 50%, reported in CI | [testing.md](testing.md) | Done; lowest Python service 65% (model-training), API 93% |
 | Test documentation: tools and how to run the tests locally | [testing.md](testing.md) | Done |
-| TF presentation (15 minutes, slides) | [ms4-deck.html](ms4-deck.html), 11 slides | Draft |
+| TF presentation (15 minutes, slides) | The team's Google Slides deck (not kept in the repository) | Done |
 
 Still to do: the whole team goes through the slides and the repository (the TF asks everyone about every part).
 PR #27 is merged.
