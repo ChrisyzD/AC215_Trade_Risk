@@ -226,6 +226,32 @@ def test_catching_up_an_earlier_day_counts_toward_the_day(clean, monkeypatch):
     assert f.run()["usd"] == 0                                       # nothing new to pay for: a spent budget does not stop it
 
 
+def test_what_a_stopped_run_paid_counts_toward_the_day(clean, monkeypatch):
+    """2026-12-08: a day was caught up for $6.61, the next step did not fit $12 and the run stopped. The $6.61 was in
+    no line of batches.jsonl, so the next try started from zero and the day ended over its limit."""
+    price = config.PRICES["gemini-3.8-flash"]
+    monkeypatch.setattr(config, "PRICES", {"gemini-3.8-flash": {k: v * 1000 for k, v in price.items()}})
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 14.0)         # Monday's 2 calls fit ($13.43 planned, $8.10 paid)
+    _batch(clean, MON + AM, [(TRADE, "a.com")])
+    _batch(clean, MON + PM, [(PORT, "c.com")])
+    _batch(clean, TUE + AM, [(GRAIN, "d.com")])
+    f = Fakes()
+    with pytest.raises(SystemExit, match="day budget: layer 3 of 20261020 .*8.10 of .14.00 is spent"):
+        f.run()                                                      # Monday caught up; Tuesday's call does not fit
+    assert f.calls()[1] == 2 and live.done() is None
+    paid = stories.read(live.root() / "unfinished.jsonl")
+    assert [(r["day"], r["batch"]) for r in paid] == [(TUE, TUE + AM)] and paid[0]["usd"] == pytest.approx(8.10, abs=0.01)
+    assert live.Budget(TUE).before == paid[0]["usd"] == live.Budget(TUE).total_before
+
+    with pytest.raises(SystemExit, match="8.10 of .14.00 is spent for 20261020"):
+        f.run()                                                      # the next try does not start from zero
+    assert f.calls()[1] == 2 and len(stories.read(live.root() / "unfinished.jsonl")) == 1    # and paid nothing more
+
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 100.0)
+    r = f.run()
+    assert r["usd_catch_up"] == 0 and r["day_usd"] == pytest.approx(12.15, abs=0.01) == r["total_usd"]
+
+
 def test_watch_runs_once_per_new_batch(clean, monkeypatch):
     ran = []
     monkeypatch.setattr(live, "run", lambda b, allow_missing=False: ran.append(b))

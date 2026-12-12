@@ -21,7 +21,9 @@ A day's spending is capped (config.LIVE_DAY_BUDGET_USD): before each paid step, 
 (the runs recorded in batches.jsonl, catch-up of earlier days included) plus what the step would cost (the step's own
 plan: the calls not in its cache, at the list price) must fit, or the run stops before the step with nothing sent. The
 next day starts at zero. A second limit (config.LIVE_TOTAL_BUDGET_USD) holds over all days and never resets. Answers
-so far stay cached, so nothing is paid twice.
+so far stay cached, so nothing is paid twice. A run that stops after paying for something (an earlier day caught up,
+then the limit reached) writes what it paid to unfinished.jsonl, and both limits count it: otherwise each new try
+would start from zero and the limit would never hold.
 
 Written under <data>/live/, for the API:
 
@@ -29,6 +31,7 @@ Written under <data>/live/, for the API:
     batches.jsonl         one line per run: the batch, when the run started and ended, what the batch held at each
                           layer, the stories that are new and the ones whose card changed, calls and cost
     LATEST.json           the last line of batches.jsonl, for a cheap "is there anything new" check
+    unfinished.jsonl      one line per run that paid for calls and then stopped: the day, the batch and the cost
 """
 
 import json
@@ -106,7 +109,8 @@ class Budget:
 
     def __init__(self, day: str, limit: float | None = None):
         self.day, self.limit = day, config.LIVE_DAY_BUDGET_USD if limit is None else limit
-        recs = stories.read(root() / "batches.jsonl")
+        # runs that finished, and what runs that stopped had already paid
+        recs = stories.read(root() / "batches.jsonl") + stories.read(root() / "unfinished.jsonl")
         self.before = round(sum(r.get("usd", 0.0) for r in recs if r.get("day") == day), 4)
         self.total_before = round(sum(r.get("usd", 0.0) for r in recs), 4)      # every day the live path has run
         self.total_limit = config.LIVE_TOTAL_BUDGET_USD
@@ -186,6 +190,20 @@ def run(through: str | None = None, allow_missing: bool = False, jev=None, gemin
     started = datetime.now(timezone.utc)
     day = batch[:8]
     budget = Budget(day)
+    try:
+        return _run(batch, day, started, budget, allow_missing, jev, gemini, transport, student)
+    except BaseException:
+        if budget.now > 0:           # paid for, and no line of batches.jsonl will say so
+            root().mkdir(parents=True, exist_ok=True)
+            with (root() / "unfinished.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"day": day, "batch": batch, "at": runs.now(), "usd": round(budget.now, 4)}) + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+        raise
+
+
+def _run(batch: str, day: str, started: datetime, budget: Budget, allow_missing: bool, jev, gemini, transport,
+         student) -> dict:
     caught_up = 0.0
     for d in steps.week_so_far(day)[:-1]:
         if _behind(d):
