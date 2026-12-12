@@ -395,6 +395,44 @@ def test_no_stories_file_means_no_export_step(cfg, world, runner):
     assert "export" not in runner.kinds()
 
 
+def _live_day(world, day, *ids):
+    f = world.data / "live/stories" / f"{day}.jsonl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("".join(json.dumps({"id": i, "day": day, "title": f"t {i}"}) + "\n" for i in ids))
+
+
+def test_stories_from_live_join_the_windows_live_stories_the_api_serves(cfg, world, runner):
+    import gzip
+
+    live = replace(cfg, stories_from_live=True, event_store=True).validate()
+    _live_day(world, DAY, "s3", "s4")
+    _live_day(world, PREV, "s1", "s2")
+    _live_day(world, "20261202", "s0")                  # the window's first day, 20261203, is after it: left out
+    world.live()
+    r = go(live, world, runner)
+    assert r["status"] == "ok" and r["stories"] == {"file": "pipeline/events/stories-window.jsonl.gz",
+                                                    "days": [PREV, DAY], "rows": 4}
+    export = [c for c in runner.calls if c[0] == "export"][-1][2]
+    store = [c for c in runner.calls if c[0] == "store"][-1][2]
+    for a in (export, store):
+        assert a[a.index("--stories") + 1] == "/data/pipeline/events/stories-window.jsonl.gz"
+    with gzip.open(world.data / "pipeline/events/stories-window.jsonl.gz", "rt") as fh:
+        assert [json.loads(x)["id"] for x in fh] == ["s1", "s2", "s3", "s4"]
+
+
+def test_stories_from_live_with_no_live_story_publishes_without_an_export_and_alerts(cfg, world, runner):
+    world.live()
+    r = go(replace(cfg, stories_from_live=True).validate(), world, runner)
+    assert r["status"] == "ok" and r["stories"]["rows"] == 0 and "export" not in runner.kinds()
+    assert any("no live stories" in a for a in r["alerts"])
+
+
+def test_a_stories_file_and_stories_from_live_are_not_both_set(cfg):
+    with pytest.raises(ValueError, match="not both"):
+        replace(cfg, stories_file="live/s.jsonl.gz", stories_from_live=True).validate()
+    assert config.from_env({"EVENTS_STORIES_FROM_LIVE": "1"}).stories_from_live
+
+
 # ---------------------------------------------------------------- persistent events
 
 

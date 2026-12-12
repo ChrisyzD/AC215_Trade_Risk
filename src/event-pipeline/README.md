@@ -77,6 +77,7 @@ Run it as `PYTHONPATH=src python3 -m trade_risk_event_pipeline <command>` from `
 | `EVENTS_EVENT_STORE` | `1` | `0` turns the persistent event step off |
 | `EVENTS_GCS_URI` | unset | `gs://bucket/prefix`: copy each published revision there after publication (see below) |
 | `EVENTS_STORIES_FILE` | unset | story export, relative to the data folder (e.g. `live/stories-export.jsonl.gz`), the membership exporter joins; unset = no exporter step, no export |
+| `EVENTS_STORIES_FROM_LIVE` | `0` | `1`: each tick builds the story export from the window's `live/stories/<day>.jsonl` (see Exporter step); the live deployment's setting. Not with `EVENTS_STORIES_FILE` |
 
 ## Cache-only mode (`EVENTS_LIVE=0`, the default)
 
@@ -91,6 +92,12 @@ After clustering, the tick runs Session A's membership exporter
 scope, fresh or carried, joined to the story export. Exit code 2 means the exporter refused: the revision is published
 without an export (an export is never carried over from an older revision, so mentions and stories cannot be mixed from
 different inputs). The publisher records the export's sha256 and row count in the pointer and manifest.
+
+With `EVENTS_STORIES_FROM_LIVE=1` the story export is built by the tick, after clustering: every day of the 7-day window
+that has a `live/stories/<day>.jsonl` (the files the live processor writes and the API serves), one row per story id,
+written atomically to `pipeline/events/stories-window.jsonl.gz` and recorded in the tick's `stories` field. The exporter
+and the event store both join to it, so the membership names the stories the API loads. A window with no live story
+publishes without an export and records an alert.
 
 ## Persistent events (`event-store-v1`)
 

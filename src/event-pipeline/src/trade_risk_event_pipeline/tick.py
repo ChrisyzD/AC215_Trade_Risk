@@ -14,8 +14,10 @@ content-keyed answer cache, so a tick that fails anywhere is simply run again: f
 cost nothing. The previous grouping keeps serving until a new one is published.
 """
 
+import gzip
 import json
 import time
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from trade_risk_event_pipeline import markers, ticklog
@@ -24,6 +26,7 @@ from trade_risk_event_pipeline.runner import Result
 
 C_DATA, C_GROUPING, C_VECTORS = "/data", "/grouping", "/work/vectors"      # paths inside the containers
 WINDOW_DAYS = 7
+LIVE_STORIES = "pipeline/events/stories-window.jsonl.gz"   # the window's live stories, relative to the data folder
 
 
 def _utc(now) -> datetime:
@@ -37,6 +40,31 @@ def _iso(t: datetime) -> str:
 def window(day: str) -> list[str]:
     last = datetime.strptime(day, "%Y%m%d")
     return [(last - timedelta(days=i)).strftime("%Y%m%d") for i in range(WINDOW_DAYS - 1, -1, -1)]
+
+
+def live_stories(cfg: Settings, day: str) -> dict:
+    """The story export of the window ending `day`, from the files the live processor writes and the API serves
+    (live/stories/<day>.jsonl, one per day): every day of the window that has one, one row per story id, written
+    atomically to LIVE_STORIES. The membership exporter and the event store join the clusters to these stories."""
+    src = cfg.data_dir / "live" / "stories"
+    rows, days = {}, []
+    for d in window(day):
+        f = src / f"{d}.jsonl"
+        if not f.exists():
+            continue
+        days.append(d)
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                if "meta" not in r and r.get("id"):
+                    rows[r["id"]] = line.strip()
+    out = cfg.data_dir / LIVE_STORIES
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + ".tmp")
+    with gzip.GzipFile(tmp, "wb", mtime=0) as fh:
+        fh.write("".join(f"{x}\n" for x in rows.values()).encode("utf-8"))
+    tmp.replace(out)
+    return {"file": LIVE_STORIES, "days": days, "rows": len(rows)}
 
 
 def log_path(cfg: Settings):
@@ -304,6 +332,14 @@ def tick(cfg: Settings, runner, now: datetime | None = None, *, plan: bool = Fal
         if not done or len(carry) != len(failed):      # nothing new to publish, or a failed scope with nothing to carry
             rec["failed_step"] = "cluster:" + ",".join(s for s in failed if s not in carry or not done)
             return end("failed", "cluster_failed", usd=_spent(cfg, t0, spent_before))
+        # 2b. with stories_from_live, the story export is the window's live stories, built now: the export and the store
+        # join to the stories the API serves. No live story in the window: no export, and an alert.
+        if cfg.stories_from_live:
+            rec["stories"] = live_stories(cfg, day)
+            if rec["stories"]["rows"]:
+                cfg = replace(cfg, stories_from_live=False, stories_file=LIVE_STORIES)
+            else:
+                rec["alerts"].append(f"no live stories in the window ending {day}: published without a membership export")
         # 3. the membership export, once per revision, against the story export now served. A scope that was carried
         # forward is passed with the run it was built from. If the exporter refuses or fails the revision is published
         # without an export (the API keeps its last good one); a carried export is never published.
