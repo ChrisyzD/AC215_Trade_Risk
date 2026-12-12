@@ -199,8 +199,9 @@ def test_a_pointer_outside_the_root_or_without_the_export_is_refused(tmp_path):
         membership.resolve(root)
 
 
-def test_the_served_feed_regroups_when_the_membership_changes(tmp_path, monkeypatch):
-    from trade_risk_api.v2 import live, stories
+def _served_feed(tmp_path, monkeypatch):
+    """A feed over the seed stories a and b, with the event membership file it reads (a alone in ev-1)."""
+    from trade_risk_api.v2 import live
 
     S = [story("a", "US weighs duties on Chinese plywood", 0),
          story("b", "Ottawa plans levy on panels", 1, implementers=["CA"], affected=["BR"])]
@@ -215,10 +216,66 @@ def test_the_served_feed_regroups_when_the_membership_changes(tmp_path, monkeypa
     membership.STORE.path, membership.STORE.check_s = str(f), 0
     feed = live.Feed()
     st = feed.get()
-    assert isinstance(st, stories.Stories) and st.lines.of_story["a"] != st.lines.of_story["b"]
-    write(f, rows_of({"a": ["ev-1"], "b": ["ev-1"]}), ["a", "b"])
+    assert st.lines.of_story["a"] != st.lines.of_story["b"]
+    return feed, f
+
+
+def _settled(feed):
+    """What the feed serves once the build its last check started (if any) is done."""
     st = feed.get()
+    if feed._build is not None:
+        feed._build.join(10)
+    return feed._stories if feed._build is not None else st
+
+
+def test_the_served_feed_regroups_when_the_membership_changes(tmp_path, monkeypatch):
+    feed, f = _served_feed(tmp_path, monkeypatch)
+    write(f, rows_of({"a": ["ev-1"], "b": ["ev-1"]}), ["a", "b"])
+    st = _settled(feed)
     assert st.lines.of_story["a"] == st.lines.of_story["b"]
+    assert st.lines.grouping["membership"]["status"] == "ok"
+
+
+def test_a_new_membership_is_grouped_off_the_request_path_and_one_that_comes_meanwhile_is_taken_up(tmp_path,
+                                                                                                     monkeypatch):
+    """The grouping of a new membership never holds a request up: the storylines before are served until it is
+    done. A membership published while a build runs is grouped by the next one."""
+    import threading
+
+    from trade_risk_api.v2 import live
+
+    feed, f = _served_feed(tmp_path, monkeypatch)
+    before = feed.get()
+    go, build = threading.Event(), storylines.build
+
+    def slow(rows, m=True):
+        go.wait(10)
+        return build(rows, m)
+    monkeypatch.setattr(storylines, "build", slow)
+    monkeypatch.setattr(live.config, "LIVE_SWAP_WAIT_S", 0.05)
+    write(f, rows_of({"a": ["ev-1"], "b": ["ev-1"]}), ["a", "b"])
+    assert feed.get() is before                                # the build is under way: the stories before
+    running = feed._build
+    assert running.is_alive()
+    write(f, rows_of({"a": ["ev-2"], "b": ["ev-1"]}), ["a", "b"])    # published during that build
+    go.set()
+    running.join(10)
+    st = _settled(feed)
+    assert st is not before and st.lines.of_story["a"] != st.lines.of_story["b"]
+    assert st.lines.events[st.lines.events_of["a"][0]].id == "ev-2"
+
+
+def test_a_refused_membership_keeps_the_last_good_grouping(tmp_path, monkeypatch):
+    feed, f = _served_feed(tmp_path, monkeypatch)
+    write(f, rows_of({"a": ["ev-1"], "b": ["ev-1"]}), ["a", "b"])
+    good = _settled(feed)
+    assert good.lines.of_story["a"] == good.lines.of_story["b"]
+    with gzip.open(f, "wt") as fh:                             # a half-written file
+        fh.write("{not json")
+    st = _settled(feed)
+    assert st.lines.of_story["a"] == st.lines.of_story["b"]    # still the last good membership
+    assert st.lines.grouping["membership"]["status"] == "stale"
+    assert _settled(feed) is st                                # and nothing is regrouped until it changes again
 
 
 def test_live_reports_how_the_stories_are_grouped(tmp_path, monkeypatch):
