@@ -46,6 +46,17 @@ def test_cadence_flag_and_bad_values(env, runner, capsys):
     assert run_cli(["tick", "--cadence-min", "20"], runner) == 2
 
 
+def test_the_module_entry_point_exits_with_the_cli_code(env):
+    """2026-12-12, on the VM: `python3 -m trade_risk_event_pipeline tick` (events-tick.sh, so the systemd service) exited
+    0 after a failed tick, because __main__ dropped main()'s return value: the timer never showed a failure."""
+    src = Path(cli.__file__).parents[1]
+    env_vars = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(src), "PIPELINE_DATA_DIR": str(env.data_dir),
+                "EVENTS_CADENCE_MIN": "20"}                               # not a multiple of 15: a settings error
+    p = subprocess.run([sys.executable, "-m", "trade_risk_event_pipeline", "tick"], env=env_vars, capture_output=True,
+                       text=True, timeout=60)
+    assert p.returncode == 2 and "cadence" in p.stderr
+
+
 def test_status_pause_resume(env, world, runner, capsys):
     assert run_cli(["pause"], runner) == 0 and (env.state_dir / "PAUSE").exists()
     capsys.readouterr()
