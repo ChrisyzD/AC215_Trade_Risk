@@ -76,6 +76,7 @@ Every read takes an optional `as_of` date (`YYYY-MM-DD`) and sees only versions,
 | Method and path | What it does |
 |---|---|
 | `GET /health` | Status, seed counts, whether Gemini is on |
+| `GET /ready` | Readiness: 503 until the live feed is read and grouped (the first call starts that), then 200 |
 | `GET /meta/vocab` | Controlled vocabulary and labels for the UI's dropdowns |
 | `POST /profiles/parse` | Plain-language description to a draft profile (`{"text": ...}`) |
 | `POST /profiles` | Create a confirmed or draft profile (201) |

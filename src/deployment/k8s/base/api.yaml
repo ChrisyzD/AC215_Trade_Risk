@@ -73,8 +73,11 @@ spec:
           resources:
             requests: {cpu: 250m, memory: 512Mi}
             limits: {memory: 512Mi}
+          # Ready once the live feed is read and grouped (/ready starts that): a new pod's first grouping of the
+          # week takes about a minute, longer than the web app's proxy waits, so it gets no request before. With
+          # maxUnavailable 0 the old pods serve meanwhile. Liveness stays on /health, which answers throughout.
           readinessProbe:
-            httpGet: {path: /health, port: http}
+            httpGet: {path: /ready, port: http}
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:

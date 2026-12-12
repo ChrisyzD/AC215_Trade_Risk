@@ -37,7 +37,7 @@ bucket the API serves the seed baked into its image.
 | File | What it defines |
 |---|---|
 | `base/namespace.yaml` | the `trade-risk` namespace |
-| `base/api.yaml` | the API: its service account, Deployment (2 replicas, readiness and liveness on `/health`, zero-downtime rolling updates, the serving bucket mounted at `/serving`) and an internal Service |
+| `base/api.yaml` | the API: its service account, Deployment (2 replicas, readiness on `/ready`: ready once the live feed is read and grouped; liveness on `/health`; zero-downtime rolling updates, the serving bucket mounted at `/serving`) and an internal Service |
 | `base/frontend.yaml` | the web app: Deployment (2 replicas, probes on `/healthz`) and the public LoadBalancer Service |
 | `base/kustomization.yaml` | puts it all in the namespace; `k8s.sh deploy` sets the image tags of one commit |
 | `k8s.sh` | every command a person or CI runs |

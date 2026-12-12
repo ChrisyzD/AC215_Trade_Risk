@@ -11,7 +11,8 @@ Feed serves the last LIVE_DAYS days of stories and looks at LATEST.json at most 
 has changed, the stories are read again, so a new batch reaches /v2/stories without a restart. They are read and
 grouped into storylines by a thread of its own and served once ready, so requests are answered meanwhile. A new event
 grouping (v2/membership.py: a new revision needs no new news batch) is taken up the same way. Without API_LIVE_DIR,
-or before the first batch, the committed export (seed/stories.jsonl.gz) is served and `source` says "seed".
+or before the first batch, the committed export (seed/stories.jsonl.gz) is served and `source` says "seed". A pod
+reads and groups its first stories as it starts, before it is ready for traffic (Feed.warm, /ready).
 
 status() is the page's "what just changed": per batch, the storylines its new reports started or joined, with the
 stage their reports confirm before and after the batch (odds.confirmed). With a user, each storyline says whether it
@@ -90,6 +91,8 @@ class Feed:
         self._build: threading.Thread | None = None
         self._gen = 0                        # reset() makes a build under way stale
         self._regroup = False                # a failed build: build again at the next check
+        self._warm: threading.Thread | None = None
+        self._ready = False                  # what /v2/live needs is read and grouped (warm())
 
     def _signature(self) -> tuple | None:
         r = root()
@@ -143,6 +146,31 @@ class Feed:
         with self._lock:
             return self._stories
 
+    def warm(self) -> bool:
+        """Whether the feed is ready: what /v2/live reads (the stories, their storylines, the official record) has
+        been read and grouped once. The first call starts that on a thread of its own and a call after a failure
+        starts it again; neither waits for it. The readiness probe (/ready) calls this, so a new pod starts reading
+        as it starts and is sent no request before it can answer one: the first grouping of a week of news takes
+        about a minute on a pod's share of a CPU, longer than the web app's proxy waits."""
+        if self._ready:
+            return True
+        with self._lock:
+            if self._warm is None or not self._warm.is_alive():
+                self._warm = threading.Thread(target=self._warm_up, args=(self._gen,), daemon=True,
+                                              name="live-feed-warm")
+                self._warm.start()
+        return False
+
+    def _warm_up(self, gen: int) -> None:
+        try:
+            status(self.get())
+        except Exception:                    # not ready: the next probe tries again
+            log.exception("warming the live feed")
+            return
+        with self._lock:
+            if gen == self._gen:
+                self._ready = True
+
     def _grouping_changed(self) -> bool:
         """Whether the membership served now differs from the one the served storylines were grouped with (a new
         revision, its event store, or its status: "stale" once a newer one was refused). False while the first
@@ -158,7 +186,8 @@ class Feed:
         with self._lock:
             self._seed = self._stories = self._sig = self._build = None
             self._checked = float("-inf")
-            self._regroup = False
+            self._regroup = self._ready = False
+            self._warm = None
             self._gen += 1
 
 

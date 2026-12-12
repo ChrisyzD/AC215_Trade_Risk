@@ -143,6 +143,45 @@ def test_a_feed_that_cannot_be_read_keeps_what_is_served_and_is_read_again(api, 
     assert len(routes.story_store().rows) == 2
 
 
+def test_a_pod_is_ready_once_its_first_feed_is_read_and_grouped(api, folder, monkeypatch):
+    """2026-12-12: a new pod on the cluster read and grouped its first week of news when the first request came, about
+    a minute, and the web app's proxy gave up after 60 seconds (504; the deploy's integration test failed on it).
+    /ready starts that as the pod starts and says ready once it is done, so no request is sent before."""
+    folder.batch(DAY + "000000", [steel(DAY + "000000", 0, "proposal", "proposes")])
+    go, build = threading.Event(), live.stories.storylines.build
+
+    def slow(rows):
+        go.wait(10)
+        return build(rows)
+    monkeypatch.setattr(live.stories.storylines, "build", slow)
+    r = api.get("/ready")
+    assert r.status_code == 503 and r.json() == {"status": "warming"}
+    warm = routes.feed._warm
+    assert api.get("/ready").status_code == 503 and routes.feed._warm is warm        # one warm-up, not one per probe
+    go.set()
+    warm.join(10)
+    assert api.get("/ready").json() == {"status": "ready"}
+    st = routes.story_store()
+    assert st.meta["source"] == "live" and st._lines is not None                      # the first request waits for none
+
+
+def test_a_warm_up_that_fails_is_tried_again(api, folder, monkeypatch):
+    folder.batch(DAY + "000000", [steel(DAY + "000000", 0, "proposal", "proposes")])
+    status = live.status
+
+    def fails(*a, **kw):
+        raise OSError("the bucket is not mounted yet")
+    monkeypatch.setattr(live, "status", fails)
+    assert api.get("/ready").status_code == 503
+    routes.feed._warm.join(10)
+    assert api.get("/ready").status_code == 503                                       # not ready; started again
+    routes.feed._warm.join(10)
+    monkeypatch.setattr(live, "status", status)
+    assert api.get("/ready").status_code == 503
+    routes.feed._warm.join(10)
+    assert api.get("/ready").status_code == 200
+
+
 def test_the_folder_is_looked_at_every_few_seconds_not_per_request(api, folder, monkeypatch):
     folder.batch(DAY + "000000", [steel(DAY + "000000", 0, "proposal", "proposes")])
     assert len(routes.story_store().rows) == 1
