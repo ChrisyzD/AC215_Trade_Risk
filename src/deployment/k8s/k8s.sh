@@ -3,8 +3,9 @@
 #
 # Usage: src/deployment/k8s/k8s.sh <command>
 #   cluster        one time: enable GKE, create the Autopilot cluster, reserve the web app's address
-#   serving        one time: the serving bucket the API mounts (the VM's live data, vm.sh publish) and what the
-#                  API's pods may do in GCP: read that bucket, call Vertex AI (Gemini, the tuned relevance model)
+#   serving        one time: the serving bucket the API mounts (the VM's live data, vm.sh publish), the verify
+#                  bucket (Check a report's runs) and what the API's pods may do in GCP: read the first, read and
+#                  write the second, call Vertex AI (Gemini, the tuned relevance model)
 #   creds          point kubectl at the cluster (every other command does this itself)
 #   build          build + push api-service and frontend-app tagged with the commit (from the committed tree;
 #                  an image that already exists is reused, so a rerun deploys exactly what was tested)
@@ -29,6 +30,7 @@ ADDRESS=trade-risk-gke-web
 REGISTRY=$REGION-docker.pkg.dev/$PROJECT/trade-risk
 APPS=(api-service frontend-app)
 SERVING_BUCKET=$PROJECT-serving
+VERIFY_BUCKET=$PROJECT-verify
 VM_SA=trade-risk-vm@$PROJECT.iam.gserviceaccount.com
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -96,6 +98,13 @@ serving() {
     --member="serviceAccount:$VM_SA" --role=roles/storage.objectAdmin --condition=None
   run gcloud storage buckets add-iam-policy-binding "gs://$SERVING_BUCKET" \
     --member="$pod" --role=roles/storage.objectViewer --condition=None
+  # Check a report's runs, shared by all the API's pods (base/api.yaml mounts it at /verify); only they use it
+  if ! gcloud storage buckets describe "gs://$VERIFY_BUCKET" >/dev/null 2>&1; then
+    run gcloud storage buckets create "gs://$VERIFY_BUCKET" --project="$PROJECT" --location="$REGION" \
+      --uniform-bucket-level-access --public-access-prevention
+  fi
+  run gcloud storage buckets add-iam-policy-binding "gs://$VERIFY_BUCKET" \
+    --member="$pod" --role=roles/storage.objectUser --condition=None
   # Gemini and the relevance endpoint; API_DAY_BUDGET_USD in base/api.yaml caps what each pod spends a day
   run gcloud projects add-iam-policy-binding "$PROJECT" --member="$pod" --role=roles/aiplatform.user --condition=None \
     --format=none

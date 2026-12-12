@@ -7,8 +7,13 @@
 # Models: Gemini on Vertex AI reads visitors' descriptions and the tuned relevance model judges the news for them, as
 # the pod's own identity (the Kubernetes service account below; roles granted by k8s.sh serving). Past
 # API_DAY_BUDGET_USD in a UTC day, per pod, the rule-based paths answer.
-# Each replica keeps its own in-memory v1 profiles and its own day budget. The web app uses only /v2, which is
-# stateless, so the replica count can change freely (k8s.sh scale).
+# Check a report (/v2/verify): a check runs for 5 to 60 seconds on the pod that took it, and the page polls it, so
+# the next request may reach another pod. Every pod mounts one writable bucket, dulcet-record-511903-t2-verify,
+# at /verify (API_VERIFY_DIR): the runs, which link or text each checked, and what each cost. Each file there has
+# one writer and none is appended to (src/api-service/src/trade_risk_api/v2/verify_runs.py), so any pod can read
+# any run, and the day's cap (API_VERIFY_DAY_USD, $3; API_VERIFY_DAY_RUNS, 200) is one for all pods.
+# Each replica keeps its own in-memory v1 profiles and its own day budget. The web app uses only /v2, whose one
+# store is that bucket, so the replica count can change freely (k8s.sh scale).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -48,8 +53,10 @@ spec:
             - {name: GOOGLE_CLOUD_LOCATION, value: global}
             - {name: RELEVANCE_ENDPOINT, value: projects/462709302248/locations/us/endpoints/6233861493582987264}
             - {name: API_DAY_BUDGET_USD, value: "1.5"}   # per pod: $3 a day at 2 replicas, as on the VM
+            - {name: API_VERIFY_DIR, value: /verify}     # Check a report: one folder for all pods (below)
           volumeMounts:
             - {name: serving, mountPath: /serving, readOnly: true}
+            - {name: verify, mountPath: /verify}
           resources:
             requests: {cpu: 250m, memory: 512Mi}
             limits: {memory: 512Mi}
@@ -74,6 +81,13 @@ spec:
               # implicit-dirs: the folders exist only as object name prefixes. A short metadata cache, so a new
               # LATEST.json or manifest.json is seen within seconds of the VM's copy.
               mountOptions: implicit-dirs,metadata-cache:ttl-secs:10
+        - name: verify
+          csi:
+            driver: gcsfuse.csi.storage.gke.io
+            volumeAttributes:
+              bucketName: dulcet-record-511903-t2-verify
+              # no metadata cache: a pod reads a run another pod has just written (the page polls every 1.5 seconds)
+              mountOptions: implicit-dirs,metadata-cache:ttl-secs:0
 ---
 apiVersion: v1
 kind: Service
