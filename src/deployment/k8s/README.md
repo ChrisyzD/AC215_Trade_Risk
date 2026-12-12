@@ -26,9 +26,11 @@ the bucket `dulcet-record-511903-t2-serving`:
 | `live/` | `processor-live`, after each 15-minute GDELT batch | `/v2/live`, `/v2/stories` |
 | `official/` (`measures.json`, `manifest.json`) | `official-live`, hourly | `/v2/official`, `/v2/measures` |
 | `forecasts/` | `forecast-live` | `/v2/track-record/news` |
+| `grouping/` (`CURRENT.json`, `revisions/`) | `events-tick`, the event pipeline (`vm.sh events`), hourly | the event cards of `/v2/stories`, `/v2/events/{id}/summary`, `/v2/live` (`grouping`) |
 
 Each API pod mounts the bucket read-only at `/serving` (Cloud Storage FUSE, metadata cached 10 s) and reloads the
-feed when `live/LATEST.json` changes and the record when `official/manifest.json` changes, so a new batch reaches the
+feed when `live/LATEST.json` or `grouping/CURRENT.json` changes (grouped in the background, the previous feed served
+meanwhile) and the record when `official/manifest.json` changes, so a new batch reaches the
 page within a few minutes, without a deploy. If the VM stops, the cluster keeps serving the last copy. With an empty
 bucket the API serves the seed baked into its image.
 
