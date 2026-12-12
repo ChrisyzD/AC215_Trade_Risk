@@ -156,7 +156,8 @@ LLM = {                                  # the prompt version is extraction.PROM
     "seed": SEED,
     "thinking_level": "LOW",             # types.ThinkingLevel; thinking tokens are billed as output
     "max_output_tokens": 8192,
-    "api_attempts": 5,                   # per request, on 408/429/5xx and connection errors (rag-baseline's rule)
+    "request_timeout_s": 120.0,          # one HTTP request (not part of the cache key): a hung call raises, and is retried
+    "api_attempts": 5,                   # per request, on 408/429/5xx, timeouts and connection errors (rag-baseline's rule)
     "backoff_s": 2.0,                    # 2, 4, 8, 16 s
     "validation_retries": 1,             # one more request, with the validation errors, after an invalid answer
     "sleep_s": 1.0,                      # between live requests

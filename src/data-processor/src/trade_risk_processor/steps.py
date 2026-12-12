@@ -165,6 +165,19 @@ def week_problems(day: str) -> list[str]:
     return out
 
 
+def inputs_changed(day: str) -> bool:
+    """Whether the day's selected run no longer matches the batches on disk: one was added (a batch that came late),
+    removed or changed since the run was made. A day with no run counts as changed. Compares content (batch names and
+    hashes), never timestamps, the same way run_day decides whether to keep a run."""
+    cur = current(day)
+    if cur is None:
+        return True
+    seen = {i["batch"]: i["sha256"] for i in cur[1]["inputs"]}
+    now = {ts: _sha256(p) for d in week_so_far(day) for ts in day_batches(d)
+           if (p := config.CLEAN_DIR / f"{ts}.parquet").exists()}
+    return seen != now
+
+
 def scan(files: list[Path]) -> tuple[pd.DataFrame, list[int]]:
     """Pass 1: file, row, crawl_time and dkey of every article with a title, and each file's row count. Titles are
     not kept, so a whole week fits in a small container."""
