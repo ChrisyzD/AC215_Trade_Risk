@@ -42,6 +42,14 @@ spec:
       annotations:
         gke-gcsfuse/volumes: "true"   # GKE adds the Cloud Storage FUSE sidecar that serves the /serving mount
     spec:
+      # Prefer different nodes for the replicas, so one node going away does not take them all. A preference only:
+      # on 2026-12-10 all five replicas of the scaling test were on one node
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: api-service}
       serviceAccountName: api-service
       containers:
         - name: api

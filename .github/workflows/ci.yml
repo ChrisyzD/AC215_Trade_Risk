@@ -1,8 +1,8 @@
-# CI: build, lint, tests and coverage for every service, on every push and pull request (docs/milestone4/testing.md).
+# CI: build, lint, tests and coverage for every service, on every push and pull request (docs/milestone5/testing.md).
 # - python: each Python service in its own locked uv environment, as `make test` does locally; unit and integration
 #   tests, line coverage reported and held to at least 70%.
 # - frontend-app: lint, typecheck, component tests with line coverage, build.
-# Deploying after a green run on milestone4 is in deploy.yml.
+# Deploying after a green run on milestone5 is in deploy.yml.
 # - system: the API and the web app built and started with Docker Compose, then user flows in a real browser.
 name: CI
 

@@ -84,6 +84,9 @@ API_DAY_BUDGET_USD = float(os.environ.get("API_DAY_BUDGET_USD", "3"))
 LIVE_DIR = os.environ.get("API_LIVE_DIR") or None
 LIVE_DAYS = int(os.environ.get("API_LIVE_DAYS", "7"))            # days of stories served
 LIVE_CHECK_S = float(os.environ.get("API_LIVE_CHECK_S", "20"))   # how often LATEST.json is looked at
+# A new batch's stories are read and grouped into storylines off the request path (seconds for a week of news), and
+# served once ready. The request that notices the batch waits this long for them; past it, it gets the stories before
+LIVE_SWAP_WAIT_S = float(os.environ.get("API_LIVE_SWAP_WAIT_S", "1"))
 # The official record (v2/official.py): the folder `registry official-build` writes every hour (<pipeline data>/official,
 # src/measure-registry). Unset or empty: /v2/official lists nothing and says so.
 OFFICIAL_DIR = os.environ.get("API_OFFICIAL_DIR") or None

@@ -700,36 +700,6 @@ services:
     networks:
       - mlops-network
 
-  # MCP Server (profile "mcp"): not built yet, src/mcp-service has no Dockerfile. It stays out of the "app" profile so
-  # that `docker compose --profile app up` starts the app; it needs `--profile mcp` once the service exists
-  mcp-server:
-    profiles: ["mcp"]
-    build:
-      context: ./src/mcp-service
-      dockerfile: Dockerfile
-    container_name: mlops-mcp-server
-    restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      - MCP_PORT=8080
-      - API_SERVICE_URL=http://api-service:8000
-    ports:
-      - "${MCP_PORT:-8080}:8080"
-    depends_on:
-      - api-service
-    volumes:
-      - ./src/mcp-service:/app
-    networks:
-      - mlops-network
-    healthcheck:
-      test: ["CMD", "pgrep", "-f", "python.*server.py"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
 volumes:
   caddy-data:
   postgres_data:

@@ -52,6 +52,9 @@ class Judgment(BaseModel):
     why: str = ""
 
 
+_GROUPING = threading.Lock()
+
+
 @dataclass
 class Stories:
     meta: dict
@@ -67,7 +70,9 @@ class Stories:
     def lines(self) -> storylines.Storylines:
         """The stories as storylines (interim rules until the event-clustering task's output is served)."""
         if self._lines is None:
-            self._lines = storylines.build(self.rows)
+            with _GROUPING:                  # seconds for a week of news: once, whoever asks first
+                if self._lines is None:
+                    self._lines = storylines.build(self.rows)
         return self._lines
 
     @classmethod

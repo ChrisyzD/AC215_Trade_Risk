@@ -8,7 +8,9 @@ The processor (`processor live`, src/data-processor) writes, under API_LIVE_DIR:
     LATEST.json           the last line
 
 Feed serves the last LIVE_DAYS days of stories and looks at LATEST.json at most every LIVE_CHECK_S seconds: when it
-has changed, the stories are read again, so a new batch reaches /v2/stories without a restart. Without API_LIVE_DIR,
+has changed, the stories are read again, so a new batch reaches /v2/stories without a restart. They are read and
+grouped into storylines by a thread of its own and served once ready, so requests are answered meanwhile. A new event
+grouping (v2/membership.py: a new revision needs no new news batch) is taken up the same way. Without API_LIVE_DIR,
 or before the first batch, the committed export (seed/stories.jsonl.gz) is served and `source` says "seed".
 
 status() is the page's "what just changed": per batch, the storylines its new reports started or joined, with the
@@ -26,6 +28,7 @@ docs/official-verification/PLAN.md).
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -33,6 +36,8 @@ from pathlib import Path
 
 from trade_risk_api import config
 from trade_risk_api.v2 import matching, membership, odds, official, stories
+
+log = logging.getLogger(__name__)
 
 STAGES = {v: k for k, v in odds.LADDER.items() if k != "threatened"}
 
@@ -67,15 +72,24 @@ def load(seed: stories.Stories) -> stories.Stories | None:
 
 class Feed:
     """The stories being served. Thread-safe; reloads when LATEST.json changes, and regroups them when the event
-    membership changes (v2/membership.py: a new grouping revision needs no new news batch)."""
+    membership changes.
+
+    The first load is read by the request that asks, and its storylines grouped by a thread started then. After that a
+    changed LATEST.json, or an event membership other than the one the served storylines were grouped with, is read
+    by a thread of its own, storylines included (grouping a week of news takes seconds), and the stories served are
+    replaced when it is done: until then every request gets the stories before, so neither a new batch nor a new
+    grouping holds the API up. A build that fails keeps what is served and is tried again at the next check; the
+    membership store keeps its last good version when a new one is refused (v2/membership.py)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._seed: stories.Stories | None = None
         self._stories: stories.Stories | None = None
         self._sig: tuple | None = None
-        self._grouping: tuple | None = None
         self._checked = float("-inf")
+        self._build: threading.Thread | None = None
+        self._gen = 0                        # reset() makes a build under way stale
+        self._regroup = False                # a failed build: build again at the next check
 
     def _signature(self) -> tuple | None:
         r = root()
@@ -85,28 +99,72 @@ class Feed:
         st = p.stat()
         return (str(p), st.st_mtime_ns, st.st_size)
 
+    def _read(self, sig: tuple | None, seed: stories.Stories) -> stories.Stories:
+        # the seed's rows in a new object: a new grouping of the same rows gets storylines of its own
+        return (load(seed) if sig else None) or stories.Stories(meta=seed.meta, rows=seed.rows)
+
+    def _rebuild(self, sig: tuple | None, seed: stories.Stories, gen: int) -> None:
+        try:
+            st = self._read(sig, seed)
+            st.lines                         # grouped here, not by the first request that needs them
+        except Exception:                    # a file half written, say: keep what is served, look again next time
+            log.exception("reading the live feed")
+            with self._lock:
+                if gen == self._gen:
+                    self._sig = None
+                    self._regroup = True
+            return
+        with self._lock:
+            if gen == self._gen:
+                self._stories = st
+
     def get(self) -> stories.Stories:
+        started = None
         with self._lock:
             if self._seed is None:
                 self._seed = stories.Stories.load()
             now = time.monotonic()
-            if self._stories is None or now - self._checked >= config.LIVE_CHECK_S:
+            if self._stories is None:
+                self._checked = now
+                self._sig = self._signature()
+                self._stories = self._read(self._sig, self._seed)
+                # grouped ahead of the first request that needs storylines, which waits for this one grouping
+                threading.Thread(target=lambda st=self._stories: st.lines, daemon=True, name="live-feed").start()
+            elif now - self._checked >= config.LIVE_CHECK_S and not (self._build and self._build.is_alive()):
                 self._checked = now
                 sig = self._signature()
-                if self._stories is None or sig != self._sig:
-                    self._sig = sig
-                    self._stories = (load(self._seed) if sig else None) or self._seed
-                m, status = membership.STORE.get({s["id"] for s in self._stories.rows})
-                grouping = (m.sha256 if m else None, status.get("status"))
-                if grouping != self._grouping:
-                    self._grouping = grouping
-                    self._stories._lines = None      # grouped again on next use, with the membership now served
+                if sig != self._sig or self._regroup or self._grouping_changed():
+                    self._sig, self._regroup = sig, False
+                    started = self._build = threading.Thread(
+                        target=self._rebuild, args=(sig, self._seed, self._gen), daemon=True, name="live-feed")
+                    started.start()
+        if started is not None:
+            started.join(config.LIVE_SWAP_WAIT_S)
+        with self._lock:
             return self._stories
+
+    def _grouping_changed(self) -> bool:
+        """Whether the membership served now differs from the one the served storylines were grouped with (a new
+        revision, its event store, or its status: "stale" once a newer one was refused). False while the first
+        grouping is under way. Called with the lock held; the store rereads its pointer at most every
+        API_EVENT_MEMBERSHIP_CHECK_S seconds."""
+        lines = self._stories._lines if self._stories is not None else None
+        if lines is None:
+            return False
+        _, now = membership.STORE.get({s["id"] for s in self._stories.rows})
+        return _grouping_key(now) != _grouping_key(lines.grouping.get("membership") or {})
 
     def reset(self) -> None:
         with self._lock:
-            self._seed = self._stories = self._sig = self._grouping = None
+            self._seed = self._stories = self._sig = self._build = None
             self._checked = float("-inf")
+            self._regroup = False
+            self._gen += 1
+
+
+def _grouping_key(status: dict) -> tuple:
+    """What identifies a served grouping: its status, its membership and its event store."""
+    return status.get("status"), status.get("sha256"), (status.get("event_store") or {}).get("sha256")
 
 
 def batches(n: int) -> list[dict]:
