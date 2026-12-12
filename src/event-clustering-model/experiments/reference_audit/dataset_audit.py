@@ -7,13 +7,10 @@ Test partition: aggregate counts only (no ids, texts, labels or scores are writt
 """
 import argparse
 import glob
-import hashlib
 import json
 import re
-from collections import Counter
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 

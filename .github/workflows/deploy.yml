@@ -1,0 +1,88 @@
+# CD: every push to milestone5 whose CI run passes is deployed to Kubernetes (the GKE Autopilot cluster `trade-risk`
+# in us-east4): the API and the web app, both tagged with the commit CI tested.
+#
+# The run logs in to GCP with Workload Identity Federation, so no key is stored in GitHub. GCP trusts only this
+# repository's milestone5 (pool `github`, provider `github-actions`, condition on repository_id and ref) and lets it act
+# as trade-risk-deployer, which may:
+#   - push images to the `trade-risk` Artifact Registry repository only (roles/artifactregistry.writer),
+#   - change objects inside the project's GKE clusters but not the clusters, IAM or RBAC (roles/container.developer).
+# Build, deploy and smoke are the same commands a person runs (src/deployment/k8s/k8s.sh), so a manual deploy and
+# this one cannot drift apart. Roll back by hand: TAG=<older sha> src/deployment/k8s/k8s.sh deploy
+# The API's Cloud Run service is no longer deployed here; src/api-service/deploy/gcp.sh still deploys it by hand.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [milestone5]
+  workflow_dispatch:   # redeploy milestone5's head; GCP refuses any other branch
+
+concurrency:
+  group: deploy-gke
+  cancel-in-progress: false   # never stop a deploy halfway; the next one waits
+
+permissions:
+  contents: read
+  id-token: write   # the OIDC token that Workload Identity Federation exchanges for GCP credentials
+
+env:
+  PROJECT: dulcet-record-511903-t2
+  WIF_PROVIDER: projects/462709302248/locations/global/workloadIdentityPools/github/providers/github-actions
+  DEPLOYER: trade-risk-deployer@dulcet-record-511903-t2.iam.gserviceaccount.com
+
+jobs:
+  gke:
+    name: API and web app to GKE
+    # Only a CI run that passed on a push (a merge), not one on a pull request's branch
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # the commit CI tested, not whatever milestone5 points at by now
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin   # kubectl itself is on the runner
+
+      - name: Build and push the images (tagged with the commit; reused on a rerun)
+        run: src/deployment/k8s/k8s.sh build
+
+      - name: Deploy and wait for the rollouts
+        run: src/deployment/k8s/k8s.sh deploy
+
+      - name: Smoke test the public URL
+        run: src/deployment/k8s/k8s.sh smoke
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: src/api-service/uv.lock
+
+      # The integration tests CI ran on the containers, now on the deployed app through its load balancer
+      - name: Integration tests against the deployed app
+        working-directory: src/api-service
+        run: |
+          WEB_URL=$(../deployment/k8s/k8s.sh ip | tail -1)
+          export WEB_URL API_URL=$WEB_URL/api
+          uv run --frozen pytest -q tests/test_running_api.py
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### GKE: trade-risk ($(git rev-parse --short=7 HEAD))"
+            echo '```'
+            src/deployment/k8s/k8s.sh status 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

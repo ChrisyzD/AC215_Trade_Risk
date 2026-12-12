@@ -27,11 +27,11 @@ Rules the tests follow:
 |---|---|
 | pytest, pytest-cov | Python unit and integration tests, coverage |
 | FastAPI `TestClient` | The API's routes with the real app, in process |
-| Vitest, Testing Library, jsdom | Web components with a stubbed `fetch` |
+| Vitest, Testing Library, jsdom, `@vitest/coverage-v8` | Web components with a stubbed `fetch`, line coverage |
 | Playwright (the machine's Chrome) | System tests in a browser |
 | Ruff | Python lint |
 | ESLint, TypeScript | Web lint and types |
-| GitHub Actions | Runs all of the above on every push and pull request |
+| GitHub Actions | Runs all of the above on every push and pull request; deploys the API after a green run on `milestone4` |
 
 ## What each service's tests cover
 
@@ -109,12 +109,30 @@ Without Python or Node on the host, `make test-docker` runs the Python suites in
 
 | Job | Steps | Fails when |
 |---|---|---|
-| `python` (one per service, 13 services) | install from the lockfile; Ruff (syntax errors and undefined names block, the rest is reported); pytest with coverage | a test fails, a blocking lint error, or line coverage is under 50% |
-| `frontend-app` | `npm ci`; ESLint; typecheck; component tests; production build | any step fails |
+| `python` (one per service, 13 services) | install from the lockfile; Ruff (syntax errors and all of pyflakes: undefined names, unused imports and variables); pytest with coverage | a test fails, any lint error, or line coverage is under 50% |
+| `frontend-app` | `npm ci`; ESLint; typecheck; component tests with line coverage (`npm run coverage`); production build | any step fails |
 | `system (browser)` | build and start the API and web containers with Docker Compose; Playwright user flows in Chrome | a container does not become healthy, or a flow fails |
 
-Results: each job's summary shows the service's coverage. `coverage.xml` and `junit.xml` are uploaded as artifacts
+Results: each job's summary shows the service's coverage, the web app's included (84.6% of lines on 2026-12-08). `coverage.xml` and `junit.xml` are uploaded as artifacts
 per service, and the system job uploads its screenshots.
+
+## Continuous deployment
+
+`.github/workflows/deploy.yml` runs when CI passes on a push to `milestone4` (a merge), or by hand from the Actions
+tab. It builds the API's image from the commit CI tested, pushes it to Artifact Registry tagged with that commit,
+deploys it to Cloud Run (`trade-risk-api`, us-east4), sends all traffic to that revision and fails unless it is the
+one serving, and calls the deployed API (`/health`, `/profiles/parse`,
+`/events`); a failed call fails the run. The commands are those of `src/api-service/deploy/gcp.sh`, the same a person
+runs by hand.
+
+GitHub holds no GCP key. The run exchanges its OIDC token through Workload Identity Federation (pool `github`, provider
+`github-actions`), which accepts only this repository's `milestone4`, for the account `trade-risk-deployer`. That
+account may push to the `trade-risk` image repository, deploy Cloud Run services without changing who may call them
+(`roles/run.developer`), and run them as `trade-risk-api`. Roll back: `TAG=<older sha> src/api-service/deploy/gcp.sh
+deploy`.
+
+Not deployed by it yet: the web app and the live path, which run on the team VM (`src/deployment/vm/vm.sh`). Milestone
+5 moves the app to Kubernetes and this workflow's deploy step with it.
 
 ## Not covered by tests
 
@@ -124,4 +142,3 @@ per service, and the system job uploads its screenshots.
 - `data-processor` is at 74% because its evaluation scripts (`layer*_eval/`, run once per experiment) are counted;
   the production path (`steps*.py`, `layer*.py`, `live.py`, `stories.py`, `gemini.py`, `fulltext.py`) is at 92% to 100%
   per file (measured 2026-11-30).
-- The web app's line coverage is not measured.

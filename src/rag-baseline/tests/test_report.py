@@ -1,5 +1,4 @@
 import json
-from datetime import date
 
 from trade_risk_baseline import report, trace
 

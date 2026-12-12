@@ -1,0 +1,48 @@
+# The web app (src/frontend-app, its nginx `prod` target): serves the built app and proxies /api to the API Service.
+# The only thing reachable from the internet, on the reserved address trade-risk-gke-web (k8s.sh ip), plain HTTP.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-app
+  labels: {app: frontend-app}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {app: frontend-app}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app: frontend-app}
+    spec:
+      containers:
+        - name: web
+          image: frontend-app   # repository and tag are set by k8s.sh deploy (kustomize images)
+          ports:
+            - {name: http, containerPort: 80}
+          env:
+            # nginx resolves the API at request time through the cluster DNS, which does not apply search domains
+            # to nginx's own resolver, so the name must be fully qualified (compose's short name would not resolve).
+            - {name: API_UPSTREAM, value: api-service.trade-risk.svc.cluster.local:8000}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 128Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-app
+  labels: {app: frontend-app}
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 8.234.166.203   # the reserved regional address trade-risk-gke-web, so the URL survives redeploys
+  selector: {app: frontend-app}
+  ports:
+    - {name: http, port: 80, targetPort: http}

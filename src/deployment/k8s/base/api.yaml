@@ -1,0 +1,87 @@
+# The API (src/api-service). Reached only from inside the cluster, through the web app's /api proxy.
+#
+# Live data: the VM runs the live path (news, the official record, forecasts) and copies what it serves to the bucket
+# dulcet-record-511903-t2-serving every 2 minutes (src/deployment/vm/publish.sh). Each pod mounts that bucket read-only
+# at /serving (Cloud Storage FUSE) and reloads the feed and the record when they change, as on the VM. With an empty
+# bucket the API serves the seed baked into its image.
+# Models: Gemini on Vertex AI reads visitors' descriptions and the tuned relevance model judges the news for them, as
+# the pod's own identity (the Kubernetes service account below; roles granted by k8s.sh serving). Past
+# API_DAY_BUDGET_USD in a UTC day, per pod, the rule-based paths answer.
+# Each replica keeps its own in-memory v1 profiles and its own day budget. The web app uses only /v2, which is
+# stateless, so the replica count can change freely (k8s.sh scale).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api-service
+  labels: {app: api-service}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-service
+  labels: {app: api-service}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5   # what `kubectl rollout undo` can go back to
+  selector:
+    matchLabels: {app: api-service}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # a new pod serves before an old one stops
+  template:
+    metadata:
+      labels: {app: api-service}
+      annotations:
+        gke-gcsfuse/volumes: "true"   # GKE adds the Cloud Storage FUSE sidecar that serves the /serving mount
+    spec:
+      serviceAccountName: api-service
+      containers:
+        - name: api
+          image: api-service   # repository and tag are set by k8s.sh deploy (kustomize images)
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: API_LIVE_DIR, value: /serving/live}
+            - {name: API_OFFICIAL_DIR, value: /serving/official}
+            - {name: API_FORECAST_DIR, value: /serving/forecasts}
+            - {name: GOOGLE_GENAI_USE_VERTEXAI, value: "true"}
+            - {name: GOOGLE_CLOUD_PROJECT, value: dulcet-record-511903-t2}
+            - {name: GOOGLE_CLOUD_LOCATION, value: global}
+            - {name: RELEVANCE_ENDPOINT, value: projects/462709302248/locations/us/endpoints/6233861493582987264}
+            - {name: API_DAY_BUDGET_USD, value: "1.5"}   # per pod: $3 a day at 2 replicas, as on the VM
+          volumeMounts:
+            - {name: serving, mountPath: /serving, readOnly: true}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: serving
+          csi:
+            driver: gcsfuse.csi.storage.gke.io
+            readOnly: true
+            volumeAttributes:
+              bucketName: dulcet-record-511903-t2-serving
+              # implicit-dirs: the folders exist only as object name prefixes. A short metadata cache, so a new
+              # LATEST.json or manifest.json is seen within seconds of the VM's copy.
+              mountOptions: implicit-dirs,metadata-cache:ttl-secs:10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service
+  labels: {app: api-service}
+spec:
+  type: ClusterIP
+  selector: {app: api-service}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

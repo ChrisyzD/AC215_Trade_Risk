@@ -1,0 +1,227 @@
+#!/usr/bin/env bash
+# The app on Kubernetes: the API and the web app on the GKE Autopilot cluster `trade-risk` (us-east4).
+#
+# Usage: src/deployment/k8s/k8s.sh <command>
+#   cluster        one time: enable GKE, create the Autopilot cluster, reserve the web app's address
+#   serving        one time: the serving bucket the API mounts (the VM's live data, vm.sh publish) and what the
+#                  API's pods may do in GCP: read that bucket, call Vertex AI (Gemini, the tuned relevance model)
+#   creds          point kubectl at the cluster (every other command does this itself)
+#   build          build + push api-service and frontend-app tagged with the commit (from the committed tree;
+#                  an image that already exists is reused, so a rerun deploys exactly what was tested)
+#   deploy         apply base/ with the images of ${TAG:-<commit sha>}, wait for both rollouts
+#   smoke          call the public URL: the web app, then the API through its /api proxy
+#   scale <app> <n>   set the replicas of api-service or frontend-app, wait, and show the pods
+#   status         URL, deployments, pods with their nodes, and the image each deployment runs
+#   logs [app]     recent logs of every pod of an app (default api-service)
+#   ip             the public URL
+#   undo           roll both deployments back to their previous revision
+# DRY_RUN=1 prints the commands that change GCP or the cluster instead of running them.
+# Roll back to a commit: TAG=<older sha> src/deployment/k8s/k8s.sh deploy
+
+set -euo pipefail
+export CLOUDSDK_CORE_DISABLE_PROMPTS=1
+
+PROJECT=dulcet-record-511903-t2
+REGION=us-east4
+CLUSTER=trade-risk
+NS=trade-risk
+ADDRESS=trade-risk-gke-web
+REGISTRY=$REGION-docker.pkg.dev/$PROJECT/trade-risk
+APPS=(api-service frontend-app)
+SERVING_BUCKET=$PROJECT-serving
+VM_SA=trade-risk-vm@$PROJECT.iam.gserviceaccount.com
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(git -C "$HERE" rev-parse --show-toplevel)
+
+# kubectl finds gke-gcloud-auth-plugin on PATH; gcloud installs it into its own bin/
+SDK_BIN=$(gcloud info --format='value(installation.sdk_root)' 2>/dev/null)/bin
+[[ -d $SDK_BIN ]] && PATH=$PATH:$SDK_BIN
+
+run() {
+  if [[ -n ${DRY_RUN:-} ]]; then printf '+'; printf ' %q' "$@"; printf '\n'; else "$@"; fi
+}
+
+die() { echo "$*" >&2; exit 1; }
+
+commit_tag() { git -C "$ROOT" rev-parse --short=7 HEAD; }
+
+image_exists() { gcloud artifacts docker images describe "$1" --project="$PROJECT" >/dev/null 2>&1; }
+
+k() { kubectl --namespace="$NS" "$@"; }
+
+creds() {
+  gcloud container clusters get-credentials "$CLUSTER" --region="$REGION" --project="$PROJECT" >/dev/null
+}
+
+address() {
+  gcloud compute addresses describe "$ADDRESS" --region="$REGION" --project="$PROJECT" --format='value(address)'
+}
+
+# From the Service, not the reserved address: the deployer may not read Compute Engine, and this is what serves
+url() {
+  local ip
+  creds
+  ip=$(k get service frontend-app -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)
+  [[ -n $ip ]] || die "frontend-app has no external IP yet (k8s.sh status)"
+  echo "http://$ip"
+}
+
+cluster() {
+  run gcloud services enable container.googleapis.com --project="$PROJECT"
+  if ! gcloud container clusters describe "$CLUSTER" --region="$REGION" --project="$PROJECT" >/dev/null 2>&1; then
+    # Autopilot: Google runs the nodes and bills the pods' requests; the cluster fee is within GKE's free tier
+    run gcloud container clusters create-auto "$CLUSTER" --region="$REGION" --project="$PROJECT" \
+      --release-channel=regular --labels=app=trade-risk
+  fi
+  if ! gcloud compute addresses describe "$ADDRESS" --region="$REGION" --project="$PROJECT" >/dev/null 2>&1; then
+    run gcloud compute addresses create "$ADDRESS" --region="$REGION" --project="$PROJECT" \
+      --description="Public IP of the web app on GKE ($CLUSTER cluster)"
+  fi
+  echo "web app address: $(address) (base/frontend.yaml loadBalancerIP must match)"
+}
+
+# The API's pods act in GCP as their Kubernetes service account (api-service in trade-risk), granted roles directly
+# through Workload Identity Federation for GKE: no Google service account, no key.
+serving() {
+  local number pod
+  number=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+  pod=principal://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/$PROJECT.svc.id.goog/subject/ns/$NS/sa/api-service
+  if ! gcloud storage buckets describe "gs://$SERVING_BUCKET" >/dev/null 2>&1; then
+    run gcloud storage buckets create "gs://$SERVING_BUCKET" --project="$PROJECT" --location="$REGION" \
+      --uniform-bucket-level-access --public-access-prevention
+  fi
+  # The VM writes it (vm.sh publish), the API's pods read it, nobody else is given anything
+  run gcloud storage buckets add-iam-policy-binding "gs://$SERVING_BUCKET" \
+    --member="serviceAccount:$VM_SA" --role=roles/storage.objectAdmin --condition=None
+  run gcloud storage buckets add-iam-policy-binding "gs://$SERVING_BUCKET" \
+    --member="$pod" --role=roles/storage.objectViewer --condition=None
+  # Gemini and the relevance endpoint; API_DAY_BUDGET_USD in base/api.yaml caps what each pod spends a day
+  run gcloud projects add-iam-policy-binding "$PROJECT" --member="$pod" --role=roles/aiplatform.user --condition=None \
+    --format=none
+}
+
+# Push with a throwaway Docker config whose only setting hands this registry's auth to gcloud (as api-service's
+# deploy/gcp.sh does): nothing written to ~/.docker, no stored token.
+push() {
+  local host cfg
+  host=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+  cfg=$(mktemp -d)
+  printf '{"credHelpers": {"%s": "gcloud"}}\n' "$REGION-docker.pkg.dev" > "$cfg/config.json"
+  DOCKER_CONFIG=$cfg DOCKER_HOST=$host run docker push "$1"
+  rm -rf "$cfg"
+}
+
+build_one() {
+  local app=$1 tag=$2 img ctx
+  img=$REGISTRY/$app:$tag
+  if image_exists "$img"; then echo "$img already pushed; reusing it"; return; fi
+  [[ -z $(git -C "$ROOT" status --porcelain -- "src/$app") ]] || die "uncommitted changes under src/$app; commit first"
+  # The committed tree, not the working directory, so the image matches its tag
+  ctx=$(mktemp -d)
+  git -C "$ROOT" archive HEAD "src/$app" | tar -x -C "$ctx"
+  run docker build --platform linux/amd64 \
+    --label "org.opencontainers.image.revision=$(git -C "$ROOT" rev-parse HEAD)" -t "$img" "$ctx/src/$app"
+  rm -rf "$ctx"
+  push "$img"
+}
+
+build() {
+  [[ -z ${TAG:-} ]] || die "build always tags with the commit SHA; TAG is only for deploy"
+  local tag app
+  tag=$(commit_tag)
+  for app in "${APPS[@]}"; do build_one "$app" "$tag"; done
+}
+
+# base/ with this commit's images, as an overlay in a temporary folder (base/ itself is never edited)
+render() {
+  local tag=$1 overlay
+  overlay=$(mktemp -d)
+  cp -R "$HERE/base" "$overlay/base"
+  {
+    echo "resources: [base]"
+    echo "images:"
+    for app in "${APPS[@]}"; do
+      echo "  - {name: $app, newName: $REGISTRY/$app, newTag: \"$tag\"}"
+    done
+  } > "$overlay/kustomization.yaml"
+  kubectl kustomize "$overlay"
+  rm -rf "$overlay"
+}
+
+deploy() {
+  local tag app
+  tag=${TAG:-$(commit_tag)}
+  for app in "${APPS[@]}"; do image_exists "$REGISTRY/$app:$tag" || die "$REGISTRY/$app:$tag not found; run build first"; done
+  if [[ -n ${DRY_RUN:-} ]]; then render "$tag"; return; fi
+  creds
+  render "$tag" | kubectl apply -f -
+  for app in "${APPS[@]}"; do
+    # A rollout that never becomes ready fails the deploy; the previous pods keep serving (maxUnavailable: 0)
+    k rollout status "deployment/$app" --timeout=6m
+  done
+  # A new load balancer takes a minute or two to get its address
+  local i
+  for i in $(seq 40); do url >/dev/null 2>&1 && break; sleep 6; done
+  echo "deployed commit $tag: $(url)"
+}
+
+# call PATH: print the curl command, then the start of the response; any HTTP error fails
+call() {
+  echo "\$ curl -sS '$URL$1'"
+  curl -sS --fail-with-body --retry 10 --retry-all-errors --retry-delay 6 --max-time 20 "$URL$1" | head -c 400
+  echo; echo
+}
+
+smoke() {
+  URL=${URL:-$(url)}
+  call /healthz
+  call /
+  call /api/health
+  call /api/v2/meta
+  call '/api/v2/measures?limit=1'
+}
+
+scale() {
+  local app=${1:-} n=${2:-}
+  [[ " ${APPS[*]} " == *" $app "* && $n =~ ^[0-9]+$ ]] || die "usage: k8s.sh scale <api-service|frontend-app> <replicas>"
+  creds
+  run k scale "deployment/$app" --replicas="$n"
+  [[ -n ${DRY_RUN:-} ]] || k rollout status "deployment/$app" --timeout=6m
+  k get pods -l "app=$app" -o wide
+}
+
+status() {
+  creds
+  echo "url: $(url 2>&1)"
+  echo
+  k get deployments,services -o wide
+  echo
+  k get pods -o wide
+}
+
+logs() {
+  creds
+  k logs -l "app=${1:-api-service}" --prefix --tail=30 --max-log-requests=20
+}
+
+undo() {
+  creds
+  for app in "${APPS[@]}"; do run k rollout undo "deployment/$app"; done
+  for app in "${APPS[@]}"; do k rollout status "deployment/$app" --timeout=6m; done
+}
+
+case "${1:-}" in
+  cluster) cluster ;;
+  serving) serving ;;
+  creds) creds ;;
+  build) build ;;
+  deploy) deploy ;;
+  smoke) smoke ;;
+  scale) scale "${2:-}" "${3:-}" ;;
+  status) status ;;
+  logs) logs "${2:-}" ;;
+  ip) url ;;
+  undo) undo ;;
+  *) sed -n '2,/^$/p' "$0"; exit 2 ;;
+esac

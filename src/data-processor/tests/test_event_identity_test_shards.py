@@ -128,7 +128,7 @@ def test_fallback_takes_exactly_the_unanswered_requests_and_nothing_is_asked_twi
 
 def test_closure_runs_on_the_merged_labels_and_finds_contradictions(split_root, monkeypatch):
     root, M, truth, plan = split_root
-    man = shards.build_split(root, "t1", "test", NAMES, (0.5, 0.5))
+    shards.build_split(root, "t1", "test", NAMES, (0.5, 0.5))
     run_shard(monkeypatch, root, "t1", "a1", Counting(truth))
     with pytest.raises(SystemExit, match="unanswered"):                              # no closure on a partial first pass
         shards.build_closure(root, "t1-c1", ["t1"], "test", NAMES, (0.5, 0.5))

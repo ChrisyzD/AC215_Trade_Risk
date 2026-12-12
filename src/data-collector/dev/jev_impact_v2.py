@@ -98,7 +98,6 @@ SAME = ("Does the new article report on one of these existing news events, inclu
 async def link_pass(df, vecs, max_p_none, concurrency):
     """Walk 15-minute batches in time order. Each article in a batch is compared (concurrently) with the events
     formed before its batch plus the earlier articles of the same batch; links are resolved in order."""
-    times = df["crawl_time"].to_numpy()
     event_of = np.full(len(df), -1)
     events = []   # {members: [i], last: time}
     sem = asyncio.Semaphore(concurrency)
