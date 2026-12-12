@@ -26,6 +26,19 @@ src/deployment/vm/vm.sh live     # API, web app on port 80 and the live path: ht
 src/deployment/vm/vm.sh logs     # the live path's last lines
 ```
 
+```bash
+src/deployment/vm/vm.sh publish  # every 2 minutes: live/, official/, forecasts/ and grouping/ to the serving bucket
+src/deployment/vm/vm.sh events   # the event pipeline: images, events-tick and its settings (see below)
+src/deployment/vm/vm.sh events on   # its timer; `events off` stops it
+```
+
+The event pipeline (`src/event-pipeline`) groups the live news into events in `data/grouping`; `publish` copies it to
+`gs://dulcet-record-511903-t2-serving/grouping` (the revisions, then the `CURRENT.json` pointer), which the API pods
+read (`API_EVENT_MEMBERSHIP_PATH`). Until a grouping is published the API serves storyline cards. Its settings are
+`/etc/default/events-tick` on the VM, from `vm/events-tick.defaults`: no paid extraction until `EVENTS_LIVE=1` there, then
+at most `EVENTS_MAX_COST_USD` (1) a tick and `EVENTS_DAY_CAP_USD` (6) a UTC day. The BGE model cache goes to
+`~/trade-risk/data/models/hf_cache` once. Details: [`src/event-pipeline/README.md`](../event-pipeline/README.md#vm-setup).
+
 The live path copies the week's batches from the collector's bucket and reads a week from its Monday (UTC): start it
 on a Monday, or expect it to process the earlier days of the week first (about $7 a day, within `LIVE_DAY_BUDGET_USD`).
 The page is open to anyone, so three limits hold the bill: `LIVE_DAY_BUDGET_USD` (12) and `LIVE_TOTAL_BUDGET_USD` (150)

@@ -144,17 +144,29 @@ refused); not older than the published revision; at least one mention. A revisio
 its predecessor. The clustering job itself also refuses to replace its own `CURRENT.json` with a sparser or older window
 (`--allow-regression` overrides). The API reads the pointer; the field names are in `grouping.py`.
 
-## VM setup (not done by this repository's tests)
+## VM setup
+
+`src/deployment/vm/vm.sh events` sets the pipeline up on the VM after `vm.sh deploy` (the live path must run there,
+`vm.sh live`):
 
 ```
-sudo ln -s ~/trade-risk/src/deployment/vm/events-tick.sh /usr/local/bin/events-tick
-sudo cp src/deployment/vm/events-tick.{service,timer} /etc/systemd/system/
-printf 'EVENTS_CADENCE_MIN=60\nEVENTS_EXTRACT_SCOPES=policy\n' | sudo tee /etc/default/events-tick
-sudo events-tick plan && sudo systemctl enable --now events-tick.timer
+src/deployment/vm/vm.sh events      # build the events images, install events-tick, its units and settings; events-tick plan
+src/deployment/vm/vm.sh events on   # start events-tick.timer (every 15 minutes; a grouping at most every EVENTS_CADENCE_MIN)
+src/deployment/vm/vm.sh events off  # stop it
 ```
 
-Needs on the VM: the `events` images built, the BGE model cache mounted (`CLUSTERING_MODEL_CACHE`), the clustering
-service's `/grouping` mount (docker-compose.yml), Vertex AI access for the extractor when `EVENTS_LIVE=1`.
+- `/usr/local/bin/events-tick` links to `src/deployment/vm/events-tick.sh`, which runs the tick from the repository it
+  is in, with `PIPELINE_DATA_DIR=<repo>/data` (the live path's data folder).
+- Settings: `/etc/default/events-tick`, installed from `src/deployment/vm/events-tick.defaults` the first time and never
+  overwritten. The template groups policy and disruption, joins the live stories (`EVENTS_STORIES_FROM_LIVE=1`) and
+  keeps `EVENTS_LIVE=0`: until it is set to 1 there, ticks use cached answers only. Set `EVENTS_PIPELINE_START` to
+  the go-live day.
+- The BGE model cache is read from `<repo>/data/models/hf_cache` (`CLUSTERING_MODEL_CACHE`; `vm.sh deploy` keeps
+  `data/`). The clustering container has no network, so the cache is copied there before the first tick.
+- The extractor calls Vertex AI as the VM's service account (`vm.sh grant`), with `GOOGLE_CLOUD_PROJECT` from the
+  settings.
+- `vm.sh publish` copies `data/grouping` to the serving bucket, where the API on Kubernetes reads it
+  (`API_EVENT_MEMBERSHIP_PATH=/serving/grouping`).
 
 ## Tests
 
