@@ -253,7 +253,10 @@ On 2026-12-07 the API's whole suite passes (543 tests, 2 skipped) and the web ap
 **What is not done.**
 
 - **Not deployed.** The live deployment needs `API_VERIFY_DIR` on a writable volume and the API's
-  service account allowed to call Vertex AI in `us`.
+  service account allowed to call Vertex AI in `us`. On Kubernetes, with several API pods, that volume is one Cloud
+  Storage bucket every pod mounts (2026-12-11): a check started on one pod is polled on another. The folder's files
+  have one writer each and nothing is appended to (`v2/verify_runs.py`), so the daily cap and the reuse of an answer
+  hold across the pods.
 - **The answers are not always the same twice.** On stored readings the measures were the same for 102 of 102
   reports asked again. On fetched pages they were the same for 13 of 15.
 - **The model naming the existing measure beside "no document yet for this step"**, which would close most of the

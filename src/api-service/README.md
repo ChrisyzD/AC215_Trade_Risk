@@ -31,7 +31,7 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
 | `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
-| `API_VERIFY_DIR` | `data/verify` | Where the verify agent writes its runs (`runs/<id>.json`), their index and its cost ledger (`ledger.jsonl`). The only folder the API writes to besides the feedback file; compose mounts `<pipeline data>/verify`. See [Check a report](#check-a-report-the-verify-agent-v2verify). |
+| `API_VERIFY_DIR` | `data/verify` | Where the verify agent writes its runs (`runs/<id>.json`), which link or text each checked (`keys/`) and what each cost (`ledger/<day>/<id>.json`). The only folder the API writes to besides the feedback file; compose mounts `<pipeline data>/verify`. Several processes may share it (the pods on Kubernetes mount one bucket there): no file has two writers. See [Check a report](#check-a-report-the-verify-agent-v2verify). |
 | `API_VERIFY_DAY_USD`, `API_VERIFY_DAY_RUNS` | `3`, `200` | The verify agent's own cap per UTC day, read from the ledger, so it holds across restarts; past it `POST /v2/verify` answers 429 `day_cap`. |
 | `API_VERIFY_MODEL`, `API_VERIFY_LOCATION` | `gemini-3.8-flash`, `us` | The agent's model and its Vertex AI endpoint. `us` is the multi-region endpoint (10% dearer than `global`): on 2026-12-06 `global` took 2 to 68 s a call with gateway timeouts, `us` 1.4 to 3.4 s. |
 | `API_VERIFY_TURNS`, `API_VERIFY_RUN_USD`, `API_VERIFY_RUN_SECONDS` | `8`, `0.25`, `150` | What one run may take: model calls, cost, time. |
@@ -696,7 +696,9 @@ checks what the model says and builds the answer from the record. No probability
   costs about ten of the API's other calls. Every turn is a tool call (function calling in mode ANY), temperature 0,
   thinking low. A failed call is tried again (2 and 6 seconds; after a 429: 5, 15 and 30). Each turn is priced at the
   list price, 10% more on a regional endpoint.
-- `ledger.py`: one line per run in `<API_VERIFY_DIR>/ledger.jsonl`. The daily cap reads it.
+- `ledger.py`: what each run cost. The verify runs keep it as one file per run, `<API_VERIFY_DIR>/ledger/<day>/<id>.json`
+  (`RunLedger`), written once by the process that ran it, so pods sharing the folder never write over each other.
+  The daily cap lists the day's folder. `Ledger`, one appended file, is for a single process (`scripts/verify_eval.py`).
 - `fetch.py`: the one guarded fetch of a link a user gives, and the page's text (below).
 
 **The task, `v2/verify.py`** (instructions in `v2/verify_prompt.py`, the documents' text from `v2/official_docs.py`).
@@ -739,14 +741,20 @@ two differ. `verify_prompt.fingerprint()` names the instructions and tool descri
 **Runs are jobs** (`v2/verify_runs.py`, routes in `v2/verify_routes.py`). `POST /v2/verify` starts a run and returns
 its id; the page polls `GET /v2/verify/{id}` and shows the steps as they happen. A run is one JSON file,
 `<API_VERIFY_DIR>/runs/<id>.json`, so an answer can be opened again by its link and survives a restart. It stores
-the link, or for a pasted text its title and length, the steps and the answer, and nothing about who asked. A pasted
+the link, or for a pasted text its title and length, the steps and the answer, and nothing about who asked. The
+folder may be shared by several API processes, as by the pods on Kubernetes, which mount one Cloud Storage bucket
+there: the page's next request may reach another pod, which reads the same run. A run's file is written only by
+the process running it; which link or text it checked is an empty file of its own (`keys/<key>/<time>-<id>`) and
+its cost another (`ledger/`), so nothing is appended and the daily cap and the reuse of an answer hold across the
+pods. A run no process finished long after its time is up (its pod was replaced) is failed as `interrupted` by
+whichever reads it. A pasted
 text is never written: the runner holds it in memory until the run has read it, and keeps only its hash, so the same
 text asked again still gets the stored answer. A restart before then fails the run with `text_gone` ("Paste it
 again").
 
 | Risk | What is done |
 |---|---|
-| Cost: the page is open to anyone | A cap per UTC day in USD and in runs, read from the ledger on disk. `API_VERIFY_WORKERS` runs at a time and `API_VERIFY_QUEUE` waiting; more are refused. The same link or text within `API_VERIFY_REUSE_H` hours gets the stored run unless `force` is set. Each run has its own limits |
+| Cost: the page is open to anyone | A cap per UTC day in USD and in runs, read from the ledger in the folder, across all processes that share it. `API_VERIFY_WORKERS` runs at a time and `API_VERIFY_QUEUE` waiting, in each process; more are refused. The same link or text within `API_VERIFY_REUSE_H` hours gets the stored run unless `force` is set. Each run has its own limits |
 | A link that points inside our network | `fetch.py`: http and https on ports 80 and 443, no user name in the address; an address written out must be public, and a name is resolved first and every address it resolves to must be public; the connection is made to the address that was checked; each redirect is checked again; `API_FETCH_TIMEOUT_S` is one deadline for robots.txt, the redirects and the page together, and the page is read up to `API_FETCH_MAX_BYTES` |
 | A site that refuses robots | robots.txt is honoured under the processor's user agent. When the page cannot be read, the run fails with a sentence that asks the user to paste the text |
 | Instructions hidden in a page's text | The text is passed as data, the tools only read our own record, and the wording of the answer is built by code |

@@ -185,6 +185,34 @@ def test_a_run_left_running_by_a_restart_is_failed_when_it_is_read(tmp_path):
     assert r.get("b" * 12)["status"] == "running"
 
 
+def test_two_processes_on_one_folder_share_the_runs_the_reuse_and_the_daily_cap(tmp_path, monkeypatch):
+    """Two API pods on one Cloud Storage bucket: a run started on one is read, and reused, on the other; the day's cap
+    counts the runs of both; and no file is appended to, so no pod writes over another's lines."""
+    a, b = runner(tmp_path), runner(tmp_path)
+    run, _ = a.start(text=TEXT)
+    assert b.get(run["id"]) == run
+    again, reused = b.start(text="  " + TEXT + "\n")
+    assert reused and again["id"] == run["id"]
+    other, reused = b.start(url="https://www.daily.example/whey")
+    assert not reused and other["status"] == "done"
+    assert a.status()["today"]["runs"] == 2 == b.status()["today"]["runs"]
+    monkeypatch.setattr(config, "VERIFY_DAY_RUNS", 2)
+    with pytest.raises(Refused) as e:
+        a.start(text=TEXT + " More.")
+    assert e.value.code == "day_cap"
+    files = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file())
+    day = datetime.now(UTC).strftime("%Y-%m-%d")
+    assert {f"ledger/{day}/{run['id']}.json", f"ledger/{day}/{other['id']}.json",
+            f"runs/{run['id']}.json", f"runs/{other['id']}.json"} <= set(files)
+    assert sum(f.startswith("keys/") for f in files) == 2 and not any(f.endswith((".jsonl", ".tmp")) for f in files)
+    # a run whose pod was replaced mid-way is failed by the pod that reads it, once its time is well past
+    old = (datetime.now(UTC) - timedelta(seconds=config.VERIFY_RUN_SECONDS + 300)).isoformat(timespec="seconds")
+    left = a.store.load(run["id"]) | {"id": "d" * 12, "status": "running", "started_at": old, "result": None}
+    a.store.save(left)
+    a._active.add("d" * 12)                                             # pod a still holds it, as far as a knows
+    assert a.get("d" * 12)["status"] == "running" and b.get("d" * 12)["error"]["code"] == "interrupted"
+
+
 def test_a_bug_in_a_run_fails_it_without_words_from_the_exception(tmp_path):
     def broken(system, tools):
         raise RuntimeError("secret detail")

@@ -5,9 +5,16 @@ id, and GET /v2/verify/{id} returns the run as it stands: queued, running (with 
 answer) or failed (with a code and a sentence for the user). A run is one JSON file under config.VERIFY_DIR/runs,
 rewritten as it moves, so an answer can be opened again by its link and survives a restart.
 
+The folder may be shared by several processes: the API's pods on Kubernetes mount one Cloud Storage bucket there, and
+the page's next request for a run may reach a pod other than the one running it. So every file in it has one writer
+and nothing is appended: a run's file is written only by the process running it (and, once that process is gone, by
+whoever finds it stale); a run's key is an empty file of its own (keys/<key>/<time>-<id>); its cost is a file of its
+own (ledger/<day>/<id>.json, agent/ledger.RunLedger). The daily cap and the reuse of a recent answer then hold across
+the pods. The limits on runs at a time below are each process's own.
+
 What keeps the cost bounded (the page is open to anyone):
 
-- the daily cap, in USD and in runs, read from the ledger on disk (agent/ledger.py);
+- the daily cap, in USD and in runs, read from the ledger in the folder (agent/ledger.py), across all processes;
 - at most config.VERIFY_WORKERS runs at a time and config.VERIFY_QUEUE waiting; more are refused, not queued;
 - the same link or the same text asked again within config.VERIFY_REUSE_H hours gets the stored run (unless the
   user asks to check again);
@@ -38,13 +45,16 @@ from urllib.parse import urlsplit, urlunsplit
 
 from trade_risk_api import config
 from trade_risk_api.agent import fetch, gemini
-from trade_risk_api.agent.ledger import Ledger
+from trade_risk_api.agent.ledger import RunLedger
 from trade_risk_api.v2 import official, verify
 
 log = logging.getLogger(__name__)
 
 TEXT_MIN, TEXT_MAX = 80, 20_000         # characters of pasted text
 _ID = re.compile(r"^[0-9a-f]{12}$")
+_KEY = re.compile(r"^[0-9a-f]{24}$")
+_MARK = re.compile(r"^(\d{8}T\d{6})-([0-9a-f]{12})$")      # keys/<key>/<time>-<run id>
+_MARK_TIME = "%Y%m%dT%H%M%S"
 _TRACKING = re.compile(r"^(utm_\w+|fbclid|gclid|mc_cid|mc_eid|ref|ref_src|cmpid|ocid)$", re.I)
 
 
@@ -72,7 +82,8 @@ def key_of(kind: str, value: str) -> str:
 
 
 class Store:
-    """Runs on disk: runs/<id>.json, and index.jsonl (key -> id) for the reuse of a recent answer."""
+    """Runs on disk: runs/<id>.json; and keys/<key>/<time>-<id>, an empty file per run that says which link or text
+    it checked, for the reuse of a recent answer. Each file has one writer (see the module's docstring)."""
 
     def __init__(self, root: Path | str) -> None:
         self.root = Path(root)
@@ -99,26 +110,25 @@ class Store:
             return None
 
     def index(self, key: str, run_id: str) -> None:
-        with self._lock:
-            self.root.mkdir(parents=True, exist_ok=True)
-            with (self.root / "index.jsonl").open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps({"key": key, "id": run_id, "at": _now().isoformat(timespec="seconds")}) + "\n")
+        if not (_KEY.match(key) and _ID.match(run_id)):
+            raise ValueError("not a run's key and id")
+        folder = self.root / "keys" / key
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{_now().strftime(_MARK_TIME)}-{run_id}").touch()
 
     def recent(self, key: str, within: timedelta) -> dict | None:
         """The latest run for the same link or text that is done, or still on its way, and young enough."""
-        p = self.root / "index.jsonl"
-        if not p.exists():
+        folder = self.root / "keys" / key
+        if not _KEY.match(key) or not folder.is_dir():
             return None
-        ids = []
-        with self._lock, p.open(encoding="utf-8") as fh:
-            for x in fh:
-                try:
-                    rec = json.loads(x)
-                except ValueError:
-                    continue
-                if rec.get("key") == key and _now() - datetime.fromisoformat(rec["at"]) <= within:
-                    ids.append(rec["id"])
-        for run_id in reversed(ids):
+        found = []
+        for p in folder.iterdir():
+            m = _MARK.match(p.name)
+            if m:
+                at = datetime.strptime(m[1], _MARK_TIME).replace(tzinfo=UTC)
+                if _now() - at <= within:
+                    found.append((at, m[2]))
+        for _, run_id in sorted(found, reverse=True):
             run = self.load(run_id)
             if run and run["status"] in ("queued", "running", "done"):
                 return run
@@ -134,7 +144,7 @@ class Runner:
                  fetcher: Callable[[str], fetch.Page] = fetch.fetch, inline: bool = False) -> None:
         self.root = Path(root or config.VERIFY_DIR)
         self.store = Store(self.root)
-        self.ledger = Ledger(self.root / "ledger.jsonl")
+        self.ledger = RunLedger(self.root / "ledger")
         self.find = find or (lambda report_id, url: None)
         self.record = record or official.RECORD.get
         self.chat, self.fetcher, self.inline = chat, fetcher, inline
@@ -156,6 +166,8 @@ class Runner:
 
     def get(self, run_id: str) -> dict | None:
         run = self.store.load(run_id)
+        # a run that no process has finished long after a run's time is up: its process stopped (a restart, or a pod
+        # replaced by a deploy). Another process may be the one running it, so only the time says it is stale
         if run and run["status"] in ("queued", "running") and run["id"] not in self._active:
             started = datetime.fromisoformat(run.get("started_at") or run["created_at"])
             if _now() - started > timedelta(seconds=config.VERIFY_RUN_SECONDS + 120):

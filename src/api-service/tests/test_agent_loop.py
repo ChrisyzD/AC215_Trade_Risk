@@ -140,3 +140,23 @@ def test_the_ledger_counts_a_day_and_survives_a_cut_line(tmp_path):
     assert led.day(d1) == {"day": "2026-12-06", "runs": 2, "calls": 7, "usd": 0.1}
     assert led.day(d2)["runs"] == 1 and led.total()["usd"] == 0.11
     assert led.allows(0.2, 10, now=d1) and not led.allows(0.1, 10, now=d1) and not led.allows(1.0, 2, now=d1)
+
+
+def test_a_run_ledger_counts_what_other_processes_add_and_not_a_file_still_being_written(tmp_path):
+    """Two processes on one folder (two API pods on one bucket): each sees the other's runs, a file once read is
+    remembered, and a file on its way into place is not counted."""
+    from datetime import UTC, datetime, timedelta
+
+    a, b = ledger.RunLedger(tmp_path / "ledger"), ledger.RunLedger(tmp_path / "ledger")
+    d1 = datetime(2026, 12, 11, 12, 0, tzinfo=UTC)
+    a.add("r1", 0.04, 3, task="verify", now=d1)
+    assert b.day(d1) == {"day": "2026-12-11", "runs": 1, "calls": 3, "usd": 0.04}
+    b.add("r2", 0.06, 4, task="verify", now=d1)
+    a.add("r3", 0.01, 1, task="verify", now=d1 + timedelta(days=1))
+    (tmp_path / "ledger" / "2026-12-11" / ".r4.json.abc123.tmp").write_text('{"day": "2026-12-11", "usd": 9')
+    assert a.day(d1) == {"day": "2026-12-11", "runs": 2, "calls": 7, "usd": 0.1}
+    assert a.total() == {"runs": 3, "calls": 8, "usd": 0.11} and len(a._seen) == 3
+    assert sorted(p.name for p in (tmp_path / "ledger" / "2026-12-11").glob("*.json")) == ["r1.json", "r2.json"]
+    assert a.allows(0.2, 10, now=d1) and not a.allows(0.1, 10, now=d1) and not a.allows(1.0, 2, now=d1)
+    assert ledger.RunLedger(tmp_path / "none").day(d1)["runs"] == 0 and ledger.RunLedger(tmp_path / "none").total() == {
+        "runs": 0, "calls": 0, "usd": 0}
