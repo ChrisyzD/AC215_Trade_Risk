@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
 from trade_risk_api.v2 import (
-    landed, live, matching, official, onboard, record_alerts, stories, track, user_measures, views,
+    landed, live, matching, official, onboard, record_alerts, stories, summaries, track, user_measures, views,
 )
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
@@ -296,6 +296,20 @@ def stories_for_user(body: StoriesIn) -> dict:
     urgency, what of theirs it touches and why. Without the model configured, the overlap shortlist alone."""
     p = matching.Profile.from_read(body.matching) if body.matching else _user(body.profile, body.text)
     return stories.for_user(story_store(), p, body.limit, config.RELEVANCE_SHORTLIST, body.show_none)
+
+
+@router.get("/events/{event_id}/summary")
+def event_summary(event_id: str) -> dict:
+    """What one event is and what the events linked to it most closely add, each sentence citing its events and
+    reports: written once by the model and cached (the same for every reader), or a timeline of those events when the
+    model is off or fails. Never the whole storyline."""
+    if not re.fullmatch(r"ev[a-z0-9-]{1,40}", event_id):
+        raise HTTPException(422, "not an event id")
+    L = story_store().lines
+    ei = L.find_event(event_id)
+    if ei is None:
+        raise HTTPException(404, "no such event in the stories served now")
+    return summaries.for_event(L, ei)
 
 
 @router.get("/live")

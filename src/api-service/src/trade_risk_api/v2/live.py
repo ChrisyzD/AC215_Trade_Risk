@@ -32,7 +32,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from trade_risk_api import config
-from trade_risk_api.v2 import matching, odds, official, stories
+from trade_risk_api.v2 import matching, membership, odds, official, stories
 
 STAGES = {v: k for k, v in odds.LADDER.items() if k != "threatened"}
 
@@ -66,13 +66,15 @@ def load(seed: stories.Stories) -> stories.Stories | None:
 
 
 class Feed:
-    """The stories being served. Thread-safe; reloads when LATEST.json changes."""
+    """The stories being served. Thread-safe; reloads when LATEST.json changes, and regroups them when the event
+    membership changes (v2/membership.py: a new grouping revision needs no new news batch)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._seed: stories.Stories | None = None
         self._stories: stories.Stories | None = None
         self._sig: tuple | None = None
+        self._grouping: tuple | None = None
         self._checked = float("-inf")
 
     def _signature(self) -> tuple | None:
@@ -94,11 +96,16 @@ class Feed:
                 if self._stories is None or sig != self._sig:
                     self._sig = sig
                     self._stories = (load(self._seed) if sig else None) or self._seed
+                m, status = membership.STORE.get({s["id"] for s in self._stories.rows})
+                grouping = (m.sha256 if m else None, status.get("status"))
+                if grouping != self._grouping:
+                    self._grouping = grouping
+                    self._stories._lines = None      # grouped again on next use, with the membership now served
             return self._stories
 
     def reset(self) -> None:
         with self._lock:
-            self._seed = self._stories = self._sig = None
+            self._seed = self._stories = self._sig = self._grouping = None
             self._checked = float("-inf")
 
 
@@ -199,6 +206,18 @@ def _official(st: stories.Stories, ends: list[datetime], p: matching.Profile | N
     return out
 
 
+def grouping(st: stories.Stories) -> dict:
+    """How the served stories are grouped: the method, the membership version and its status ("ok", "stale": a newer
+    version was refused and the last good one is served, "missing" or "invalid": every story is its own event), and
+    how many stories the event-clustering output covers in each category."""
+    g = st.lines.grouping
+    m = g.get("membership") or {}
+    return {"method": g.get("method"), "relations": g.get("relations"), "status": m.get("status"),
+            "error": m.get("error"), "revision": m.get("revision"), "sha256": m.get("sha256"),
+            "runs": m.get("runs"), "coverage": g.get("coverage"), "story_match": g.get("story_match"),
+            "largest_event": g.get("largest_event")}
+
+
 def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, now: datetime | None = None) -> dict:
     """Where the feed stands and what its last n batches changed: the storylines their reports started or joined,
     and what the official record gained in their windows."""
@@ -206,7 +225,8 @@ def status(st: stories.Stories, p: matching.Profile | None = None, n: int = 8, n
     now = now or datetime.now(UTC)
     latest = recs[0] if recs else None
     out = {"source": "live" if recs else "seed", "stories": len(st.rows), "days": st.meta.get("days", []),
-           "storylines": len(st.lines.lines), "check_every_s": config.LIVE_CHECK_S, "latest": None, "batches": []}
+           "storylines": len(st.lines.lines), "check_every_s": config.LIVE_CHECK_S, "latest": None, "batches": [],
+           "grouping": grouping(st)}
     if latest:
         t = _when(latest["batch"])
         done = datetime.fromisoformat(latest["finished_at"])
