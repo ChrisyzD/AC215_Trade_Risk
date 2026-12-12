@@ -177,12 +177,10 @@ Real `event-extractor` and `event-clustering` images through `docker compose --p
 
 Clustering time, cold vs warm vector store: Policy 29.3 s vs 2.1 s, Disruption 16.7 s vs 1.8 s (2 CPU container).
 
-## CI changes needed (not made here; shared CI/CD files are out of scope)
+## CI
 
-- Add `event-pipeline` to the service matrix that runs `uv run --frozen pytest` (stdlib only; `uv lock` creates `uv.lock`).
-  `tests/test_end_to_end.py` skips itself unless `trade_risk_event_clustering` is importable; to run it in CI install
-  `../event-clustering` into that environment (or run it from the clustering job).
-- Add `src/event-pipeline` to the ruff paths (`--select E9,F`).
-- Run the processor tests with `uv run --frozen --group events pytest` (it already does) so the extractor tests collect.
-- Compose: the `event-clustering` service now mounts `${GROUPING_DIR:-./data/grouping}:/grouping`; the CD path filter
-  should include `docker-compose.yml` and `src/deployment/vm/events-tick.*`.
+`event-pipeline` is a service of the CI matrix (`.github/workflows/ci.yml`): ruff `E9,F`, then
+`uv run --frozen pytest` with line coverage held to 70%, like every other Python service. `tests/test_end_to_end.py`
+skips itself there, since `trade_risk_event_clustering` is not installed in this environment; it runs where the
+clustering package is importable. CI has no path filters, so changes to `docker-compose.yml` and
+`src/deployment/vm/events-tick.*` are covered by every run.
