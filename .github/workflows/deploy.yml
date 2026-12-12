@@ -58,11 +58,16 @@ jobs:
       - name: Build and push the images (tagged with the commit; reused on a rerun)
         run: src/deployment/k8s/k8s.sh build
 
+      - name: Revisions before the deploy
+        id: before
+        run: echo "revisions=$(src/deployment/k8s/k8s.sh revisions)" >> "$GITHUB_OUTPUT"
+
       - name: Deploy and wait for the rollouts
         id: deploy
         run: src/deployment/k8s/k8s.sh deploy
 
       - name: Smoke test the public URL
+        id: smoke
         run: src/deployment/k8s/k8s.sh smoke
 
       - uses: astral-sh/setup-uv@v6
@@ -78,11 +83,14 @@ jobs:
           export WEB_URL API_URL=$WEB_URL/api
           uv run --frozen pytest -q tests/test_running_api.py
 
-      # The rollout finished and a check on the public URL then failed: without this the commit would stay live
-      # with only a red run to say so. A rollout that did not finish is left alone: the old pods still serve
-      # (maxUnavailable 0), and undoing it would go back one revision too far.
-      - name: Roll back when a check after the rollout failed
-        if: failure() && steps.deploy.outcome == 'success'
+      # A rollout that did not finish (one deployment on the new commit, the other stuck) or a failed smoke test:
+      # without this the commit would stay live with only a red run to say so. Only a deployment whose revision
+      # this run changed is rolled back, so the same commit deployed again never goes back to the one before it.
+      # The integration tests do not roll back: they read live data and call the models, and can fail on a good deploy.
+      - name: Roll back when the rollout or the smoke test failed
+        if: failure() && (steps.deploy.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        env:
+          BEFORE: ${{ steps.before.outputs.revisions }}
         run: src/deployment/k8s/k8s.sh undo
 
       - name: Summary

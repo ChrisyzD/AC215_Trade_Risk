@@ -115,6 +115,7 @@ class Budget:
         self.total_before = round(sum(r.get("usd", 0.0) for r in recs), 4)      # every day the live path has run
         self.total_limit = config.LIVE_TOTAL_BUDGET_USD
         self.now = 0.0                       # spent by this run so far
+        self.recorded = False                # the run's line is in batches.jsonl
 
     def spent(self) -> float:
         return round(self.before + self.now, 4)
@@ -193,7 +194,7 @@ def run(through: str | None = None, allow_missing: bool = False, jev=None, gemin
     try:
         return _run(batch, day, started, budget, allow_missing, jev, gemini, transport, student)
     except BaseException:
-        if budget.now > 0:           # paid for, and no line of batches.jsonl will say so
+        if budget.now > 0 and not budget.recorded:   # paid for, and no line of batches.jsonl will say so
             root().mkdir(parents=True, exist_ok=True)
             with (root() / "unfinished.jsonl").open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"day": day, "batch": batch, "at": runs.now(), "usd": round(budget.now, 4)}) + "\n")
@@ -244,6 +245,7 @@ def _run(batch: str, day: str, started: datetime, budget: Budget, allow_missing:
         fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         fh.flush()
         os.fsync(fh.fileno())
+    budget.recorded = True
     runs.write_json(root() / "LATEST.json", rec)
     log.info("batch %s: %d collected, %d past layer 1, %d past layer 2, %d stories; %d new and %d updated today; "
              "%.1fs, $%.4f ($%.2f of the day's $%.2f)", batch, rec["in_batch"]["collected"], rec["in_batch"]["layer1"], rec["in_batch"]["layer2"],

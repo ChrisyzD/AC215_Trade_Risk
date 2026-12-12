@@ -14,7 +14,8 @@
 #   status         URL, deployments, pods with their nodes, and the image each deployment runs
 #   logs [app]     recent logs of every pod of an app (default api-service)
 #   ip             the public URL
-#   undo           roll both deployments back to their previous revision
+#   undo           roll both deployments back to their previous revision (with BEFORE: only those changed since)
+#   revisions      each deployment's current revision, as BEFORE takes it
 # DRY_RUN=1 prints the commands that change GCP or the cluster instead of running them.
 # Roll back to a commit: TAG=<older sha> src/deployment/k8s/k8s.sh deploy
 
@@ -169,8 +170,10 @@ deploy() {
 # call PATH: print the curl command, then the start of the response; any HTTP error fails
 call() {
   echo "\$ curl -sS '$URL$1'"
-  curl -sS --fail-with-body --retry 10 --retry-all-errors --retry-delay 6 --max-time 20 "$URL$1" | head -c 400
-  echo; echo
+  # the whole body first, then its start: piped into head, a body over 400 bytes fails curl with a closed pipe
+  local body
+  body=$(curl -sS --fail-with-body --retry 10 --retry-all-errors --retry-delay 6 --max-time 20 "$URL$1")
+  printf '%s\n\n' "${body:0:400}"
 }
 
 smoke() {
@@ -205,10 +208,40 @@ logs() {
   k logs -l "app=${1:-api-service}" --prefix --tail=30 --max-log-requests=20
 }
 
+# "app=revision" for each deployment that exists, on one line: what `undo` compares with (BEFORE)
+revisions() {
+  creds
+  local app rev out=()
+  for app in "${APPS[@]}"; do
+    rev=$(k get "deployment/$app" --ignore-not-found \
+      -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}')
+    [[ -z $rev ]] || out+=("$app=$rev")
+  done
+  echo "${out[*]-}"
+}
+
+# With BEFORE (the output of `revisions` taken before a deploy), only a deployment whose revision changed since is
+# rolled back: a deploy that changed nothing (the same commit again) must not go back to the commit before it.
+rev_of() {   # rev_of "api-service=12 frontend-app=9" api-service -> 12
+  local kv
+  for kv in $1; do [[ $kv != "$2="* ]] || echo "${kv#*=}"; done
+}
+
 undo() {
   creds
-  for app in "${APPS[@]}"; do run k rollout undo "deployment/$app"; done
-  for app in "${APPS[@]}"; do k rollout status "deployment/$app" --timeout=6m; done
+  local app now b n changed=()
+  if [[ -n ${BEFORE+set} ]]; then
+    now=$(revisions)
+    for app in "${APPS[@]}"; do
+      b=$(rev_of "$BEFORE" "$app"); n=$(rev_of "$now" "$app")
+      [[ -z $b || -z $n || $b == "$n" ]] || changed+=("$app")
+    done
+    [[ ${#changed[@]} -gt 0 ]] || { echo "no deployment changed revision (before: $BEFORE; now: $now); nothing to undo"; return; }
+  else
+    changed=("${APPS[@]}")
+  fi
+  for app in "${changed[@]}"; do run k rollout undo "deployment/$app"; done
+  [[ -n ${DRY_RUN:-} ]] || for app in "${changed[@]}"; do k rollout status "deployment/$app" --timeout=6m; done
 }
 
 case "${1:-}" in
@@ -223,5 +256,6 @@ case "${1:-}" in
   logs) logs "${2:-}" ;;
   ip) url ;;
   undo) undo ;;
+  revisions) revisions ;;
   *) sed -n '2,/^$/p' "$0"; exit 2 ;;
 esac

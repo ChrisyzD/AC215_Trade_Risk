@@ -252,6 +252,25 @@ def test_what_a_stopped_run_paid_counts_toward_the_day(clean, monkeypatch):
     assert r["usd_catch_up"] == 0 and r["day_usd"] == pytest.approx(12.15, abs=0.01) == r["total_usd"]
 
 
+def test_a_run_that_fails_after_its_line_is_written_is_counted_once(clean, monkeypatch):
+    price = config.PRICES["gemini-3.8-flash"]
+    monkeypatch.setattr(config, "PRICES", {"gemini-3.8-flash": {k: v * 1000 for k, v in price.items()}})
+    monkeypatch.setattr(config, "LIVE_DAY_BUDGET_USD", 100.0)
+    _batch(clean, MON + AM, list(MORNING))
+
+    write = live.runs.write_json
+
+    def full(path, rec, *a, **kw):                                   # LATEST.json, after the line in batches.jsonl
+        if path.name == "LATEST.json":
+            raise OSError("disk full")
+        return write(path, rec, *a, **kw)
+    monkeypatch.setattr(live.runs, "write_json", full)
+    with pytest.raises(OSError):
+        Fakes().run()
+    assert not (live.root() / "unfinished.jsonl").exists()
+    assert live.Budget(MON).before == stories.read(live.root() / "batches.jsonl")[0]["usd"] > 0
+
+
 def test_watch_runs_once_per_new_batch(clean, monkeypatch):
     ran = []
     monkeypatch.setattr(live, "run", lambda b, allow_missing=False: ran.append(b))

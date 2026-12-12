@@ -73,7 +73,7 @@ def load(seed: stories.Stories) -> stories.Stories | None:
 class Feed:
     """The stories being served. Thread-safe; reloads when LATEST.json changes.
 
-    The first load is done by the request that asks. After that a changed LATEST.json is read by a thread of its own,
+    The first load is read by the request that asks, and its storylines grouped by a thread started then. After that a changed LATEST.json is read by a thread of its own,
     storylines included (grouping a week of news takes seconds), and the stories served are replaced when it is done:
     until then every request gets the stories before, so a new batch never holds the API up."""
 
@@ -121,6 +121,8 @@ class Feed:
                 self._checked = now
                 self._sig = self._signature()
                 self._stories = self._read(self._sig, self._seed)
+                # grouped ahead of the first request that needs storylines, which waits for this one grouping
+                threading.Thread(target=lambda st=self._stories: st.lines, daemon=True, name="live-feed").start()
             elif now - self._checked >= config.LIVE_CHECK_S and not (self._build and self._build.is_alive()):
                 self._checked = now
                 sig = self._signature()
