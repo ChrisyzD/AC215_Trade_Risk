@@ -62,6 +62,15 @@ def test_one_card_per_event_counted_over_every_membership(feed):
     assert all(o["event"]["source"] == "unassigned" and o["storyline"]["reports"] == 1 for o in out["others"])
 
 
+def test_the_default_unit_is_event_only_when_a_membership_is_served(feed, monkeypatch):
+    monkeypatch.setattr(stories, "UNIT", "event")
+    st, _ = feed
+    assert stories.for_user(st, user(), 50, 60)["unit"] == "event"
+    plain = stories.Stories(meta=st.meta, rows=st.rows)                  # no membership: conftest pins none
+    out = stories.for_user(plain, user(), 50, 60)
+    assert out["unit"] == "storyline" and out["items"] and "others" not in out
+
+
 def test_the_storyline_ladder_and_related_events_are_on_the_card(feed):
     st, _ = feed
     by = cards(stories.for_user(st, user(), 50, 60, unit="event"))

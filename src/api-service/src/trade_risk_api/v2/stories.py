@@ -632,8 +632,13 @@ def for_user(stories: Stories, p: matching.Profile, limit: int, k: int, show_non
              unit: str | None = None) -> dict:
     """The news for one user. By storyline (until milestone 5), one card per storyline. By event (`unit` "event",
     the default): one card per BGE event in `items`, and the stories no event holds (unassigned singletons) in
-    `others`, "other relevant news", each list shortlisted, judged and ranked the same way."""
-    unit = unit or UNIT
+    `others`, "other relevant news", each list shortlisted, judged and ranked the same way.
+
+    Event cards need a served membership. Without one (no grouping published yet, or none ever readable) every story
+    is unassigned, so by event every card would be "other relevant news"; the default unit then falls back to one card
+    per storyline, and `unit` in the answer says which was used. An explicit `unit` is kept as given."""
+    if unit is None:
+        unit = "storyline" if UNIT == "event" and stories.lines.grouping.get("method") == "none" else UNIT
     by_event = unit == "event"
     cands = shortlist(p, stories, k, unit, "events" if by_event else None)
     other = shortlist(p, stories, max(1, k // OTHER_SHARE), unit, "other") if by_event else []
