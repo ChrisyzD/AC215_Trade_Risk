@@ -411,7 +411,8 @@ follows the guideline closely may agree with them more than a person would.
 
 ### What storing links would take
 
-**Built 2026-12-12** as steps 1 to 5 of `docs/official-verification/PLAN_LINKS.md`, switched off: the job is
+**Built 2026-12-12** as steps 1 to 5 of `docs/official-verification/PLAN_LINKS.md` (off by default; on on the
+pipeline VM since 2026-12-13, after the paid check below): the job is
 `trade_risk_api.v2.links`, the reader `v2/link_store.py` inside `official.link` (the API README, "Links stored
 once"). `scripts/links_llm.py` now imports the call from the package. Checked on these sets with the cache above
 and no new call: the text sent has the same key for all 787 calls on arrival, and the job replayed over test and

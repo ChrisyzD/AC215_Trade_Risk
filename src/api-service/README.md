@@ -533,8 +533,8 @@ to every measure one of its reports links to, with how many support it.
 
 ### Links stored once
 
-Built 2026-12-12, **switched off** (`API_LINKS_JOB` unset): steps 1 to 5 of
-[`PLAN_LINKS.md`](../../docs/official-verification/PLAN_LINKS.md). It serves the LLM linker that
+Built 2026-12-12, **off by default** (`API_LINKS_JOB` unset) and on on the pipeline VM since 2026-12-13: steps 1 to
+5 of [`PLAN_LINKS.md`](../../docs/official-verification/PLAN_LINKS.md). It serves the LLM linker that
 `tests/eval/links` scored once on its two test sets (storyline pairs: precision 0.87 to 0.91, recall 0.80 to 0.86,
 against the rules' 0.67 to 0.71 and 0.69 to 0.77).
 
@@ -555,10 +555,13 @@ against the rules' 0.67 to 0.71 and 0.69 to 0.77).
   and settlement. `landed` and the evaluation scripts stay on the rules.
 - **Checked without a paid call.** The text sent has the experiment's cache key for each of its 787 calls on
   arrival. The job replayed over test and test2 from that cache, then read through `official.link`: 0.90 / 0.84
-  and 0.87 / 0.77, the experiment's "then" row. The re-links (162 reports of the two sets) are not in the cache.
-- **Not done.** No call has been made by the job and nothing is deployed. The backfill is not linked, so with the
-  job on, Q1's base rates and the news model's order would still rest on rule links (step 6 of the plan, USD 100
-  to 155). The linker is not measured on today's record: `links sample` draws 30 stored links a week for a person
+  and 0.87 / 0.77, the experiment's "then" row. The re-links (162 reports of the two sets) were not in the cache:
+  they were paid for on 2026-12-13 (231 calls, USD 1.69) and the rule holds with them (`tests/eval/links/README.md`).
+- **Running on the VM since 2026-12-13 05:20 UTC** (`forecast-live`, USD 3 a day at most; the plan's "Built"
+  section has the first run). The API on Kubernetes reads the stored links once this code is merged into
+  `milestone5`.
+- **Not done.** The backfill is not linked, so Q1's base rates and the news model's order still rest on rule links
+  (step 6 of the plan, USD 100 to 155). The linker is not measured on today's record: `links sample` draws 30 stored links a week for a person
   to check, and `links tally` holds them to 8 in 10 right. Tests: `tests/test_link_store.py`.
 
 ### Announced against decided

@@ -470,6 +470,8 @@ def live(rows: list[dict], data: dict, now: datetime) -> dict:
     when Vertex AI can be called from here."""
     if not config.LINKS_DIR:
         return {"skipped": "no links folder (API_LINKS_DIR)"}
+    for name in ("httpx", "google_genai", "google_genai.models"):     # two INFO lines a call would bury the run's own
+        logging.getLogger(name).setLevel(logging.WARNING)
     ask = Gemini() if gemini.available() else None
     got = run(rows, data, now, Path(config.LINKS_DIR), ask)
     if ask is None:

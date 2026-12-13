@@ -1,7 +1,9 @@
 # Links stored once, from the LLM linker
 
-2026-12-06. **Status (2026-12-13): steps 1 to 5 are built and tested, and the re-links were checked with paid
-calls (USD 1.69): the built job holds the rule on both test sets.** Step 6 waits for a decision: see
+2026-12-06. **Status (2026-12-13): steps 1 to 5 are built and tested, the re-links were checked with paid
+calls (USD 1.69: the built job holds the rule on both test sets), and the job is switched on on the pipeline VM
+since 2026-12-13 05:20 UTC, on the user's word.** The API on Kubernetes reads the stored links once this branch is
+merged into `milestone5`. Step 6 waits for a decision: see
 [Built](#built-2026-12-12) below. It is the step
 [PLAN_V2.md](PLAN_V2.md) left open under step 6 ("whether to build that step is open").
 
@@ -82,9 +84,17 @@ is asked, nothing is spent and every report is linked by the rules as before.
   base rates ("k of n reports like this got an official document within 90 days") and the news model's order of the
   reported-only list were counted on rule links. Since the plan was written the news model's test period was opened
   (2026-12-09): base rates can be counted again on stored links, the model cannot be tested again without new weeks.
-- **Step 7.** Nothing is deployed. On the VM it needs: the API image rebuilt, `API_LINKS_JOB=1` and
-  `API_ASSUME_ADC=1` for `forecast-live`, and the new `publish.sh` (it copies `links/lines/` to the serving bucket,
-  where the API on Kubernetes reads `/serving/links`). To go back: unset `API_LINKS_JOB` and move the folder away.
+- **Step 7, on the VM since 2026-12-13 05:20 UTC.** `forecast-live` runs the image built from `fe9d393` with
+  `API_LINKS_JOB=1`, `API_ASSUME_ADC=1`, USD 3 a day and 300 calls a run, through a
+  `docker-compose.override.yml` beside the VM's compose file (so the repository's default stays off); the VM's
+  publish script copies `links/lines/` to the serving bucket. The first run (05:20 to 05:37 UTC): 1,001 US-policy
+  reports in the feed, 209 with no candidate (no call), 300 asked (the run's cap) for USD 1.93, of which 50 linked
+  to a measure and 250 to none, no invalid or failed answer, 492 waiting for the next runs; the freeze, the
+  settlement and `land` ran after it as before. To go back: delete the override file and recreate `forecast-live`
+  (the folder of lines can stay: nothing reads it with the switch off).
+- **Not on Kubernetes yet.** The API pods read `/serving/links` only from this branch's code: until it is merged
+  into `milestone5`, the pages link by the rules, and only `forecast-live` (the freeze and the settlement) reads
+  the stored links.
 - **On today's record the linker is not measured.** The two test sets were scored on the records of 2026-12-02 and
   12-05. Since then the rules' duty rates changed (2026-12-12), and the candidates' text shows them. The store's
   first week of the weekly hand check (step 5) is that measurement.
@@ -109,7 +119,8 @@ is asked, nothing is spent and every report is linked by the rules as before.
 ## To confirm
 
 1. ~~Build it at all.~~ Built on the user's word of 2026-12-12 ("deal with the linker first"), steps 1 to 5.
-2. Switching it on, which spends about USD 1 to 1.5 a day (USD 3 a day while the first backlog clears).
+2. ~~Switching it on, which spends about USD 1 to 1.5 a day (USD 3 a day while the first backlog clears).~~ On on
+   the VM since 2026-12-13 05:20 UTC, on the user's word (see "Built").
 3. The USD 100 to 155 for step 6, or the cheaper start: live reports only, with base rates and the news model left
    as they are until step 6.
 4. ~~The order with PLAN_V2's step 7.~~ Step 7 was done on 2026-12-09, on rule links.
