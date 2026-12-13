@@ -184,6 +184,14 @@ export function NextQuestions({ asked, same, many = 4 }: { asked: Asked[]; same?
   );
 }
 
+/* ---- how reports are linked to a measure ---- */
+
+/** How a report comes to be linked to an official measure, said wherever linked reports are listed: a stored answer
+ *  of the linking job (src/api-service/src/trade_risk_api/v2/links.py), else the rules (official.link). */
+export const LINKED_HOW = "A model is shown each new report about a US measure with the official measures it could be about, "
+  + "and says which of them, if any, it is about; that answer is kept. A report it has not answered yet is linked by rules, "
+  + "on what the report itself names: the measure, its legal basis, goods, a rate or a date.";
+
 /* ---- values read by a model ---- */
 
 /** The hand-over's words for a kind of date; `other` says only what the model wrote. */

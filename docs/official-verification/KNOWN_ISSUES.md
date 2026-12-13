@@ -463,8 +463,8 @@ the rules read, checked 2026-12-13"); each has a test that fails on the rule bef
 
 ## 4. One export-control rule on one country is shown to every exporter (found 2026-12-13)
 
-**Status.** Fixed in the rules 2026-12-13 (`documents.reach`). Not served yet: the site shows it once the VM's
-registry image is rebuilt with the rule.
+**Status.** Fixed in the rules 2026-12-13 (`documents.reach`) and served since 20:39 UTC the same day: the pipeline
+VM builds the record with the rule, and `data/official` on the development machine holds a build with it.
 
 ### What is wrong
 
@@ -511,6 +511,22 @@ other document keeps the reading of its text. The linker's code and the reader o
   keeps it. Of the feed's report links, one goes and none comes, with the stored links and on the rules alone: a
   report on a Chinese CEO charged with smuggling Nvidia chips, which linked to the Syria rule only because the
   rule stood for every destination. One link is too few for a label round; none was drawn.
+
+### Served (2026-12-13, on the project owner's word)
+
+- **The VM.** A dry run first, beside the running job: the image in service and the new one each built the record
+  from the VM's own files as of 20:30 UTC. 5,632 documents and 359 measures in both, the same ids; one document's
+  mark differs (`fr:2026-25027`) and one measure (`export_control-rin-0694-ak55`: not all partners, Syria, in
+  force); 24 measures marked all partners become 23. Each duty case against its own order 162 of 162, the two
+  trackers as before. The countries check now compares this measure too, and counts Syria as named by the rules
+  only: the model's reading of its documents names no country (6 such countries become 7; the title names Syria).
+  The record job then went onto the new image (first build 20:39 UTC, no error); the image before it is kept.
+- **The site**, read from its public API at 20:43 UTC: a chips exporter to China and the UAE is shown 15 measures
+  and a soybean exporter to Japan 2, neither the Syria rule; an exporter of aircraft parts to Syria is shown it.
+  The chips exporter's one alert of the last 12 weeks was this rule's; there is none now.
+- **`data/official`** on the development machine: built again from the same raw files as of 2026-12-13 01:48 UTC
+  with the committed code, no pull and no model call. One document's mark and one timeline entry differ from the
+  build before, which is kept in `data/official_staging/record-before-reach-20261213/`.
 
 ### What is left
 

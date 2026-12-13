@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { LINKED_HOW } from "../src/components/record";
 import { country, fmtRange, named, stamp, topicText } from "../src/format";
 import type { MatchingProfile, Profile } from "../src/types";
 import brief from "./fixtures/brief-2023-09-04.json";
@@ -232,7 +233,7 @@ describe("The news page", () => {
     await userEvent.click(within(a).getByText("Details and reports"));
     expect(within(a).getByRole("group", { name: "Where it stands" })).toHaveTextContent("Where it stands · from the official record");
     const off = within(a).getByRole("heading", { name: "Official record" }).closest("section")!;
-    expect(within(off).getByRole("button", { name: "How reports are linked to the record" })).toHaveAccessibleDescription(/^Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date\. Check the documents before you act\.$/);
+    expect(within(off).getByRole("button", { name: "How reports are linked to the record" })).toHaveAccessibleDescription(`${LINKED_HOW} Check the documents before you act.`);
     expect(a.querySelector(".upd-detail")!.firstElementChild).toBe(off);          // before why, facts and reports
     expect(off).toHaveTextContent("Section 338 (discrimination)");
     expect(off).toHaveTextContent("Decided 8 Sep 2026; starts 29 Sep 2026");
@@ -572,6 +573,61 @@ describe("when the model was too busy to read some reports", () => {
   });
 });
 
+describe("the map and the news", () => {
+  /** fetch, with the news held back until `send` is called (or answered with an error while `fail` is set). */
+  function held() {
+    const state = { asked: 0, fail: false, send: (_: unknown) => {} };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const path = url.replace(/^\/api/, "");
+      const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      if (path === "/v2/brief") return json(none);
+      // the official record answers, with no measure on these goods: the page stands on it when the news fails
+      if (path === "/v2/official") return json({ source: "official", built_at: "2026-09-27T23:00:00+00:00", as_of: "2026-09-27T23:45:00+00:00",
+        news: { source: "seed", as_of: "2026-09-27T23:45:00+00:00", storylines: 0 }, in_process: { total: 0, items: [] }, in_force: { total: 0, items: [] }, unconfirmed: { total: 0, items: [] } });
+      if (path !== "/v2/stories") return json({ detail: `no stub for ${path}` }, 404);
+      state.asked += 1;
+      if (state.fail) return json({ detail: "The model that reads the reports did not answer." }, 504);
+      return json(await new Promise((ok) => { state.send = ok; }));
+    }));
+    return state;
+  }
+
+  it("draws the reader's lanes before the news has been read, and keeps the same map when it has", async () => {
+    const news = held();
+    renderAt("/", TRADER);
+    // the lanes come from the trade the reader gave: the map is there while the reports are still being read
+    const map = await screen.findByRole("img", { name: /^Map of 3 lanes\./ });
+    expect(map).toHaveAccessibleName(/Auto parts from Canada to the US, over the land border: the latest reports are still being read\./);
+    const page_ = screen.getByRole("region", { name: "From the news" });
+    expect(page_).toHaveTextContent("Reading the latest reports for you…");
+    expect(page_).not.toHaveTextContent(/nothing found|No update affects/i);       // not read is not "nothing found"
+    await waitFor(() => expect(news.asked).toBe(1));
+    news.send(page([story("a")]));
+    await waitFor(() => expect(map).toHaveAccessibleName(/Auto parts from Canada to the US, over the land border: 1 in effect or under way\./));
+    expect(screen.getByRole("img", { name: /^Map of 3 lanes\./ })).toBe(map);      // coloured, not drawn again
+    expect(page_).not.toHaveTextContent("Reading the latest reports for you…");
+  });
+
+  it("stays when the news could not be read, says so, and asks again when told to", async () => {
+    const news = held();
+    news.fail = true;
+    renderAt("/", TRADER);
+    const note = await screen.findByRole("alert");
+    expect(note).toHaveTextContent("The latest reports could not be read just now, so the news is missing from this page.");
+    expect(note).toHaveTextContent("nothing has been ruled out");
+    const map = screen.getByRole("img", { name: /^Map of 3 lanes\./ });
+    expect(map).toHaveAccessibleName(/over the land border: the latest reports could not be read\./);
+    expect(screen.queryByRole("group", { name: "Nothing matched" })).not.toBeInTheDocument();
+    news.fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Read them again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    await waitFor(() => expect(news.asked).toBe(2));
+    expect(map).toHaveAccessibleName(/the latest reports are still being read\./);
+    news.send(page([story("a")]));
+    await waitFor(() => expect(map).toHaveAccessibleName(/1 in effect or under way\./));
+  });
+});
+
 describe("on a wide screen", () => {
   it("keeps the list in place and opens the picked update beside it; j and k move through the list", async () => {
     const mm = window.matchMedia;
@@ -654,6 +710,22 @@ describe("the route map", () => {
     expect(opened).toEqual(["sl-1"]);                                        // the firmest, not the first
     await userEvent.hover(screen.getByRole("button", { name: /Strait of Malacca/ }));
     expect(screen.getByRole("tooltip")).toHaveTextContent(/^Strait of MalaccaOn your route\. No disruption found in these reports\.$/);
+  });
+
+  it("says that the reports are still being read, or could not be, where it would say nothing was found", async () => {
+    const { RouteMap } = await import("../src/components/RouteMap");
+    const first = render(<RouteMap matching={matching} name={(g) => g} updates={[]} news="reading" />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Map of 1 lane. Crude oil from Qatar to Japan, by way of the Strait of Hormuz and the Strait of Malacca: the latest reports are still being read.");
+    expect(screen.getByRole("button", { name: "Strait of Hormuz: on your route; the latest reports are still being read." })).toBeInTheDocument();
+    await userEvent.hover(first.container.querySelector("svg .routemap-cam > g")!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("The latest reports are still being read.");
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Nothing found");
+    expect(screen.getByRole("button", { name: "How to read the map" })).toHaveAccessibleDescription(/the latest reports are still being read/);
+    first.unmount();
+    render(<RouteMap matching={matching} name={(g) => g} updates={[]} news="failed" />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(/: the latest reports could not be read\.$/);
+    await userEvent.hover(screen.getByRole("button", { name: /Strait of Malacca: on your route; the latest reports could not be read\./ }));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/^Strait of MalaccaOn your route\. The latest reports could not be read\.$/);
   });
 
   it("is not drawn for a trade with no lane across a border", async () => {

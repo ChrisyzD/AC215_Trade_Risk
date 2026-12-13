@@ -4,6 +4,7 @@ import { country, fmt, fmtDay, joinNames, plural, stamp } from "../format";
 import type { AlertMeasure, RecordAlert, RecordAlerts as Alerts } from "../types";
 import { Info } from "./Info";
 import { exploreLink, measureKey, meets, middle, short } from "./Measures";
+import { LINKED_HOW } from "./record";
 import { Hit, Seal, StageRail } from "./visual";
 
 /* Alerts from the official record (step 5 of docs/official-verification/PLAN_V2.md). The same ledger as "Your
@@ -119,8 +120,7 @@ function AlertRow({ a, name, home }: { a: RecordAlert; name: Name; home: string 
               <span className="lbl">News since</span>
               {a.news.reports.toLocaleString()} {plural(a.news.reports, "report")} from {a.news.sources_n} {plural(a.news.sources_n, "source")}
               <Info label="How reports are linked to a measure">
-                Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date.
-                Check the document before you act.
+                {LINKED_HOW} Check the document before you act.
               </Info>
             </p>
             <ul className="reports">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { api } from "../api";
@@ -12,7 +12,7 @@ import { EventArticles, EventStoryline, eventDeck, OtherNews } from "./Events";
 import { Head, Info } from "./Info";
 import { LiveStrip, useLive } from "./Live";
 import { exploreLink, MeasureDetail, measureKey, measureStanding, measureText, measureTone, middle, short, YourMeasures } from "./Measures";
-import { chance, datesText, dueText, firstRated, LandedLine, ModelValues, NextQuestions, nextWord, passedText, q2s, q2Text } from "./record";
+import { chance, datesText, dueText, firstRated, LandedLine, LINKED_HOW, ModelValues, NextQuestions, nextWord, passedText, q2s, q2Text } from "./record";
 import { RouteMap, type MapUpdate } from "./RouteMap";
 import { Count, Hit, KindIcon, Meter, Seal, StageRail, Tally } from "./visual";
 
@@ -736,7 +736,7 @@ function OfficialBlock({ s }: { s: Story }) {
   return (
     <section className="official">
       <Head label="How reports are linked to the record"
-        info="Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Check the documents before you act.">
+        info={`${LINKED_HOW} Check the documents before you act.`}>
         Official record
       </Head>
       {measure(first)}
@@ -1380,7 +1380,9 @@ export function NewsForYou({ profile }: { profile: Profile }) {
   const copyShort = () => {
     if (data) navigator.clipboard?.writeText(shortText(data, shown, profile, listed)).then(() => flash("short"), () => setCopied(""));
   };
-  if (error && !record) return null;   // the news is extra: the duty cases stand without it
+  // the news is extra: the duty cases stand without it. Not while the measures are still being asked for: the page
+  // would go and come back, its map with it
+  if (error && !record && !mine.loading) return null;
   const choose = (id: string) => {
     setPick(id);
     toStart();   // the panel shows what was picked from its start; the list does not move
@@ -1418,8 +1420,13 @@ export function NewsForYou({ profile }: { profile: Profile }) {
     setOpenLanes(true);
     setTimeout(() => bringIntoView(document.getElementById("your-lanes")));
   };
-  const map = data && profile.matching ? (
-    <RouteMap matching={profile.matching} updates={mapUpdates(data.items, hidden)} name={(g) => goodName(g)}
+  // The lanes are the reader's own trade and need no report, so the map does not wait for the news, which colours it
+  // once it has been read. It used to: on 2026-12-13 the news took 17 to 38 seconds on a trade the serving pod had
+  // not read yet, the page stood without its map that long, and for good when the request failed. On a wide screen
+  // it waits only for the measures (about a second), which decide whether the list has a panel beside it: the map
+  // then comes in once, at the width it keeps.
+  const map = profile.matching && (data || !wide || !mine.loading) ? (
+    <RouteMap matching={profile.matching} updates={data ? mapUpdates(data.items, hidden) : []} news={data ? undefined : error ? "failed" : "reading"} name={(g) => goodName(g)}
       focus={split && pick && !pick.startsWith("m:") ? pick : null} onReset={() => setPick(null)}
       onOpen={reveal} onLane={lanes.length > 0 ? showLanes : undefined} />
   ) : null;
@@ -1598,6 +1605,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               {showMeasures && !nm && <strong>No measure in the official US record is on your goods. </strong>}
               {h?.none && <strong>{h.none} </strong>}
               {h && <span className="lede-read">{h.read}</span>}
+              {/* said on every screen: the line above it is left out on a phone, this one is the page's state */}
+              {!data && loading && <span>Reading the latest reports for you…</span>}
             </p>
           </>
         ) : loading && <p className="lede">Reading the latest reports for you…</p>}
@@ -1626,14 +1635,29 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           <button type="button" className="btn-outline sm" style={{ marginTop: 10 }} disabled={loading} onClick={() => setAgain(again + 1)}>{loading ? "Reading…" : "Read them again"}</button>
         </div>
       )}
+      {error && !data && (
+        <div className="card" role="alert">
+          <p style={{ margin: 0 }}>
+            <strong>The latest reports could not be read just now,</strong> so the news is missing from this page. That is not a result: nothing has been ruled out.
+            {showMeasures && measures.length > 0 && " The official measures below do not depend on it."}
+          </p>
+          <button type="button" className="btn-outline sm" style={{ marginTop: 10 }} onClick={() => setAgain(again + 1)}>Read them again</button>
+        </div>
+      )}
       {data && !data.items.length && !unread && <Empty data={data} profile={profile} />}
     </>
   );
   return (
     <section className="stack" style={{ gap: 24 }} aria-label="From the news">
-      {split ? (
-        <div className="news-split">
-          <div className="stack news-list" style={{ gap: 24 }}>{hero}{notices}{lists}</div>
+      {/* One shape for both layouts: the head of the page, with its map, stays the same elements when the panel comes
+          in beside the list, so the map is not drawn (and does not arrive) a second time. The lists are made anew
+          for each layout, as they always were: a row is opened in place in one and picked in the other. */}
+      <div className={split ? "news-split" : undefined}>
+        <div className="stack news-list" style={{ gap: 24 }}>
+          {hero}
+          <Fragment key={split ? "split" : "one"}>{notices}{lists}</Fragment>
+        </div>
+        {split && (
           <aside className="news-side" aria-label="The selected update" ref={side}>
             {pickedM && (
               <div className={`side-detail tone-${measureTone(pickedM)}${unasked}${arriving}`} key={pickedM.measure_id}>
@@ -1654,8 +1678,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
               </div>
             )}
           </aside>
-        </div>
-      ) : <>{hero}{notices}{lists}</>}
+        )}
+      </div>
       {(shown.length > 0 || nm > 0) && data && (
         <div className="row" style={{ gap: 12, alignItems: "center" }}>
           <button type="button" className="btn-outline sm" onClick={copyShort} title={`One line per ${nm ? "measure and update" : "update"}, for an email`}>{copied === "short" ? <span className="swap">Copied</span> : "Copy short list"}</button>
