@@ -95,9 +95,11 @@ is asked, nothing is spent and every report is linked by the rules as before.
 - **Not on Kubernetes yet.** The API pods read `/serving/links` only from this branch's code: until it is merged
   into `milestone5`, the pages link by the rules, and only `forecast-live` (the freeze and the settlement) reads
   the stored links.
-- **On today's record the linker is not measured.** The two test sets were scored on the records of 2026-12-02 and
-  12-05. Since then the rules' duty rates changed (2026-12-12), and the candidates' text shows them. The store's
-  first week of the weekly hand check (step 5) is that measurement.
+- **On today's record the linker has one measurement, a model's.** The two test sets were scored on the records of 2026-12-02 and
+  12-05. On 2026-12-13 the job's first day of answers was read again blind by model labellers
+  (`scripts/links_live_reading.py`; `tests/eval/links/README.md`, "The stored links on the live feed"): 37 of 40
+  stored links right, and right to link nothing in 37 of 40 reports asked and 20 of 20 never asked. The weekly hand
+  check by a person (step 5) is still to come.
 
 ## Cost
 

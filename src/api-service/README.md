@@ -563,8 +563,9 @@ against the rules' 0.67 to 0.71 and 0.69 to 0.77).
   section has the first run). The API on Kubernetes reads the stored links once this code is merged into
   `milestone5`.
 - **Not done.** The backfill is not linked, so Q1's base rates and the news model's order still rest on rule links
-  (step 6 of the plan, USD 100 to 155). The linker is not measured on today's record: `links sample` draws 30 stored links a week for a person
-  to check, and `links tally` holds them to 8 in 10 right. Tests: `tests/test_link_store.py`.
+  (step 6 of the plan, USD 100 to 155). On today's record the linker has one measurement, a model's: the job's first day of answers read again blind
+  (`scripts/links_live_reading.py`, 2026-12-13: 37 of 40 stored links right; `tests/eval/links/README.md`). The check by a
+  person is still to come: `links sample` draws 30 stored links a week, and `links tally` holds them to 8 in 10 right. Tests: `tests/test_link_store.py`.
 
 ### Announced against decided
 

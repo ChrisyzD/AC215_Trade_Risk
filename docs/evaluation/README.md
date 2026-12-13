@@ -238,6 +238,7 @@ Measured when each step was built, each on data the step was not tuned on. The a
 | A model's reading of official documents | 80 test documents, labelled twice | Rates: precision 1.00, recall 0.97. Countries: 0.96 / 1.00. Dates missed their bar (0.897 against 0.90) | `src/measure-registry/README.md` |
 | Report to measure links, rules | Two test sets of 60 storylines, blind labels | Precision 0.67 to 0.71, recall 0.69 to 0.77 | `src/api-service/tests/eval/links/README.md` |
 | Report to measure links, stored from the model linker | The same sets, the built job replayed | Precision 0.87 to 0.91, recall 0.79 to 0.83 | the same file |
+| The stored links on the live feed, on the job's first day | What the job answered on 2026-12-13, read again blind: 40 of its links, 40 reports it linked to nothing, 20 it was never asked about | 37 of 40 links right (the plan's bar is 8 in 10); right to link nothing in 37 of 40 and 20 of 20 | the same file, "The stored links on the live feed" |
 | Check a report | The measures it names, two test sets | Precision 0.96 and 0.92, recall 0.78 and 0.74 | `src/api-service/tests/eval/verify/README.md` |
 | The news model for "will this report get an official document" | Sealed test period, opened once | Orders the list better than the base rate (Brier 0.025 against 0.029). The model for Q2 failed its test, so every probability served is a count of past measures | `docs/official-verification/PLAN.md`, step 6 |
 

@@ -1,0 +1,191 @@
+=== STORYLINE live-20261210160000-1151 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T16:00 UTC)
+[20261210160000-1151] 2026-12-10T16:00 | afr.com | Australia news live updates: Australian Signals Directorate warns of fake IT calls; Donald Trump to extend China tariff truce
+    url: https://www.afr.com/politics/federal/australia-news-live-updates-spy-agency-warns-of-fake-it-calls-trump-to-extend-china-tariff-truce-20261211-p61ljs
+    summary: Donald Trump is reported to extend the tariff truce with China.
+    model's reading: by US; on CN; kind import_barrier; stage rumor; measure China tariff truce
+
+=== STORYLINE live-20261212184500-192 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T18:45 UTC)
+[20261212184500-192] 2026-12-12T18:45 | theepochtimes.com | Trump to Prioritize Economic Growth, Trade, and Innovation at G20 Summit
+    url: https://www.theepochtimes.com/us/trump-to-prioritize-economic-growth-trade-and-innovation-at-g20-summit-6136160
+    summary: The US is expected to sign a trade agreement with Vietnam and potentially finalize a trade deal with India at the G20 Summit.
+    model's reading: by US, VN; on VN, US; kind trade_agreement; stage passed
+
+=== STORYLINE live-20261211141500-698 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T14:15 UTC)
+[20261211141500-698] 2026-12-11T14:15 | thesheepsite.com | US lamb groups press for four more years of import tariffs — The Sheep Site
+    url: https://www.thesheepsite.com/us-lamb-groups-press-for-four-more-years-of-import-tariffs
+    summary: US lamb industry groups have urged the USITC to recommend four more years of tariffs on imported lamb.
+    model's reading: by US; on AU, NZ; kind trade_defence; stage proposal; goods imported lamb; HS 0204
+
+=== STORYLINE live-20261208153000-373 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08T15:30 UTC)
+[20261208153000-373] 2026-12-08T15:30 | freshplaza.com | Industry reacts to new Farm Bill language
+    url: https://www.freshplaza.com/north-america/article/9900434/industry-reacts-to-new-farm-bill-language/
+    summary: Negotiated US Farm Bill language released, including additional export market development funding for specialty crops through MAP and TASC programs.
+    model's reading: by US; on ALL; kind export_promotion; stage proposal; goods fresh produce, specialty crops, blueberries; HS 08; measure Farm, Food and National Security Act
+
+=== STORYLINE live-20261207071500-206 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07T07:15 UTC)
+[20261207071500-206] 2026-12-07T07:15 | businessworld.in | First Tranche Of US Trade Deal Soon, Canada Talks Advancing: Goyal
+    url: https://www.businessworld.in/article/first-tranche-of-us-trade-deal-soon-canada-talks-advancing-goyal-636931
+    summary: India expects to soon finalize the first tranche of a US trade agreement while negotiations with Canada advance.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure US-India Bilateral Trade Agreement
+
+=== STORYLINE live-20261211191500-386 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T19:15 UTC)
+[20261211191500-386] 2026-12-11T19:15 | kchanews.com | Cattle Exports Set to Resume After Disease Ruled Out
+    url: https://kchanews.com/2026/12/11/cattle-exports-set-to-resume-after-disease-ruled-out/
+    summary: Cattle exports at the Agua Prieta US-Mexico border crossing are set to resume after animal health tests ruled out foot-and-mouth disease.
+    model's reading: by US, MX; on MX; kind sps_tbt; stage suspended_or_lifted; goods cattle; HS 0102; date 2026-12-17
+
+=== STORYLINE live-20261211191500-1112 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T19:15 UTC)
+[20261211191500-1112] 2026-12-11T19:15 | foxnews.com | China won't commit to extending US-China trade truce despite Trump pledge
+    url: https://www.foxnews.com/world/china-silent-trumps-promise-extend-trade-truce-ahead-xis-touchdown-us-soil
+    summary: China has not committed to extending the US-China trade truce set to expire on January 10, despite Trump's announcement.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage proposal; goods soybeans, reciprocal goods; HS 1201; measure US-China trade truce
+
+=== STORYLINE live-20261210201500-240 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T20:15 UTC)
+[20261210201500-240] 2026-12-10T20:15 | sana.sy | Lifting U.S. export restrictions to boost Syria's aviation
+    url: https://sana.sy/en/economic/2367180/
+    summary: Syrian aviation authorities welcomed the lifting of US export restrictions, which allows the import of aircraft spare parts, technology, and equipment.
+    model's reading: by US; on SY; kind export_barrier; stage in_force; goods spare parts, equipment, and technical services; HS 8803, 8807; measure U.S. export restrictions on Syria
+
+=== STORYLINE live-20261212233000-510 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T23:30 UTC)
+[20261212233000-510] 2026-12-12T23:30 | carnewschina.com | China summons GM over proposed US ban on Chinese cars
+    url: https://carnewschina.com/2026/12/12/china-summons-gm-over-proposed-us-ban-on-chinese-cars/
+    summary: China summoned US automakers after the US House passed the Connected Vehicle Security Act, which would ban Chinese connected vehicles and tech.
+    model's reading: by US; on CN; kind import_barrier; stage proposal; goods connected cars, software and hardware; HS 8703; measure Connected Vehicle Security Act of 2026
+
+=== STORYLINE live-20261211160000-722 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T16:00 UTC)
+[20261211160000-722] 2026-12-11T16:00 | mining.com | Bets on Trump tariff U-turn slash cost of aluminum for US buyers
+    url: https://www.mining.com/web/bets-on-trump-tariff-u-turn-slash-cost-of-aluminum-for-us-buyers/
+    summary: US aluminum costs drop as markets anticipate President Trump may halve or remove 50% tariffs on Canadian aluminum.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods aluminum; HS 76
+
+=== STORYLINE live-20261212013000-385 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T01:30 UTC)
+[20261212013000-385] 2026-12-12T01:30 | freemalaysiatoday.com | US to impose export controls on quantum computing technology
+    url: https://www.freemalaysiatoday.com/category/business/2026/12/12/us-to-impose-export-controls-on-quantum-computing-technology
+    summary: The US proposes export controls requiring licences for foreign exports of quantum computing design software and cooling equipment.
+    model's reading: by US; on ALL; kind export_barrier; stage proposal; goods cryogenic computer design software, cooling systems; HS 84, 85; date 2026-12-15
+
+=== STORYLINE live-20261212024500-572 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T02:45 UTC)
+[20261212024500-572] 2026-12-12T02:45 | middleeasteye.net | Centcom claims 170 vessels redirected during Iran naval blockade
+    url: https://www.middleeasteye.net/live-blog/live-blog-update/centcom-claims-170-vessels-redirected-during-iran-naval-blockade
+    summary: US Centcom reported intercepting and redirecting 170 commercial vessels while enforcing a naval blockade against Iran.
+    model's reading: by US; on IR; kind sanctions; stage in_force; date 2026-07-14; measure naval blockade of Iran
+
+=== STORYLINE live-20261212163000-236 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T16:30 UTC)
+[20261212163000-236] 2026-12-12T16:30 | econotimes.com | U.S. Commerce Seeks Input on Quantum, Advanced Chip Export Licenses
+    url: https://econotimes.com/U-S-Commerce-Seeks-Input-on-Quantum-Advanced-Chip-Export-Licenses-1785996
+    summary: The US Commerce Department opened public consultation on potential updates to export licensing requirements for quantum products and advanced semiconductors.
+    model's reading: by US; on ALL; kind export_barrier; stage proposal; goods quantum products and advanced semiconductors; HS 8471, 8542; measure quantum and semiconductor export license updates
+
+=== STORYLINE live-20261210133000-518 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T13:30 UTC)
+[20261210133000-518] 2026-12-10T13:30 | sana.sy | Saudi Arabia welcomes US Senate vote advancing civil nuclear deal
+    url: https://sana.sy/en/international/2367090/
+    summary: The US Senate rejected a resolution to block a civil nuclear cooperation agreement with Saudi Arabia, allowing it to enter into force.
+    model's reading: by US, SA; on US, SA; kind trade_agreement; stage passed; goods civil nuclear technology and energy equipment; HS 8401; date 2026-12-14; measure civil nuclear cooperation agreement
+
+=== STORYLINE live-20261210020000-753 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T02:00 UTC)
+[20261210020000-753] 2026-12-10T02:00 | queenslandcountrylife.com.au | Australian wheat prices rise as US futures hit a five-month low | Queensland Country Life
+    url: https://www.queenslandcountrylife.com.au/story/9405345/australian-wheat-prices-rise-as-us-futures-hit-a-five-month-low/
+    summary: The US government announced an $8 billion agricultural support package to help offset rising fuel costs for American farmers.
+    model's reading: by US; on US; kind subsidy; stage passed; goods agricultural products; HS 10, 12
+
+=== STORYLINE live-20261210054500-621 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T05:45 UTC)
+[20261210054500-621] 2026-12-10T05:45 | econotimes.com | U.S. Export Rule Pauses Some China Smart-Driving Chip Projects
+    url: https://econotimes.com/U-S-Export-Rule-Pauses-Some-China-Smart-Driving-Chip-Projects-1785061
+    summary: A US export-control rule taking effect November 19 imposes licensing requirements on advanced smart-driving chips designed by Chinese firms.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced chips for smart-driving and cockpit systems; HS 8542; date 2026-11-19
+
+=== STORYLINE live-20261209213000-817 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09T21:30 UTC)
+[20261209213000-817] 2026-12-09T21:30 | taipeitimes.com | ASML expresses anxieties about US export controls
+    url: https://www.taipeitimes.com/News/biz/archives/2026/12/10/2003869182
+    summary: The US Congress is poised to pass the MATCH Act, restricting sales and servicing of semiconductor manufacturing equipment to China.
+    model's reading: by US; on CN, NL; kind export_barrier; stage proposal; goods chipmaking gear; HS 8486; measure MATCH Act
+
+=== STORYLINE live-20261211063000-559 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T06:30 UTC)
+[20261211063000-559] 2026-12-11T06:30 | bignewsnetwork.com | Trump says US, China will extend trade truce before Xi meeting
+    url: http://www.bignewsnetwork.com/news/279496070/trump-says-us-china-will-extend-trade-truce-before-xi-meeting
+    summary: President Trump stated that the US and China will extend their bilateral trade truce beyond January 10.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage passed; measure US-China trade truce extension
+
+=== STORYLINE live-20261213030000-110 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13T03:00 UTC)
+[20261213030000-110] 2026-12-13T03:00 | interest.co.nz | The upcoming Miami G20 Summit and the unravelling of the global economic order
+    url: https://www.interest.co.nz/public-policy/141512/beijing-based-xianbai-ji-says-there-compelling-case-closer-china-new-zealand
+    summary: An opinion piece discusses US proposed tariffs announced November 25 targeting 14 economies to curb structural excess manufacturing capacity.
+    model's reading: by US; on JP, KR, TW, SG, ID, MY; kind import_barrier; stage proposal; goods manufacturing
+
+=== STORYLINE live-20261210020000-828 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T02:00 UTC)
+[20261210020000-828] 2026-12-10T02:00 | 247wallst.com | Trump's Tariffs Were Supposed to Shrink the Trade Deficit. In October It Jumped 15% to $120.3 Billion as Imports of Computer Gear and Chips Surged
+    url: https://247wallst.com/investing/2026/12/09/trumps-tariffs-were-supposed-to-shrink-the-trade-deficit-in-october-it-jumped-15-to-120-3-billion-as-imports-of-computer-gear-and-chips-surged/
+    summary: U.S. trade deficit widened to $120.3 billion in October 2026 driven by surges in computer gear and semiconductor imports despite reciprocal tariffs.
+    model's reading: by US; on ALL; kind import_barrier; stage in_force; date 2025-04-02; measure reciprocal tariff executive order
+
+=== STORYLINE live-20261209040000-464 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09T04:00 UTC)
+[20261209040000-464] 2026-12-09T04:00 | ky3.com | Senate rejects effort to block US-Saudi nuclear deal
+    url: https://www.ky3.com/2026/12/09/senate-turns-away-effort-reject-trumps-nuclear-deal-with-saudi-arabia/
+    summary: The US Senate rejected an effort to block a 30-year civilian nuclear cooperation agreement with Saudi Arabia.
+    model's reading: by US, SA; on SA, US; kind trade_agreement; stage passed; goods civilian nuclear program technology and materials; HS 8401; date 2026-12-14; measure US-Saudi civilian nuclear agreement
+
+=== STORYLINE live-20261209193000-695 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09T19:30 UTC)
+[20261209193000-695] 2026-12-09T19:30 | manilatimes.net | Vietnam fast-tracks Trump Tower as it seeks trade deal
+    url: https://www.manilatimes.net/2026/12/10/world/asia-oceania/vietnam-fast-tracks-trump-tower-as-it-seeks-trade-deal/2487083
+    summary: Vietnam is negotiating a trade deal and expediting a Trump Tower project after the US proposed tariffs of up to 35% on Vietnamese goods.
+    model's reading: by US; on VN; kind import_barrier; stage proposal
+
+=== STORYLINE live-20261211081500-109 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T08:15 UTC)
+[20261211081500-109] 2026-12-11T08:15 | sundayworld.co.za | SA government offers US minerals deal, LNG buys to reset ties
+    url: https://sundayworld.co.za/business/economy/south-africa-government-offers-trade-concessions-to-rebuild-us-ties/
+    summary: South Africa proposed the 'Doral Accords' trade deal granting the US priority mineral access and LNG buys to postpone its AGOA suspension.
+    model's reading: by ZA, US; on US, ZA; kind trade_agreement; stage proposal; goods critical minerals, chrome, manganese, vanadium, platinum-group metals, LNG; HS 26, 27, 28, 71; measure Doral Accords
+
+=== STORYLINE live-20261212143000-288 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T14:30 UTC)
+[20261212143000-288] 2026-12-12T14:30 | arabtimesonline.com | US Tightens Global Export Controls on Quantum Computing, Semiconductor Technologies
+    url: https://www.arabtimesonline.com/news/us-tightens-global-export-controls-on-quantum-computing-semiconductor-technologies/
+    summary: The US Commerce Department imposed worldwide export licensing restrictions on quantum computing and semiconductor technologies.
+    model's reading: by US; on ALL; kind export_barrier; stage passed; goods quantum computing and semiconductor technologies; date 2026-12-15; measure Commerce Control List revisions
+
+=== STORYLINE live-20261210194500-423 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T19:45 UTC)
+[20261210194500-423] 2026-12-10T19:45 | theblaze.com | New bill would ban Chinese cars and parts — and this GOP senator hates it
+    url: https://www.theblaze.com/tech/china-connected-vehicle-ban
+    summary: The US House unanimously passed the Connected Vehicle Security Act to ban imports of connected vehicles and related hardware/software from China.
+    model's reading: by US; on CN, RU, KP, IR; kind import_barrier; stage proposal; goods connected vehicles and related automotive software and hardware; HS 8703, 8708; measure Connected Vehicle Security Act
+
+=== STORYLINE live-20261211014500-127 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T01:45 UTC)
+[20261211014500-127] 2026-12-11T01:45 | independent.co.uk | 'Massive failure': Jensen Huang leaves Congress wanting more over chip sales to China — from Trump's White House
+    url: https://www.independent.co.uk/news/world/americas/us-politics/jensen-huang-hearing-trump-lutnick-white-house-press-conference-b3100798.html
+    summary: The US unsealed an indictment over illegal diversion of advanced Nvidia AI chips to China in violation of US export controls.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced AI computer chips; HS 8542; measure US export controls on AI chips
+
+=== STORYLINE live-20261212001500-607 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T00:15 UTC)
+[20261212001500-607] 2026-12-12T00:15 | naija247news.com | US House Passes Bill To Ban Chinese Vehicle Imports Amid Trade Tensions
+    url: https://naija247news.com/us-house-passes-bill-to-ban-chinese-vehicle-imports-amid-trade-tensions/
+    summary: The US House of Representatives passed the Connected Vehicle Security Act of 2026 proposing to ban Chinese vehicle imports.
+    model's reading: by US; on CN; kind import_barrier; stage proposal; goods connected vehicles and automotive technologies; HS 8703; measure Connected Vehicle Security Act of 2026
+
+=== STORYLINE live-20261212060000-638 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12T06:00 UTC)
+[20261212060000-638] 2026-12-12T06:00 | indiatimes.com | Donald Trump: US Proposes Export Controls on Quantum Computing Software and Equipment, ETTelecom
+    url: https://telecom.economictimes.indiatimes.com/news/internet/us-to-impose-export-controls-on-quantum-computing-technology/136670748
+    summary: The US Commerce Department proposed export restrictions and licensing requirements on quantum computing software and critical cooling equipment.
+    model's reading: by US; on ALL; kind export_barrier; stage proposal; goods cryogenic computer design software, cooling systems; HS 8418, 8471; date 2026-12-15; measure Export controls on quantum computing
+
+=== STORYLINE live-20261211140000-993 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11T14:00 UTC)
+[20261211140000-993] 2026-12-11T14:00 | indiatimes.com | Higher US tariffs erode India's trade surplus: Report
+    url: https://economictimes.indiatimes.com/news/economy/foreign-trade/impending-us-tariffs-threaten-indias-trade-surplus-amid-diversification-efforts/articleshow/136635451.cms
+    summary: Proposed US Section 301 tariffs of 17% to 25% threaten to further erode India's trade surplus with the United States.
+    model's reading: by US; on IN; kind import_barrier; stage proposal; goods selected products; measure Section 301 tariffs
+
+=== STORYLINE live-20261213060000-135 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13T06:00 UTC)
+[20261213060000-135] 2026-12-13T06:00 | autospies.com | BREAKING! No Deal In Miami - Washington Says Mexico Won't Get Its Auto Tariff Break At The G20
+    url: https://www.autospies.com/news/index.aspx?submissionid=133074
+    summary: USTR found Mexico's manufacturing practices unreasonable under Section 301, leaving 25% tariffs on Mexican-built vehicles in place amid stalled bilateral talks.
+    model's reading: by US; on MX; kind import_barrier; stage proposal; goods cars, steel and aluminum; HS 8703, 8704, 8708, 72, 76; measure Section 301
+
+=== STORYLINE live-20261210034500-879 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10T03:45 UTC)
+[20261210034500-879] 2026-12-10T03:45 | bnnbloomberg.ca | Canada-U.S. trade: Hoekstra sees higher auto tariffs ahead
+    url: https://www.bnnbloomberg.ca/tariffs/2026/12/10/high-probability-us-ambassador-says-increased-auto-tariffs-are-coming-in-january/
+    summary: The US Ambassador to Canada warned that tariffs on Canadian autos and parts will likely rise to 50 percent in January absent a trade deal.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods autos and auto parts; HS 87; date 2027-01-01
+
+=== STORYLINE live-20261208011500-396 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08T01:15 UTC)
+[20261208011500-396] 2026-12-08T01:15 | hpj.com | Farm Bill 2.0 could arrive by Christmas - High Plains Journal
+    url: https://hpj.com/2026/12/07/farm-bill-2-0-could-arrive-by-christmas/
+    summary: A US Farm Bill compromise includes provisions for mandatory country-of-origin labeling (MCOOL) on imported beef and mixed-origin ground beef.
+    model's reading: by US; on ALL; kind sps_tbt; stage proposal; goods beef; HS 0201, 0202; measure mandatory country-of-origin labeling

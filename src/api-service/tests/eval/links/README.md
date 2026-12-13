@@ -15,6 +15,7 @@ links that name no law and no legal basis; the third (2026-12-12) measures a cha
 | `GUIDELINE.md` | the labelling guideline, version 2 |
 | `labels.jsonl` | per storyline, per report, the measure ids it is about (blind Claude Code subagents), under version 2 |
 | `labels_v1.jsonl` | the first 87 storylines' labels under version 1 of the guideline, kept for the record |
+| `live/20261213/` | the blind reading of the stored links on the live feed (last section): what the labellers saw (`guideline.md`, `instructions.md`, `measures.txt`, `in/`), their answers (`out/`), the scorer's `key.json` and `score.json`, and the sheet `links sample` drew (`sample.tsv`) |
 
 Each set is scored against the record its labellers saw (`RECORDS` in the script).
 
@@ -463,3 +464,84 @@ for every card and every list. Links would be computed once and stored.
    and an alert list older news, and settlement at 90 days would read the links stored by then.
 5. **What follows.** Q1's base rates and the news model were fitted on the rule linker's links: the backfill would
    be linked once (about $100 to $155) and both fitted again, on the fitting weeks only.
+
+## The stored links on the live feed: a blind reading (2026-12-13, `scripts/links_live_reading.py`)
+
+The two test sets were scored on the records of 2026-12-02 and 12-05 and on news from May to September. The job
+that stores links (`trade_risk_api.v2.links`) has run on the pipeline VM since 2026-12-13 05:20 UTC, on today's
+record and today's news, where nothing had measured it. This is its first measurement. It is **not** the plan's
+weekly hand check, which is a person's (`links sample`, `links tally`): it is the labelling practice of the sets
+above, pointed at what the job stored.
+
+**What the job had stored** when the reading was drawn (two runs, the day's budget of USD 3 used: USD 2.99): an
+answer for 665 reports of 7 to 13 December. 210 had no candidate in the record (no call); 455 were asked; 70 of
+those were linked, to 80 measures in all, and 385 to nothing; no answer was invalid. About 340 more reports were
+waiting for the next day's budget. Two of the job's own alerts were up: 32% of the reports had no candidate (the
+range measured on the backfill is 5 to 30%), and 15% of the answers linked a measure (20 to 70%).
+
+**Three groups**, one report a storyline, shuffled together so that a labeller cannot tell them apart:
+
+- **A**, the 40 (report, measure) pairs `links sample --n 40 --since 2026-12-13` drew from the answers that link
+  (38 reports);
+- **B**, 40 of the 385 reports asked and linked to nothing (seed 20261213);
+- **C**, 20 of the 210 reports with no candidate.
+
+**Labels.** Three Claude Code subagents (Opus 5.5), each in a clean context with a third of the reports, under
+guideline version 2 as it stands and one added note (each storyline is a single report). They saw the record as the
+job's last run read it (the VM's build of 2026-12-13 06:20 UTC, code `6d73317`, 360 measures) and none of the job's
+answers, candidates or evidence. All 98 answers passed the checks at the first try; about 150,000 subagent tokens a
+batch. The scoring rule is in the script's docstring and was written before any label was read; it was run once.
+
+| Group | Counted | Result |
+|---|---|---|
+| A, links the job stored | 40 pairs | **37 right** (the hand check's bar is 8 in 10). The labellers marked 9 of the 37 unsure, and 2 of the 3 they did not list as nearly listed |
+| B, asked and linked to nothing | 40 reports | **37 right**. In none had the model passed over a measure it was shown. In 3 the labellers list a measure the shortlist had not given it, each marked unsure |
+| C, no candidate, never asked | 20 reports | **20 right** |
+
+Over the 38 linked reports the job stored 47 links and the labellers list 51; 44 are the same, and 30 reports carry
+the same set under both.
+
+**The three links the labellers did not list.**
+
+- Nvidia rewriting its risk disclosures, linked to the remote-access rule (`export_control-rin-0694-ak50`) on the
+  date 2026-11-19, which is more likely the filing's own. Nearly listed.
+- A dispute inside the administration over diverted chips, linked to the Entity List additions of 2026-11-23
+  (`export_control-rin-0694-ak59`), which the report mentions as background. Nearly listed.
+- "Roombas are doomed in New York State as ban looms": expected restrictions on Chinese robot vacuums, with no
+  agency and no legal basis named, linked to the Section 232 investigation of robotics (`s232-fr-2025-18749`). The
+  one clear error of the 40.
+
+**The seven links only the labellers list** are measures a report covers beside its main one: Section 232 steel,
+aluminum and lumber in a report on a deal over Canadian autos (3), the other half of the Section 301 story below
+(2), a scheduled rise on furniture, and a second export-control rule.
+
+**What it found in the record, not in the linker.** All three reports of group B that the labellers link are about
+USTR's Section 301 investigations of structural excess capacity (Mexico's finding of 12 December; proposed tariffs
+on India), and so are the two split links of group A. The record of 2026-12-13 holds that story badly:
+
+- the investigation (`s301-ustr-2026-0067`, opened in March on 16 economies) lists three countries: China, the EU
+  and Singapore;
+- the 14 determinations of 25 November, one notice an economy, are one measure under the title and the country of
+  Malaysia's notice and the docket number of Cambodia's (`s301-ustr-2026-0729`), not joined to the investigation
+  they conclude.
+
+So a report on India's or Mexico's finding gets neither as a candidate (the shortlist reads a measure's
+countries), and a user whose goods come from Japan, Korea, Taiwan, India, Thailand, Vietnam, Indonesia,
+Bangladesh, Cambodia or Switzerland is not shown the proposed tariffs on "Your measures". This is
+`docs/official-verification/KNOWN_ISSUES.md`, issue 3.
+
+**What it says, and what it does not.**
+
+- On this reading the stored links are right about as often as on the test sets (0.87 to 0.91 there, 37 of 40
+  here), on a record and on news the linker was never measured on.
+- The low share of answers that link (15%, under the alert's range) is not the job passing over measures: in 60
+  reports it linked to nothing, the labellers found no candidate it should have taken. The range comes from the
+  backfill's weeks; one day of December does not move it, and it was not changed.
+- It is one model's blind reading of another model's answers, not a person's check, on one day's lines. The 40
+  pairs sit on 12 measures (16 on four export-control rules, 8 on the Section 301 story, 4 on the Section 338
+  duties on Canadian vehicles): a few stories carry the news of a week. The labellers read each report against the
+  record as it stood after it, which is the job's own reading on arrival.
+- Recall is not estimated: 3 unsure reports in a sample of 40 is too little to scale up to 385.
+
+Reproduce (no call): `uv run python scripts/links_live_reading.py score tests/eval/links/live/20261213 --show`.
+A next round: `prepare` on a copy of the VM's `links/` folder and record, three labellers, `score`.
