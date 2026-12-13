@@ -350,6 +350,19 @@ def test_a_spent_day_budget_skips_the_tick_and_alerts(cfg, world, runner):
     assert r["reason"] == "budget_exhausted" and r["alerts"] and runner.calls == []
 
 
+def test_a_larger_run_budget_still_shares_the_days_cap_across_every_run_of_the_tick(cfg, world, runner):
+    # EVENTS_MAX_COST_USD=5 (the backfill's setting) left in place for ticks: each run may spend more, but every run of
+    # the UTC day, both days and both scopes, reserves against one ledger capped at EVENTS_DAY_CAP_USD
+    live = replace(cfg, live=True, extract_scopes=("policy", "disruption"), max_cost_usd=5.0, day_cap_usd=6.0).validate()
+    world.live(day=PREV)
+    world.live()
+    go(live, world, runner)
+    extracts = [c[2] for c in runner.calls if c[0] == "extract"]
+    assert [a[1] for a in extracts] == [PREV, DAY]
+    assert {(a[a.index("--max-cost") + 1], a[a.index("--ledger") + 1], a[a.index("--ledger-cap") + 1]) for a in extracts} \
+        == {("5", f"/data/events/ledgers/{DAY}.jsonl", "6")}
+
+
 def test_live_needs_a_cap_that_covers_one_run(cfg):
     with pytest.raises(ValueError, match="above the day cap"):
         replace(cfg, live=True, max_cost_usd=7.0, day_cap_usd=6.0).validate()

@@ -2,8 +2,9 @@
 # and never overwrites one that is there: edit that copy on the VM. Read by events-tick.service and events-tick.sh;
 # plain KEY=value lines. Every variable: src/event-pipeline/README.md.
 
-# Spending: nothing is sent to Vertex AI until EVENTS_LIVE=1. Then one tick stops at EVENTS_MAX_COST_USD and a UTC day
-# at EVENTS_DAY_CAP_USD; with 0 the tick uses cached answers only and reports the articles it could not extract.
+# Spending: nothing is sent to Vertex AI until EVENTS_LIVE=1. Then each extraction run (one scope of one day) stops at
+# EVENTS_MAX_COST_USD and all runs of a UTC day at EVENTS_DAY_CAP_USD; with 0 the tick uses cached answers only and
+# reports the articles it could not extract.
 EVENTS_LIVE=0
 EVENTS_MAX_COST_USD=1
 EVENTS_DAY_CAP_USD=6

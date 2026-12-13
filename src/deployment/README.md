@@ -36,7 +36,7 @@ The event pipeline (`src/event-pipeline`) groups the live news into events in `d
 `gs://dulcet-record-511903-t2-serving/grouping` (the revisions, then the `CURRENT.json` pointer), which the API pods
 read (`API_EVENT_MEMBERSHIP_PATH`). Until a grouping is published the API serves storyline cards. Its settings are
 `/etc/default/events-tick` on the VM, from `vm/events-tick.defaults`: no paid extraction until `EVENTS_LIVE=1` there, then
-at most `EVENTS_MAX_COST_USD` (1) a tick and `EVENTS_DAY_CAP_USD` (6) a UTC day. The BGE model cache goes to
+at most `EVENTS_MAX_COST_USD` (1) an extraction run (one scope of one day) and `EVENTS_DAY_CAP_USD` (6) a UTC day. The BGE model cache goes to
 `~/trade-risk/data/models/hf_cache` once. Details: [`src/event-pipeline/README.md`](../event-pipeline/README.md#vm-setup).
 
 The live path copies the week's batches from the collector's bucket and reads a week from its Monday (UTC): start it

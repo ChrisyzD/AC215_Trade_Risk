@@ -17,15 +17,19 @@ def days_between(first: str, last: str) -> list[str]:
 
 def backfill(cfg: Settings, runner, first: str, last: str, *, cap_usd: float | None = None, live: bool = False,
              sleep=time.sleep, now: datetime | None = None) -> dict:
-    """Extract each day from first to last that layer 3 has and that has no event_mentions run yet, oldest first. Without
-    live only cached answers are used. With live, cap_usd is required and bounds the whole backfill through one ledger."""
+    """Extract each day from first to last that layer 3 has and whose extraction is not complete, oldest first: a day
+    with no event_mentions run yet, or one left partial (a run stopped by its budget or by API errors), which this run
+    resumes from the extractor's cache. Without live only cached answers are used. With live, cap_usd is required and
+    bounds the whole backfill through one ledger."""
     if live and not cap_usd:
         raise ValueError("a live backfill needs a spend cap (cap_usd)")
     t0 = now or datetime.now().astimezone()
     ledger = cfg.data_dir / "events" / "ledgers" / "backfill.jsonl"
-    todo = [d for d in days_between(first, last) if markers.l3_current(cfg.data_dir, d) and not markers.has_extraction(cfg.data_dir, d)]
-    rec = {"at": _iso(t0), "kind": "backfill", "first": first, "last": last, "live": live, "days": todo, "steps": [],
-           "status": "ok"}
+    state = {d: markers.extraction(cfg.data_dir, d, cfg.extract_scopes)
+             for d in days_between(first, last) if markers.l3_current(cfg.data_dir, d)}
+    todo = [d for d, s in state.items() if s != "complete"]
+    rec = {"at": _iso(t0), "kind": "backfill", "first": first, "last": last, "live": live, "days": todo,
+           "resumed": [d for d in todo if state[d] == "partial"], "steps": [], "status": "ok"}
     for d in todo:
         a = ["day", d, "--scopes", ",".join(cfg.extract_scopes)]
         if live:

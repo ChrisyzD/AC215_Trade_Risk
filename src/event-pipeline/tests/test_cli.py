@@ -8,9 +8,9 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import DAY, FakeRunner
+from conftest import DAY, FakeRunner, write
 
-from trade_risk_event_pipeline import backfill as bf, cli, ticklog
+from trade_risk_event_pipeline import backfill as bf, cli, markers, ticklog
 from trade_risk_event_pipeline.runner import Result
 
 
@@ -104,10 +104,24 @@ def _l3(world, *days):
         world.live(day=d, batch=f"{d}120000")
 
 
-def test_backfill_extracts_only_days_that_have_layer3_and_no_extraction(cfg, world, runner):
+OUT = {"policy": "llm_extraction", "disruption": "llm_extraction_disruption"}
+
+
+def _extracted(data, day, **status):
+    """The extractor's output for a day, as `day` publishes it: the unified event_mentions run selected in CURRENT.json,
+    naming one extraction run per scope, whose manifest counts the article outcomes. status: scope -> {outcome: n}."""
+    home = data / "events/l3_event" / day
+    n = len(list((home / "event_mentions/runs").glob("*"))) if (home / "event_mentions/runs").exists() else 0
+    sources = [{"dir": f"/data/events/l3_event/{day}/{OUT[s]}", "run_id": f"{s}-{n}", "event_type": s} for s in status]
+    for s, outcomes in status.items():
+        write(home / OUT[s] / "runs" / f"{s}-{n}" / "manifest.json", {"stats": {"status": outcomes}})
+    write(home / "event_mentions/runs" / f"u-{n}" / "manifest.json", {"sources": sources})
+    write(home / "event_mentions/CURRENT.json", {"run_id": f"u-{n}"})
+
+
+def test_backfill_extracts_only_days_that_have_layer3_and_no_complete_extraction(cfg, world, runner):
     _l3(world, "20261203", "20261204", "20261205")
-    (cfg.data_dir / "events/l3_event/20261204/event_mentions").mkdir(parents=True)
-    (cfg.data_dir / "events/l3_event/20261204/event_mentions/CURRENT.json").write_text("{}")
+    _extracted(cfg.data_dir, "20261204", policy={"ok": 40, "no_events": 300})
     rec = bf.backfill(cfg, runner, "20261202", "20261206")                       # no layer 3 on the 2nd and the 6th
     assert rec["days"] == ["20261203", "20261205"] and [c[2][1] for c in runner.calls] == rec["days"]
     assert all("--live" not in c[2] for c in runner.calls) and rec["usd"] == 0.0
@@ -122,6 +136,52 @@ def test_a_live_backfill_needs_a_cap_and_shares_one_ledger(cfg, world, runner):
     a = runner.calls[0][2]
     assert a[a.index("--ledger") + 1] == "/data/events/ledgers/backfill.jsonl" and a[a.index("--ledger-cap") + 1] == "20"
     assert rec["usd"] == pytest.approx(0.24) and rec["status"] == "ok"
+
+
+def test_a_day_its_budget_left_partial_is_resumed_by_the_next_backfill_and_then_skipped(cfg, world, runner):
+    days = ("20261203", "20261204")
+    _l3(world, *days)
+    live = replace(cfg, live=True, extract_scopes=("policy", "disruption"), max_cost_usd=5.0).validate()
+    budget = {"20261203": iter([{"ok": 60, "no_events": 300}]),                  # done in one run
+              "20261204": iter([{"ok": 30, "no_events": 200, "budget_stopped": 130},      # the run's budget ran out
+                                {"ok": 45, "no_events": 315}])}                  # resumed: the 130 answered
+
+    def extractor(args):
+        runner.default_extract(args)                                             # its spend goes to the ledger
+        _extracted(live.data_dir, args[1], policy=next(budget[args[1]]), disruption={"ok": 9, "no_events": 50})
+        return Result(0, json.dumps({"day": args[1]}), "", 30.0)
+
+    runner.script["extract"] = [extractor]
+    first = bf.backfill(live, runner, *days, live=True, cap_usd=30.0)
+    assert first["days"] == list(days) and first["resumed"] == [] and first["status"] == "ok"
+    assert [markers.extraction(live.data_dir, d, live.extract_scopes) for d in days] == ["complete", "partial"]
+
+    second = bf.backfill(live, runner, *days, live=True, cap_usd=30.0)
+    assert second["days"] == second["resumed"] == ["20261204"]
+    a = runner.calls[-1][2]                                                      # the same capped, ledgered run
+    assert a[:2] == ["day", "20261204"] and "--live" in a and a[a.index("--max-cost") + 1] == "5"
+    assert a[a.index("--ledger") + 1] == "/data/events/ledgers/backfill.jsonl" and a[a.index("--ledger-cap") + 1] == "30"
+    assert markers.extraction(live.data_dir, "20261204", live.extract_scopes) == "complete"
+
+    third = bf.backfill(live, runner, *days, live=True, cap_usd=30.0)
+    assert third["days"] == [] and len(runner.calls) == 3                       # complete days are never extracted again
+    assert second["usd"] == third["usd"] == pytest.approx(0.36)                 # one shared ledger: 3 runs in all
+
+
+def test_what_counts_as_a_complete_extraction(cfg):
+    d, both = cfg.data_dir, ("policy", "disruption")
+    assert markers.extraction(d, "20261201", both) == "none"
+    _extracted(d, "20261201", policy={"ok": 3, "no_events": 7, "invalid_output": 1, "api_error": 0},
+               disruption={"no_events": 10})
+    assert markers.extraction(d, "20261201", both) == "complete"                 # invalid_output is an answer
+    _extracted(d, "20261202", policy={"ok": 3, "api_error": 2}, disruption={"no_events": 10})
+    assert markers.extraction(d, "20261202", both) == "partial"
+    assert markers.extraction(d, "20261202", ("disruption",)) == "complete"      # only the scopes asked for
+    _extracted(d, "20261203", policy={"ok": 3})
+    assert markers.extraction(d, "20261203", both) == "partial"                  # a scope never extracted
+    _extracted(d, "20261204", policy={"ok": 3})
+    (d / "events/l3_event/20261204/llm_extraction/runs/policy-0/manifest.json").write_text("{not json")
+    assert markers.extraction(d, "20261204", ("policy",)) == "partial"           # unreadable: extracted again
 
 
 def test_a_failed_backfill_day_stops_it_and_a_rerun_continues(cfg, world, runner):

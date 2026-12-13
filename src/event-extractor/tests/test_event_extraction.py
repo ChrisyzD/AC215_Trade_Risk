@@ -419,6 +419,24 @@ def test_budget_stops_requests_before_the_limit(runs_dirs, tmp_path, monkeypatch
     assert m["stats"]["cost_this_run_usd"] == pytest.approx(2 * per_call)
 
 
+def test_a_run_its_budget_stopped_is_completed_by_the_next_with_no_answer_paid_twice(runs_dirs, tmp_path):
+    ds, tx, A = runs_dirs
+    gs = ("g0001", "g0002", "g0005", "g0006")
+    by = {A.loc[g, "title"]: [answer(reason="none")] for g in gs}
+    data = extractrun.load(ds, tx)
+    p = llm.price(config.LLM["model"], runs.now()[:10], extractrun.prices())
+    worst = max(extractrun.Budget(1, p).worst(extractrun.request(a)) for a in extractrun.articles(data, ids(A, *gs)))
+    per_call = (1000 * p["input"] + 500 * p["output"]) / 1e6
+    first = go(runs_dirs, tmp_path, FakeClient(by), mode="ids", ids=ids(A, *gs), allow_live=True, allow_cost=True,
+               max_cost_usd=worst + 1.5 * per_call)                              # two requests fit, two are stopped
+    assert first["stats"]["status"] == {"no_events": 2, "budget_stopped": 2}
+    again = FakeClient(by)
+    m = go(runs_dirs, tmp_path, again, mode="ids", ids=ids(A, *gs), allow_live=True, allow_cost=True, max_cost_usd=1.0)
+    assert len(again.calls) == 2 and m["stats"]["cached_requests"] == 2          # only the stopped two are sent
+    assert m["stats"]["status"] == {"no_events": 4} and m["stats"]["cost_this_run_usd"] == pytest.approx(2 * per_call)
+    assert runs.current(tmp_path / "llm")[1]["run_id"] == m["run_id"] != first["run_id"]
+
+
 def test_full_text_run_from_another_dataset_run_is_refused(runs_dirs):
     ds, tx, _ = runs_dirs
     d, m = runs.current(tx)

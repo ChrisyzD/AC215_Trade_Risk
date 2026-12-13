@@ -43,8 +43,32 @@ def previous_day(day: str) -> str:
     return (datetime.strptime(day, "%Y%m%d") - timedelta(days=1)).strftime("%Y%m%d")
 
 
-def has_extraction(data_dir: Path, day: str) -> bool:
-    return (Path(data_dir) / "events" / "l3_event" / day / "event_mentions" / "CURRENT.json").is_file()
+# Article outcomes a later run of the same day can still answer: the model's API failed, or the run's budget stopped the
+# request before it was sent. ok and no_events are answers; invalid_output is the model's answer too (a retry gives the
+# same, and the publisher's own gate decides whether a few are tolerable).
+RESUMABLE = frozenset({"api_error", "budget_stopped"})
+
+
+def extraction(data_dir: Path, day: str, scopes) -> str:
+    """The day's selected event mentions: "none" (no extraction yet), "complete" (every article of every scope has an
+    answer), or "partial" (an article of a scope is api_error or budget_stopped, a scope is missing, or the manifests
+    cannot be read). A partial day is resumed by extracting it again: articles already answered come from the
+    extractor's cache, so nothing is requested or paid twice."""
+    home = Path(data_dir) / "events" / "l3_event" / day
+    try:
+        cur = read_json(home / "event_mentions" / "CURRENT.json")
+        if cur is None:
+            return "none"
+        unified = read_json(home / "event_mentions" / "runs" / cur["run_id"] / "manifest.json")
+        sources = {s["event_type"]: s for s in unified["sources"]}
+        for scope in scopes:
+            s = sources[scope]
+            m = read_json(home / Path(s["dir"]).name / "runs" / s["run_id"] / "manifest.json")
+            if any(n and status in RESUMABLE for status, n in m["stats"]["status"].items()):
+                return "partial"
+    except (ValueError, KeyError, TypeError):
+        return "partial"
+    return "complete"
 
 
 def ledger_total(path: Path) -> float:

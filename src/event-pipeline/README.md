@@ -46,7 +46,10 @@ Three failed ticks in a row add an alert to the record (a code constant).
 (`events/ledgers/<utc-day>.jsonl`) capped at `EVENTS_DAY_CAP_USD`; a spent day skips the tick (`budget_exhausted`,
 alert). Without it extraction uses cached answers only and never calls a model. The tick extracts today and yesterday
 (and an earlier day only when its layer-3 run changed after being consumed). The first 5 older days of a window are a
-deliberate one-off: `event-pipeline backfill --first D --last D --live --cap USD`.
+deliberate one-off: `event-pipeline backfill --first D --last D --live --cap USD`. All its runs share one ledger
+(`events/ledgers/backfill.jsonl`) capped at `--cap`, apart from the day ledgers. It skips days whose extraction is
+complete and resumes a partial one (articles left `api_error` or `budget_stopped`, e.g. by a run's `--max-cost`):
+articles already answered come from the extractor's cache, so a second backfill pays only for the rest.
 
 ## Commands
 
