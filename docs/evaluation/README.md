@@ -1,7 +1,10 @@
 # Evaluation: what we can show, how each thing was checked, and what the checks found
 
-Status: 2026-12-13. Every number here is on the official record built 2026-12-13 01:48 UTC (357 measures) unless
-a row says otherwise. Each section ends with the command that reproduces it.
+Status: 2026-12-13. Sections 1 to 6 are on the official record as served, built 2026-12-13 01:48 UTC (357
+measures). The record errors they found were then fixed in the registry's rules, and
+[section 7](#7-the-rules-fixed-after-the-checks-and-the-same-checks-again) repeats the checks on the same documents
+built again with the fixed rules. That build is not served yet. Each section ends with the command that
+reproduces it.
 
 The product makes four kinds of claim. Each has its own check:
 
@@ -11,6 +14,10 @@ The product makes four kinds of claim. Each has its own check:
 | **A rate on a measure means what it says** ("in force within 8 weeks") | Every Monday since January 2025 replayed, each rate counted only from what was known that day ([section 1](#1-the-rates-on-the-measures-page-replayed)) | 8,651 forecasts on 250 measures. Brier score 0.058 against 0.091 for one overall rate and 0.102 for "never"; lower in all 2,000 resamples | "Likely" came true 56% of the time, below its range. Only duty cases and Section 232 proposals get a rate |
 | **The record gives notice** | Days from a measure's first official document to its start ([section 3](#3-how-much-notice-the-record-gives)) | Duty cases: median 326 days. Section 232: 209. Section 301: 212 | Presidential actions: median 20 days. Export controls: 2 |
 | **News is filtered, read and linked with little loss** | Sealed test weeks and blind labels, measured as each step was built ([section 4](#4-each-step-of-the-pipeline)) | Filter recall 96% then 96%; reading precision and recall 88%; a report's link to its measure: precision 0.87 to 0.91 | Disruption news is read less well (recall 75%); all labels are a model's, not a person's |
+
+With the fixed rules (section 7, not served yet): the start day agrees for 22 of 22, the suspended action is no
+longer shown in force, the replay's Brier score at 8 weeks is 0.039 against 0.091, and "Likely" came true 66% of
+the time.
 
 What cannot be shown yet: the forecasts frozen when issued. The live system has issued 1,143 since 2026-12-02
 and none is due before 2027-01-01 ([section 5](#5-the-live-forecasts)). The replay in section 1 is what stands in
@@ -247,7 +254,9 @@ is the only evidence on the rates, and it is a weaker kind (see "What this is no
 
 ## 6. What the checks found wrong
 
-In the record (rules of `src/measure-registry`), found by sections 1 and 2:
+In the record as served (rules of `src/measure-registry`), found by sections 1 and 2. All four are fixed in the
+rules since 2026-12-13 ([section 7](#7-the-rules-fixed-after-the-checks-and-the-same-checks-again)); the served
+record still has them.
 
 1. **A later notice replaces a measure's start** (Brazil and India under IEEPA; the suspended Section 301 action
    on Chinese maritime equipment). Section 2.
@@ -260,10 +269,164 @@ In the record (rules of `src/measure-registry`), found by sections 1 and 2:
 4. **Two measures that are not trade measures** are in the record under IEEPA (a cybersecurity order and the end
    of the Syria sanctions).
 
+Looking into 2 and 3 showed a larger error of the same family, which neither check had named: **a duty case read
+the ITC's record of its whole investigation as its own**. One record covers every country's case, so a case took
+the first order issued on any country and the outcome of all of them together (section 7, fix 1).
+
 In the rates (section 1): the step-based rate ignores how long a case has stood at its step and when its next
 legal date falls; the dates are in the record.
 
-## 7. Not evaluated
+## 7. The rules fixed after the checks, and the same checks again
+
+**What was done.** Eight rule changes in `src/measure-registry` (2026-12-13), each for a reading error that a
+document shows, each with a test that fails on the old rule. No pricing code, no linker code and no threshold
+changed. The record was then built again from the same raw files as of the same time
+(`data/official_staging/record-fixes/`), and every check of sections 1 and 2 was run on it. **Nothing here is
+served yet**: the served record, `seed/base_rates.json` and the Track Record page are on the old rules.
+
+| | The error | The rule now | In the record |
+|---|---|---|---|
+| 1 | A duty case took the first order of its investigation, whichever country it was for, and the outcome of all countries together | A case reads only its own order and its own outcome from the ITC's record | 27 cases get their own start day (hexamine from Germany: 2026-01-07, not 2025-09-11); 9 cases shown in force that never got an order are ended |
+| 2 | A step of the ITC's record was dated by the day the record was first seen | Each step counts from its own date | The two mushroom cases are decided from 2026-12-07 |
+| 3 | A finished ITC record with no vote date ended nothing | A finished record ends its cases on the determination's date | Glass wine bottles from China ends on 2025-02-18 |
+| 4 | Most ITC determination notices were read as procedural: the text has no line breaks, and two printed headers differ | The determination is found by its opening words; both headers and "Closure of Investigation" are read | 35 notices now count as determinations; two cases the record lacked are in it (glass wine bottles from Chile and, countervailing, from China) |
+| 5 | Commerce's "Final Affirmative Determination ... and Final Negative Determination of Critical Circumstances" was read as a negative final | The finding on critical circumstances is set aside before the determination is read | 11 affirmative finals count as decisions, not as endings |
+| 6 | "7 days after the date of this order" was not read as a start | A start counted from the signing day is read | Brazil starts 2025-08-06, India 2025-08-27 |
+| 7 | The day a suspension begins was read as the measure's start | A start stated for a suspension is not the measure's | The Section 301 action on Chinese maritime equipment is decided with no start, not in force |
+| 8 | An order under IEEPA that is not about imports came in on the word "duties" ("separation of duties") | "Duties" counts only in a customs phrase | The cybersecurity order and the end of the Syria sanctions are out |
+
+With fix 1 a case also ends at its first ending that no decision follows (Commerce's negative final, not the
+ITC's notice two weeks later). The registry README has each rule in full.
+
+**The record before and after** (same documents, same time): 357 measures in both. Two are new and two are gone
+(fixes 4 and 8); 153 differ, of which 39 in their start, 20 in their end, 16 in the day they were decided and 11
+in their stage. Every changed measure was read against its documents before anything was measured on the build.
+
+Two checks inside the record, on duty cases, which the outside trackers do not cover
+(`src/measure-registry/scripts/orders_check.py`):
+
+| | Served | Fixed rules |
+|---|---|---|
+| Duty cases shown in force | 173 | 164 |
+| Of those that hold their own order notice from the Federal Register: start on the day it was published | 135 of 162 | 162 of 162 |
+| Start is a date a model read as effective in one of the case's documents | 135 of 173 | 162 of 164 |
+
+The two that remain are the ferrosilicon cases on Russia, whose orders of November 2024 are before the record's
+first document. The model's readings are the check here and never an input: no rule reads one.
+
+**The record against the two trackers** (section 2's key, unchanged):
+
+| | Served | Fixed rules |
+|---|---|---|
+| The record holds the action | 39 of 39 | 39 of 39 |
+| Start day | 20 of 22 | 22 of 22 |
+| End day | 7 of 8 | 7 of 8 |
+| The rate, as the rules read it | 22 of 23 | 22 of 23 |
+| Suspended action shown as not in force | 0 of 1 | 1 of 1 |
+| Decisions with no start yet | 3 of 3 | 3 of 3 |
+| Investigations opened | 11 of 11 | 11 of 11 |
+
+**The replay** (section 1's method and code, unchanged; the rates are counted from the fixed record):
+
+| | Served, 8 weeks | Fixed rules, 8 weeks | Served, 12 weeks | Fixed rules, 12 weeks |
+|---|---|---|---|---|
+| Forecasts given a rate | 8,651 on 250 measures | 8,960 on 258 | 7,714 on 221 | 8,010 on 220 |
+| **Brier score** | 0.058 | **0.039** | 0.094 | **0.067** |
+| One rate for every measure | 0.091 | 0.091 | 0.135 | 0.130 |
+| Never | 0.102 | 0.101 | 0.161 | 0.153 |
+| Log loss | 0.210 | 0.133 | 0.337 | 0.258 |
+| AUC | 0.85 | 0.94 | 0.71 | 0.80 |
+| Brier, each measure once | 0.050 | 0.035 | 0.138 | 0.096 |
+| Very unlikely came true | 197 of 7,550 (3%) | 56 of 7,752 (1%) | 536 of 6,507 (8%) | 358 of 6,701 (5%) |
+| Unlikely | none | none | 15 of 252 (6%) | 15 of 252 (6%) |
+| About even | 174 of 189 (92%) | 142 of 145 (98%) | none | none |
+| **Likely (66 to 90%)** | 510 of 912 (56%) | **703 of 1,060 (66%)** | 566 of 730 (78%) | 751 of 953 (79%) |
+| **Very likely (90% or more)** | none | 3 of 3 | 123 of 225 (55%) | **100 of 104 (96%)** |
+
+- Against one rate for every measure the Brier score is lower by 0.051 at 8 weeks (90% interval 0.044 to 0.059)
+  and by 0.063 at 12 weeks (0.055 to 0.070), in every one of the 2,000 resamples.
+- By half-year, 8 weeks, replayed rates against one rate: 0.009 / 0.058, 0.064 / 0.089, 0.028 / 0.103,
+  0.047 / 0.110. Lower in each.
+- How early: of the 183 measures that came into force, the replay had called 144 "likely" before their start (98
+  of 184 on the served record), a median of 49 days ahead (middle half 23 to 69). Of the 150 it ever called
+  likely, 144 came into force and 6 were ended by the ITC after Commerce's affirmative final.
+
+**What is still weak in the replay.** "Likely" at 8 weeks is at the bottom of its range (66%; the rates said
+76% on average), and "about even" came true 98% of the time. The 357 "likely" forecasts that did not come true:
+
+- 225 on 26 cases with a Commerce final between mid-August and early October 2025: their orders came on
+  2025-12-19 or in January 2026, 15 to 23 weeks later instead of the usual 8;
+- 54 on the six hardwood plywood cases (final 2026-07-20, orders 2026-11-17);
+- 18 on two sol gel alumina cases (final 2025-05-29, orders 2025-09-29);
+- 31 on two countervailing cases whose ITC determination came months after Commerce's final (silicon metal from
+  Thailand, which the ITC then found negligible; rebar from Algeria);
+- 21 on five cases the ITC ended after Commerce's affirmative final;
+- 8 on orders that came 9 to 11 weeks after the final.
+
+None of these is a record error we know of. The step-based rate still does not know how long a case has stood
+at its step.
+
+**Base rates** (`scripts/base_rates.py` on the fixed record, not adopted): 28 of the 75 cells move. 22 are Q2
+cells. A duty case after Commerce's final with no order yet: in force within 8 weeks in 1,067 of 1,474
+measure-weeks (162 measures), against 921 of 1,376 (140) on the served record. A duty case still proposed: 48 of
+8,131, against 189 of 7,929. The other 6 are Q1 cells that count one more storyline with the same number that
+got a document (57 of 1,040 within 90 days, 57 of 1,039 before): the storyline had been linked to the Syria
+order. No Q3 cell moves.
+
+**Report links** (`scripts/links_diff.py`, the rule linker untouched, 30,700 backfilled reports): 7,111 links
+before, 7,107 after; 5 go and 1 comes. None is labelled; by their titles:
+
+- 3 go with the two orders that are no longer measures (fix 8).
+- 2 go from the Section 338 duties on Canadian alcoholic beverages, and look right. They rested on "Canada" and
+  the word "alcohol" alone, at 4.52 against a threshold of 4.5. The record now holds two more glass wine bottle
+  cases whose goods say "alcohol", so the word is less rare and the reports score 4.40.
+- 1 comes and looks wrong: a report on a possible ban of Chinese AI models, to the Section 301 action on China's
+  technology transfer, on "China" and the word "innovation", which is rarer now that the cybersecurity order is
+  out.
+
+The linker also sees three duty cases it could not see before, because their only document was the ITC's
+record.
+
+**How to read the gain.**
+
+- Each fix corrects a reading that a document contradicts, and none was chosen by its score. But fixes 2 and 3
+  were found through the replay's own misses, and looking into them led to fix 1, so the replay is not a blind
+  test of the fixes. The checks that are independent of it are the two trackers (their key was fixed before)
+  and the cases' own order notices.
+- The replay scores rates that are counted from the same record they are settled on. A cleaner record moves
+  both.
+- The two trackers do not list duty cases, where most of the changes are. The check on those is inside the
+  record: a case's start against its own order notice.
+
+**Still wrong or open after the fixes.**
+
+- The IEEPA duty on India ends on 2026-02-20 in the record and on 2026-02-07 in the trackers: the order that
+  ended it is titled "Modifying Duties ...", and the record ends the measure only with "Ending Certain Tariff
+  Actions" two weeks later.
+- The record has no "suspended" status. The Section 301 action on Chinese maritime equipment now reads "decided,
+  no start date", which is not in force but does not say suspended.
+- The safeguard on quartz surface products has no rate by the rules (a model's reading shows it).
+- Two report links that look right are lost and one that looks wrong is gained (above).
+
+Reproduce (about 3 minutes, no model call, nothing served is touched):
+
+```
+cd src/measure-registry
+uv run pytest
+mkdir -p <staging> && ln -s <repo>/data/official/raw <staging>/raw && ln -s <repo>/data/official/readings <staging>/readings
+uv run registry official-build --out <staging> --as-of 2026-12-13T01:48:35+00:00    # writes <staging>/as-of-20261213T0148/
+uv run python scripts/outside_check.py --record <staging>/as-of-20261213T0148 --markdown
+cd ../api-service
+uv run python scripts/backtest.py --record <staging>/as-of-20261213T0148 --out /tmp/backtest.json --rows /tmp/rows.jsonl
+uv run python scripts/base_rates.py --record <staging>/as-of-20261213T0148 --stories <stories.jsonl> --out /tmp/base_rates.json
+uv run python scripts/links_diff.py --before <repo>/data/official --after <staging>/as-of-20261213T0148 --stories <stories.jsonl> --out /tmp/links
+```
+
+**To serve it** (not done; each step is a decision): rebuild `data/official` with the fixed rules, replace
+`seed/base_rates.json` and `seed/backtest.json` together (a test holds both to one record), and rebuild the
+registry image on the pipeline VM.
+
+## 8. Not evaluated
 
 - Whether a measure is matched to the right users (a user's goods and lanes against a measure's goods).
 - The alerts raised from the record, and the order of the "Unconfirmed news" list on today's news.

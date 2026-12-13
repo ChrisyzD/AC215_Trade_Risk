@@ -41,6 +41,53 @@ def test_cutoffs_are_not_starts_and_plain_effective_dates_are_read():
     assert [(t["kind"], t["at"]) for t in tx.times_1201(pause)] == [("start", datetime(2025, 3, 4, 5, 1, tzinfo=UTC))]
 
 
+def test_a_start_counted_from_the_signing():
+    """'7 days after the date of this order': read only with the day the order was signed (the trackers' August 6 for
+    the duties on Brazil, signed July 30, 2025)."""
+    order = ("This rate of duty shall be effective with respect to goods entered for consumption, or withdrawn from "
+             "warehouse for consumption, on or after 12:01 a.m. eastern daylight time 7 days after the date of this "
+             "order, except for goods that were loaded onto a vessel before 12:01 a.m. eastern daylight time 7 days "
+             "after the date of this order and are entered before 12:01 a.m. eastern daylight time on October 5, 2025. "
+             "DONALD J. TRUMP THE WHITE HOUSE, July 30, 2025.")
+    assert tx.signed_day(order) == date(2025, 7, 30) and tx.signed_day("Dated: July 30, 2025.") is None
+    assert tx.effective_starts(order) == []                                    # no day to count from: nothing is read
+    starts = tx.effective_starts(order, tx.signed_day(order))
+    assert [(s["at"], s["precision"], s["counted_from"]) for s in starts] == [
+        (datetime(2025, 8, 6, 4, 1, tzinfo=UTC), "minute", "2025-07-30")]
+    kinds = [(t["kind"], t["at"].date()) for t in tx.times_1201(order, date(2025, 7, 30))]
+    assert kinds == [("start", date(2025, 8, 6)), ("cutoff", date(2025, 8, 6)), ("cutoff", date(2025, 10, 5))]
+    annex = "on or after 12:01 a.m. eastern daylight time 21 days after the date of the executive order, excluding the day"
+    assert [s["at"] for s in tx.effective_starts(annex, date(2025, 8, 6))] == [datetime(2025, 8, 27, 4, 1, tzinfo=UTC)]
+    stated = tx.effective_starts(CANADA, date(2026, 8, 18))                    # a stated day carries no `counted_from`
+    assert [set(x) for x in stated] == [{"at", "precision", "span"}]
+
+
+def test_the_time_a_suspension_begins_is_not_a_start():
+    """USTR's notice of November 2025 on the maritime action: 'suspended, as of 12:01 a.m. ... through 11:59 p.m.'."""
+    def kinds(t):
+        return [x["kind"] for x in tx.times_1201(t)]
+
+    assert kinds("DATES: November 10, 2025: The actions taken in this investigation are suspended, as of 12:01 a.m. "
+                 "Eastern Standard Time on November 10, 2025, through 11:59 p.m. Eastern Standard Time on November 9, "
+                 "2026.") == ["suspension"]
+    assert kinds("Therefore, the U.S. Trade Representative is suspending the responsive actions in this investigation "
+                 "from 12:01 a.m. Eastern Standard Time on November 10, 2025, through 11:59 p.m.") == ["suspension"]
+    assert kinds("the proposal to suspend the responsive actions from 12:01 a.m. Eastern Standard Time on November 10, "
+                 "2025") == ["suspension"]
+    assert kinds("are hereby suspended for a period of 90 days beginning at 12:01 a.m. on April 10, 2025.") == ["suspension"]
+    assert tx.effective_starts("The actions are suspended, effective 12:01 a.m. eastern standard time on November 10, "
+                               "2025.") == []
+    # what a suspension runs until, and what applies again after it, starts then
+    assert kinds("shall continue to be suspended until 12:01 a.m. eastern standard time on November 10, 2025.") == ["start"]
+    assert kinds("The duties suspended by Proclamation 11056 shall apply from 12:01 a.m. eastern daylight time on August "
+                 "22, 2026.") == ["start"]
+    assert kinds("As a result of the suspension in Proclamation 11056, the additional duties went into effect on 12:01 "
+                 "a.m. eastern time on August 22, 2026.") == ["start"]
+    # a suspension in the sentence before is not this sentence's
+    assert kinds("enforcement of section 3(a) is suspended until 12:01 a.m. eastern daylight time on July 9, 2025. "
+                 "Effective at 12:01 a.m. eastern daylight time on April 10, 2025, the rate is 10 percent.") == ["start", "start"]
+
+
 def _rates(t: str) -> list[float]:
     return [r["rate"] for r in tx.rates(t)]
 

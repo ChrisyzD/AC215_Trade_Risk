@@ -200,32 +200,61 @@ _EFFECT_DATE = re.compile(r"(?:\b(?:is|are|be|becomes?|shall\s+be|will\s+be)\s+e
                           + _MONTH + r"\s+(\d{1,2}),?\s+(\d{4})", re.I)
 
 
+# a start counted from the signing: 'on or after 12:01 a.m. eastern daylight time 7 days after the date of this order'
+_AFTER_SIGNING = re.compile(_AM + r"\s*,?\s*" + _ET + r"\s*,?\s*(\d{1,3})\s+(?:calendar\s+)?days?\s+after\s+the\s+date\s+of\s+"
+                            r"(?:this|the)\s+(?:executive\s+)?(?:order|proclamation|memorandum)\b", re.I)
+# the day a presidential document was signed, as its text closes: 'THE WHITE HOUSE, July 30, 2025.'
+_SIGNED_AT = re.compile(r"THE\s+WHITE\s+HOUSE,\s+" + _MONTH + r"\s+(\d{1,2}),?\s+(\d{4})")
+# a time a suspension begins is not a start of duties: 'The actions taken in this investigation are suspended, as of
+# 12:01 a.m. ... on November 10, 2025, through 11:59 p.m. ...'. Only the plain start words are read this way: what
+# is 'suspended until' a time, or 'shall take effect' at it, starts then
+_PLAIN_START = re.compile(r"(?:beginning|begins|effective|as\s+of|starting|commencing|from)\s*(?:(?:on|at)\s+)?$", re.I)
+_SUSPENDS = re.compile(r"\bsuspend(?:s|ed|ing)?\b(?!\s+until\b)"
+                       r"(?:(?!\b(?:effect|appl|resum|reinstat|terminat|lift|expir|end)\w*)[^.;])*$", re.I)
+
+
 def _when(m: re.Match) -> date | None:
     return _to_date(m.group(1), m.group(2), m.group(3))
 
 
-def times_1201(text: str) -> list[dict]:
+def signed_day(text: str) -> date | None:
+    """The day a presidential document says it was signed ('THE WHITE HOUSE, July 30, 2025.'), or None."""
+    m = _SIGNED_AT.search(text or "")
+    return _when(m) if m else None
+
+
+def times_1201(text: str, signed: date | None = None) -> list[dict]:
     """Every '12:01 a.m. ... on <date>' (or '<date>, at 12:01 a.m.') with what kind of time it is: a start ('on or
-    after', 'not take effect until'), a cutoff ('before') or other. The UTC time accounts for daylight saving."""
+    after', 'not take effect until'), a cutoff ('before'), the time a suspension begins ('are suspended, as of') or
+    other. The UTC time accounts for daylight saving. `signed`: the day the document was signed; with it a time
+    counted from the signing is read too ('12:01 a.m. ... 7 days after the date of this order', `counted_from`)."""
     out = []
-    for rx in (_AT_1201, _DATE_AT_1201):
-        for m in rx.finditer(text):
-            d = _when(m)
-            if d is None:
-                continue
-            before = text[max(0, m.start() - 45):m.start()]
-            kind = "start" if _START_WORDS.search(before) else "cutoff" if _END_WORDS.search(before) else "other"
-            out.append({"at": eastern_to_utc(d), "kind": kind, "span": window(text, m.start(), m.end(), 120)})
+    found = [(m, _when(m), None) for rx in (_AT_1201, _DATE_AT_1201) for m in rx.finditer(text)]
+    if signed is not None:
+        found += [(m, signed + timedelta(days=int(m.group(1))), signed) for m in _AFTER_SIGNING.finditer(text)]
+    for m, d, base in found:
+        if d is None:
+            continue
+        before = text[max(0, m.start() - 45):m.start()]
+        kind = "start" if _START_WORDS.search(before) else "cutoff" if _END_WORDS.search(before) else "other"
+        lead = text[max(0, m.start() - 200):m.start()]
+        word = _PLAIN_START.search(lead)
+        if kind == "start" and word and _SUSPENDS.search(lead[:word.start()]):
+            kind = "suspension"
+        out.append({"at": eastern_to_utc(d), "kind": kind, "span": window(text, m.start(), m.end(), 120),
+                    **({"counted_from": base.isoformat()} if base else {})})
     return sorted(out, key=lambda t: t["at"])
 
 
-def effective_starts(text: str) -> list[dict]:
+def effective_starts(text: str, signed: date | None = None) -> list[dict]:
     """Start times stated in the text, earliest first, each once: '12:01 a.m. ... on <date>' after 'on or after',
-    'effective', 'beginning' and the like, then plain 'is effective <date>' (00:00 Eastern, `precision` 'day')."""
+    'effective', 'beginning' and the like, then plain 'is effective <date>' (00:00 Eastern, `precision` 'day').
+    `signed`: the signing day, for a start counted from it (times_1201)."""
     seen: dict[datetime, dict] = {}
-    for t in times_1201(text):
+    for t in times_1201(text, signed):
         if t["kind"] == "start" and t["at"] not in seen:
-            seen[t["at"]] = {"at": t["at"], "precision": "minute", "span": t["span"]}
+            seen[t["at"]] = {"at": t["at"], "precision": "minute", "span": t["span"],
+                             **({"counted_from": t["counted_from"]} if t.get("counted_from") else {})}
     for m in _EFFECT_DATE.finditer(text):
         d = _when(m)
         if d is None:
@@ -601,8 +630,13 @@ def authorities(text: str) -> tuple[list[str], str]:
     return [k for _, k in sorted(hits)], (rule if hits else "")
 
 
+# "duties" counts only in a customs phrase: the bare word is also a person's or an agency's ("separation of duties" in
+# an order on cybersecurity, "any rights or duties that matured" in the order that ended the Syria sanctions)
 DUTY_LANGUAGE = re.compile(r"ad\s+valorem|rate\s+of\s+duty|additional\s+dut|import\s+surcharge|\btariffs?\b|"
-                           r"\bduties\b|prohibit\w*\s+(?:the\s+)?import|exclud\w*\s+from\s+importation|"
+                           r"\bduties\s+(?:on|upon|imposed|proclaimed|applicable\s+to|assessed|collected)\b|"
+                           r"\b(?:import|customs|antidumping|countervailing|safeguard)\s+duties\b|"
+                           r"\bsubject\s+to\s+(?:the\s+|any\s+|such\s+)?duties\b|"
+                           r"prohibit\w*\s+(?:the\s+)?import|exclud\w*\s+from\s+importation|"
                            r"adjust\w*\s+(?:the\s+)?imports?", re.I)
 
 # ---------------------------------------------------------------- the investigation a decision rests on

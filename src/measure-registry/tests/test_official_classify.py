@@ -33,8 +33,28 @@ def test_presidential_out_of_scope():
     assert (memo["stage"], memo["role"]) == ("procedural", "member")
     action = classify.presidential("Memorandum", "Actions by the United States in the Investigations Under Section 301 "
                                                  "of the Trade Act of 1974", "authority vested in me ... including "
-                                                 "section 301 of the Trade Act of 1974, it is hereby directed: duties")
+                                                 "section 301 of the Trade Act of 1974, it is hereby directed: duties "
+                                                 "on products of China")
     assert (action["instrument"], action["stage"], action["role"]) == ("s301", "passed", "root")
+
+
+def test_duties_that_are_not_customs_duties_are_out_of_scope():
+    """An order under IEEPA that is not about imports: the word 'duties' there is a person's or an agency's (the
+    order on cybersecurity of January 2025, the end of the Syria sanctions of June 2025)."""
+    ieepa = ("By the authority vested in me as President by the Constitution and the laws of the United States of "
+             "America, including the International Emergency Economic Powers Act (50 U.S.C. 1701 et seq.), it is "
+             "hereby ordered: ")
+    for body in ("agencies shall adopt role-based access controls, least privilege, and separation of duties.",
+                 "This order shall not affect any proceeding based on any act committed prior to July 1, 2025, or any "
+                 "rights or duties that matured or penalties that were incurred prior to that date."):
+        out = classify.presidential("Executive Order", "Providing for the Revocation of Syria Sanctions", ieepa + body)
+        assert (out["instrument"], out["rule"]) == (None, "out.no_duty_language")
+    for body in ("all articles of Brazil shall be subject to an additional ad valorem rate of duty of 40 percent.",
+                 "the duties imposed by Executive Order 14257 shall not apply to such articles.",
+                 "products of India shall be subject to the duties described in section 2 of this order.",
+                 "antidumping duties and countervailing duties continue to apply."):
+        assert classify.presidential("Executive Order", "Addressing Threats to the United States", ieepa + body)[
+            "instrument"] == "ieepa"
 
 
 def test_product_phrase_and_words():
@@ -65,6 +85,34 @@ def test_ita_stages():
     assert ita("Steel Fencing From China: Antidumping Duty Order", dockets=()) == (None, None)
 
 
+def test_a_finding_on_critical_circumstances_is_not_the_determination():
+    """Eleven affirmative finals of 2025 and 2026 were read as terminations for the words 'Final Negative' in
+    'Final Negative Determination of Critical Circumstances'."""
+    def ita(title):
+        r = classify.ita({"title": title, "docket_ids": ["A-201-862"]})
+        return r["stage"], r.get("stage_rule")
+
+    fair = "Certain Glass Wine Bottles From Mexico: Final Affirmative Determination of Sales at Less Than Fair Value"
+    assert ita(f"{fair} and Final Negative Determination of Critical Circumstances") == ("passed", "ita.final_affirmative")
+    assert ita("Certain Epoxy Resins From the Republic of Korea: Final Affirmative Countervailing Duty Determination "
+               "and Final Negative Critical Circumstances Determination") == ("passed", "ita.final_affirmative")
+    assert ita(f"{fair} and Final Affirmative Determination of Critical Circumstances, in Part") == (
+        "passed", "ita.final_affirmative")
+    # a negative final stays one, whatever it finds on critical circumstances
+    assert ita("Ceramic Tile From India: Final Negative Determination of Sales at Less Than Fair Value and Final "
+               "Negative Determination of Critical Circumstances") == ("ended", "ita.termination")
+    assert ita("Paper File Folders From Cambodia: Final Negative Determination of Sales at Less Than Fair Value") == (
+        "ended", "ita.termination")
+    assert ita("Widgets From China: Preliminary Affirmative Determination of Sales at Less Than Fair Value, Preliminary "
+               "Negative Determination of Critical Circumstances, and Postponement of Final Determination") == (
+        "proposal", "ita.preliminary")
+    # a notice on critical circumstances alone is a step of the case, not its preliminary determination
+    for alone in ("Preliminary Affirmative Determination of Critical Circumstances, in Part, in the Countervailing Duty "
+                  "Investigation", "Preliminary Affirmative Determination, in Part, of Critical Circumstances",
+                  "Preliminary Negative Critical Circumstances Determination in the Less-Than-Fair-Value Investigation"):
+        assert ita(f"Widgets From China: {alone}") == ("procedural", "ita.critical_circumstances")
+
+
 def test_bis_ustr_cbp_csms():
     inv = classify.bis({"title": "Notice of Request for Public Comments on Section 232 National Security Investigation "
                                  "of Imports of Polysilicon and Its Derivatives", "type": "Notice"})
@@ -90,6 +138,29 @@ def test_itc_notices():
             "of temporary steel fencing from China. Background ...")
     r = classify.itc({"title": "Temporary Steel Fencing From China; Determinations"}, body)
     assert (r["instrument"], r["stage"], r["role"]) == ("adcvd", "passed", "join_only")
+    # the title often leaves 'Determinations' out, and the text is one line: the heading is found by what follows it
+    plain = {"title": "Temporary Steel Fencing From China"}
+    assert classify.itc(plain, body)["stage_rule"] == "itc.final_determination_affirmative"
+    negative = ("[Investigation Nos. 731-TA-1662-1663 (Final)] Glass Wine Bottles From China and Mexico Determinations "
+                "On the basis of the record \\1\\ developed in the subject investigations, the United States "
+                "International Trade Commission determines that an industry in the United States is not materially "
+                "injured or threatened with material injury by reason of imports of glass wine bottles from China and "
+                "Mexico. Background ...")
+    r = classify.itc({"title": "Glass Wine Bottles From China and Mexico"}, negative)
+    assert (r["stage"], r["stage_rule"]) == ("ended", "itc.final_determination_negative")
+    schedule = "[Investigation Nos. 701-TA-754 and 731-TA-1732 (Final)] ... the Commission scheduled the final phase ..."
+    assert classify.itc(plain, schedule)["stage"] == "procedural"
+    # two printed variants of the header: no opening bracket, and 'Inv. No.'
+    chile = ("INTERNATIONAL TRADE COMMISSION Investigation No. 731-TA-1661 (Final)] Glass Wine Bottles From Chile; "
+             "Termination of Investigation ... (Investigation No. 731-TA-1661 (Final)) is terminated.")
+    r = classify.itc({"title": "Glass Wine Bottles From Chile; Termination of Investigation"}, chile)
+    assert (r["stage"], r["stage_rule"]) == ("ended", "itc.termination")
+    assert classify.ITC_HEADER.search(chile).group(1) == "731-TA-1661"
+    closed = "[Inv. No. 701-TA-768 (Final)] Steel Concrete Reinforcing Bar From Algeria; Closure of Investigation ..."
+    r = classify.itc({"title": "Steel Concrete Reinforcing Bar From Algeria; Closure of Investigation"}, closed)
+    assert (r["stage"], r["stage_rule"]) == ("ended", "itc.termination")
+    review = "[Investigation No. 731-TA-1114 (Third Review)] Steel Nails From China ..."
+    assert classify.itc({"title": "Steel Nails From China"}, review)["rule"] == "out.itc_no_header"
     safeguard = classify.itc({"title": "Quartz Surface Products: Institution and Scheduling of Safeguard "
                                        "Investigation"}, "")
     assert (safeguard["instrument"], safeguard["stage"]) == ("s201", "proposal")

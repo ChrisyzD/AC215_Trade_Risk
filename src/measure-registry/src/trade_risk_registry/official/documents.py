@@ -23,7 +23,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from .. import parse
-from ..adcvd import HEADER, expand_numbers
+from ..adcvd import expand_numbers
 from . import classify, countries, pull, sources
 from . import text as tx
 
@@ -82,11 +82,13 @@ def goods_of(full: str, attached: list[str] | tuple[str, ...] = ()) -> dict:
             "codes": [list(x) for x in lines]}
 
 
-def extract(body: str, title: str, abstract: str = "", attached: list[str] | tuple[str, ...] = ()) -> dict:
+def extract(body: str, title: str, abstract: str = "", attached: list[str] | tuple[str, ...] = (),
+            signed: date | None = None) -> dict:
     """What a document's text states. Times are ISO strings (UTC) so rows serialise as they are. `attached`: the texts
-    of the files it links, read for goods only."""
+    of the files it links, read for goods only. `signed`: the day a presidential document was signed, for a start its
+    text counts from it ('7 days after the date of this order')."""
     full = " ".join(filter(None, [title, abstract, body]))
-    starts = tx.effective_starts(full)
+    starts = tx.effective_starts(full, signed)
     transit = tx.in_transit_until(full)
     ends = tx.expiry(full)
     goods = goods_of(full, attached)
@@ -95,7 +97,7 @@ def extract(body: str, title: str, abstract: str = "", attached: list[str] | tup
     stated = tx.rates(full)
     return {
         "investigated": investigated["product"] if investigated else None,
-        "effective_times": [{"at": iso(s["at"]), "precision": s["precision"], "span": s["span"]} for s in starts],
+        "effective_times": [{**s, "at": iso(s["at"])} for s in starts],
         "in_transit_until": iso(transit["at"]) if transit else None,
         "in_transit_span": transit["span"] if transit else None,
         "expires_at": iso(ends["at"]) if ends else None, "expires_span": ends["span"] if ends else None,
@@ -142,7 +144,7 @@ def _fr_keys(doc: dict, source: str, body: str) -> list[str]:
     keys += [f"CASE:{c}" for c in cases]
     keys += [f"RIN:{r}" for r in doc.get("regulation_id_numbers") or [] if isinstance(r, str)]
     if source == "itc" and body:
-        h = HEADER.search(body)
+        h = classify.ITC_HEADER.search(body)
         if h:
             keys += [f"INV:{n}" for n in expand_numbers(h.group(1))]
     if source == "itc":       # a safeguard notice: 'Investigation No. TA-201-79' in the docket field
@@ -205,7 +207,9 @@ def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
     available = min(x for x in [pi_at, noon(published) if published else None] if x)
     cls = classify.fr(doc, source, body)
     head = " ".join(filter(None, [abstract, doc.get("dates") or ""]))
-    ext = no_case_rates(extract(body, title, head), cls.get("instrument"))
+    signed = (date.fromisoformat(doc["signing_date"][:10]) if doc.get("signing_date") else tx.signed_day(body)) \
+        if source == sources.PRESIDENT else None
+    ext = no_case_rates(extract(body, title, head, signed=signed), cls.get("instrument"))
     keys = _fr_keys(doc, source, body)
     if source == "cbp":   # CBP's notices list every proclamation they touch in passing; what they implement is up front
         ext["cites"] = sorted(tx.citations(" ".join([title, head])))
@@ -297,6 +301,19 @@ def attachments(raw: Path) -> dict[str, list[dict]]:
     return out
 
 
+def posted_day(at: str | None) -> date | None:
+    """The day in Washington a post went up: a document posted at 23:08 UTC and one posted at 01:10 UTC the next day
+    were signed on the same Eastern day."""
+    if not at:
+        return None
+    t = datetime.fromisoformat(at).astimezone(UTC)
+    for hours in (4, 5):                    # daylight time first: the offset that maps back to this instant
+        local = t - timedelta(hours=hours)
+        if tx.eastern_to_utc(local.date(), local.hour, local.minute) == t.replace(second=0, microsecond=0):
+            return local.date()
+    return (t - timedelta(hours=5)).date()
+
+
 def wh_rows(raw: Path, attached: dict[str, list[dict]] | None = None) -> list[dict]:
     attached = attachments(raw) if attached is None else attached
     rows = []
@@ -307,7 +324,9 @@ def wh_rows(raw: Path, attached: dict[str, list[dict]] | None = None) -> list[di
         subtype = next((_SUBTYPE[c] for c in it.get("categories") or [] if c in _SUBTYPE), None) or infer_subtype(body)
         cls = classify.presidential(subtype, title, body)
         files = attached.get(f"wh:{p.stem}", [])
-        ext = no_case_rates(extract(body, title, attached=[f["text"] for f in files]), cls.get("instrument"))
+        ext = no_case_rates(extract(body, title, attached=[f["text"] for f in files],
+                                    signed=tx.signed_day(body) or posted_day(it.get("published_at"))),
+                            cls.get("instrument"))
         key = f"WH:{p.stem}"
         rows.append({
             "doc_id": f"wh:{p.stem}", "source": "white_house", "agency": sources.PRESIDENT, "number": p.stem,
@@ -455,12 +474,37 @@ def latest_ids(raw: Path) -> dict | None:
         return {**json.load(fh), "file": snaps[-1].name}
 
 
+_ENDS_A_CASE = frozenset({"negative", "negligible", "terminated"})     # what the Commission finds that ends one case
+
+
+def order_case(raw: str | None) -> str | None:
+    """A Commerce case number as USITC's file writes it ('A–475– 845', '[A-533-924') -> 'A-475-845'."""
+    found = tx.case_numbers(re.sub(r"\s*[‐-―-]\s*", "-", raw or ""))
+    return found[0] if found else (raw or None)
+
+
+def _outcome(sub: dict) -> list[str]:
+    """One country's outcome in a USITC record: its determinations, else the Commission's votes (a record often has
+    only the vote)."""
+    return sorted(set(sub.get("determinations") or [])) or sorted(set(sub.get("votes") or []))
+
+
+def _ends(outcome: list[str]) -> bool:
+    """Every finding is negative, negligible imports or a termination: no order can follow."""
+    return bool(outcome) and {x.lower() for x in outcome} <= _ENDS_A_CASE
+
+
 def ids_events(rec: dict) -> list[dict]:
-    """The dated steps of one USITC record, each with what it means for the measure."""
-    d, phase = rec["dates"], (rec.get("phase") or "").lower()
-    # the determinations per country, else the Commission's vote as a whole (a record often has only the vote)
-    outcome = sorted({x for s in rec["subs"] for x in s["determinations"]}) or \
-        sorted({v for s in rec["subs"] for v in s.get("votes") or []})
+    """The dated steps of one USITC record, each with what it means for the measure.
+
+    A record covers every country's case of one investigation, and they do not all end alike (silicon metal: orders
+    on Angola and Laos in April 2026, on Australia and Norway in August, none on Thailand, whose imports were
+    negligible). A step that is one case's alone says whose: an order names Commerce's case (`case`) and the ITC
+    number (`inv`); where the countries' outcomes differ, each gets its own (`inv`). A step that names neither is the
+    whole investigation's (measures.own_event reads them). A record with no vote date that is finished dates an
+    outcome that ends a case by its determination, else by the end of the investigation."""
+    d, phase, status = rec["dates"], (rec.get("phase") or "").lower(), (rec.get("status") or "").lower()
+    subs = [(inv_number(s.get("number")), _outcome(s)) for s in rec["subs"]]
     ev = []
     if phase == "preliminary" and (d.get("Start Date") or d.get("Initiating Document Received Date")):
         ev.append({"date": d.get("Start Date") or d.get("Initiating Document Received Date"), "stage": "proposal",
@@ -473,17 +517,31 @@ def ids_events(rec: dict) -> list[dict]:
                     ("Commerce Final Determination Date", "Commerce final determination")):
         if d.get(k):
             ev.append({"date": d[k], "stage": "passed" if "Final" in k else "proposal", "what": what})
-    if d.get("Vote Date"):
-        neg = outcome == ["Negative"]
-        stage = "ended" if neg else ("passed" if phase == "final" else "proposal")
-        ev.append({"date": d["Vote Date"], "stage": stage if outcome else "scheduled",
-                   "what": f"ITC {phase or 'commission'} vote" + (f": {', '.join(outcome).lower()}" if outcome else
-                                                                  " (scheduled)")})
+    voted, name = d.get("Vote Date"), f"ITC {phase or 'commission'}"
+    closed = (d.get("Determination Date") or d.get("Investigation End Date")) if "completed" in status else None
+
+    def outcome_step(outcome: list[str], inv: str | None = None) -> None:
+        whose = {"inv": inv} if inv else {}
+        said = ", ".join(outcome).lower()
+        if voted and outcome:
+            stage = "ended" if _ends(outcome) else ("passed" if phase == "final" else "proposal")
+            ev.append({"date": voted, "stage": stage, "what": f"{name} vote: {said}", **whose})
+        elif voted and not inv:
+            ev.append({"date": voted, "stage": "scheduled", "what": f"{name} vote (scheduled)"})
+        elif closed and _ends(outcome):
+            ev.append({"date": closed, "stage": "ended", "what": f"{name} determination: {said}", **whose})
+
+    if len({tuple(o) for _, o in subs}) <= 1:           # one outcome for every country, or none yet
+        outcome_step(subs[0][1] if subs else [])
+    else:
+        for inv, outcome in subs:
+            if inv and outcome:
+                outcome_step(outcome, inv)
     for o in rec.get("orders") or []:
         if o.get("order_date"):
-            ev.append({"date": o["order_date"], "stage": "in_force", "what": f"Commerce order {o.get('case') or ''}".strip(),
-                       "case": o.get("case")})
-    status = (rec.get("status") or "").lower()
+            case, inv = order_case(o.get("case")), inv_number(o.get("number"))
+            ev.append({"date": o["order_date"], "stage": "in_force", "what": f"Commerce order {case or ''}".strip(),
+                       "case": case, **({"inv": inv} if inv else {})})
     end = d.get("Investigation Termination Date") or (d.get("Investigation End Date") if "withdrawn" in status or
                                                        "terminated" in status else None)
     if end and ("terminated" in status or "withdrawn" in status):
@@ -553,8 +611,9 @@ def usitc_rows(raw: Path, since: date) -> list[dict]:
                                                                           [None])[0]} for s in rec["subs"]]
         stage = max((e["stage"] for e in events if e["stage"] in classify.LADDER),
                     key=lambda s: classify.LADDER[s], default="proposal")
-        if any(e["stage"] == "ended" for e in events):
+        if any(e["stage"] == "ended" and not e.get("inv") for e in events):     # the whole record's, not one country's
             stage = "ended"
+        orders = [{**o, "case": order_case(o.get("case"))} for o in rec.get("orders") or []]
         rows.append({
             "doc_id": f"usitc:{numbers[0] if numbers else rec['investigation_id']}:{phase}", "source": "usitc",
             "agency": "itc", "number": rec.get("number"), "citation": rec.get("fr_citation"), "type": "Investigation",
@@ -565,12 +624,12 @@ def usitc_rows(raw: Path, since: date) -> list[dict]:
             "comments_close_on": None, "instrument": inst, "instruments": [inst], "stage": stage,
             "role": "root" if inst == "s201" else "join_only", "rule": f"in.usitc_{inst}", "stage_rule": f"usitc.{phase}",
             "product": rec.get("topic") or "", "countries": sorted({c for s in subs for c in [s["country_code"]] if c}),
-            "keys": [f"INV:{n}" for n in numbers] + [f"CASE:{o['case']}" for o in rec.get("orders") or [] if o.get("case")],
+            "keys": [f"INV:{n}" for n in numbers] + [f"CASE:{o['case']}" for o in orders if o.get("case")],
             "cites": [], "text_chars": 0, "effective_times": [], "in_transit_until": None, "in_transit_span": None,
             "expires_at": None, "expires_span": None,
             "rates": [], "rate_spans": [], "hs": [h for h in rec.get("hts") or [] if isinstance(h, str)][:200],
             "ch99": [], "target_countries": [], "all_partners": False,
-            "events": events, "subs": subs, "orders": rec.get("orders") or [], "ids_status": rec.get("status"),
+            "events": events, "subs": subs, "orders": orders, "ids_status": rec.get("status"),
             "schedule": ids_schedule(rec),
         })
     return rows

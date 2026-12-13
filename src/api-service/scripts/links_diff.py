@@ -10,9 +10,11 @@ changed or switched off, no model is called, and only `--out` is written:
 
 - `links_gone.jsonl`: a link the first record gives and the second does not, with the reasons it rested on;
 - `links_come.jsonl`: the reverse;
-- `summary.json`: reports, reports linked and links under each record, and the changes per measure.
+- `summary.json`: reports, reports linked and links under each record, the changes per measure, and the measures
+  only one record holds.
 
-The two records must hold the same measure ids, or a link would be compared with a measure that is not there.
+The two records must be as of the same time. A rule change can find a measure the other record lacks (two ended duty
+cases, with the record fixes of 2026-12-13): a link to it comes or goes like any other, and the summary names it.
 """
 
 from __future__ import annotations
@@ -37,7 +39,7 @@ def end_of_day(r: dict) -> datetime:
 
 def diff(before: dict, after: dict, reports: list[dict]) -> dict:
     """Link every report against both records; the links that go and come, and the counts."""
-    titles = {m["measure_id"]: m["title"] for m in before["measures"]}
+    titles = {m["measure_id"]: m["title"] for m in after["measures"] + before["measures"]}
     gone, come, n = [], [], Counter()
     day = None
     for r in sorted(reports, key=lambda r: str(r["crawl_time"])):
@@ -77,8 +79,9 @@ def main() -> None:
     before, after = official._load(a.before), official._load(a.after)
     if before is None or after is None:
         sys.exit("no measures.json in --before or --after")
-    if [m["measure_id"] for m in before["measures"]] != [m["measure_id"] for m in after["measures"]]:
-        sys.exit("the two records do not hold the same measures: built from other documents, or as of another time")
+    if before.get("as_of") != after.get("as_of"):
+        sys.exit("the two records are not as of the same time")
+    ids = [{m["measure_id"] for m in rec["measures"]} for rec in (before, after)]
     seen, reports = set(), []
     for p in a.stories:
         for line in p.open(encoding="utf-8"):
@@ -91,7 +94,8 @@ def main() -> None:
     for name in ("gone", "come"):
         (a.out / f"links_{name}.jsonl").write_text(
             "".join(json.dumps(x, ensure_ascii=False, default=str) + "\n" for x in res[name]), encoding="utf-8")
-    res["summary"].update({"before": str(a.before), "after": str(a.after), "stories": [str(p) for p in a.stories],
+    res["summary"].update({"measures only before": sorted(ids[0] - ids[1]), "measures only after": sorted(ids[1] - ids[0]),
+                           "before": str(a.before), "after": str(a.after), "stories": [str(p) for p in a.stories],
                            "record_as_of": [before.get("as_of"), after.get("as_of")]})
     (a.out / "summary.json").write_text(json.dumps(res["summary"], indent=1), encoding="utf-8")
     print(json.dumps(res["summary"], indent=1))

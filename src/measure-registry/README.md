@@ -308,13 +308,16 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
 
 | Source | In scope | proposal | passed | in_force | ended |
 |---|---|---|---|---|---|
-| President (FR or White House) | A proclamation, order or memorandum whose authority clause names section 232, 301, 122, 338, 201 or IEEPA (or that sets an ad valorem rate under another law: `other`) and that speaks of duties | An order directing a 232 investigation | Signed action; a memorandum only when it directs Section 301 action | | Titles that end duties ("Ending ...") |
+| President (FR or White House) | A proclamation, order or memorandum whose authority clause names section 232, 301, 122, 338, 201 or IEEPA (or that sets an ad valorem rate under another law: `other`) and that speaks of duties in a customs phrase (a tariff, a rate of duty, "duties on", "duties imposed"; the bare word is also a person's, as in "separation of duties") | An order directing a 232 investigation | Signed action; a memorandum only when it directs Section 301 action | | Titles that end duties ("Ending ...") |
 | USTR | The 2018-2024 scope rules (Section 301), and a notice of action titled by its subject alone; its comment and hearing notices in a Section 201 case | Initiation, proposal, determination; a safeguard hearing notice | Notice of action(s), of implementation, modification, continuation | | Termination |
 | USTR press release | A headline that announces a Section 301 step (not a reaction, statement or readout) | A new investigation (may start a measure); a determination or proposed action | An action or a modification | | |
 | BIS | Section 232 notices and rules; other rules are `export_control` | 232 investigation; proposed rule | Rule | | |
-| ITA (Commerce) | AD/CVD investigation notices ('<product> From <country>: <step>') | Initiation, preliminary determination | Final affirmative determination | Order | Termination, negative final |
-| ITC | AD/CVD notices with an investigation header; safeguard notices, by title or by docket (`TA-201-79`) | Institution (starts a safeguard measure), preliminary determination, a safeguard report | Final affirmative determination | | Negative determination, termination |
+| ITA (Commerce) | AD/CVD investigation notices ('<product> From <country>: <step>') | Initiation, preliminary determination | Final affirmative determination, whatever it finds on critical circumstances (a notice on critical circumstances alone is procedural) | Order | Termination, negative final |
+| ITC | AD/CVD notices with an investigation header (`[Investigation Nos. ... (Final)]`, the same with no opening bracket, `[Inv. No. ...]`); safeguard notices, by title or by docket (`TA-201-79`) | Institution (starts a safeguard measure), preliminary determination, a safeguard report | Final affirmative determination | | Negative determination, termination, "Closure of Investigation" |
 | CBP (FR and CSMS) | Notices and messages about duties | | | Implementation record (joins only) | |
+
+An ITC determination is known by the words its text opens with ("Determinations On the basis of the record"): its
+title often leaves the word out ("Glass Wine Bottles From China and Mexico").
 
 A presidential title that starts with what it does to imports ("Imposing", "Adjusting Imports", "Excluding", ...)
 may start a measure; any other signed document joins what it cites ("Temporary Suspension ...", "Progress on the
@@ -352,9 +355,31 @@ first official step, not at its decision.
   one undecided investigation matches.
 - Aliases are unique: one that equals another measure's id, or that two measures claim, is dropped.
 
+**A duty case and the ITC's record of its investigation** (since 2026-12-13). One USITC record covers every
+country's case of an investigation, and they do not all end alike (silicon metal: orders on Angola and Laos in
+April 2026, on Australia and Norway in August, none on Thailand, whose imports the Commission found negligible).
+
+- A dated step of the record that is one case's alone says whose (`documents.ids_events`): an order names
+  Commerce's case and the ITC number; where the countries' outcomes differ, each outcome names its ITC number. A
+  case reads only the steps that are its own or the whole investigation's (`measures.own_event`): the petition,
+  Commerce's dates, a vote with one outcome for all.
+- A record is dated by its steps, each from its own date. The day the record was first seen dates nothing.
+- A finished record with no vote date ends a case whose every finding is negative, negligible or terminated, on
+  the determination's date.
+- What undoes a case's ending is Commerce's own decision or the case's order, not the ITC's notice of a joint
+  determination, which is affirmative for some countries in the same lines that end others. A case ends at its
+  first ending that no decision follows (Commerce's negative final, not the notice two weeks later that the ITC's
+  investigation is terminated).
+- USITC writes some Commerce case numbers with long dashes, spaces or a bracket ('A–475– 845'); they are read as
+  'A-475-845' (`documents.order_case`).
+
 **Start time** (`schedule`): the signed texts set it ("on or after 12:01 a.m. eastern daylight time on August 22,
 2026", "will not take effect until March 4, 2025, at 12:01 a.m."), and a later document published before that time
 re-sets it (a suspension, a pause). A start CBP states within a week of that wins (it is the implemented time).
+A start counted from the signing is read too ("12:01 a.m. eastern daylight time 7 days after the date of this
+order": the day in "THE WHITE HOUSE, July 30, 2025", else the Federal Register's signing date, else the Washington
+day the post went up). The time a suspension begins is not a start ("suspend ... the action ... as of 12:01 a.m.
+eastern standard time on November 10, 2025"); the time a suspended action applies again is.
 `in_force` once the start has passed; `in_force_evidence` is `cbp` when CBP's own records (CSMS, or a CBP notice in
 the FR) exist for it, else `text`. AD/CVD: in force from Commerce's order. Export controls: from the rule's effective
 date. Eastern time is converted to UTC with the US daylight-saving rules (no tz database needed).
@@ -785,3 +810,54 @@ uv run python scripts/rates_check.py --record <official folder or its as-of-<tim
   on 40 before).
 - **Tuned on** the development labels, the audit's verdicts and the model's cached readings. The 80 test documents
   of the reading round and their twins were kept out.
+
+### The record's rules after the checks of 2026-12-13
+
+The replay of the rates and the comparison with two public trackers
+([docs/evaluation/README.md](../../docs/evaluation/README.md)) found errors in the record. Eight rules changed on
+2026-12-13; each is described [above](#the-rules-1), and each has a test that fails on the rule before it.
+
+| | Before | Now |
+|---|---|---|
+| 1 | A duty case took the first order of its investigation and the outcome of all its countries together | It reads its own order and outcome from the ITC's record |
+| 2 | A step of the ITC's record counted from the day the record was first seen | From the step's own date |
+| 3 | A finished ITC record with no vote date ended nothing | It ends its cases on the determination's date |
+| 4 | ITC determination notices read as procedural; two printed headers not read | Found by their opening words; both headers and "Closure of Investigation" read |
+| 5 | A final with a negative finding on critical circumstances read as a negative final | The finding on critical circumstances is set aside first |
+| 6 | "7 days after the date of this order" not read | Read from the signing day |
+| 7 | The time a suspension begins read as a start | Not a start |
+| 8 | A presidential order in scope on the bare word "duties" | Only in a customs phrase |
+
+**Checked** on the record of 2026-12-13 built again with the rules (same raw files, same time, no pull and no model
+call: `data/official_staging/record-fixes/`). `data/official` is not rebuilt with them yet.
+
+- **Documents**, 61 of 5,592 change stage: 35 ITC notices become determinations (20 preliminary, 14 final
+  affirmative, 1 final negative); 2 ITC notices come into scope; 11 Commerce finals are decisions, not endings; 10
+  notices on critical circumstances alone are procedural; 3 presidential documents leave. 11 documents state a
+  different start.
+- **Measures**, 357 before and after: two new (glass wine bottles from Chile and, countervailing, from China, both
+  ended early in 2025), two gone (the cybersecurity order of January 2025 and the end of the Syria sanctions). 153
+  differ: 39 in their start, 20 in their end, 16 in the day they were decided, 11 in their stage. Each was read
+  against its documents.
+- **Each duty case against its own order** (`scripts/orders_check.py`; `--strict` exits 1 on a case that starts on
+  another day than its order's):
+
+  | | Before | Now |
+  |---|---|---|
+  | Duty cases shown in force | 173 | 164 |
+  | Start on the day their own order was published | 135 of 162 | 162 of 162 |
+  | Start is a date a model read as effective in the case's documents | 135 of 173 | 162 of 164 |
+  | In force with no order notice of their own | 11 | 2 |
+
+  The 2 are the ferrosilicon cases on Russia: their orders of November 2024 are before the record's first document.
+- **Against the two public trackers** (`scripts/outside_check.py`): start day 20 of 22 to 22 of 22; the suspended
+  action no longer shown in force; nothing else moves (end day 7 of 8, rate 22 of 23).
+- 94 awaited ITC determinations are now closed by the determination's own notice, days after the date, where a
+  later document had closed them months on (the mushroom case's of 2026-01-16: by the notice of 21 January, not
+  one of 15 May). No measure's next date, passed date or due date changes.
+
+**Still open.** The IEEPA duty on India ends with "Ending Certain Tariff Actions" (2026-02-20), not with the order
+titled "Modifying Duties ..." that ended it two weeks earlier. A suspended action reads as decided with no start:
+there is no suspended status. What the replay, the base rates and the report links do on this build is in the
+evaluation document, section 7.
+

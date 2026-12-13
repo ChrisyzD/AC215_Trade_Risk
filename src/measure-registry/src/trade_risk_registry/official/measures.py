@@ -120,6 +120,12 @@ class Act:
         """CBP's implementation record: a CSMS message, or a CBP notice in the Federal Register."""
         return any(d["source"] == "csms" or d["agency"] == "cbp" for d in self.docs)
 
+    @property
+    def is_usitc(self) -> bool:
+        """A USITC investigation record. It is dated by its first step and staged by its furthest, for every case
+        in it: a measure reads the record's dated steps (`events`), never the act's own date and stage."""
+        return all(d["source"] == "usitc" for d in self.docs)
+
 
 @dataclass(eq=False)
 class Measure:
@@ -534,6 +540,22 @@ def group(acts: list[Act]) -> tuple[list[Measure], list[Act]]:
 
 # ---------------------------------------------------------------- what a measure says
 
+def own_event(m: Measure, e: dict) -> bool:
+    """Whether a dated step of a USITC record is this measure's. A record covers every country's case of one
+    investigation: an order names Commerce's case and the ITC number, one country's outcome the ITC number
+    (documents.ids_events). A step that names neither is the whole investigation's: the petition, Commerce's dates,
+    a vote with one outcome for all."""
+    if m.instrument != "adcvd" or not (e.get("case") or e.get("inv")):
+        return True
+    names = {m.key} | {_slug(a) for a in m.aliases}
+    return any(_slug(x) in names for x in (e.get("case"), e.get("inv")) if x)
+
+
+def own_events(m: Measure) -> list[dict]:
+    """The dated steps of the measure's USITC records that are its own."""
+    return [e for a in m.acts for d in a.docs if d["source"] == "usitc" for e in d.get("events") or [] if own_event(m, e)]
+
+
 def _starts(act: Act, floor: datetime | None = None) -> list[datetime]:
     """Start times an act states, from `floor` on. By default the floor is the act's own signing or publication:
     an earlier date in a signed text is a reference to an earlier action, not a start."""
@@ -674,8 +696,7 @@ def _entries(m: Measure, shared: frozenset[int] = frozenset(), per_doc: dict[str
                          (per_doc or {}).get(d["doc_id"]))
             if d["source"] == "usitc":
                 for e in d.get("events") or []:
-                    if e.get("case") and m.instrument == "adcvd" and _slug(e["case"]) != m.key and \
-                            not any(_slug(x) == _slug(e["case"]) for x in m.aliases):
+                    if not own_event(m, e):
                         continue
                     rows.append({"at": e["date"] + "T12:00:00+00:00", "date": e["date"], "stage": e["stage"],
                                  "source": "usitc", "source_label": SOURCE_LABELS["usitc"], "doc_id": d["doc_id"],
@@ -924,6 +945,8 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
         for d in a.docs:
             if d["source"] == "usitc":
                 for e in d.get("events") or []:
+                    if not own_event(m, e):          # another country's order or outcome closes nothing here
+                        continue
                     if e["stage"] == "scheduled":
                         add("itc_vote", e["date"], ts(e["date"] + "T12:00:00+00:00"), d, what=e["what"])
                     else:
@@ -987,10 +1010,11 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         root = next((a for a in acts if not a.is_release and a.role in ("root", "member")
                      and a.stage in ("proposal", "passed")), root)
     reasons: list[str] = ["member_joined_by_title_words"] if m.joined_by_words else []
-    events = [e for a in acts for d in a.docs if d["source"] == "usitc" for e in d.get("events") or []]
+    events = own_events(m)       # a case reads its own order and outcome, not another country's (own_event)
 
     def first(stages: tuple[str, ...]) -> datetime | None:
-        t = [a.available_at for a in acts if a.stage in stages and not a.is_cbp]
+        # a USITC record speaks through its dated steps: the act is dated by its first step, whatever its stage
+        t = [a.available_at for a in acts if a.stage in stages and not a.is_cbp and not a.is_usitc]
         t += [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] in stages]
         return min(t) if t else None
 
@@ -1032,11 +1056,22 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         stage = "proposal"
     if stage != "in_force":
         evidence = None
-    ended = [a.available_at for a in acts if a.stage == "ended"] + \
+    ended = [a.available_at for a in acts if a.stage == "ended" and not a.is_usitc] + \
             [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] == "ended"]
-    later = [a.available_at for a in acts if a.stage in ("passed", "in_force") and not a.is_cbp]
+    later = [a.available_at for a in acts if a.stage in ("passed", "in_force") and not a.is_cbp and not a.is_usitc]
+    if m.instrument == "adcvd":
+        # what undoes a case's ending is Commerce's own decision or the case's order. The Commission's notice of a
+        # joint determination is printed after the vote and does not say which country it found for: it is
+        # affirmative for Australia and Norway in the same lines that find Thailand's imports negligible
+        later = [a.available_at for a in acts if a.stage in ("passed", "in_force") and a.agency == "ita"] + \
+                [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] == "in_force"]
     # an ending wins over a decision of the same day ("Ending Certain Tariff Actions" and an order signed with it)
     ended_at = max(ended) if ended and max(ended).date() >= max(later, default=max(ended)).date() else None
+    if ended_at and m.instrument == "adcvd":
+        # a case ends at its first ending that no decision follows: Commerce's negative final, not the Commission's
+        # notice two weeks later that its own investigation is terminated
+        last = max(later, default=None)
+        ended_at = min(t for t in ended if last is None or t.date() >= last.date())
     # a stated end (a Section 122 surcharge's 150 days): the latest one the decisions state, if it has passed
     expiries = [ts(d["expires_at"]) for a in acts if a.stage == "passed" for d in a.docs if d.get("expires_at")]
     expires_at = max(expiries) if expiries else None

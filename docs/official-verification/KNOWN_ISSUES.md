@@ -342,3 +342,56 @@ and `src/api-service/scripts/links_diff.py`; the fix's outputs are in `data/offi
 | `rates_audit.py` | registry | Each value, its documents and the model's reading of them |
 | `verdicts.py` | plain Python | The hand check and the counts above |
 | `links_rates.py` | API | The two linker runs |
+
+## 2. Dates and stages the record read wrongly (found 2026-12-13)
+
+**Status.** Fixed in the rules on 2026-12-13 (branch `feat/stored-links`) and measured on the record built again
+with them (`data/official_staging/record-fixes/`, same raw files, same time). **Not served**: `data/official`, the
+pipeline VM's record, `seed/base_rates.json` and `seed/backtest.json` are on the rules before. Serving it is a
+rebuild of `data/official`, both seeds replaced together, and the registry image on the VM.
+
+### What was wrong
+
+Found by the two checks of [docs/evaluation/README.md](../evaluation/README.md): the replay of the rates (its
+misses) and the comparison with two public trackers.
+
+| | Error | Measures |
+|---|---|---|
+| 1 | A duty case read the ITC's record of its whole investigation as its own: the first order issued on any country started every country's case, and the outcome of all countries together ended or kept each | 27 cases with a wrong start day; 9 shown in force that never got an order |
+| 2 | A step of the ITC's record was dated by the day the record was first seen | Two mushroom cases decided six months early |
+| 3 | A finished ITC record with no vote date ended nothing | Glass wine bottles from China never ended |
+| 4 | Most ITC determination notices were read as procedural (the text has no line breaks), and two printed headers were not read | 35 notices; two cases missing from the record |
+| 5 | Commerce's final with a negative finding on critical circumstances was read as a negative final | 11 notices |
+| 6 | A start counted from the signing ("7 days after the date of this order") was not read, so a later notice's time became the start | IEEPA duties on Brazil and India |
+| 7 | The time a suspension begins was read as the measure's start | Section 301, Chinese maritime equipment |
+| 8 | An IEEPA order not about imports came into scope on the bare word "duties" | The cybersecurity order of January 2025, the end of the Syria sanctions |
+
+### How it was checked
+
+Each rule has a test that fails on the rule before it. The checks on the build, with their numbers, are in the
+[registry README](../../src/measure-registry/README.md) ("The record's rules after the checks of 2026-12-13") and in
+section 7 of the evaluation document:
+
+- every changed measure (153) read against its documents;
+- each duty case in force against its own order notice (`scripts/orders_check.py`): 135 of 162 before, 162 of 162;
+- the two trackers (`scripts/outside_check.py`): start day 20 of 22 before, 22 of 22;
+- the replay of the rates, the base rates and the report links, run again with their code unchanged.
+
+### What it affects
+
+- **The measures page and the alerts.** A case shown in force months before its order, or in force when it had
+  ended, is the wrong row for a user. The alerts date a case's "in force" by the same start.
+- **The rates.** Q2's counts rest on the record: 22 of its cells move (a duty case after Commerce's final: in force
+  within 8 weeks in 1,067 of 1,474 measure-weeks, against 921 of 1,376). In the replay the Brier score at 8 weeks
+  goes from 0.058 to 0.039 and "Likely" from 56% to 66% coming true.
+- **Report links.** 5 of 7,111 go and 1 comes, through how rare a word is among the measures; none is labelled.
+- **Forecasts already issued** stay as issued. Those settled after a rebuild settle on the fixed record.
+
+### What is left
+
+- The IEEPA duty on India ends with "Ending Certain Tariff Actions" (2026-02-20) in the record; the order that
+  ended it on 2026-02-07 is titled "Modifying Duties ...". Reading an ending from such a text risks ending
+  measures that an order only narrows, so it is not done.
+- There is no suspended status: the maritime action reads as decided with no start date.
+- The ferrosilicon cases on Russia have their orders of November 2024 only from the ITC's record.
+
