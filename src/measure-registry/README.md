@@ -896,7 +896,7 @@ links (`src/api-service/tests/eval/links/README.md`) found one such story, and a
   their country. 21 documents' countries differ.
 - **A measure no lane can meet** (`scripts/countries_check.py`: no country, and not every partner):
 
-  | | Served record | Rules of the section above | Now |
+  | | Record served until 2026-12-13 | Rules of the section above | Now |
   |---|---|---|---|
   | Measures no lane can meet | 33 | 32 | 14 |
   | ... of them in force | 29 | 29 | 11 |

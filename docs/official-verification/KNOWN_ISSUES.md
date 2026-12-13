@@ -11,8 +11,8 @@ Problems that were found and recorded. Each entry gives its status and covers fo
 
 **Status.** Fixed in the rules on 2026-12-12 (branch `fix/official-rates`) and measured. The local `data/official`
 was rebuilt with the new rule the same day (from the same raw files; the record before it is kept in
-`data/official_staging/record-before-rates-fix/`), and `seed/base_rates.json` was rebuilt on it. Not on the VM yet:
-it holds the record built with the old rule until its registry image is rebuilt. Two parts stay open: three rates
+`data/official_staging/record-before-rates-fix/`), and `seed/base_rates.json` was rebuilt on it. On the pipeline
+VM since 2026-12-13 16:44 UTC (the registry image of commit `9875c48`). Two parts stay open: three rates
 the rule still takes from other actions, and what a rate should mean on the page ("What is left").
 
 ### The fix (2026-12-12)
@@ -348,8 +348,9 @@ and `src/api-service/scripts/links_diff.py`; the fix's outputs are in `data/offi
 
 **Status.** Fixed in the rules on 2026-12-13 (branch `feat/stored-links`) and measured on the record built again
 with them (`data/official_staging/record-fixes/`, same raw files, same time). `seed/base_rates.json` and
-`seed/backtest.json` are counted on the fixed record since the same day. **Not served yet**: the pipeline VM's
-record, until its registry image is rebuilt, and `data/official` on the development machine.
+`seed/backtest.json` are counted on the fixed record since the same day. **Served since 2026-12-13 16:44 UTC**:
+the pipeline VM builds the record with these rules (the registry image of commit `9875c48`), and `data/official`
+on the development machine holds the fixed build. The pages take the new rates with the merge into `milestone5`.
 
 ### What was wrong
 
@@ -424,7 +425,7 @@ candidates (`src/api-service/tests/eval/links/README.md`).
 The rules and their numbers are in the [registry README](../../src/measure-registry/README.md) ("The countries
 the rules read, checked 2026-12-13"); each has a test that fails on the rule before it.
 
-- Measures no lane can meet (`scripts/countries_check.py`): 33 on the served record, 14 with the rules. Countries
+- Measures no lane can meet (`scripts/countries_check.py`): 33 on the record before the fixes, 14 with the rules. Countries
   that the rules and a model's reading both give: 28, then 143; given by the model only: 172, then 56.
 - The rules' subject countries on the 120 labelled development documents: recall 0.28 to 0.35 at precision 0.97
   to 0.98.

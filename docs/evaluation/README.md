@@ -8,10 +8,10 @@ built again with the fixed rules (356 measures). Each section ends with the comm
 **What is served.** `seed/base_rates.json` and `seed/backtest.json` in this repository are counted on the record
 with the fixed rules (`20261213-232fd837`, `20261213-3bd5ac5b`), so once this branch is merged the rates on the
 measures page and the replay on the Track Record page are section 7's, not section 1's. The record itself is
-built on the pipeline VM by the registry image there, which still has the rules of sections 1 to 6: until that
-image is rebuilt, the page shows the fixed rates beside the record before the fixes. `data/official` on the
-development machine is also the record before the fixes (the fixed build is in
-`data/official_staging/final/`).
+built every hour on the pipeline VM. Since 2026-12-13 16:44 UTC it is built there with the fixed rules (the
+registry image of commit `9875c48`), and the forecast job there prices with the new rates since 16:59 UTC. So
+until the merge, the pages show the fixed record beside rates counted before the fixes. `data/official` on the
+development machine holds the fixed build of 01:48 UTC since the same day.
 
 The product makes four kinds of claim. Each has its own check:
 
@@ -262,9 +262,10 @@ is the only evidence on the rates, and it is a weaker kind (see "What this is no
 
 ## 6. What the checks found wrong
 
-In the record as served (rules of `src/measure-registry`), found by sections 1 and 2. All four are fixed in the
-rules since 2026-12-13 ([section 7](#7-the-rules-fixed-after-the-checks-and-the-same-checks-again)); the served
-record still has them.
+In the record as it was served when the checks ran (rules of `src/measure-registry`), found by sections 1 and 2.
+All four are fixed in the rules since 2026-12-13
+([section 7](#7-the-rules-fixed-after-the-checks-and-the-same-checks-again)), and the record served is built with
+those rules since 16:44 UTC that day.
 
 1. **A later notice replaces a measure's start** (Brazil and India under IEEPA; the suspended Section 301 action
    on Chinese maritime equipment). Section 2.
@@ -356,7 +357,7 @@ first document. The model's readings are the check here and never an input: no r
 - By half-year, 8 weeks, replayed rates against one rate: 0.009 / 0.058, 0.064 / 0.089, 0.028 / 0.103,
   0.047 / 0.110. Lower in each.
 - How early: of the 183 measures that came into force, the replay had called 144 "likely" before their start (98
-  of 184 on the served record), a median of 49 days ahead (middle half 23 to 69). Of the 150 it ever called
+  of 184 on the record of section 1), a median of 49 days ahead (middle half 23 to 69). Of the 150 it ever called
   likely, 144 came into force and 6 were ended by the ITC after Commerce's affirmative final.
 
 **What is still weak in the replay.** "Likely" at 8 weeks is at the bottom of its range (66%; the rates said
@@ -376,7 +377,7 @@ at its step.
 
 **Base rates** (`scripts/base_rates.py` on the fixed record, not adopted): 28 of the 75 cells move. 22 are Q2
 cells. A duty case after Commerce's final with no order yet: in force within 8 weeks in 1,067 of 1,474
-measure-weeks (162 measures), against 921 of 1,376 (140) on the served record. A duty case still proposed: 48 of
+measure-weeks (162 measures), against 921 of 1,376 (140) on the record of section 1. A duty case still proposed: 48 of
 8,131, against 189 of 7,929. The other 6 are Q1 cells that count one more storyline with the same number that
 got a document (57 of 1,040 within 90 days, 57 of 1,039 before): the storyline had been linked to the Syria
 order. No Q3 cell moves.
@@ -471,9 +472,18 @@ announced rate was not imposed in 67 of 138 cases (93 of 145), since the action'
 for the storylines that announced it.
 
 **Served or not.** Done: the two seeds in the repository are counted on the final record
-(`data/official_staging/final/`, code `f165ae7`), and a test holds both to one record. Not done, each a decision
-for a person: the registry image on the pipeline VM (it builds the record the site reads), and `data/official`
-on the development machine.
+(`data/official_staging/final/`, code `f165ae7`), and a test holds both to one record. Done the same day, on the
+project owner's word: the registry image on the pipeline VM (it builds the record the site reads), the forecast
+job's image there (the new seeds), and `data/official` on the development machine. Left: the merge into
+`milestone5`, which gives the pages the new rates and the replay.
+
+The VM's first build with the fixed rules was tried beside the running job before the switch, on the VM's own
+documents of 16:38 UTC: 359 measures (360 before: the two non-trade IEEPA orders go, one Section 301 docket becomes
+an alias, two ended glass-wine-bottle investigations come); each duty case against its own order notice 162 of
+162; the two trackers' start days 22 of 22, end days 7 of 8, rates 22 of 23; 15 measures no lane can meet (11 in
+force). The record's fields are the same, so the API in service reads it unchanged. One cost follows: the linking
+job asks again every report whose shortlist gained a measure (473 on the first run after the switch, beside 371
+new reports), inside its USD 3 a day.
 
 ## 8. Not evaluated
 
