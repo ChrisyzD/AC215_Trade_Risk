@@ -59,6 +59,18 @@ def test_the_rule_keeps_the_tried_way_only_above_both_others():
     assert out["rule"]["tried_above_now"] is False and out["rule"]["kept"] is False
 
 
+def test_a_recount_reads_only_the_labels_it_has():
+    """A later state of the links: slots of reports no labeller read are counted apart, and the census's own slots
+    are followed."""
+    listed = [["m1", "r1"], ["s301-new", "r4"], ["m2", "r3"], ["m7", "r99"]]         # r99: never labelled
+    by = {("m1", "r1"): "model", ("s301-new", "r4"): "model", ("m2", "r3"): "rules", ("m7", "r99"): "model"}
+    out = S.relisted(KEY, LABELS, listed, by)
+    assert (out["slots"], out["labelled"], out["right"], out["wrong"], out["not_labelled"]) == (4, 3, 2, 1, 1)
+    assert out["share_right_of_labelled"] == 0.667 and out["by"] == {"model": 3, "rules": 1}
+    assert out["census"] == {"slots": 4, "right": 3, "right_still_listed": 2, "right_gone": 1,       # ad-1, r5 gone
+                             "wrong_still_listed": 1, "wrong_gone": 0}
+
+
 def test_a_census_has_no_mates_and_its_rule_reads_the_three_ways():
     out = S.tally(KEY | {"drawn": KEY["drawn"] | {"mates": []}}, LABELS)
     assert out["mates"]["slots"] == 0 and out["mates"]["share_right"] is None
@@ -124,3 +136,11 @@ def test_the_rounds_figures_are_those_of_its_keys_and_labels():
     assert len(census["order"]) == 120 and len(counted["labels"]) == 266          # every report read once
     assert set(filed["labels"]) <= set(counted["labels"])
     assert all(counted["labels"][k] == v for k, v in filed["labels"].items())     # the draw's labels as they were
+
+    # the census's feed listed again once the linking job had answered every report (recount, after the score)
+    again = json.loads((ROUND / "recount" / "links-20261213T2012Z.json").read_text(encoding="utf-8"))
+    slots = [(s["measure"], s["report"]) for s in again["slots"]]
+    recounted = S.relisted(census, counted["labels"], slots, {(s["measure"], s["report"]): s["by"] for s in again["slots"]})
+    assert recounted == {k: v for k, v in again["recount"].items() if k in recounted}
+    assert (recounted["slots"], recounted["by"], recounted["labelled"], recounted["right"]) == (98, {"model": 98}, 85, 80)
+    assert recounted["census"]["right_gone"] == 11 and recounted["census"]["wrong_gone"] == 88

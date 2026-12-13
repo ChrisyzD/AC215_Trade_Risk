@@ -7,6 +7,7 @@ event pipeline's grouping reached the app (2026-12-13, PR #47): tests/eval/links
     uv run python scripts/events_reading.py census --snapshot DIR --out WORKDIR2 --key FILE2 --labelled WORKDIR \\
         [--batches 4] [--seed N]
     uv run python scripts/events_reading.py score WORKDIR2 --key FILE2 --labelled WORKDIR [--show]
+    uv run python scripts/events_reading.py recount --snapshot DIR --links DIR2 --census WORKDIR2 [--json FILE]
 
 DIR is a copy of the serving bucket taken at one moment: `live/` (the feed), `grouping/` (the event pipeline's
 grouping), `official/` (the record) and `links/` (the stored links). Everything is computed on it by the API's own
@@ -65,6 +66,12 @@ says which measures a report is about and knows nothing of ways or links, so the
    row change is withdrawn, whatever the draw said.
 
 No `mates` in the census: the draw answered that.
+
+`recount`, added after both rounds were scored (2026-12-13): the census's feed and record under a later state of the
+stored links (DIR2, a copy of the bucket's `links/`), once the linking job had answered more reports. It lists the
+`tried` way's slots again and counts them against the labels already read: right, wrong, and apart the slots whose
+report no labeller read (a link the census never listed). It decides nothing and no rule rests on it; the labels were
+read before it was thought of.
 """
 
 from __future__ import annotations
@@ -140,16 +147,16 @@ def describe(under: dict[str, list[dict]]) -> dict:
             "first_row_median_reports_that_link": statistics.median(x["linked"] for x in first)}
 
 
-def _load(snap: Path, stored: bool):
+def _load(snap: Path, stored: bool, links: Path | None = None):
     """The snapshot's feed, record and time, and the three ways on them. `stored`: with the linking job's stored
-    answers (as the app links), or the rule links alone."""
+    answers (as the app links), or the rule links alone. `links`: another folder of stored links than the snapshot's."""
     serve(snap)
     from trade_risk_api import config
     from trade_risk_api.baselines import rules_v2
     from trade_risk_api.v2 import link_store, official, routes, user_measures
 
     live, le = _script("links_live_reading"), _script("links_eval")      # links_eval sets config.LINKS_DIR = None
-    config.LINKS_DIR = str(snap / "links") if stored else None
+    config.LINKS_DIR = str(links or snap / "links") if stored else None
     if stored and not link_store.STORE.on():
         raise SystemExit("the snapshot holds no stored links")
     st = routes.story_store()
@@ -315,6 +322,42 @@ def score(args) -> None:
                       f"\n        note: {labels[r]['note'][:240]}")
 
 
+def relisted(key: dict, labels: dict, listed: list, by: dict) -> dict:
+    """What the census's labels say of the slots listed under a later state of the stored links: `listed` the slots,
+    `by` who made each one's link ("model": a stored answer; "rules"). A slot whose report no labeller read is counted
+    apart, never as right or wrong; and of the census's own slots, how many are still listed."""
+    now = {tuple(p) for p in listed}
+    read = {p for p in now if p[1] in labels}
+    ok = {p for p in read if right(key, labels, *p)}
+    then = {tuple(p) for p in key["drawn"]["tried"]}
+    was = {p for p in then if right(key, labels, *p)}
+    return {"slots": len(now), "measures": len({m for m, _ in now}), "by": dict(Counter(by[p] for p in sorted(now))),
+            "labelled": len(read), "right": len(ok), "wrong": len(read - ok), "not_labelled": len(now - read),
+            "share_right_of_labelled": round(len(ok) / len(read), 3) if read else None,
+            "census": {"slots": len(then), "right": len(was), "right_still_listed": len(was & now),
+                       "right_gone": len(was - now), "wrong_still_listed": len((then - was) & now),
+                       "wrong_gone": len(then - was - now)}}
+
+
+def recount(args) -> None:
+    cen, links = Path(args.census), Path(args.links).resolve()
+    key = json.loads((cen / "key.json").read_text(encoding="utf-8"))
+    labels = json.loads((cen / "score.json").read_text(encoding="utf-8"))["labels"]
+    st, data, as_of, under, _, mods = _load(Path(args.snapshot).resolve(), stored=True, links=links)
+    official, rows = mods[0], {r["id"]: r for r in st.rows}
+    listed = sorted({(m, r) for m, found in under["tried"].items() for x in found for r in x["listed"]})
+    by = {(m, r): next((k.by for k in official.link([rows[r]], data, as_of) if k.measure_id == m), "?")
+          for m, r in listed}
+    out = {"as_of": as_of.isoformat(), "record_built_at": data.get("built_at"),
+           "link_lines": sum(len(f.read_text(encoding="utf-8").splitlines()) for f in (links / "lines").glob("*.jsonl")),
+           **relisted(key, labels, listed, by)}
+    print(json.dumps(out, indent=1))
+    if args.json:
+        slots = [{"measure": m, "report": r, "by": by[(m, r)], "labelled": r in labels,
+                  "right": right(key, labels, m, r) if r in labels else None} for m, r in listed]
+        Path(args.json).write_text(json.dumps({"recount": out, "slots": slots}, indent=1), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -341,6 +384,12 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("--batches", type=int, default=4)
     c.add_argument("--seed", type=int, default=20261213)
     c.set_defaults(fn=census)
+    r = sub.add_parser("recount")
+    r.add_argument("--snapshot", required=True)
+    r.add_argument("--links", required=True, help="a later copy of the stored links (the folder holding lines/)")
+    r.add_argument("--census", required=True, help="the census's WORKDIR, scored (key.json, score.json)")
+    r.add_argument("--json", help="write the count and every slot here")
+    r.set_defaults(fn=recount)
     args = ap.parse_args(argv)
     args.fn(args)
 

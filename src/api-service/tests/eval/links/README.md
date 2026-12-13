@@ -702,6 +702,30 @@ and 3 reports at the median, of which one links.
   of 75 slots wrong) and Section 301 actions (26 of 40): for 45 the labeller lists a sibling measure of the same
   legal basis, for 45 no measure. Section 232, duty cases and safeguards are right in 36 of 39.
 
+**Once the job had answered every report** (`events_reading.py recount`, the same evening; a count on the labels
+already read, after the score: it decides nothing). The 121 rule-link slots stood because the linking job had spent
+its USD 3 of the day before it reached those reports, and the record's new rules had given 473 answered reports a
+new candidate. With the cap raised to USD 10 the run of 19:10 to 20:12 UTC made 854 calls for USD 4.90 (119 linked,
+735 to no measure, none failed, none waiting; USD 7.90 that day). The census's feed and record listed again on
+those links:
+
+| | Census (17:45 UTC links) | After the run (20:12 UTC links) |
+|---|---|---|
+| Reports listed under a measure | 177 | 98 |
+| ... resting on a stored answer / on a rule link | 56 / 121 | 98 / 0 |
+| ... read by a labeller | 177 | 85 |
+| ... right, of those read | 86 (0.49) | **80 (0.94)** |
+| Measures with news | 53 | 32 |
+
+Of the census's 91 wrong slots 88 are gone; of its 86 right ones 11 are gone too (six reports the labellers gave
+the Section 301 investigation of excess capacity, two that welcome the Syria export rule). The 13 slots no labeller
+read are links the model made where the rules made none (6 export control, 4 Section 301, 2 IEEPA, 1 Section 232):
+not counted either way, so the share right over all 98 lies between 0.82 and 0.95. The five wrong: reports the
+labellers say are about no measure of the record. Every slot is in
+`tests/eval/links/events/20261213/recount/links-20261213T2012Z.json`; the links are a copy of the bucket's, outside
+git (`data/serving_snapshot/20261213-links-2012Z`). What it does not say: how many reports about a measure the page
+now fails to list (the labels cover only reports some way listed), and the same on another day.
+
 **Limits.** One day's feed and one grouping revision. A slot counts a report once per measure it is listed under,
 so a report the rules tie to six sibling measures weighs six. The labellers are a model, and saw the record the
 links were made on. `before` with stored links was never served: it is the like-for-like comparison, not history.

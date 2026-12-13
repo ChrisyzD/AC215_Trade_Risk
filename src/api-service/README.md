@@ -423,7 +423,8 @@ from the official measures on the user's goods, not from the news. The body is a
   measure. A card's other reports are not listed: on 2026-12-13 the event grouping's largest storyline (1,475
   reports, 320 events) held a report on each of 26 measures and stood as the first row under all of them. Blind
   labels on that day's feed: of the reports listed under a measure, 48 of 272 were about it with storyline rows
-  and 86 of 177 with these; the rest of the error is the rule linker's (`scripts/events_reading.py`,
+  and 86 of 177 with these; the rest of the error was the rule linker's, on reports the linking job had not
+  answered yet (once it had, that evening: 98 listed, 80 of the 85 a labeller read right) (`scripts/events_reading.py`,
   [tests/eval/links/README.md](tests/eval/links/README.md#the-news-under-a-measure-by-event-a-blind-reading-2026-12-13-scriptsevents_readingpy)).
 - Words are matched only against the product of a Section 232 action, a safeguard or an antidumping or countervailing
   case, never against a title (decided 2026-12-05: the Section 338 actions "... With Respect to Motor Vehicles"
