@@ -839,7 +839,8 @@ The replay of the rates and the comparison with two public trackers
 | 8 | A presidential order in scope on the bare word "duties" | Only in a customs phrase |
 
 **Checked** on the record of 2026-12-13 built again with the rules (same raw files, same time, no pull and no model
-call: `data/official_staging/record-fixes/`). `data/official` is not rebuilt with them yet.
+call: `data/official_staging/record-fixes/`). What is served with them is in the status of
+[docs/evaluation/README.md](../../docs/evaluation/README.md).
 
 - **Documents**, 61 of 5,592 change stage: 35 ITC notices become determinations (20 preliminary, 14 final
   affirmative, 1 final negative); 2 ITC notices come into scope; 11 Commerce finals are decisions, not endings; 10

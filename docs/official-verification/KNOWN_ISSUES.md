@@ -88,7 +88,8 @@ The rest of this entry describes the record as it was on 2026-12-10. This sectio
   | Q3 date | 15 of 24 | 16 of 25 |
 
   No case that existed before settles differently in Q3. `seed/base_rates.json` was rebuilt on the rebuilt record
-  (`20261213-e4dae012`); its cells are the ones counted on the staging record.
+  (`20261213-e4dae012`); its cells are the ones counted on the staging record. (Counted again on 2026-12-13 after issues 2 and 3:
+  `20261213-232fd837`.)
 - **The news model** is not refitted: its test period is used.
 - **Q3's rate question** is asked as before: no proposal showed a rate, before or after.
 - **Announced against decided** (`official.landings`): the decided rates change on several measures; no line that is
@@ -346,9 +347,9 @@ and `src/api-service/scripts/links_diff.py`; the fix's outputs are in `data/offi
 ## 2. Dates and stages the record read wrongly (found 2026-12-13)
 
 **Status.** Fixed in the rules on 2026-12-13 (branch `feat/stored-links`) and measured on the record built again
-with them (`data/official_staging/record-fixes/`, same raw files, same time). **Not served**: `data/official`, the
-pipeline VM's record, `seed/base_rates.json` and `seed/backtest.json` are on the rules before. Serving it is a
-rebuild of `data/official`, both seeds replaced together, and the registry image on the VM.
+with them (`data/official_staging/record-fixes/`, same raw files, same time). `seed/base_rates.json` and
+`seed/backtest.json` are counted on the fixed record since the same day. **Not served yet**: the pipeline VM's
+record, until its registry image is rebuilt, and `data/official` on the development machine.
 
 ### What was wrong
 
@@ -446,7 +447,10 @@ the rules read, checked 2026-12-13"); each has a test that fails on the rule bef
   December, reports with a candidate go from 781 to 925 of 985, so about 144 more calls for a week of news, and
   most reports already answered are asked once more, since their shortlist gains a candidate (about USD 6, inside
   the job's USD 3 a day).
-- **Base rates**: Q2 is unchanged in kind (one measure fewer); Q1 and Q3 rest on rule links and move with them.
+- **Base rates**: no Q2 cell moves. Q1 and Q3 rest on rule links and move with them: a report with no official
+  document got one within 90 days in 63 of 961 storylines (57 of 1,040 before), and an announced rate was not
+  imposed in 67 of 138 cases (93 of 145), since the forced-labor action's decision is now found for the
+  storylines that announced it.
 
 ### What is left
 

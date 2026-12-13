@@ -20,12 +20,13 @@ The API sets `meta.demo_data: true` on any response that contains a synthetic pa
 
 The probabilities of the three forecast questions (step 3 of `docs/official-verification/PLAN.md`). Step 6's news
 model was to replace them where it did better on its sealed test; none does (2026-12-09), so they price every
-question. Written by `scripts/base_rates.py`; the committed file (`20261213-e4dae012`) was counted on 2026-12-12 on
-that day's record (built 2026-12-13 01:48 UTC, the first with the rate rule of 2026-12-12) and all 16 backfilled
+question. Written by `scripts/base_rates.py`; the committed file (`20261213-232fd837`) was counted on 2026-12-13 on
+the record of 2026-12-13 01:48 UTC built again with that day's rule fixes (`docs/evaluation/README.md`, section 7;
+the build is `data/official_staging/final/as-of-20261213T0148`, code `f165ae7`, 356 measures) and all 16 backfilled
 weeks (the export `forecast_step6.sh` writes):
 
 ```
-uv run python scripts/base_rates.py --record <repo>/data/official --workers 10 \
+uv run python scripts/base_rates.py --record <the record's folder> --workers 10 \
     --stories $COLLECTOR_DATA_DIR/forecast-history/step6/stories_20260518_20260906.jsonl
 ```
 
@@ -49,11 +50,11 @@ day it first appears. `--until TIME` counts only the cases issued before a time:
 
 The rates on the measures page, replayed over the official record (`docs/evaluation/README.md`, section 1), which
 `GET /v2/track-record/backtest` serves. Written by `scripts/backtest.py`; the committed file
-(`20261213-5585fe95`) was built on the record of 2026-12-13 01:48 UTC, the one `base_rates.json` was counted on
-(a test holds the two to the same record):
+(`20261213-3bd5ac5b`) was built on the same build of the record as `base_rates.json` (a test holds the two to
+the same record):
 
 ```
-uv run python scripts/backtest.py --record <repo>/data/official
+uv run python scripts/backtest.py --record <the record's folder>
 ```
 
 It counts nothing from news, so it needs only the record. Rebuild it whenever `base_rates.json` is rebuilt.

@@ -1,10 +1,17 @@
 # Evaluation: what we can show, how each thing was checked, and what the checks found
 
-Status: 2026-12-13. Sections 1 to 6 are on the official record as served, built 2026-12-13 01:48 UTC (357
-measures). The record errors they found were then fixed in the registry's rules, and
+Status: 2026-12-13. Sections 1 to 6 are on the official record as it was served that morning, built 2026-12-13
+01:48 UTC (357 measures). The record errors they found were then fixed in the registry's rules, and
 [section 7](#7-the-rules-fixed-after-the-checks-and-the-same-checks-again) repeats the checks on the same documents
-built again with the fixed rules. That build is not served yet. Each section ends with the command that
-reproduces it.
+built again with the fixed rules (356 measures). Each section ends with the command that reproduces it.
+
+**What is served.** `seed/base_rates.json` and `seed/backtest.json` in this repository are counted on the record
+with the fixed rules (`20261213-232fd837`, `20261213-3bd5ac5b`), so once this branch is merged the rates on the
+measures page and the replay on the Track Record page are section 7's, not section 1's. The record itself is
+built on the pipeline VM by the registry image there, which still has the rules of sections 1 to 6: until that
+image is rebuilt, the page shows the fixed rates beside the record before the fixes. `data/official` on the
+development machine is also the record before the fixes (the fixed build is in
+`data/official_staging/final/`).
 
 The product makes four kinds of claim. Each has its own check:
 
@@ -15,9 +22,9 @@ The product makes four kinds of claim. Each has its own check:
 | **The record gives notice** | Days from a measure's first official document to its start ([section 3](#3-how-much-notice-the-record-gives)) | Duty cases: median 326 days. Section 232: 209. Section 301: 212 | Presidential actions: median 20 days. Export controls: 2 |
 | **News is filtered, read and linked with little loss** | Sealed test weeks and blind labels, measured as each step was built ([section 4](#4-each-step-of-the-pipeline)) | Filter recall 96% then 96%; reading precision and recall 88%; a report's link to its measure: precision 0.87 to 0.91 | Disruption news is read less well (recall 75%); all labels are a model's, not a person's |
 
-With the fixed rules (section 7, not served yet): the start day agrees for 22 of 22, the suspended action is no
-longer shown in force, the replay's Brier score at 8 weeks is 0.039 against 0.091, and "Likely" came true 66% of
-the time.
+With the fixed rules (section 7): the start day agrees for 22 of 22, the suspended action is no longer shown in
+force, the replay's Brier score at 8 weeks is 0.039 against 0.091, and "Likely" came true 66% of the time. Measures
+that no user could be shown, because they named no country, go from 33 to 14.
 
 What cannot be shown yet: the forecasts frozen when issued. The live system has issued 1,143 since 2026-12-02
 and none is due before 2027-01-01 ([section 5](#5-the-live-forecasts)). The replay in section 1 is what stands in
@@ -282,8 +289,8 @@ legal date falls; the dates are in the record.
 **What was done.** Eight rule changes in `src/measure-registry` (2026-12-13), each for a reading error that a
 document shows, each with a test that fails on the old rule. No pricing code, no linker code and no threshold
 changed. The record was then built again from the same raw files as of the same time
-(`data/official_staging/record-fixes/`), and every check of sections 1 and 2 was run on it. **Nothing here is
-served yet**: the served record, `seed/base_rates.json` and the Track Record page are on the old rules.
+(`data/official_staging/record-fixes/`), and every check of sections 1 and 2 was run on it. What of it is
+served is in the status at the top of this document.
 
 | | The error | The rule now | In the record |
 |---|---|---|---|
@@ -423,13 +430,55 @@ uv run python scripts/base_rates.py --record <staging>/as-of-20261213T0148 --sto
 uv run python scripts/links_diff.py --before <repo>/data/official --after <staging>/as-of-20261213T0148 --stories <stories.jsonl> --out /tmp/links
 ```
 
-**To serve it** (not done; each step is a decision): rebuild `data/official` with the fixed rules, replace
-`seed/base_rates.json` and `seed/backtest.json` together (a test holds both to one record), and rebuild the
-registry image on the pipeline VM.
+### The countries a measure names (found the same day)
+
+A blind reading of the stored links (section 4, `src/api-service/tests/eval/links/README.md`) found a report the
+linker could not have linked: the record did not name the countries of the investigation it was about. A count
+then showed how far that goes (`src/measure-registry/scripts/countries_check.py`): a measure meets a user's lane
+only if it names the lane's country or applies to every partner, and 33 measures did neither, 29 of them in force.
+Among them the Section 301 forced-labor action, 10% and 12.5% on all products of 60 economies since 2026-07-24.
+Four more rules (`docs/official-verification/KNOWN_ISSUES.md`, issue 3; the registry README has each):
+
+| | Served | Section 7's eight rules | With the country rules |
+|---|---|---|---|
+| Measures | 357 | 357 | 356 (14 determinations join their investigation) |
+| Measures no lane can meet | 33 | 32 | **14** |
+| Countries the rules and a model's reading both give | 28 | 28 | **143** |
+| ... only the model gives | 172 | 172 | 56 |
+| The rules' subject countries on 120 labelled documents, recall | 0.28 | 0.28 | 0.35 (precision 0.97 to 0.98) |
+| Each duty case against its own order | 135 of 162 | 162 of 162 | 162 of 162 |
+| The two trackers, start day | 20 of 22 | 22 of 22 | 22 of 22 |
+| The replay, Brier at 8 weeks | 0.058 | 0.039 | 0.039 |
+
+Example users, record only: laptops from Japan, Korea and Taiwan are shown 3 measures instead of 1; garments from
+Bangladesh, Vietnam and India 3 instead of 1; chips sold to China and the UAE 15 instead of 4; melamine from Qatar
+and Trinidad and Tobago 5 instead of 1.
+
+**Its cost: the rule linker reads the same countries.** Over the 16 backfilled weeks 304 report links go and 1,064
+come. A stratified sample of 158 of the 1,134 reports was labelled blind and scored once by a rule written
+before: weighted, 747 changes are for the better and 625 for the worse; on those reports precision goes from 0.15
+to 0.33 and recall from 0.19 to 0.72. The rule holds, narrowly. About half of the new links are wrong (a report
+on any ban on Chinese goods links to the forced-labor action on "China" plus the words of its title), and a
+report on the forced-labor duties as a whole, naming no country, no longer links (17 of 20 drawn). On the live
+feed the stored links of the model linker come first; these rule links are what the backfilled weeks and a report
+waiting for its answer rest on.
+
+**Base rates on the final record** (`seed/base_rates.json`, `20261213-232fd837`). No Q2 cell moves with the
+country rules; against the seed before all the fixes 22 Q2 cells move, as above. Q1 and Q3 rest on rule links and
+move with them: a report with no official document got one within 90 days in 63 of 961 storylines (57 of 1,040
+before), since storylines the linker now ties to the forced-labor action are no longer "reported only"; an
+announced rate was not imposed in 67 of 138 cases (93 of 145), since the action's decision of July is now found
+for the storylines that announced it.
+
+**Served or not.** Done: the two seeds in the repository are counted on the final record
+(`data/official_staging/final/`, code `f165ae7`), and a test holds both to one record. Not done, each a decision
+for a person: the registry image on the pipeline VM (it builds the record the site reads), and `data/official`
+on the development machine.
 
 ## 8. Not evaluated
 
-- Whether a measure is matched to the right users (a user's goods and lanes against a measure's goods).
+- Whether a measure is matched to the right users (a user's goods and lanes against a measure's goods). Section 7 counts
+  the measures no lane can meet; whether each match shown is right has no labels.
 - The alerts raised from the record, and the order of the "Unconfirmed news" list on today's news.
 - The grouping of reports into storylines.
 - The disruption line.
