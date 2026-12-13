@@ -774,12 +774,16 @@ export interface MeasureMatch {
   lane: { good: string; use: string; origin: string | null; dest: string | null; side: "buy" | "sell" | "compete" };
 }
 
-/** A storyline the linker ties to a measure, with its newest reports. */
+/** News under a measure: a card of the news page (an event, or a storyline while no event grouping is served) with
+ *  reports the linker ties to the measure. The row is told by those reports alone: `reports`, `sources_n`, the dates
+ *  and `latest` are theirs. `storyline` is the card's id. */
 export interface MeasureStoryline {
   storyline: string;
   title: string;
   reports: number;
   sources_n: number;
+  /** every report of the event or storyline, those that do not link to the measure included */
+  group_reports?: number;
   first_seen: string;
   last_seen: string;
   latest: { id: string; title: string | null; source: string | null; url: string | null; crawl_time: string }[];

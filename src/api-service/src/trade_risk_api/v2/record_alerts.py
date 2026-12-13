@@ -31,8 +31,9 @@ same product, which the first page lists in one row. `measures` says what the mo
 own fields are those of the measure that moved furthest, and `title` is the measure's, the product's for cases on one
 product, or null for several measures.
 
-**The news after it.** The reports of the storylines official.link ties to the measure (as the first page does) that
-came after the alert, each under the latest alert before it: the explanation, added as the reports arrive.
+**The news after it.** The reports official.link ties to the measure (as the first page lists them under it: the
+reports that link, never the rest of their event or storyline) that came after the alert, each under the latest alert
+before it: the explanation, added as the reports arrive. `news.storylines` are the ids of the cards they belong to.
 
 Read at the page's time (user_measures.clock), over the `weeks` before it, the newest first. Rules only.
 """
@@ -239,24 +240,24 @@ def item(a: Alert, rows: dict[str, str]) -> dict:
 
 
 def _news(st: stories.Stories, data: dict, now: datetime, alerts: list[Alert]) -> None:
-    """Put each report of a storyline linked to an alert's measure under the latest alert of that measure before it."""
+    """Put each report linked to an alert's measure under the latest alert of that measure before it. Only the
+    reports that link (user_measures.about): the rest of their event or storyline is not news about the measure."""
     of: dict[str, list[Alert]] = {}
     for a in sorted(alerts, key=lambda a: a.at):
         for r in a.raised:
             of.setdefault(r.m["measure_id"], []).append(a)
-    for mid, lines in user_measures.about(st, data, now).items():
+    for mid, linked in user_measures.about(st, data, now).items():
         mine = of.get(mid)
         if not mine:
             continue
         times = [a.at for a in mine]
-        for li in lines:
-            sid = st.lines.summary(li)["id"]
-            for rep in user_measures._reports(st, li):
+        for g, reps in linked:
+            for rep in reps:
                 t = official.ts(rep["crawl_time"])
                 i = bisect_right(times, t) - 1 if t is not None else -1
                 if i >= 0 and t > times[i]:
                     mine[i].reports[rep["id"]] = rep
-                    mine[i].lines.add(sid)
+                    mine[i].lines.add(g.id)
 
 
 def for_user(st: stories.Stories, data: dict | None, p: matching.Profile, weeks: int = 12, limit: int = 100) -> dict:

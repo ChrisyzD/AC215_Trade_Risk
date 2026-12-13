@@ -15,8 +15,9 @@ links that name no law and no legal basis; the third (2026-12-12) measures a cha
 | `GUIDELINE.md` | the labelling guideline, version 2 |
 | `labels.jsonl` | per storyline, per report, the measure ids it is about (blind Claude Code subagents), under version 2 |
 | `labels_v1.jsonl` | the first 87 storylines' labels under version 1 of the guideline, kept for the record |
-| `live/20261213/` | the blind reading of the stored links on the live feed (the section before the last): what the labellers saw (`guideline.md`, `instructions.md`, `measures.txt`, `in/`), their answers (`out/`), the scorer's `key.json` and `score.json`, and the sheet `links sample` drew (`sample.tsv`) |
-| `change/20261213-countries/` | the blind reading of the rule links that the countries the registry reads move (last section): the labellers' package, their answers (`out/`), the scorer's `key.json` and `score.json`, and the diff's counts (`diff_summary.json`) |
+| `live/20261213/` | the blind reading of the stored links on the live feed (its own section below): what the labellers saw (`guideline.md`, `instructions.md`, `measures.txt`, `in/`), their answers (`out/`), the scorer's `key.json` and `score.json`, and the sheet `links sample` drew (`sample.tsv`) |
+| `change/20261213-countries/` | the blind reading of the rule links that the countries the registry reads move (its own section below): the labellers' package, their answers (`out/`), the scorer's `key.json` and `score.json`, and the diff's counts (`diff_summary.json`) |
+| `events/20261213/` | the blind reading of the news under a measure once the event pipeline's grouping was served (last section): `draw/` (60 slots a way on the rule links, 146 reports) and `census/` (every slot with the stored links, 120 more reports), each with the labellers' package, their answers (`out/`), `key.json` and `score.json` |
 
 Each set is scored against the record its labellers saw (`RECORDS` in the script).
 
@@ -629,3 +630,92 @@ This sample is read: the next change of what the linker reads, or of the linker,
 Reproduce (no call): `uv run python scripts/links_change_reading.py score tests/eval/links/change/20261213-countries
 --key tests/eval/links/change/20261213-countries/key.json --show`. The record after the change carries the code
 version of the commit before it: it was built from the working tree.
+
+## The news under a measure, by event: a blind reading (2026-12-13, `scripts/events_reading.py`)
+
+On 2026-12-13 the event pipeline's grouping reached the app (PR #47): a card is an event (a cluster of the
+pre-trained BGE model), and a storyline is the events its relation rules tie together. The measures page
+(`v2/user_measures.py`) had listed under a measure every storyline with a report that links to it, and inherited
+the new storylines unchanged. On that day's feed (4,628 reports of seven days, grouping revision
+`20261213T172102261567Z-ed9671`) the largest storyline held 1,475 reports in 320 events (the India-Canada deal, the
+India-US deal, a Chinese-car bill, export controls on chips) and stood among the rows of 26 measures (34 on the
+rule links alone); its newest report, "Canada, India to slash or eliminate most tariffs", was listed under each.
+The rows' ids no longer matched the cards' either: for four example users no row's id was a card's, so the first
+page hung no card under its measure.
+
+**What was tried.** A row is the card's unit (an event's primary members) and is told only by its reports that link:
+how many link, their sources, the newest three of them; the event's other reports are a count beside
+(`group_reports`). The linker and the grouping are untouched.
+
+**Three ways** on one copy of the serving bucket (feed, grouping, record of 16:44 UTC with 359 measures, stored
+links), as of the feed's newest report: `before` (storyline rows on the archived rule grouping, served until PR #47),
+`now` (storyline rows on the event grouping, served since) and `tried`. A slot is one report listed under one
+measure (five rows a measure, three reports a row). A fourth kind, `mates`, is a report that does not link itself
+and belongs to an event `tried` lists: what counting an event's other reports would add.
+
+**Labels.** Claude Code subagents (Opus 5.5), each in a clean context with one batch, under guideline version 2 as
+it stands and the note that a storyline is one report: each lists the measures of the whole record its report is
+about. They were told nothing of ways, slots or links. All answers passed the checks. Three of the first five
+labellers said they used the shell once to three times to count or search the files they were given, against
+their brief; the second four had no search tool and read the record instead (one of them the duty cases' list only
+in part).
+
+**The rule**, in the script's docstring before any label was read: a slot is right when the labeller lists its
+measure (or another duty case on the same product, which the page shows as one row); `tried` is kept if its share
+of right slots is above both others'; `mates` decides nothing, and at 0.80 or more would be worth building.
+
+**A flaw in the draw, found after it was scored.** `prepare` loads `scripts/links_eval.py` for its texts, and that
+module switches the stored links off. So the draw (60 slots a way, 146 reports) compared the ways on the rule links
+alone: what the app served before and after PR #47, but not what this branch serves, where a stored answer comes
+first. The draw stands as it was scored. A census was added, its rule written before any of its labels: every slot
+of the three ways with the links as served, the 120 reports not yet read labelled the same way, and `tried` kept
+only if it is above both there as well.
+
+| | `before` | `now` | `tried` | `mates` |
+|---|---|---|---|---|
+| **Draw, rule links alone:** right of 60 | 9 (0.15) | 5 (0.08) | **19 (0.32)** | 0 |
+| ... slots whose report links itself / listed for its group | 14 / 46 | 13 / 47 | 60 / 0 | 0 / 60 |
+| **Census, stored links first:** slots | 185 | 272 | 177 | |
+| ... right | 41 (0.22) | 48 (0.18) | **86 (0.49)** | |
+| ... wrong | 144 | 224 | 91 | |
+| ... wrong, and not a report on US policy at all | 2 | 52 | 0 | |
+| ... listed for its group only: right of | 5 of 132 | 3 of 201 | none listed | |
+
+With no label needed, on the census's links: 53 measures have news under each way; the largest group listed is 767
+reports (`before`), 1,475 under 26 measures (`now`) and 92 (`tried`); the first row under a measure holds 33, 164
+and 3 reports at the median, of which one links.
+
+**Both rules hold: rows by event, told by the reports that link, are kept.** What it says:
+
+- **A group's other reports are not about the measure.** Of the slots listed only because they share a storyline
+  with a report that links, 8 of 333 are right in the census and none of 93 in the draw; of an event's other
+  reports (`mates`), none of 60. So counting them as news about a measure is not built, and the count beside the
+  row stays a count. The guideline is strict here: a report on enforcement of chip export controls is about no one
+  rule.
+- **The event grouping alone made this page worse**: larger storylines put more unrelated reports under a measure.
+  On the links the app served then (the draw) 9 of 60 fell to 5 of 60; on the census 0.22 to 0.18, where 52 of
+  `now`'s 272 slots are not about US policy at all. With event rows the page lists more right reports than either
+  (86 against 41 and 48) and fewer wrong ones (91 against 144 and 224).
+- **Half of what is listed is still wrong, and that is the rule linker, not the grouping.** Counted after the
+  score: of `tried`'s 177 slots, 56 rest on a stored answer of the linking job and 53 are right; 121 rest on a rule
+  link, for a report the store holds no answer for yet, and 33 are right. The wrong ones are export-control rules (53
+  of 75 slots wrong) and Section 301 actions (26 of 40): for 45 the labeller lists a sibling measure of the same
+  legal basis, for 45 no measure. Section 232, duty cases and safeguards are right in 36 of 39.
+
+**Limits.** One day's feed and one grouping revision. A slot counts a report once per measure it is listed under,
+so a report the rules tie to six sibling measures weighs six. The labellers are a model, and saw the record the
+links were made on. `before` with stored links was never served: it is the like-for-like comparison, not history.
+The breakdown by who made the link was made after the labels were read.
+
+Not measured here: that the rows' ids are the cards' again (the page folds a card under its measure: a test), and
+that the forecast job keeps issuing on the archived rule grouping its base rates were counted on
+(`replay.grouped`).
+
+This sample is read: showing only stored-answer links under a measure, or any other change of these rows, needs
+new labels.
+
+Reproduce (no call): `uv run python scripts/events_reading.py score tests/eval/links/events/20261213/draw --key
+tests/eval/links/events/20261213/draw/key.json --show`, and for the census `... score
+tests/eval/links/events/20261213/census --key tests/eval/links/events/20261213/census/key.json --labelled
+tests/eval/links/events/20261213/draw --show`. The census package's `measures.txt` and `guideline.md` are the
+draw's, byte for byte, and are filed once. The snapshot itself is outside git (`data/serving_snapshot/20261213`).

@@ -293,7 +293,7 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
       </section>
       <section role="group" aria-label="News about it">
         <Head label="How reports are linked to a measure" info={m.storylines.length > 0
-          ? "Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Check the documents before you act." : undefined}>
+          ? "Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Only the reports that are linked are counted and listed. Check the documents before you act." : undefined}>
           News about it
         </Head>
         {m.storylines.length === 0 && <p className="muted">No report we hold is about this measure.</p>}
@@ -301,7 +301,9 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
           <div key={sl.storyline} className="m-story">
             <p>
               <span className="semibold">{topicText(sl.title)}</span>{" "}
-              <span className="muted">· {sl.reports.toLocaleString()} {plural(sl.reports, "report")} from {sl.sources_n} {plural(sl.sources_n, "source")}, latest {fmt(sl.last_seen.replace(" ", "T"))}</span>
+              <span className="muted">· {sl.reports.toLocaleString()} {plural(sl.reports, "report")} from {sl.sources_n} {plural(sl.sources_n, "source")}, latest {fmt(sl.last_seen.replace(" ", "T"))}
+                {/* the event (or storyline) they belong to holds more than the reports that link to this measure */}
+                {(sl.group_reports ?? 0) > sl.reports && ` · part of a story of ${sl.group_reports!.toLocaleString()} reports`}</span>
             </p>
             <ul className="reports">
               {sl.latest.map((r) => (

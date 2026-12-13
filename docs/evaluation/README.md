@@ -246,6 +246,7 @@ Measured when each step was built, each on data the step was not tuned on. The a
 | Report to measure links, rules | Two test sets of 60 storylines, blind labels | Precision 0.67 to 0.71, recall 0.69 to 0.77 | `src/api-service/tests/eval/links/README.md` |
 | Report to measure links, stored from the model linker | The same sets, the built job replayed | Precision 0.87 to 0.91, recall 0.79 to 0.83 | the same file |
 | The stored links on the live feed, on the job's first day | What the job answered on 2026-12-13, read again blind: 40 of its links, 40 reports it linked to nothing, 20 it was never asked about | 37 of 40 links right (the plan's bar is 8 in 10); right to link nothing in 37 of 40 and 20 of 20 | the same file, "The stored links on the live feed" |
+| The news listed under a measure | Every report the measures page lists under a measure on 2026-12-13's feed, read blind (266 reports): by storyline as the event grouping gave it, and by event with only the reports that link | 48 of 272 listed reports are about the measure by storyline, 86 of 177 by event; a storyline's other reports almost never are (8 of 333). The rest of the error is the rule linker's: 53 of 56 right where the stored link answers, 33 of 121 where the rules still do | the same file, "The news under a measure, by event" |
 | Check a report | The measures it names, two test sets | Precision 0.96 and 0.92, recall 0.78 and 0.74 | `src/api-service/tests/eval/verify/README.md` |
 | The news model for "will this report get an official document" | Sealed test period, opened once | Orders the list better than the base rate (Brier 0.025 against 0.029). The model for Q2 failed its test, so every probability served is a count of past measures | `docs/official-verification/PLAN.md`, step 6 |
 
@@ -490,7 +491,9 @@ new reports), inside its USD 3 a day.
 - Whether a measure is matched to the right users (a user's goods and lanes against a measure's goods). Section 7 counts
   the measures no lane can meet; whether each match shown is right has no labels.
 - The alerts raised from the record, and the order of the "Unconfirmed news" list on today's news.
-- The grouping of reports into storylines.
+- The grouping of reports into events and storylines, by us: it is the event pipeline's, with its own account
+  (`src/event-clustering-model/experiments/ms5_production_validation/REPORT.md`). Section 4 measures only what it
+  does to the news under a measure.
 - The disruption line.
 - Settlement against Global Trade Alert: its labels are not collected; settlement is against the official record.
 - Antidumping and countervailing cases against an outside list (section 2's trackers do not carry them).

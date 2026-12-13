@@ -454,8 +454,13 @@ def model_name(rates: BaseRates | None) -> str:
 
 def freeze(rows: list[dict], data: dict, rates: BaseRates | None, as_of: datetime, out: Path) -> dict:
     """Issue today's forecasts for every active storyline about a US measure, once a day. Refuses a day already
-    written: what is issued is never rewritten."""
-    from trade_risk_api.v2 import storylines
+    written: what is issued is never rewritten.
+
+    The storylines are the ones the replay groups (replay.grouped: the archived rule grouping), not the event
+    grouping the news page serves: the base rates of Q1 and Q3 count one case a rule storyline (scripts/base_rates.py
+    through v2/replay.py), and a forecast must be issued on the unit its rate was counted on. The event grouping has
+    no past weeks to count rates on. This is the forecast job (`forecast freeze`, `watch`), never a request."""
+    from trade_risk_api.v2 import replay
 
     day = f"{as_of:%Y%m%d}"
     folder = out / "issued"
@@ -463,7 +468,7 @@ def freeze(rows: list[dict], data: dict, rates: BaseRates | None, as_of: datetim
     if target.exists():
         return {"day": day, "written": False, "reason": "already issued"}
     rows = [r for r in rows if ts(r["crawl_time"]) <= as_of]
-    lines = storylines.build(rows)
+    lines = replay.grouped(rows)
     forecasts, kept = [], []
     for li, evs in enumerate(lines.lines):
         reps = sorted((m for i in evs for m in lines.events[i].members), key=lambda m: str(m["crawl_time"]))

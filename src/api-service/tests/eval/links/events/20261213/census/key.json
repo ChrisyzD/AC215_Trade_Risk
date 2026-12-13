@@ -1,0 +1,5542 @@
+{
+ "snapshot": "20261213",
+ "as_of": "2026-12-13T17:15:00+00:00",
+ "seed": 20261213,
+ "links": "stored, else rules",
+ "record": {
+  "built_at": "2026-12-13T16:44:24+00:00",
+  "as_of": "2026-12-13T16:44:24+00:00",
+  "code_version": "9875c48"
+ },
+ "grouping": {
+  "method": "bge-pretrained",
+  "relations": "interim_l3_rules_v2:relations_r1+witness_majority",
+  "largest_event": 424,
+  "storylines": 1875,
+  "revision": "20261213T172102261567Z-ed9671"
+ },
+ "ways": {
+  "before": {
+   "measures_with_news": 53,
+   "rows_listed": 80,
+   "slots": 185,
+   "largest_group": 767,
+   "measures_listing_the_largest_group": 2,
+   "first_row_median_reports": 33,
+   "first_row_median_reports_that_link": 1
+  },
+  "now": {
+   "measures_with_news": 53,
+   "rows_listed": 124,
+   "slots": 284,
+   "largest_group": 1475,
+   "measures_listing_the_largest_group": 26,
+   "first_row_median_reports": 164,
+   "first_row_median_reports_that_link": 1
+  },
+  "tried": {
+   "measures_with_news": 53,
+   "rows_listed": 126,
+   "slots": 177,
+   "largest_group": 92,
+   "measures_listing_the_largest_group": 2,
+   "first_row_median_reports": 3,
+   "first_row_median_reports_that_link": 1
+  }
+ },
+ "pool": {
+  "before": 185,
+  "now": 272,
+  "tried": 177
+ },
+ "drawn": {
+  "before": [
+   [
+    "adcvd-701-ta-812",
+    "20261211183000-623"
+   ],
+   [
+    "adcvd-731-ta-1814",
+    "20261211183000-623"
+   ],
+   [
+    "adcvd-a-122-873",
+    "20261207171500-1155"
+   ],
+   [
+    "adcvd-a-552-851",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-560-844",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-570-051",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-570-211",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-122-874",
+    "20261207171500-1155"
+   ],
+   [
+    "adcvd-c-552-852",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-560-845",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-570-052",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-570-212",
+    "20261209114500-341"
+   ],
+   [
+    "export_control-fr-2025-22137",
+    "20261207131500-659"
+   ],
+   [
+    "export_control-fr-2025-22137",
+    "20261207131500-800"
+   ],
+   [
+    "export_control-fr-2025-22137",
+    "20261207134500-667"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207051500-559"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207131500-659"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207131500-800"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207134500-667"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261207101500-258"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261208143000-1025"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261209033000-62"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-aj98",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-aj98",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-aj98",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261212151500-576"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261212231500-308"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261213103000-402"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261212151500-576"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261212231500-308"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261213103000-402"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261207184500-1101"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261208080000-117"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213113000-93"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261207014500-400"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261207031500-404"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261209111500-892"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261209113000-298"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213113000-93"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-ak52",
+    "20261207133000-554"
+   ],
+   [
+    "export_control-rin-0694-ak52",
+    "20261209121500-485"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261210050000-400"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261213160000-429"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261213151500-55"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261213160000-333"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261213160000-429"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b",
+    "20261211160000-1362"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b",
+    "20261211224500-911"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8",
+    "20261211160000-1362"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8",
+    "20261211224500-911"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03",
+    "20261211160000-1362"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03",
+    "20261211224500-911"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261209194500-1941"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211020000-970"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211160000-1362"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211224500-911"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261213133000-214"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261213150000-525"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261209030000-713"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261211141500-698"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261211173000-478"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261210041500-583"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261211190000-673"
+   ],
+   [
+    "s232-fr-2025-18749",
+    "20261213151500-55"
+   ],
+   [
+    "s232-fr-2025-18749",
+    "20261213160000-333"
+   ],
+   [
+    "s232-fr-2025-18749",
+    "20261213160000-429"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213144500-112"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213151500-131"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213151500-313"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213151500-55"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213160000-333"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213160000-429"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261208223000-104"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261212020000-641"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261212113000-92"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261212204500-275"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261213144500-112"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261213151500-131"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261213151500-313"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261208190000-241"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261208223000-104"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261212020000-641"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261212113000-92"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261212204500-275"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261213144500-112"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261213151500-131"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261213151500-313"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261212020000-641"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261212113000-92"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261212204500-275"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261213144500-112"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261213151500-131"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261213151500-313"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261211194500-1325"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261211204500-1191"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261212054500-103"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261207184500-1101"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261208080000-117"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261211194500-1325"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261211204500-1191"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261212054500-103"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261211194500-1325"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261211204500-1191"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261211194500-1325"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261211204500-1191"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261209063000-490"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261211160000-674"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261213071500-14"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261209074500-582"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261209193000-695"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261210233000-577"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261211194500-1325"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261211204500-1191"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261212210000-493"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213144500-112"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213151500-131"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213151500-313"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213161500-384"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213164500-490"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213164500-691"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213171500-432"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261211194500-1325"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261211204500-1191"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261212210000-493"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213161500-384"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213164500-490"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213164500-691"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213171500-432"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261211194500-1325"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261211204500-1191"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213050000-38"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213110000-372"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213140000-253"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "20261212020000-641"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "20261212113000-92"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "20261212204500-275"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "20261212020000-641"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "20261212113000-92"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "20261212204500-275"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261212020000-641"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261212113000-92"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261212204500-275"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "20261212020000-641"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "20261212113000-92"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "20261212204500-275"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261212020000-641"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261212113000-92"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261212204500-275"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "20261212020000-641"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "20261212113000-92"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "20261212204500-275"
+   ]
+  ],
+  "now": [
+   [
+    "adcvd-701-ta-812",
+    "20261211183000-623"
+   ],
+   [
+    "adcvd-731-ta-1814",
+    "20261211183000-623"
+   ],
+   [
+    "adcvd-a-122-873",
+    "20261207171500-1155"
+   ],
+   [
+    "adcvd-a-552-851",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-560-844",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-570-051",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-570-211",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-122-874",
+    "20261207171500-1155"
+   ],
+   [
+    "adcvd-c-552-852",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-560-845",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-570-052",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-570-212",
+    "20261209114500-341"
+   ],
+   [
+    "export_control-fr-2025-22137",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-fr-2025-22137",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-fr-2025-22137",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207000000-474"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261212034500-263"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261212044500-427"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261212181500-187"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261212231500-308"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213074500-112"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213080000-284"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213090000-112"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213103000-402"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261212034500-263"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261212044500-427"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261212034500-263"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261212044500-427"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261207101500-258"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261209033000-62"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261210204500-1360"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261211161500-1027"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-aj98",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-aj98",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-aj98",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261212181500-187"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261212231500-308"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261213103000-402"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261212181500-187"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261212231500-308"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261213103000-402"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261207184500-1101"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261208080000-117"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261209023000-975"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261212034500-263"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261212044500-427"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213113000-93"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261207014500-400"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261207014500-682"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261209113000-298"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261212034500-263"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261212044500-427"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213030000-110"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213101500-360"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213124500-103"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-ak52",
+    "20261210184500-300"
+   ],
+   [
+    "export_control-rin-0694-ak52",
+    "20261210194500-280"
+   ],
+   [
+    "export_control-rin-0694-ak52",
+    "20261212230000-373"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261210050000-400"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261208053000-358"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261210194500-14"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261211191500-1445"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261212034500-263"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261212044500-427"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261213171500-432"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261212034500-263"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261212044500-427"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261213164500-490"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261213164500-691"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261213171500-432"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211020000-970"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211080000-176"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211160000-1362"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211224500-911"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261213101500-360"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261213133000-214"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261213150000-525"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261208171500-610"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261209030000-713"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261211141500-698"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261211173000-478"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261209174500-767"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261210041500-583"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261210110000-219"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261211190000-673"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261211220000-365"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261213030000-110"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261213100000-456"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261213101500-360"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261213124500-103"
+   ],
+   [
+    "s232-fr-2025-18749",
+    "20261213164500-490"
+   ],
+   [
+    "s232-fr-2025-18749",
+    "20261213164500-691"
+   ],
+   [
+    "s232-fr-2025-18749",
+    "20261213171500-432"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213144500-112"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213151500-131"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213151500-313"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213164500-490"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213164500-691"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261213171500-432"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261210153000-1326"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211051500-396"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211053000-293"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211150000-884"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211223000-739"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261212091500-386"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261213164500-490"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261213164500-691"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261213171500-432"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261208190000-241"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261210153000-1326"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211051500-396"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211053000-293"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211150000-884"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211184500-24"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211223000-739"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261212091500-386"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261213164500-490"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261213164500-691"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261213171500-432"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261207204500-676"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261213164500-490"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261213164500-691"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261213171500-432"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261210153000-1326"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261211051500-396"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261211053000-293"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261213144500-112"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261213151500-131"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261213151500-313"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261208000000-741"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261208071500-230"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261211003000-128"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261213030000-110"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261213101500-360"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261213124500-103"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261213164500-490"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261213164500-691"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261213171500-432"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261207184500-1101"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261208000000-741"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261208080000-117"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261209010000-847"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261209023000-975"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261209033000-218"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261211003000-128"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261211161500-822"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261213030000-110"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261213101500-360"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261213124500-103"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261213164500-490"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261213164500-691"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261213171500-432"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261208000000-741"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261208071500-230"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261211003000-128"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261213030000-110"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261213101500-360"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261213124500-103"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261213164500-490"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261213164500-691"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261213171500-432"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261208000000-741"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261208071500-230"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261211003000-128"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261213030000-110"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261213101500-360"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261213124500-103"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261213164500-490"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261213164500-691"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261213171500-432"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261208121500-287"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261209063000-490"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261211081500-274"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261211160000-674"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261212191500-77"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261213071500-14"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261211080000-176"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261212191500-77"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213030000-110"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213071500-14"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213101500-360"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213124500-103"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213133000-214"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213144500-112"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213151500-131"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213151500-313"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213164500-490"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213164500-691"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213171500-432"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261207061500-152"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261209010000-847"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261209033000-218"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261211161500-822"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261212054500-103"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261212191500-77"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261212210000-493"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213030000-110"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213071500-14"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213101500-360"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213124500-103"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213161500-384"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213164500-490"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213164500-691"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213171500-432"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261208071500-230"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213030000-110"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213101500-360"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213124500-103"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213164500-490"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213164500-691"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261213171500-432"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "20261207170000-741"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "20261207170000-741"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261207164500-247"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261207170000-741"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261211220000-20"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261213030000-110"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261213101500-360"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261213124500-103"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261213164500-490"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261213164500-691"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261213171500-432"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "20261207170000-741"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261207170000-741"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261213164500-490"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261213164500-691"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261213171500-432"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "20261207170000-741"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "20261208184500-342"
+   ]
+  ],
+  "tried": [
+   [
+    "adcvd-701-ta-812",
+    "20261211183000-623"
+   ],
+   [
+    "adcvd-731-ta-1814",
+    "20261211183000-623"
+   ],
+   [
+    "adcvd-a-122-873",
+    "20261207171500-1155"
+   ],
+   [
+    "adcvd-a-552-851",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-560-844",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-570-051",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-a-570-211",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-122-874",
+    "20261207171500-1155"
+   ],
+   [
+    "adcvd-c-552-852",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-560-845",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-570-052",
+    "20261209114500-341"
+   ],
+   [
+    "adcvd-c-570-212",
+    "20261209114500-341"
+   ],
+   [
+    "export_control-fr-2025-22137",
+    "20261207134500-667"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207071500-226"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207114500-164"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261207191500-449"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261208071500-664"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261208144500-340"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261209073000-622"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261209100000-315"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261209101500-839"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261209113000-821"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261209114500-946"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261212143000-288"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213041500-152"
+   ],
+   [
+    "export_control-fr-2026-25447",
+    "20261213083000-96"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261207000000-277"
+   ],
+   [
+    "export_control-rin-0694-aj56",
+    "20261208191500-229"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261208184500-448"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261208201500-765"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261209021500-511"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261209061500-679"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261209100000-315"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261209111500-388"
+   ],
+   [
+    "export_control-rin-0694-aj90",
+    "20261212014500-37"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261207101500-258"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261208194500-377"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261209000000-1091"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261209090000-593"
+   ],
+   [
+    "export_control-rin-0694-aj95",
+    "20261213140000-148"
+   ],
+   [
+    "export_control-rin-0694-aj98",
+    "20261208183000-369"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261208153000-1395"
+   ],
+   [
+    "export_control-rin-0694-ak04",
+    "20261208154500-1151"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261208153000-1395"
+   ],
+   [
+    "export_control-rin-0694-ak26",
+    "20261208154500-1151"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261209000000-1091"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261209040000-438"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261209090000-593"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261209114500-921"
+   ],
+   [
+    "export_control-rin-0694-ak28",
+    "20261209120000-1264"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261207113000-969"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261207184500-1101"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261208171500-941"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261208193000-1202"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261208221500-1008"
+   ],
+   [
+    "export_control-rin-0694-ak43",
+    "20261213113000-93"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261207134500-332"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261207184500-1376"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261208003000-777"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261208123000-856"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261208221500-1008"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261209040000-680"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261209100000-56"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261210041500-224"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261210041500-31"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261210103000-628"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261210140000-727"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261210184500-245"
+   ],
+   [
+    "export_control-rin-0694-ak50",
+    "20261211051500-45"
+   ],
+   [
+    "export_control-rin-0694-ak52",
+    "20261209121500-485"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261209114500-924"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261209120000-1264"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261209203000-78"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261209213000-763"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261210050000-400"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261210074500-4"
+   ],
+   [
+    "export_control-rin-0694-ak55",
+    "20261210201500-240"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261208053000-358"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261211191500-1445"
+   ],
+   [
+    "export_control-rin-0694-ak59",
+    "20261212110000-511"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261208184500-448"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261208201500-765"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261209021500-511"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261209023000-504"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261209061500-679"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261209100000-315"
+   ],
+   [
+    "export_control-rin-0694-xc11",
+    "20261209111500-388"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03",
+    "20261213150000-525"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261209194500-1941"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211020000-970"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211160000-1362"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261211224500-911"
+   ],
+   [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "20261213150000-525"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261209030000-713"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261211141500-698"
+   ],
+   [
+    "s201-ta-201-80",
+    "20261211173000-478"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261210041500-583"
+   ],
+   [
+    "s232-fr-2025-13345",
+    "20261211190000-673"
+   ],
+   [
+    "s232-fr-2025-18749",
+    "20261210001500-733"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261211231500-884"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261211233000-525"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261212003000-842"
+   ],
+   [
+    "s232-fr-2026-25552",
+    "20261212054500-619"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261208223000-104"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211051500-396"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211053000-293"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211151500-71"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211160000-1322"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "20261211160000-722"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261208170000-126"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261208190000-241"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261208223000-104"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211051500-396"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211053000-293"
+   ],
+   [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "20261211184500-24"
+   ],
+   [
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "20261207204500-676"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261209014500-13"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261210203000-881"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261211051500-396"
+   ],
+   [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "20261211053000-293"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261208000000-741"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261208071500-230"
+   ],
+   [
+    "s301-fr-2025-01540",
+    "20261208191500-1652"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261207060000-270"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261208000000-741"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261208071500-230"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261208080000-117"
+   ],
+   [
+    "s301-fr-2025-23912",
+    "20261208191500-1652"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261207060000-270"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261208000000-741"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261208071500-230"
+   ],
+   [
+    "s301-fr-2026-08806",
+    "20261208191500-1652"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261207060000-270"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261208000000-741"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261208071500-230"
+   ],
+   [
+    "s301-ustr-2025-0007",
+    "20261208191500-1652"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261209063000-490"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261211160000-674"
+   ],
+   [
+    "s301-ustr-2025-0043",
+    "20261213071500-14"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261207053000-100"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261207061500-152"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261207091500-252"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261207184500-1348"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261208053000-237"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261209010000-847"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261209074500-582"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261209150000-494"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261211003000-128"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261211004500-720"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261211161500-822"
+   ],
+   [
+    "s301-ustr-2026-0067",
+    "20261213030000-110"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261207060000-270"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261208000000-741"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261208191500-1652"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261209010000-816"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213161500-384"
+   ],
+   [
+    "s301-ustr-2026-0265",
+    "20261213164500-490"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261207060000-270"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261208071500-230"
+   ],
+   [
+    "s301-ustr-2026-0364",
+    "20261211160000-64"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261207164500-247"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261208170000-126"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261209161500-984"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261209231500-237"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261210034500-879"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261210154500-1304"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261211034500-771"
+   ],
+   [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "20261212204500-275"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261207013000-27"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261208180000-504"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+    "20261208184500-342"
+   ],
+   [
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993",
+    "20261208184500-342"
+   ]
+  ],
+  "mates": []
+ },
+ "order": [
+  "20261208071500-230",
+  "20261209203000-78",
+  "20261209101500-839",
+  "20261212003000-842",
+  "20261209061500-679",
+  "20261213101500-360",
+  "20261209040000-680",
+  "20261209114500-946",
+  "20261208053000-358",
+  "20261207113000-969",
+  "20261209063000-490",
+  "20261207204500-676",
+  "20261210201500-240",
+  "20261212231500-308",
+  "20261209000000-1091",
+  "20261208183000-369",
+  "20261209113000-298",
+  "20261208003000-777",
+  "20261211051500-45",
+  "20261209111500-892",
+  "20261209121500-485",
+  "20261210001500-733",
+  "20261209010000-847",
+  "20261209090000-593",
+  "20261210110000-219",
+  "20261207191500-449",
+  "20261207014500-682",
+  "20261208170000-126",
+  "20261213140000-148",
+  "20261207114500-164",
+  "20261208221500-1008",
+  "20261209113000-821",
+  "20261208193000-1202",
+  "20261208171500-941",
+  "20261211220000-365",
+  "20261208071500-664",
+  "20261213110000-372",
+  "20261210103000-628",
+  "20261210194500-280",
+  "20261209021500-511",
+  "20261210203000-881",
+  "20261208201500-765",
+  "20261211081500-274",
+  "20261211160000-722",
+  "20261211160000-1322",
+  "20261211150000-884",
+  "20261209074500-582",
+  "20261211173000-478",
+  "20261211233000-525",
+  "20261207131500-800",
+  "20261210140000-727",
+  "20261208153000-1395",
+  "20261209111500-388",
+  "20261209040000-438",
+  "20261208143000-1025",
+  "20261207051500-559",
+  "20261209193000-695",
+  "20261211184500-24",
+  "20261208180000-504",
+  "20261212181500-187",
+  "20261209174500-767",
+  "20261212210000-493",
+  "20261213083000-96",
+  "20261207000000-277",
+  "20261208053000-237",
+  "20261208184500-448",
+  "20261211020000-970",
+  "20261213124500-103",
+  "20261209073000-622",
+  "20261212054500-619",
+  "20261213071500-14",
+  "20261211220000-20",
+  "20261211003000-128",
+  "20261209231500-237",
+  "20261211223000-739",
+  "20261211080000-176",
+  "20261208121500-287",
+  "20261211151500-71",
+  "20261213074500-112",
+  "20261208171500-610",
+  "20261212151500-576",
+  "20261209023000-504",
+  "20261207091500-252",
+  "20261209100000-56",
+  "20261210184500-245",
+  "20261210041500-31",
+  "20261213090000-112",
+  "20261207184500-1376",
+  "20261207071500-226",
+  "20261210233000-577",
+  "20261208191500-229",
+  "20261207031500-404",
+  "20261209194500-1941",
+  "20261213050000-38",
+  "20261213041500-152",
+  "20261211160000-64",
+  "20261211231500-884",
+  "20261207133000-554",
+  "20261207061500-152",
+  "20261207000000-474",
+  "20261207053000-100",
+  "20261207164500-247",
+  "20261213080000-284",
+  "20261212143000-288",
+  "20261209010000-816",
+  "20261208144500-340",
+  "20261209023000-975",
+  "20261207014500-400",
+  "20261207184500-1348",
+  "20261213103000-402",
+  "20261209114500-921",
+  "20261212091500-386",
+  "20261210184500-300",
+  "20261209114500-924",
+  "20261213113000-93",
+  "20261209213000-763",
+  "20261213100000-456",
+  "20261213161500-384",
+  "20261209033000-62",
+  "20261208194500-377"
+ ],
+ "own_links": {
+  "20261207000000-277": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj56"
+  ],
+  "20261207000000-474": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261207013000-27": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146"
+  ],
+  "20261207014500-400": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261207014500-682": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261207031500-404": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261207051500-559": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261207053000-100": [
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265"
+  ],
+  "20261207060000-270": [
+   "s301-fr-2025-23912",
+   "s301-fr-2026-08806",
+   "s301-ustr-2025-0007",
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265",
+   "s301-ustr-2026-0364"
+  ],
+  "20261207061500-152": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261207071500-226": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261207091500-252": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261207101500-258": [
+   "export_control-rin-0694-aj95"
+  ],
+  "20261207113000-969": [
+   "export_control-rin-0694-ak43"
+  ],
+  "20261207114500-164": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261207131500-659": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261207131500-800": [],
+  "20261207133000-554": [],
+  "20261207134500-332": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261207134500-667": [
+   "export_control-fr-2025-22137"
+  ],
+  "20261207164500-247": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261207170000-741": [],
+  "20261207171500-1155": [
+   "adcvd-a-122-873",
+   "adcvd-c-122-874"
+  ],
+  "20261207184500-1101": [
+   "export_control-rin-0694-ak43"
+  ],
+  "20261207184500-1348": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261207184500-1376": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261207191500-449": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261207204500-676": [
+   "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6"
+  ],
+  "20261208000000-741": [
+   "s301-fr-2025-01540",
+   "s301-fr-2025-23912",
+   "s301-fr-2026-08806",
+   "s301-ustr-2025-0007",
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265"
+  ],
+  "20261208003000-777": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261208053000-237": [
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265"
+  ],
+  "20261208053000-358": [
+   "export_control-rin-0694-ak59"
+  ],
+  "20261208071500-230": [
+   "s301-fr-2025-01540",
+   "s301-fr-2025-23912",
+   "s301-fr-2026-08806",
+   "s301-ustr-2025-0007",
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265",
+   "s301-ustr-2026-0364"
+  ],
+  "20261208071500-664": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261208080000-117": [
+   "s301-fr-2025-23912"
+  ],
+  "20261208121500-287": [],
+  "20261208123000-856": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261208143000-1025": [],
+  "20261208144500-340": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261208153000-1395": [
+   "export_control-rin-0694-ak04",
+   "export_control-rin-0694-ak26"
+  ],
+  "20261208154500-1151": [
+   "export_control-rin-0694-ak04",
+   "export_control-rin-0694-ak26"
+  ],
+  "20261208170000-126": [
+   "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261208171500-610": [],
+  "20261208171500-941": [
+   "export_control-rin-0694-ak43",
+   "export_control-rin-0694-ak50"
+  ],
+  "20261208180000-504": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146"
+  ],
+  "20261208183000-369": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj98"
+  ],
+  "20261208184500-342": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+   "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+   "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993"
+  ],
+  "20261208184500-448": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261208190000-241": [
+   "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772"
+  ],
+  "20261208191500-1652": [
+   "s301-fr-2025-01540",
+   "s301-fr-2025-23912",
+   "s301-fr-2026-08806",
+   "s301-ustr-2025-0007",
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265"
+  ],
+  "20261208191500-229": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj56"
+  ],
+  "20261208193000-1202": [
+   "export_control-rin-0694-ak43"
+  ],
+  "20261208194500-377": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj95"
+  ],
+  "20261208201500-765": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261208221500-1008": [
+   "export_control-rin-0694-ak43",
+   "export_control-rin-0694-ak50"
+  ],
+  "20261208223000-104": [
+   "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772"
+  ],
+  "20261209000000-1091": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj95",
+   "export_control-rin-0694-ak28"
+  ],
+  "20261209010000-816": [
+   "s301-ustr-2026-0265"
+  ],
+  "20261209010000-847": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261209014500-13": [
+   "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+  ],
+  "20261209021500-511": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261209023000-504": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261209023000-975": [],
+  "20261209030000-713": [
+   "s201-ta-201-80"
+  ],
+  "20261209033000-218": [],
+  "20261209033000-62": [],
+  "20261209040000-438": [
+   "export_control-rin-0694-ak28"
+  ],
+  "20261209040000-680": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261209061500-679": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261209063000-490": [
+   "s301-ustr-2025-0043"
+  ],
+  "20261209073000-622": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261209074500-582": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261209090000-593": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj95",
+   "export_control-rin-0694-ak28"
+  ],
+  "20261209100000-315": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261209100000-56": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261209101500-839": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261209111500-388": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj90",
+   "export_control-rin-0694-xc11"
+  ],
+  "20261209111500-892": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261209113000-298": [],
+  "20261209113000-821": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261209114500-341": [
+   "adcvd-a-552-851",
+   "adcvd-a-560-844",
+   "adcvd-a-570-051",
+   "adcvd-a-570-211",
+   "adcvd-c-552-852",
+   "adcvd-c-560-845",
+   "adcvd-c-570-052",
+   "adcvd-c-570-212"
+  ],
+  "20261209114500-921": [
+   "export_control-rin-0694-ak28"
+  ],
+  "20261209114500-924": [
+   "export_control-rin-0694-ak55"
+  ],
+  "20261209114500-946": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261209120000-1264": [
+   "export_control-rin-0694-ak28",
+   "export_control-rin-0694-ak55"
+  ],
+  "20261209121500-485": [
+   "export_control-rin-0694-ak52"
+  ],
+  "20261209150000-494": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261209161500-984": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261209174500-767": [],
+  "20261209193000-695": [],
+  "20261209194500-1941": [
+   "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+  ],
+  "20261209203000-78": [
+   "export_control-rin-0694-ak55"
+  ],
+  "20261209213000-763": [
+   "export_control-rin-0694-ak55"
+  ],
+  "20261209231500-237": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261210001500-733": [
+   "s232-fr-2025-18749"
+  ],
+  "20261210034500-879": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261210041500-224": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261210041500-31": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261210041500-583": [
+   "s232-fr-2025-13345"
+  ],
+  "20261210050000-400": [
+   "export_control-rin-0694-ak55"
+  ],
+  "20261210074500-4": [
+   "export_control-rin-0694-ak55"
+  ],
+  "20261210103000-628": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261210110000-219": [],
+  "20261210140000-727": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261210153000-1326": [],
+  "20261210154500-1304": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261210184500-245": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261210184500-300": [],
+  "20261210194500-14": [],
+  "20261210194500-280": [],
+  "20261210201500-240": [
+   "export_control-rin-0694-ak55"
+  ],
+  "20261210203000-881": [
+   "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+  ],
+  "20261210204500-1360": [],
+  "20261210233000-577": [],
+  "20261211003000-128": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261211004500-720": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261211020000-970": [
+   "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+  ],
+  "20261211034500-771": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261211051500-396": [
+   "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+  ],
+  "20261211051500-45": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261211053000-293": [
+   "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+  ],
+  "20261211080000-176": [],
+  "20261211081500-274": [],
+  "20261211141500-698": [
+   "s201-ta-201-80"
+  ],
+  "20261211150000-884": [],
+  "20261211151500-71": [
+   "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce"
+  ],
+  "20261211160000-1322": [
+   "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce"
+  ],
+  "20261211160000-1362": [
+   "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+  ],
+  "20261211160000-64": [
+   "s301-ustr-2026-0364"
+  ],
+  "20261211160000-674": [
+   "s301-ustr-2025-0043"
+  ],
+  "20261211160000-722": [
+   "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce"
+  ],
+  "20261211161500-1027": [],
+  "20261211161500-822": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261211173000-478": [
+   "s201-ta-201-80"
+  ],
+  "20261211183000-623": [
+   "adcvd-701-ta-812",
+   "adcvd-731-ta-1814"
+  ],
+  "20261211184500-24": [
+   "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772"
+  ],
+  "20261211190000-673": [
+   "s232-fr-2025-13345"
+  ],
+  "20261211191500-1445": [
+   "export_control-rin-0694-ak59"
+  ],
+  "20261211194500-1325": [],
+  "20261211204500-1191": [],
+  "20261211220000-20": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261211220000-365": [],
+  "20261211223000-739": [],
+  "20261211224500-911": [
+   "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+  ],
+  "20261211231500-884": [
+   "s232-fr-2026-25552"
+  ],
+  "20261211233000-525": [
+   "s232-fr-2026-25552"
+  ],
+  "20261212003000-842": [
+   "s232-fr-2026-25552"
+  ],
+  "20261212014500-37": [
+   "export_control-rin-0694-aj90"
+  ],
+  "20261212020000-641": [],
+  "20261212034500-263": [],
+  "20261212044500-427": [],
+  "20261212054500-103": [],
+  "20261212054500-619": [
+   "s232-fr-2026-25552"
+  ],
+  "20261212091500-386": [],
+  "20261212110000-511": [
+   "export_control-rin-0694-ak59"
+  ],
+  "20261212113000-92": [],
+  "20261212143000-288": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261212151500-576": [],
+  "20261212181500-187": [],
+  "20261212191500-77": [],
+  "20261212204500-275": [
+   "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+  ],
+  "20261212210000-493": [],
+  "20261212230000-373": [],
+  "20261212231500-308": [],
+  "20261213030000-110": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261213041500-152": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261213050000-38": [],
+  "20261213071500-14": [
+   "s301-ustr-2025-0043"
+  ],
+  "20261213074500-112": [],
+  "20261213080000-284": [],
+  "20261213083000-96": [
+   "export_control-fr-2026-25447"
+  ],
+  "20261213090000-112": [],
+  "20261213100000-456": [],
+  "20261213101500-360": [],
+  "20261213103000-402": [],
+  "20261213110000-372": [],
+  "20261213113000-93": [
+   "export_control-rin-0694-ak43",
+   "export_control-rin-0694-ak50"
+  ],
+  "20261213124500-103": [
+   "export_control-rin-0694-ak50"
+  ],
+  "20261213133000-214": [],
+  "20261213140000-148": [
+   "export_control-fr-2026-25447",
+   "export_control-rin-0694-aj95"
+  ],
+  "20261213140000-253": [],
+  "20261213144500-112": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261213150000-525": [
+   "ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b",
+   "ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8",
+   "ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03",
+   "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+  ],
+  "20261213151500-131": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261213151500-313": [
+   "s301-ustr-2026-0067"
+  ],
+  "20261213151500-55": [],
+  "20261213160000-333": [],
+  "20261213160000-429": [],
+  "20261213161500-384": [
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265"
+  ],
+  "20261213164500-490": [
+   "s301-ustr-2026-0067",
+   "s301-ustr-2026-0265"
+  ],
+  "20261213164500-691": [],
+  "20261213171500-432": []
+ },
+ "measure_ids": [
+  "adcvd-701-ta-703",
+  "adcvd-701-ta-715",
+  "adcvd-701-ta-783",
+  "adcvd-701-ta-784",
+  "adcvd-701-ta-790",
+  "adcvd-701-ta-799",
+  "adcvd-701-ta-812",
+  "adcvd-701-ta-813",
+  "adcvd-731-ta-1661",
+  "adcvd-731-ta-1671",
+  "adcvd-731-ta-1682",
+  "adcvd-731-ta-1771",
+  "adcvd-731-ta-1772",
+  "adcvd-731-ta-1778",
+  "adcvd-731-ta-1795",
+  "adcvd-731-ta-1814",
+  "adcvd-731-ta-1815",
+  "adcvd-a-122-871",
+  "adcvd-a-122-873",
+  "adcvd-a-122-875",
+  "adcvd-a-122-877",
+  "adcvd-a-122-879",
+  "adcvd-a-201-820",
+  "adcvd-a-201-862",
+  "adcvd-a-201-863",
+  "adcvd-a-201-865",
+  "adcvd-a-201-867",
+  "adcvd-a-201-869",
+  "adcvd-a-201-870",
+  "adcvd-a-201-872",
+  "adcvd-a-274-810",
+  "adcvd-a-351-860",
+  "adcvd-a-351-862",
+  "adcvd-a-351-864",
+  "adcvd-a-351-866",
+  "adcvd-a-403-806",
+  "adcvd-a-403-808",
+  "adcvd-a-421-817",
+  "adcvd-a-421-818",
+  "adcvd-a-428-852",
+  "adcvd-a-428-854",
+  "adcvd-a-433-814",
+  "adcvd-a-455-808",
+  "adcvd-a-487-002",
+  "adcvd-a-489-852",
+  "adcvd-a-489-853",
+  "adcvd-a-489-855",
+  "adcvd-a-489-856",
+  "adcvd-a-489-857",
+  "adcvd-a-489-858",
+  "adcvd-a-489-860",
+  "adcvd-a-517-807",
+  "adcvd-a-520-811",
+  "adcvd-a-520-812",
+  "adcvd-a-520-813",
+  "adcvd-a-533-922",
+  "adcvd-a-533-924",
+  "adcvd-a-533-926",
+  "adcvd-a-533-928",
+  "adcvd-a-533-930",
+  "adcvd-a-533-932",
+  "adcvd-a-533-934",
+  "adcvd-a-533-936",
+  "adcvd-a-533-938",
+  "adcvd-a-533-940",
+  "adcvd-a-533-942",
+  "adcvd-a-533-944",
+  "adcvd-a-533-946",
+  "adcvd-a-533-948",
+  "adcvd-a-533-950",
+  "adcvd-a-533-952",
+  "adcvd-a-533-954",
+  "adcvd-a-533-956",
+  "adcvd-a-542-806",
+  "adcvd-a-549-849",
+  "adcvd-a-549-850",
+  "adcvd-a-549-851",
+  "adcvd-a-549-853",
+  "adcvd-a-549-854",
+  "adcvd-a-552-839",
+  "adcvd-a-552-841",
+  "adcvd-a-552-843",
+  "adcvd-a-552-845",
+  "adcvd-a-552-847",
+  "adcvd-a-552-849",
+  "adcvd-a-552-850",
+  "adcvd-a-552-851",
+  "adcvd-a-552-853",
+  "adcvd-a-552-855",
+  "adcvd-a-552-856",
+  "adcvd-a-553-001",
+  "adcvd-a-553-003",
+  "adcvd-a-555-003",
+  "adcvd-a-555-005",
+  "adcvd-a-557-827",
+  "adcvd-a-557-828",
+  "adcvd-a-557-830",
+  "adcvd-a-557-832",
+  "adcvd-a-557-834",
+  "adcvd-a-557-836",
+  "adcvd-a-557-838",
+  "adcvd-a-560-844",
+  "adcvd-a-560-846",
+  "adcvd-a-560-848",
+  "adcvd-a-570-051",
+  "adcvd-a-570-135",
+  "adcvd-a-570-160",
+  "adcvd-a-570-162",
+  "adcvd-a-570-164",
+  "adcvd-a-570-166",
+  "adcvd-a-570-168",
+  "adcvd-a-570-170",
+  "adcvd-a-570-172",
+  "adcvd-a-570-174",
+  "adcvd-a-570-176",
+  "adcvd-a-570-178",
+  "adcvd-a-570-180",
+  "adcvd-a-570-182",
+  "adcvd-a-570-184",
+  "adcvd-a-570-186",
+  "adcvd-a-570-188",
+  "adcvd-a-570-190",
+  "adcvd-a-570-192",
+  "adcvd-a-570-194",
+  "adcvd-a-570-196",
+  "adcvd-a-570-198",
+  "adcvd-a-570-200",
+  "adcvd-a-570-207",
+  "adcvd-a-570-209",
+  "adcvd-a-570-211",
+  "adcvd-a-570-215",
+  "adcvd-a-570-219",
+  "adcvd-a-570-220",
+  "adcvd-a-570-223",
+  "adcvd-a-570-227",
+  "adcvd-a-570-228",
+  "adcvd-a-570-230",
+  "adcvd-a-570-232",
+  "adcvd-a-570-234",
+  "adcvd-a-570-238",
+  "adcvd-a-570-240",
+  "adcvd-a-570-242",
+  "adcvd-a-570-243",
+  "adcvd-a-570-245",
+  "adcvd-a-570-247",
+  "adcvd-a-580-919",
+  "adcvd-a-580-921",
+  "adcvd-a-580-922",
+  "adcvd-a-580-923",
+  "adcvd-a-583-875",
+  "adcvd-a-583-876",
+  "adcvd-a-583-878",
+  "adcvd-a-583-879",
+  "adcvd-a-583-881",
+  "adcvd-a-583-882",
+  "adcvd-a-583-883",
+  "adcvd-a-588-882",
+  "adcvd-a-588-883",
+  "adcvd-a-602-812",
+  "adcvd-a-602-813",
+  "adcvd-a-721-001",
+  "adcvd-a-729-805",
+  "adcvd-a-762-001",
+  "adcvd-a-791-829",
+  "adcvd-a-821-840",
+  "adcvd-a-833-001",
+  "adcvd-a-834-812",
+  "adcvd-a-851-806",
+  "adcvd-c-122-872",
+  "adcvd-c-122-874",
+  "adcvd-c-122-876",
+  "adcvd-c-122-878",
+  "adcvd-c-201-864",
+  "adcvd-c-201-866",
+  "adcvd-c-201-868",
+  "adcvd-c-201-871",
+  "adcvd-c-201-873",
+  "adcvd-c-274-811",
+  "adcvd-c-351-861",
+  "adcvd-c-351-863",
+  "adcvd-c-351-865",
+  "adcvd-c-351-867",
+  "adcvd-c-403-807",
+  "adcvd-c-428-853",
+  "adcvd-c-433-815",
+  "adcvd-c-489-854",
+  "adcvd-c-489-859",
+  "adcvd-c-489-861",
+  "adcvd-c-518-002",
+  "adcvd-c-533-923",
+  "adcvd-c-533-925",
+  "adcvd-c-533-927",
+  "adcvd-c-533-929",
+  "adcvd-c-533-931",
+  "adcvd-c-533-933",
+  "adcvd-c-533-935",
+  "adcvd-c-533-937",
+  "adcvd-c-533-939",
+  "adcvd-c-533-941",
+  "adcvd-c-533-943",
+  "adcvd-c-533-945",
+  "adcvd-c-533-947",
+  "adcvd-c-533-949",
+  "adcvd-c-533-951",
+  "adcvd-c-533-953",
+  "adcvd-c-533-955",
+  "adcvd-c-533-957",
+  "adcvd-c-549-852",
+  "adcvd-c-549-855",
+  "adcvd-c-549-856",
+  "adcvd-c-552-840",
+  "adcvd-c-552-842",
+  "adcvd-c-552-844",
+  "adcvd-c-552-846",
+  "adcvd-c-552-848",
+  "adcvd-c-552-852",
+  "adcvd-c-552-854",
+  "adcvd-c-552-857",
+  "adcvd-c-553-002",
+  "adcvd-c-553-004",
+  "adcvd-c-555-004",
+  "adcvd-c-555-006",
+  "adcvd-c-557-829",
+  "adcvd-c-557-831",
+  "adcvd-c-557-833",
+  "adcvd-c-557-835",
+  "adcvd-c-557-837",
+  "adcvd-c-560-845",
+  "adcvd-c-560-847",
+  "adcvd-c-560-849",
+  "adcvd-c-570-052",
+  "adcvd-c-570-136",
+  "adcvd-c-570-161",
+  "adcvd-c-570-165",
+  "adcvd-c-570-167",
+  "adcvd-c-570-169",
+  "adcvd-c-570-171",
+  "adcvd-c-570-173",
+  "adcvd-c-570-175",
+  "adcvd-c-570-177",
+  "adcvd-c-570-179",
+  "adcvd-c-570-181",
+  "adcvd-c-570-183",
+  "adcvd-c-570-185",
+  "adcvd-c-570-187",
+  "adcvd-c-570-189",
+  "adcvd-c-570-191",
+  "adcvd-c-570-193",
+  "adcvd-c-570-195",
+  "adcvd-c-570-197",
+  "adcvd-c-570-199",
+  "adcvd-c-570-208",
+  "adcvd-c-570-210",
+  "adcvd-c-570-212",
+  "adcvd-c-570-216",
+  "adcvd-c-570-218",
+  "adcvd-c-570-221",
+  "adcvd-c-570-224",
+  "adcvd-c-570-229",
+  "adcvd-c-570-231",
+  "adcvd-c-570-233",
+  "adcvd-c-570-235",
+  "adcvd-c-570-239",
+  "adcvd-c-570-241",
+  "adcvd-c-570-244",
+  "adcvd-c-570-246",
+  "adcvd-c-570-248",
+  "adcvd-c-580-920",
+  "adcvd-c-583-877",
+  "adcvd-c-583-880",
+  "adcvd-c-602-814",
+  "adcvd-c-721-002",
+  "adcvd-c-721-003",
+  "adcvd-c-729-806",
+  "adcvd-c-821-841",
+  "adcvd-c-834-813",
+  "export_control-fr-2025-22137",
+  "export_control-fr-2026-16078",
+  "export_control-fr-2026-25447",
+  "export_control-rin-0694-aj46",
+  "export_control-rin-0694-aj56",
+  "export_control-rin-0694-aj72",
+  "export_control-rin-0694-aj76",
+  "export_control-rin-0694-aj90",
+  "export_control-rin-0694-aj95",
+  "export_control-rin-0694-aj98",
+  "export_control-rin-0694-aj99",
+  "export_control-rin-0694-ak01",
+  "export_control-rin-0694-ak04",
+  "export_control-rin-0694-ak05",
+  "export_control-rin-0694-ak06",
+  "export_control-rin-0694-ak07",
+  "export_control-rin-0694-ak08",
+  "export_control-rin-0694-ak11",
+  "export_control-rin-0694-ak26",
+  "export_control-rin-0694-ak28",
+  "export_control-rin-0694-ak30",
+  "export_control-rin-0694-ak32",
+  "export_control-rin-0694-ak34",
+  "export_control-rin-0694-ak35",
+  "export_control-rin-0694-ak41",
+  "export_control-rin-0694-ak43",
+  "export_control-rin-0694-ak49",
+  "export_control-rin-0694-ak50",
+  "export_control-rin-0694-ak52",
+  "export_control-rin-0694-ak54",
+  "export_control-rin-0694-ak55",
+  "export_control-rin-0694-ak59",
+  "export_control-rin-0694-xc11",
+  "ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b",
+  "ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8",
+  "ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03",
+  "ieepa-wh-2025-03-imposing-tariffs-on-countries-importing-venezuelan-oil-854ab585",
+  "ieepa-wh-2025-04-addressing-certain-tariffs-on-imported-articles-ca16146c",
+  "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+  "ieepa-wh-2025-07-addressing-threats-to-the-us-7556ddb3",
+  "ieepa-wh-2025-08-addressing-threats-to-the-united-states-by-the-government-of-e0c98504",
+  "ieepa-wh-2026-01-addressing-threats-to-the-united-states-by-the-government-of-a7621b43",
+  "ieepa-wh-2026-02-addressing-threats-to-the-united-states-by-the-government-of-94dd8af2",
+  "other-wh-2025-12-to-implement-the-united-states-israel-agreement-on-trade-in-34527116",
+  "other-wh-2026-02-ensuring-affordable-beef-for-the-american-consumer-cda2dafc",
+  "other-wh-2026-05-to-implement-certain-provisions-in-the-consolidated-appropri-d5c73d63",
+  "other-wh-2026-10-implementing-the-lindsey-o-graham-sanctioning-russia-and-ira-ebe52dac",
+  "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190",
+  "s201-ta-201-79",
+  "s201-ta-201-80",
+  "s232-fr-2025-06587",
+  "s232-fr-2025-06591",
+  "s232-fr-2025-07260",
+  "s232-fr-2025-08500",
+  "s232-fr-2025-13345",
+  "s232-fr-2025-13365",
+  "s232-fr-2025-16191",
+  "s232-fr-2025-18729",
+  "s232-fr-2025-18749",
+  "s232-fr-2026-13663",
+  "s232-fr-2026-25552",
+  "s232-wh-2025-02-addressing-the-threat-to-nationalsecurity-from-imports-of-co-8e6b5b2a",
+  "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+  "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+  "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+  "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+  "s232-wh-2025-04-ensuring-national-security-and-economic-resilience-through-s-d87189f4",
+  "s301-fr-2025-01540",
+  "s301-fr-2025-23912",
+  "s301-fr-2026-08806",
+  "s301-ustr-2025-0006",
+  "s301-ustr-2025-0007",
+  "s301-ustr-2025-0043",
+  "s301-ustr-2026-0067",
+  "s301-ustr-2026-0265",
+  "s301-ustr-2026-0364",
+  "s301-ustr-2026-0463",
+  "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+  "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+  "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+  "s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61",
+  "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146",
+  "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993"
+ ],
+ "aliases": {
+  "s232-wh-2026-08-adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-a6d89840": "s232-fr-2025-13365",
+  "adcvd-701-ta-808": "adcvd-c-570-246",
+  "adcvd-701-ta-811": "adcvd-c-570-248",
+  "adcvd-701-ta-798": "adcvd-c-570-239",
+  "adcvd-731-ta-1813": "adcvd-a-570-247",
+  "adcvd-731-ta-1794": "adcvd-a-570-238",
+  "adcvd-731-ta-1757": "adcvd-a-560-846",
+  "adcvd-731-ta-1758": "adcvd-a-553-003",
+  "adcvd-731-ta-1785": "adcvd-a-552-855",
+  "adcvd-731-ta-1756": "adcvd-a-533-942",
+  "adcvd-701-ta-807": "adcvd-c-570-244",
+  "adcvd-701-ta-809": "adcvd-c-201-873",
+  "adcvd-731-ta-1810": "adcvd-a-201-872",
+  "adcvd-701-ta-778": "adcvd-c-122-874",
+  "adcvd-731-ta-1764": "adcvd-a-122-873",
+  "adcvd-701-ta-806": "adcvd-c-489-861",
+  "s232-wh-2026-08-adjusting-imports-of-polysilicon-and-its-derivatives-into-th-48931991": "s232-fr-2025-13345",
+  "adcvd-701-ta-789": "adcvd-c-570-224",
+  "adcvd-701-ta-791": "adcvd-c-433-815",
+  "adcvd-731-ta-1780": "adcvd-a-583-881",
+  "adcvd-731-ta-1781": "adcvd-a-520-812",
+  "adcvd-731-ta-1779": "adcvd-a-433-814",
+  "adcvd-701-ta-779": "adcvd-c-533-945",
+  "adcvd-731-ta-1765": "adcvd-a-533-944",
+  "adcvd-731-ta-1766": "adcvd-a-489-856",
+  "adcvd-701-ta-792": "adcvd-c-570-229",
+  "adcvd-731-ta-1786": "adcvd-a-570-228",
+  "s301-ustr-2026-0278": "s301-ustr-2026-0067",
+  "s301-ustr-2026-03-ustr-initiates-section-301-investigations-relating-structura-5520c07b": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0727": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0729": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0730": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0731": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0732": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0733": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0734": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0735": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0736": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0737": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0738": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0739": "s301-ustr-2026-0067",
+  "s301-ustr-2026-0740": "s301-ustr-2026-0067",
+  "adcvd-701-ta-810": "adcvd-c-533-957",
+  "adcvd-701-ta-777": "adcvd-c-351-867",
+  "adcvd-731-ta-1811": "adcvd-a-833-001",
+  "adcvd-731-ta-1790": "adcvd-a-570-232",
+  "adcvd-731-ta-1791": "adcvd-a-557-836",
+  "adcvd-731-ta-1792": "adcvd-a-552-856",
+  "adcvd-731-ta-1812": "adcvd-a-533-956",
+  "adcvd-731-ta-1763": "adcvd-a-403-808",
+  "adcvd-731-ta-1762": "adcvd-a-351-866",
+  "adcvd-731-ta-1808": "adcvd-a-570-243",
+  "s301-ustr-2025-07-ustr-announces-initiation-section-301-investigation-brazils-55f254d1": "s301-ustr-2025-0043",
+  "adcvd-731-ta-1784": "adcvd-a-583-882",
+  "adcvd-731-ta-1783": "adcvd-a-580-922",
+  "adcvd-731-ta-1782": "adcvd-a-570-227",
+  "adcvd-701-ta-793": "adcvd-c-570-231",
+  "adcvd-731-ta-1789": "adcvd-a-570-230",
+  "adcvd-701-ta-775": "adcvd-c-533-941",
+  "adcvd-731-ta-1759": "adcvd-a-851-806",
+  "adcvd-731-ta-1760": "adcvd-a-533-940",
+  "s232-wh-2025-07-adjusting-imports-of-copper-into-the-united-states-9281dde2": "s232-wh-2025-02-addressing-the-threat-to-nationalsecurity-from-imports-of-co-8e6b5b2a",
+  "adcvd-731-ta-1809": "adcvd-a-570-245",
+  "adcvd-701-ta-764": "adcvd-c-570-212",
+  "adcvd-701-ta-765": "adcvd-c-560-845",
+  "adcvd-701-ta-766": "adcvd-c-552-852",
+  "adcvd-731-ta-1747": "adcvd-a-570-211",
+  "adcvd-731-ta-1748": "adcvd-a-560-844",
+  "adcvd-731-ta-1749": "adcvd-a-552-851",
+  "adcvd-731-ta-1805": "adcvd-a-570-242",
+  "adcvd-731-ta-1806": "adcvd-a-557-838",
+  "adcvd-731-ta-1807": "adcvd-a-489-860",
+  "adcvd-731-ta-1787": "adcvd-a-583-883",
+  "adcvd-731-ta-1788": "adcvd-a-489-857",
+  "s301-ustr-2026-05-ustr-announces-section-301-investigation-vietnams-acts-polic-1479445d": "s301-ustr-2026-0364",
+  "adcvd-701-ta-773": "adcvd-c-560-847",
+  "adcvd-701-ta-774": "adcvd-c-553-004",
+  "adcvd-701-ta-772": "adcvd-c-533-943",
+  "adcvd-701-ta-797": "adcvd-c-570-235",
+  "adcvd-731-ta-1793": "adcvd-a-570-234",
+  "s232-wh-2026-10-adjusting-imports-of-robotics-industrial-machinery-and-their-7e29ba76": "s232-fr-2025-18749",
+  "adcvd-731-ta-1777": "adcvd-a-570-223",
+  "adcvd-731-ta-1796": "adcvd-a-533-950",
+  "adcvd-731-ta-1798": "adcvd-a-520-813",
+  "adcvd-731-ta-1797": "adcvd-a-489-858",
+  "adcvd-701-ta-781": "adcvd-c-570-218",
+  "adcvd-731-ta-1768": "adcvd-a-570-219",
+  "s232-wh-2026-10-adjusting-imports-of-wind-turbines-and-their-parts-and-compo-eefb36df": "s232-fr-2025-16191",
+  "adcvd-701-ta-787": "adcvd-c-570-221",
+  "adcvd-701-ta-788": "adcvd-c-533-949",
+  "adcvd-731-ta-1775": "adcvd-a-570-220",
+  "adcvd-731-ta-1776": "adcvd-a-533-948",
+  "s201-wh-2026-07-to-facilitate-positive-adjustment-to-competition-from-import-76c57d30": "s201-ta-201-79",
+  "adcvd-701-ta-802": "adcvd-c-570-241",
+  "adcvd-701-ta-803": "adcvd-c-533-953",
+  "adcvd-701-ta-804": "adcvd-c-201-871",
+  "adcvd-731-ta-1677": "adcvd-a-583-875",
+  "adcvd-731-ta-1675": "adcvd-a-557-827",
+  "adcvd-731-ta-1678": "adcvd-a-489-852",
+  "adcvd-731-ta-1676": "adcvd-a-455-808",
+  "adcvd-701-ta-805": "adcvd-c-533-955",
+  "adcvd-731-ta-1803": "adcvd-a-580-923",
+  "adcvd-731-ta-1800": "adcvd-a-570-240",
+  "adcvd-731-ta-1801": "adcvd-a-533-952",
+  "adcvd-731-ta-1802": "adcvd-a-201-870",
+  "adcvd-731-ta-1799": "adcvd-a-122-879",
+  "adcvd-701-ta-785": "adcvd-c-560-849",
+  "adcvd-701-ta-786": "adcvd-c-557-835",
+  "adcvd-731-ta-1773": "adcvd-a-560-848",
+  "adcvd-731-ta-1774": "adcvd-a-557-834",
+  "adcvd-701-ta-771": "adcvd-c-533-939",
+  "adcvd-731-ta-1755": "adcvd-a-533-938",
+  "adcvd-701-ta-794": "adcvd-c-570-233",
+  "adcvd-701-ta-795": "adcvd-c-557-837",
+  "adcvd-701-ta-796": "adcvd-c-552-857",
+  "s232-wh-2026-04-adjusting-imports-of-pharmaceuticals-and-pharmaceutical-ingr-5fab50de": "s232-fr-2025-06587",
+  "adcvd-731-ta-1804": "adcvd-a-533-954",
+  "adcvd-701-ta-800": "adcvd-c-533-951",
+  "adcvd-701-ta-801": "adcvd-c-489-859",
+  "adcvd-701-ta-769": "adcvd-c-729-806",
+  "adcvd-701-ta-770": "adcvd-c-552-854",
+  "adcvd-731-ta-1753": "adcvd-a-729-805",
+  "adcvd-731-ta-1754": "adcvd-a-552-853",
+  "adcvd-731-ta-1752": "adcvd-a-487-002",
+  "adcvd-701-ta-767": "adcvd-c-570-216",
+  "adcvd-731-ta-1750": "adcvd-a-570-215",
+  "adcvd-731-ta-1770": "adcvd-a-201-869",
+  "adcvd-701-ta-760": "adcvd-c-602-814",
+  "adcvd-701-ta-762": "adcvd-c-403-807",
+  "adcvd-731-ta-1744": "adcvd-a-602-813",
+  "adcvd-731-ta-1746": "adcvd-a-403-806",
+  "adcvd-701-ta-782": "adcvd-c-201-868",
+  "adcvd-731-ta-1769": "adcvd-a-201-867",
+  "adcvd-731-ta-1767": "adcvd-a-122-875",
+  "adcvd-701-ta-763": "adcvd-c-549-856",
+  "adcvd-701-ta-758": "adcvd-c-570-210",
+  "adcvd-c-570-202": "adcvd-c-570-210",
+  "adcvd-731-ta-1739": "adcvd-a-570-209",
+  "adcvd-a-570-201": "adcvd-a-570-209",
+  "adcvd-731-ta-1740": "adcvd-a-580-921",
+  "s301-ustr-2026-03-ustr-initiates-60-section-301-investigations-relating-failur-01b04e68": "s301-ustr-2026-0265",
+  "adcvd-731-ta-1742": "adcvd-a-588-883",
+  "adcvd-731-ta-1738": "adcvd-a-552-850",
+  "s232-wh-2026-07-adjusting-imports-of-commercial-aircraft-jet-engines-and-air-c105ed81": "s232-fr-2025-08500",
+  "adcvd-701-ta-768": "adcvd-c-721-002",
+  "adcvd-731-ta-1733": "adcvd-a-570-200",
+  "s301-ustr-2026-06-ustr-announces-initiation-section-301-investigation-germanys-42c4f14d": "s301-ustr-2026-0463",
+  "adcvd-701-ta-756": "adcvd-c-549-855",
+  "adcvd-701-ta-755": "adcvd-c-201-866",
+  "adcvd-731-ta-1736": "adcvd-a-552-849",
+  "adcvd-731-ta-1735": "adcvd-a-549-854",
+  "adcvd-731-ta-1734": "adcvd-a-201-865",
+  "adcvd-701-ta-776": "adcvd-c-821-841",
+  "adcvd-731-ta-1761": "adcvd-a-821-840",
+  "adcvd-701-ta-780": "adcvd-c-122-876",
+  "adcvd-701-ta-754": "adcvd-c-570-199",
+  "adcvd-731-ta-1732": "adcvd-a-570-198",
+  "adcvd-731-ta-1751": "adcvd-a-721-001",
+  "adcvd-731-ta-1726": "adcvd-a-570-188",
+  "adcvd-701-ta-761": "adcvd-c-553-002",
+  "adcvd-731-ta-1743": "adcvd-a-762-001",
+  "adcvd-731-ta-1745": "adcvd-a-553-001",
+  "adcvd-701-ta-748": "adcvd-c-570-189",
+  "adcvd-701-ta-749": "adcvd-c-557-833",
+  "adcvd-701-ta-752": "adcvd-c-570-195",
+  "adcvd-731-ta-1730": "adcvd-a-570-194",
+  "adcvd-731-ta-1727": "adcvd-a-557-832",
+  "adcvd-701-ta-751": "adcvd-c-570-193",
+  "adcvd-731-ta-1729": "adcvd-a-570-192",
+  "adcvd-731-ta-1721": "adcvd-a-570-184",
+  "adcvd-731-ta-1723": "adcvd-a-552-847",
+  "adcvd-731-ta-1722": "adcvd-a-533-934",
+  "adcvd-731-ta-1720": "adcvd-a-351-864",
+  "adcvd-701-ta-757": "adcvd-c-570-208",
+  "adcvd-c-570-204": "adcvd-c-570-208",
+  "adcvd-731-ta-1737": "adcvd-a-570-207",
+  "adcvd-a-570-203": "adcvd-a-570-207",
+  "adcvd-701-ta-759": "adcvd-c-583-880",
+  "adcvd-731-ta-1741": "adcvd-a-583-879",
+  "adcvd-701-ta-747": "adcvd-c-533-937",
+  "adcvd-731-ta-1725": "adcvd-a-533-936",
+  "adcvd-701-ta-739": "adcvd-c-570-183",
+  "adcvd-701-ta-740": "adcvd-c-552-846",
+  "adcvd-731-ta-1716": "adcvd-a-570-182",
+  "adcvd-731-ta-1717": "adcvd-a-552-845",
+  "adcvd-701-ta-743": "adcvd-c-570-185",
+  "adcvd-701-ta-745": "adcvd-c-552-848",
+  "adcvd-701-ta-744": "adcvd-c-533-935",
+  "adcvd-701-ta-742": "adcvd-c-351-865",
+  "adcvd-701-ta-741": "adcvd-c-555-006",
+  "adcvd-701-ta-753": "adcvd-c-570-197",
+  "adcvd-731-ta-1731": "adcvd-a-570-196",
+  "adcvd-701-ta-746": "adcvd-c-570-187",
+  "adcvd-731-ta-1724": "adcvd-a-570-186",
+  "s232-wh-2026-01-adjusting-imports-of-processed-critical-minerals-and-their-d-37017a99": "s232-wh-2025-04-ensuring-national-security-and-economic-resilience-through-s-d87189f4",
+  "s232-wh-2026-01-adjusting-imports-of-semiconductors-semiconductor-manufactur-1b530efa": "s232-fr-2025-06591",
+  "s232-wh-2025-09-adjusting-imports-of-timber-lumber-and-their-derivative-prod-f8970629": "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+  "adcvd-701-ta-738": "adcvd-c-533-933",
+  "adcvd-731-ta-1714": "adcvd-a-533-932",
+  "adcvd-731-ta-1715": "adcvd-a-517-807",
+  "adcvd-731-ta-1713": "adcvd-a-428-854",
+  "adcvd-731-ta-1718": "adcvd-a-555-005",
+  "adcvd-701-ta-736": "adcvd-c-552-844",
+  "adcvd-701-ta-733": "adcvd-c-351-863",
+  "adcvd-701-ta-735": "adcvd-c-201-864",
+  "adcvd-701-ta-734": "adcvd-c-122-872",
+  "adcvd-731-ta-1707": "adcvd-a-791-829",
+  "adcvd-731-ta-1702": "adcvd-a-602-812",
+  "adcvd-731-ta-1708": "adcvd-a-583-878",
+  "adcvd-731-ta-1711": "adcvd-a-552-843",
+  "adcvd-731-ta-1710": "adcvd-a-520-811",
+  "adcvd-731-ta-1709": "adcvd-a-489-855",
+  "adcvd-731-ta-1706": "adcvd-a-421-818",
+  "adcvd-731-ta-1703": "adcvd-a-351-862",
+  "adcvd-731-ta-1705": "adcvd-a-201-863",
+  "adcvd-731-ta-1704": "adcvd-a-122-871",
+  "s232-wh-2025-10-adjusting-imports-of-medium-and-heavy-duty-vehicles-medium-a-ab7e3218": "s232-fr-2025-07260",
+  "s301-ustr-2025-10-ustr-initiates-section-301-investigation-chinas-implementati-1b9fb068": "s301-ustr-2025-0007",
+  "adcvd-701-ta-750": "adcvd-c-570-191",
+  "adcvd-731-ta-1728": "adcvd-a-570-190",
+  "adcvd-731-ta-1719": "adcvd-a-542-806",
+  "adcvd-701-ta-737": "adcvd-c-570-181",
+  "adcvd-731-ta-1712": "adcvd-a-570-180",
+  "adcvd-701-ta-732": "adcvd-c-570-179",
+  "adcvd-731-ta-1701": "adcvd-a-570-178",
+  "adcvd-701-ta-731": "adcvd-c-570-177",
+  "adcvd-701-ta-729": "adcvd-c-570-175",
+  "adcvd-701-ta-730": "adcvd-c-489-854",
+  "adcvd-731-ta-1700": "adcvd-a-570-176",
+  "adcvd-731-ta-1698": "adcvd-a-570-174",
+  "adcvd-731-ta-1699": "adcvd-a-489-853",
+  "adcvd-701-ta-728": "adcvd-c-570-173",
+  "adcvd-731-ta-1697": "adcvd-a-570-172",
+  "adcvd-731-ta-1691": "adcvd-a-557-830",
+  "adcvd-731-ta-1690": "adcvd-a-555-003",
+  "adcvd-731-ta-1693": "adcvd-a-552-841",
+  "adcvd-731-ta-1692": "adcvd-a-549-851",
+  "adcvd-701-ta-721": "adcvd-c-570-169",
+  "adcvd-731-ta-1689": "adcvd-a-570-168",
+  "adcvd-701-ta-723": "adcvd-c-557-831",
+  "adcvd-701-ta-722": "adcvd-c-555-004",
+  "adcvd-701-ta-725": "adcvd-c-552-842",
+  "adcvd-701-ta-724": "adcvd-c-549-852",
+  "adcvd-701-ta-726": "adcvd-c-533-931",
+  "adcvd-731-ta-1694": "adcvd-a-533-930",
+  "adcvd-701-ta-720": "adcvd-c-533-929",
+  "adcvd-731-ta-1696": "adcvd-a-549-853",
+  "adcvd-701-ta-719": "adcvd-c-583-877",
+  "adcvd-701-ta-718": "adcvd-c-580-920",
+  "adcvd-701-ta-710": "adcvd-c-570-161",
+  "adcvd-701-ta-711": "adcvd-c-533-923",
+  "adcvd-731-ta-1686": "adcvd-a-583-876",
+  "adcvd-731-ta-1685": "adcvd-a-580-919",
+  "adcvd-731-ta-1673": "adcvd-a-570-160",
+  "adcvd-731-ta-1687": "adcvd-a-549-850",
+  "adcvd-731-ta-1674": "adcvd-a-533-922",
+  "adcvd-701-ta-716": "adcvd-c-570-167",
+  "adcvd-701-ta-717": "adcvd-c-533-927",
+  "adcvd-731-ta-1683": "adcvd-a-570-166",
+  "adcvd-731-ta-1684": "adcvd-a-533-926",
+  "adcvd-701-ta-727": "adcvd-c-570-171",
+  "adcvd-701-ta-713": "adcvd-c-834-813",
+  "adcvd-701-ta-714": "adcvd-c-557-829",
+  "adcvd-701-ta-712": "adcvd-c-351-861",
+  "adcvd-731-ta-1680": "adcvd-a-834-812",
+  "adcvd-731-ta-1681": "adcvd-a-557-828",
+  "adcvd-731-ta-1679": "adcvd-a-351-860",
+  "adcvd-731-ta-1695": "adcvd-a-570-170",
+  "adcvd-731-ta-1688": "adcvd-a-533-928",
+  "adcvd-701-ta-707": "adcvd-c-533-925",
+  "adcvd-731-ta-1668": "adcvd-a-533-924",
+  "adcvd-701-ta-704": "adcvd-c-570-165",
+  "adcvd-701-ta-705": "adcvd-c-552-840",
+  "adcvd-731-ta-1664": "adcvd-a-570-164",
+  "adcvd-731-ta-1666": "adcvd-a-552-839",
+  "adcvd-731-ta-1665": "adcvd-a-549-849",
+  "adcvd-731-ta-1662": "adcvd-a-570-162",
+  "adcvd-731-ta-1663": "adcvd-a-201-862",
+  "adcvd-701-ta-708": "adcvd-c-518-002",
+  "adcvd-701-ta-706": "adcvd-c-428-853",
+  "adcvd-701-ta-709": "adcvd-c-274-811",
+  "adcvd-731-ta-1669": "adcvd-a-588-882",
+  "adcvd-731-ta-1667": "adcvd-a-428-852",
+  "adcvd-731-ta-1670": "adcvd-a-421-817",
+  "adcvd-731-ta-1672": "adcvd-a-274-810"
+ },
+ "product": {
+  "adcvd-c-570-246": "certain amine compounds",
+  "adcvd-c-570-248": "certain shopping carts and parts thereof",
+  "adcvd-c-570-239": "certain choline salts",
+  "adcvd-a-570-247": "certain shopping carts and parts thereof",
+  "adcvd-a-570-238": "certain choline salts",
+  "adcvd-a-560-846": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-a-553-003": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-a-552-855": "polytetramethylene ether glycol",
+  "adcvd-a-533-942": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-570-244": "certain wooden fence components",
+  "adcvd-c-201-873": "certain railway tank cars and subassemblies thereof",
+  "adcvd-a-201-872": "certain railway tank cars and subassemblies thereof",
+  "adcvd-c-122-874": "fresh mushrooms",
+  "adcvd-a-122-873": "fresh mushrooms",
+  "adcvd-c-489-861": "certain corrugated die-cut cardboard boxes",
+  "adcvd-c-570-224": "truck bed covers",
+  "adcvd-c-433-815": "certain oil country tubular goods",
+  "adcvd-a-583-881": "certain oil country tubular goods",
+  "adcvd-a-520-812": "certain oil country tubular goods",
+  "adcvd-a-433-814": "certain oil country tubular goods",
+  "adcvd-c-533-945": "chromium trioxide",
+  "adcvd-a-533-944": "chromium trioxide",
+  "adcvd-a-489-856": "chromium trioxide",
+  "adcvd-c-570-229": "tin mill products",
+  "adcvd-a-570-228": "tin mill products",
+  "adcvd-c-533-957": "seamless carbon and alloy steel standard, line, and pressure pipe",
+  "adcvd-c-351-867": "high purity dissolving pulp",
+  "adcvd-a-833-001": "seamless carbon and alloy steel standard, line, and pressure pipe",
+  "adcvd-a-570-232": "stationary and portable air compressors",
+  "adcvd-a-557-836": "stationary and portable air compressors",
+  "adcvd-a-552-856": "stationary and portable air compressors",
+  "adcvd-a-533-956": "seamless carbon and alloy steel standard, line, and pressure pipe",
+  "adcvd-a-403-808": "high purity dissolving pulp",
+  "adcvd-a-351-866": "high purity dissolving pulp",
+  "adcvd-731-ta-1815": "gas powered pressure washers",
+  "adcvd-701-ta-813": "gas powered pressure washers",
+  "adcvd-a-570-243": "certain wooden fence components",
+  "adcvd-a-583-882": "polytetramethylene ether glycol",
+  "adcvd-a-580-922": "polytetramethylene ether glycol",
+  "adcvd-a-570-227": "polytetramethylene ether glycol",
+  "adcvd-c-570-231": "tris(hydroxymethyl)aminomethane",
+  "adcvd-a-570-230": "tris(hydroxymethyl)aminomethane",
+  "adcvd-731-ta-1814": "plastic balloons",
+  "adcvd-701-ta-812": "plastic balloons",
+  "adcvd-c-533-941": "certain freight rail couplers and parts thereof",
+  "adcvd-a-851-806": "certain freight rail couplers and parts thereof",
+  "adcvd-a-533-940": "certain freight rail couplers and parts thereof",
+  "adcvd-a-570-245": "certain amine compounds",
+  "adcvd-c-570-212": "hardwood and decorative plywood",
+  "adcvd-c-560-845": "hardwood and decorative plywood",
+  "adcvd-c-552-852": "hardwood and decorative plywood",
+  "adcvd-a-570-211": "hardwood and decorative plywood",
+  "adcvd-a-560-844": "hardwood and decorative plywood",
+  "adcvd-a-552-851": "hardwood and decorative plywood",
+  "adcvd-a-570-242": "certain corrugated die-cut cardboard boxes",
+  "adcvd-a-557-838": "certain corrugated die-cut cardboard boxes",
+  "adcvd-a-489-860": "certain corrugated die-cut cardboard boxes",
+  "adcvd-a-583-883": "tin mill products",
+  "adcvd-a-489-857": "tin mill products",
+  "adcvd-c-560-847": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-553-004": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-533-943": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-570-235": "n-cyclohexylbenzothiazole-2-sulfenamide",
+  "adcvd-a-570-234": "n-cyclohexylbenzothiazole-2-sulfenamide",
+  "adcvd-a-570-223": "truck bed covers",
+  "adcvd-a-533-950": "welded stainless line and pressure pipe",
+  "adcvd-a-520-813": "welded stainless line and pressure pipe",
+  "adcvd-a-489-858": "welded stainless line and pressure pipe",
+  "adcvd-c-570-218": "van-type trailers and subassemblies thereof",
+  "adcvd-a-570-219": "van-type trailers and subassemblies thereof",
+  "adcvd-c-570-221": "large diameter graphite electrodes",
+  "adcvd-c-533-949": "large diameter graphite electrodes",
+  "adcvd-a-570-220": "large diameter graphite electrodes",
+  "adcvd-a-533-948": "large diameter graphite electrodes",
+  "adcvd-c-570-241": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-c-533-953": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-c-201-871": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-a-583-875": "dioctyl terephthalate",
+  "adcvd-a-557-827": "dioctyl terephthalate",
+  "adcvd-a-489-852": "dioctyl terephthalate",
+  "adcvd-a-455-808": "dioctyl terephthalate",
+  "adcvd-c-533-955": "perfluoroalkoxy alkane",
+  "adcvd-a-580-923": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-a-570-240": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-a-533-952": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-a-201-870": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-a-122-879": "certain linear hydraulic cylinders and parts thereof",
+  "adcvd-c-560-849": "certain fatty acids",
+  "adcvd-c-557-835": "certain fatty acids",
+  "adcvd-a-560-848": "certain fatty acids",
+  "adcvd-a-557-834": "certain fatty acids",
+  "adcvd-c-533-939": "oleoresin paprika",
+  "adcvd-a-533-938": "oleoresin paprika",
+  "adcvd-c-570-233": "stationary and portable air compressors",
+  "adcvd-c-557-837": "stationary and portable air compressors",
+  "adcvd-c-552-857": "stationary and portable air compressors",
+  "adcvd-a-533-954": "perfluoroalkoxy alkane",
+  "adcvd-c-533-951": "welded stainless line and pressure pipe",
+  "adcvd-c-489-859": "welded stainless line and pressure pipe",
+  "adcvd-c-729-806": "steel concrete reinforcing bar",
+  "adcvd-c-721-003": "carbon and alloy steel wire rod",
+  "adcvd-c-552-854": "steel concrete reinforcing bar",
+  "adcvd-a-729-805": "steel concrete reinforcing bar",
+  "adcvd-a-552-853": "steel concrete reinforcing bar",
+  "adcvd-a-487-002": "steel concrete reinforcing bar",
+  "adcvd-c-570-216": "l-lysine",
+  "adcvd-a-570-215": "l-lysine",
+  "adcvd-731-ta-1772": "citric acid and certain citrate salts",
+  "adcvd-731-ta-1771": "citric acid and certain citrate salts",
+  "adcvd-701-ta-784": "citric acid and certain citrate salts",
+  "adcvd-701-ta-783": "citric acid and certain citrate salts",
+  "adcvd-a-201-869": "fresh winter strawberries",
+  "adcvd-c-533-947": "citric acid and certain citrate salts",
+  "adcvd-c-122-878": "citric acid and certain citrate salts",
+  "adcvd-a-533-946": "citric acid and certain citrate salts",
+  "adcvd-a-122-877": "citric acid and certain citrate salts",
+  "adcvd-c-602-814": "silicon metal",
+  "adcvd-c-403-807": "silicon metal",
+  "adcvd-a-602-813": "silicon metal",
+  "adcvd-a-403-806": "silicon metal",
+  "adcvd-c-201-868": "van-type trailers and subassemblies thereof",
+  "adcvd-a-201-867": "van-type trailers and subassemblies thereof",
+  "adcvd-a-122-875": "van-type trailers and subassemblies thereof",
+  "adcvd-c-549-856": "silicon metal",
+  "adcvd-c-570-210": "fiberglass door panels",
+  "adcvd-a-570-209": "fiberglass door panels",
+  "adcvd-731-ta-1795": "glyphosate",
+  "adcvd-701-ta-799": "glyphosate",
+  "adcvd-a-580-921": "certain monomers and oligomers",
+  "adcvd-a-588-883": "lattice boom crawler cranes",
+  "adcvd-a-552-850": "polypropylene corrugated boxes",
+  "adcvd-c-721-002": "steel concrete reinforcing bar",
+  "adcvd-a-570-200": "methylene diphenyl diisocyanate",
+  "adcvd-c-549-855": "certain chassis and subassemblies thereof",
+  "adcvd-c-201-866": "certain chassis and subassemblies thereof",
+  "adcvd-a-552-849": "certain chassis and subassemblies thereof",
+  "adcvd-a-549-854": "certain chassis and subassemblies thereof",
+  "adcvd-a-201-865": "certain chassis and subassemblies thereof",
+  "adcvd-c-821-841": "unwrought palladium",
+  "adcvd-a-821-840": "unwrought palladium",
+  "adcvd-c-122-876": "van-type trailers and subassemblies thereof",
+  "adcvd-c-570-199": "temporary steel fencing",
+  "adcvd-a-570-198": "temporary steel fencing",
+  "adcvd-a-721-001": "steel concrete reinforcing bar",
+  "adcvd-a-570-188": "float glass products",
+  "adcvd-c-570-052": "certain hardwood plywood products",
+  "adcvd-a-570-051": "certain hardwood plywood products",
+  "adcvd-731-ta-1778": "lithium hexafluorophosphate",
+  "adcvd-701-ta-790": "lithium hexafluorophosphate",
+  "adcvd-c-553-002": "silicon metal",
+  "adcvd-a-762-001": "silicon metal",
+  "adcvd-a-553-001": "silicon metal",
+  "adcvd-c-570-189": "float glass products",
+  "adcvd-c-557-833": "float glass products",
+  "adcvd-c-570-195": "active anode material",
+  "adcvd-a-570-194": "active anode material",
+  "adcvd-a-201-820": "fresh tomatoes",
+  "adcvd-a-557-832": "float glass products",
+  "adcvd-c-570-193": "erythritol",
+  "adcvd-a-570-192": "erythritol",
+  "adcvd-a-570-184": "hard empty capsules",
+  "adcvd-a-552-847": "hard empty capsules",
+  "adcvd-a-533-934": "hard empty capsules",
+  "adcvd-a-351-864": "hard empty capsules",
+  "adcvd-c-570-208": "polypropylene corrugated boxes",
+  "adcvd-a-570-207": "polypropylene corrugated boxes",
+  "adcvd-c-583-880": "certain monomers and oligomers",
+  "adcvd-a-583-879": "certain monomers and oligomers",
+  "adcvd-c-533-937": "overhead door counterbalance torsion springs",
+  "adcvd-a-533-936": "overhead door counterbalance torsion springs",
+  "adcvd-c-570-183": "thermoformed molded fiber products",
+  "adcvd-c-552-846": "thermoformed molded fiber products",
+  "adcvd-a-570-182": "thermoformed molded fiber products",
+  "adcvd-a-552-845": "thermoformed molded fiber products",
+  "adcvd-c-570-185": "hard empty capsules",
+  "adcvd-c-552-848": "hard empty capsules",
+  "adcvd-c-533-935": "hard empty capsules",
+  "adcvd-c-351-865": "hard empty capsules",
+  "adcvd-c-555-006": "paper file folders",
+  "adcvd-c-570-197": "slag pots",
+  "adcvd-a-570-196": "slag pots",
+  "adcvd-c-570-136": "certain chassis and subassemblies thereof",
+  "adcvd-a-570-135": "certain chassis and subassemblies thereof",
+  "adcvd-c-570-187": "overhead door counterbalance torsion springs",
+  "adcvd-a-570-186": "overhead door counterbalance torsion springs",
+  "adcvd-c-533-933": "hexamethylenetetramine",
+  "adcvd-a-533-932": "hexamethylenetetramine",
+  "adcvd-a-517-807": "hexamethylenetetramine",
+  "adcvd-a-428-854": "hexamethylenetetramine",
+  "adcvd-a-555-005": "paper file folders",
+  "adcvd-c-552-844": "certain corrosion-resistant steel products",
+  "adcvd-c-351-863": "certain corrosion-resistant steel products",
+  "adcvd-c-201-864": "certain corrosion-resistant steel products",
+  "adcvd-c-122-872": "certain corrosion-resistant steel products",
+  "adcvd-a-791-829": "certain corrosion-resistant steel products",
+  "adcvd-a-602-812": "certain corrosion-resistant steel products",
+  "adcvd-a-583-878": "certain corrosion-resistant steel products",
+  "adcvd-a-552-843": "certain corrosion-resistant steel products",
+  "adcvd-a-520-811": "certain corrosion-resistant steel products",
+  "adcvd-a-489-855": "certain corrosion-resistant steel products",
+  "adcvd-a-421-818": "certain corrosion-resistant steel products",
+  "adcvd-a-351-862": "certain corrosion-resistant steel products",
+  "adcvd-a-201-863": "certain corrosion-resistant steel products",
+  "adcvd-a-122-871": "certain corrosion-resistant steel products",
+  "adcvd-c-570-191": "sol gel alumina-based ceramic abrasive grains",
+  "adcvd-a-570-190": "sol gel alumina-based ceramic abrasive grains",
+  "adcvd-a-542-806": "paper file folders",
+  "adcvd-c-570-181": "hexamethylenetetramine",
+  "adcvd-a-570-180": "hexamethylenetetramine",
+  "adcvd-c-570-179": "certain tungsten shot",
+  "adcvd-a-570-178": "certain tungsten shot",
+  "adcvd-c-570-177": "certain low speed personal transportation vehicles",
+  "adcvd-c-570-175": "certain brake drums",
+  "adcvd-c-489-854": "certain brake drums",
+  "adcvd-a-570-176": "certain low speed personal transportation vehicles",
+  "adcvd-a-570-174": "certain brake drums",
+  "adcvd-a-489-853": "certain brake drums",
+  "adcvd-c-570-173": "vanillin",
+  "adcvd-a-570-172": "vanillin",
+  "adcvd-a-557-830": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-a-555-003": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-a-552-841": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-a-549-851": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-570-169": "certain alkyl phosphate esters",
+  "adcvd-a-570-168": "certain alkyl phosphate esters",
+  "adcvd-c-557-831": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-555-004": "crystalline silicon photovoltaic cells, whether or not assembled into modules",
+  "adcvd-c-552-842": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-549-852": "crystalline silicon photovoltaic cells, whether or not assembled into modules,",
+  "adcvd-c-533-931": "certain high chrome cast iron grinding media",
+  "adcvd-a-533-930": "certain high chrome cast iron grinding media",
+  "adcvd-c-533-929": "ceramic tile",
+  "adcvd-a-549-853": "large top mount combination refrigerator-freezers",
+  "adcvd-c-583-877": "certain epoxy resins",
+  "adcvd-c-580-920": "certain epoxy resins",
+  "adcvd-c-570-161": "2,4-dichlorophenoxyacetic acid",
+  "adcvd-c-533-923": "2,4-dichlorophenoxyacetic acid",
+  "adcvd-a-583-876": "certain epoxy resins",
+  "adcvd-a-580-919": "certain epoxy resins",
+  "adcvd-a-570-160": "2,4-dicholorphenoxyacetic acid",
+  "adcvd-a-549-850": "certain epoxy resins",
+  "adcvd-a-533-922": "2,4-dichlorophenoxyacetic acid",
+  "adcvd-c-570-167": "certain epoxy resins",
+  "adcvd-c-533-927": "certain epoxy resins",
+  "adcvd-a-570-166": "certain epoxy resins",
+  "adcvd-a-533-926": "certain epoxy resins",
+  "adcvd-c-570-171": "disposable aluminum containers, pans, trays, and lids",
+  "adcvd-c-834-813": "ferrosilicon",
+  "adcvd-c-557-829": "ferrosilicon",
+  "adcvd-c-351-861": "ferrosilicon",
+  "adcvd-a-834-812": "ferrosilicon",
+  "adcvd-a-557-828": "ferrosilicon",
+  "adcvd-a-351-860": "ferrosilicon",
+  "adcvd-a-570-170": "disposable aluminum containers, pans, trays, and lids",
+  "adcvd-a-533-928": "ceramic tile",
+  "adcvd-c-533-925": "melamine",
+  "adcvd-a-533-924": "melamine",
+  "adcvd-731-ta-1671": "melamine",
+  "adcvd-c-570-165": "certain paper plates",
+  "adcvd-c-552-840": "certain paper plates",
+  "adcvd-a-570-164": "certain paper plates",
+  "adcvd-a-552-839": "certain paper plates",
+  "adcvd-a-549-849": "certain paper plates",
+  "adcvd-a-570-162": "certain glass wine bottles",
+  "adcvd-a-201-862": "certain glass wine bottles",
+  "adcvd-701-ta-703": "glass wine bottles",
+  "adcvd-c-518-002": "melamine",
+  "adcvd-c-428-853": "melamine",
+  "adcvd-c-274-811": "melamine",
+  "adcvd-a-588-882": "melamine",
+  "adcvd-a-428-852": "melamine",
+  "adcvd-a-421-817": "melamine",
+  "adcvd-a-274-810": "melamine",
+  "adcvd-731-ta-1661": "glass wine bottles",
+  "adcvd-731-ta-1682": "ferrosilicon",
+  "adcvd-701-ta-715": "ferrosilicon"
+ },
+ "reports": {
+  "20261207000000-277": {
+   "title": "Tighter US Chip Export Controls and Midterm Election Outcomes Introduce Uncertainties in Data Center Construction, Weighing on AI Supply Chain Growth, Says TrendForce \u00b7 EMSNow",
+   "crawl_time": "2026-12-07 00:00:00+00:00",
+   "summary": "TrendForce reports that tightened US BIS export controls on high-end chips and servers are reducing shipment growth forecasts for AI servers and GPUs.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207000000-474": {
+   "title": "GOP lawmakers turn up pressure on Lutnick to answer on China chip exports",
+   "crawl_time": "2026-12-07 00:00:00+00:00",
+   "summary": "Lawmakers are scrutinizing US Commerce Secretary Lutnick over export control enforcement after clearances allowed advanced Nvidia AI chips into China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207013000-27": {
+   "title": "How is the Canadian economy doing?",
+   "crawl_time": "2026-12-07 01:30:00+00:00",
+   "summary": "Donald Trump has threatened to raise U.S. tariffs on Canadian automotive imports from 25 percent to 50 percent starting January 1, 2027.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207014500-400": {
+   "title": "Malaysia to diversify investment sources amid potential US chip curbs, says economy minister",
+   "crawl_time": "2026-12-07 01:45:00+00:00",
+   "summary": "Malaysia aims to diversify investments as the US considers export curbs on advanced AI semiconductor chips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207014500-682": {
+   "title": "Malaysia, Singapore share notes on US trade policies",
+   "crawl_time": "2026-12-07 01:45:00+00:00",
+   "summary": "Malaysia and Singapore coordinate strategies following US proposed tariffs of 20% to 40% and tighter export controls on advanced AI chips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207031500-404": {
+   "title": "Taiwan AI server makers pause shipments to 5 markets, but deny Nvidia ordered it",
+   "crawl_time": "2026-12-07 03:15:00+00:00",
+   "summary": "Taiwanese AI server makers paused shipments to five countries following new US export licensing rules taking effect on November 19.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207051500-559": {
+   "title": "Malaysia, Singapore weigh joint response to US chip curbs as Thai data center projects face risk",
+   "crawl_time": "2026-12-07 05:15:00+00:00",
+   "summary": "Malaysia and Singapore weigh joint responses to US semiconductor export controls affecting data center projects in the region.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207053000-100": {
+   "title": "INTERVIEW | 'India should take time to negotiate balanced trade deal with US': FICCI president Vijay Sankar",
+   "crawl_time": "2026-12-07 05:30:00+00:00",
+   "summary": "FICCI's president discusses India's negotiation strategy regarding proposed US Section 301 tariffs linked to allegations of Chinese input subsidies.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207060000-270": {
+   "title": "China is eating into India's textile market share in America. Can Trump's tariffs turn the tables?",
+   "crawl_time": "2026-12-07 06:00:00+00:00",
+   "summary": "Proposed US Section 301 tariffs could impose levies of up to 25% on India, 40% on China, and 35% on Vietnam.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207061500-152": {
+   "title": "US President Trump's 300% tariff threat piles pressure on Samsung, SK hynix \u2013 Asia News Network",
+   "crawl_time": "2026-12-07 06:15:00+00:00",
+   "summary": "Trump threatened tariffs up to 300% on firms not manufacturing in the US following USTR Section 301 findings against South Korea.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207071500-226": {
+   "title": "Taiwan Stock Market Crashes 5% As Nvidia Reviews Chip Shipments Over US Regulatory Compliance",
+   "crawl_time": "2026-12-07 07:15:00+00:00",
+   "summary": "Nvidia is reviewing semiconductor shipments in Taiwan for compliance with US regulations, impacting Taiwan's stock market.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207091500-252": {
+   "title": "Trade minister expects US to honor 15% tariff deal",
+   "crawl_time": "2026-12-07 09:15:00+00:00",
+   "summary": "South Korea expects the US to maintain an agreed 15% tariff rate despite a proposed Section 301 tariff increase to 25%.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207101500-258": {
+   "title": "Proposed US curbs force rethink of China biotech deals",
+   "crawl_time": "2026-12-07 10:15:00+00:00",
+   "summary": "Proposed US curbs on outbound biotech investments and Chinese export controls on biopharma technologies disrupt cross-border biotechnology deals.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207113000-969": {
+   "title": "Taiwan says it is working with U.S. on suspect AI server exports",
+   "crawl_time": "2026-12-07 11:30:00+00:00",
+   "summary": "Taiwan is cooperating with the US to investigate suspect AI server exports and potential export control circumvention into China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207114500-164": {
+   "title": "Nvidia flags control failures, export review as it delays SEC filing",
+   "crawl_time": "2026-12-07 11:45:00+00:00",
+   "summary": "Nvidia delayed SEC filings amid an investigation into potential US export-control violations and re-evaluated product shipments in Taiwan.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207131500-659": {
+   "title": "Over 300 Shell Companies Moved $104 Million in Sanctioned NVIDIA Chips to Russia, Customs Data Shows",
+   "crawl_time": "2026-12-07 13:15:00+00:00",
+   "summary": "Customs data shows over 300 intermediaries helped move $104 million in advanced NVIDIA AI chips to Russia, circumventing US and EU export controls.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207131500-800": {
+   "title": "At Least 300 Companies Used Single Shipments To Smuggle $108M in NVIDIA Chips Into Russian Weapons",
+   "crawl_time": "2026-12-07 13:15:00+00:00",
+   "summary": "An investigation found hundreds of intermediary companies smuggled over $108 million in export-restricted NVIDIA chips into Russia despite sanctions.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207133000-554": {
+   "title": "Erdo\u011fan's US visit could advance F-35 talks: Reports",
+   "crawl_time": "2026-12-07 13:30:00+00:00",
+   "summary": "Erdogan and Trump may negotiate Turkey's return to the F-35 program and lifting CAATSA arms sanctions during an upcoming meeting.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207134500-332": {
+   "title": "Jensen Huang Transcript: Smuggling Not Disputed, Megaspeed GPUs Unknown; Nvidia Flags Control Flaws",
+   "crawl_time": "2026-12-07 13:45:00+00:00",
+   "summary": "Nvidia faces US congressional scrutiny and internal investigations regarding compliance and potential smuggling under US export controls on advanced AI chips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207134500-667": {
+   "title": "Yle Finds 300-Plus Middlemen Shipped Nvidia Parts to Russia; Most Sit on No US or EU Sanctions List",
+   "crawl_time": "2026-12-07 13:45:00+00:00",
+   "summary": "An investigation found hundreds of intermediary firms funneled over \u20ac100 million of Nvidia components into Russia, evading Western sanctions and export controls.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207164500-247": {
+   "title": "Trump's January 1 Tariff Bomb Splits Canada's Carmakers, As Stellantis Warns Windsor's Third Shift Could Vanish",
+   "crawl_time": "2026-12-07 16:45:00+00:00",
+   "summary": "Canadian automakers split over negotiations with Washington as Trump's threatened 50 percent tariff on Canadian-built cars approaches a January 1 deadline.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207170000-741": {
+   "title": "Trump Canada Tariffs: Why U.S. Tourism Could Pay the Price",
+   "crawl_time": "2026-12-07 17:00:00+00:00",
+   "summary": "Proposed or threatened U.S. tariffs of up to 50% on Canadian goods risk reducing Canadian travel and tourism spending in the U.S.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207171500-1155": {
+   "title": "Commerce Finalizes Canadian Mushroom Duty Rates",
+   "crawl_time": "2026-12-07 17:15:00+00:00",
+   "summary": "The US Commerce Department finalized antidumping and countervailing duty rates on imports of Canadian fresh mushrooms.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207184500-1101": {
+   "title": "Solidigm Drops $45 Billion New York NAND Plant as US Export Licenses for China Fab Stall",
+   "crawl_time": "2026-12-07 18:45:00+00:00",
+   "summary": "Solidigm dropped plans for a $45 billion New York plant as US export licenses for chipmaking equipment bound for China stalled.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207184500-1348": {
+   "title": "Rock'n'Rollercoaster Music: India needs artfulness, ambiguity in its BTA dealings with Trump-tariffing US",
+   "crawl_time": "2026-12-07 18:45:00+00:00",
+   "summary": "USTR announced Section 301 findings imposing a 25% tariff on Indian manufactured goods, potentially reduced to 17% under a bilateral trade agreement.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207184500-1376": {
+   "title": "Nvidia Taiwan Shipments Under Compliance Review, SEC Notice Says; ASUS, Compal Deny Shipment Halt",
+   "crawl_time": "2026-12-07 18:45:00+00:00",
+   "summary": "Nvidia is reviewing Taiwan shipments for compliance with US BIS export controls targeting advanced chips shipped to multiple destinations.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207191500-449": {
+   "title": "Nvidia's Jensen Huang's week on Capitol Hill raises questions for AMD",
+   "crawl_time": "2026-12-07 19:15:00+00:00",
+   "summary": "U.S. scrutiny of Nvidia's export control compliance has expanded to AMD, highlighting the impact of restrictions and licensing requirements on China chip sales.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261207204500-676": {
+   "title": "U.S. Lumber Coalition: The United States Must Not Concede to Canada's Undue Demands on Softwood Lumber",
+   "crawl_time": "2026-12-07 20:45:00+00:00",
+   "summary": "The U.S. Lumber Coalition urged USTR to reject Canada's demands to remove Section 232 tariffs and AD/CVD duties on Canadian softwood lumber.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208000000-741": {
+   "title": "Retailers Face Earnings Risks Amid Proposed 2027 Tariffs",
+   "crawl_time": "2026-12-08 00:00:00+00:00",
+   "summary": "USTR proposed tariffs between 15% and 35% on 14 economies, with rates up to 40% on China, posing earnings risks for retailers.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208003000-777": {
+   "title": "Nvidia lawyer's testimony contradicts CEO Jensen Huang's account of Megaspeed chip ban",
+   "crawl_time": "2026-12-08 00:30:00+00:00",
+   "summary": "Congressional testimony revealed conflicting accounts from Nvidia executives regarding internal enforcement of US export controls barring chip sales diverted to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208053000-237": {
+   "title": "US trade deal: Tread cautiously - The HinduBusinessLine",
+   "crawl_time": "2026-12-08 05:30:00+00:00",
+   "summary": "The US threatened 25 percent tariffs on all Indian merchandise exports under Section 301, pressuring India in ongoing bilateral trade negotiations.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208053000-358": {
+   "title": "Howard Lutnick's Nvidia Testimony: Lawmakers Seek Answers on Chip Diversion to China",
+   "crawl_time": "2026-12-08 05:30:00+00:00",
+   "summary": "US lawmakers are probing Commerce Secretary Lutnick over delays in blacklisting Singapore's Megaspeed for diverting Nvidia chips to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208071500-230": {
+   "title": "China's Export Surge Puts Thailand Between Tariff Advantage and Import Pressure \u2013 Thailand Business News",
+   "crawl_time": "2026-12-08 07:15:00+00:00",
+   "summary": "Washington proposes revamped Section 301 tariffs, proposing weighted duties of 33.6% to 36.4% on imports from China and impacting regional trade flows.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208071500-664": {
+   "title": "Clued-in |\u00a0America's tech blockade is backfiring - People's Daily Online",
+   "crawl_time": "2026-12-08 07:15:00+00:00",
+   "summary": "An opinion piece reports on US export controls on AI chips to China, detailing impacts on Nvidia shipments and Chinese domestic substitution.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208080000-117": {
+   "title": "US policy is creating headaches for Korean chipmakers at every turn",
+   "crawl_time": "2026-12-08 08:00:00+00:00",
+   "summary": "The US pressures Korean chipmakers through export controls on equipment to China and threats of tariffs up to 300% or Section 301 duties.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208121500-287": {
+   "title": "Lula Signs Loan Law for Tariff-Hit Firms",
+   "crawl_time": "2026-12-08 12:15:00+00:00",
+   "summary": "Brazilian President Lula signed Law 15.576 into statute, providing export credit facilities for companies affected by trade shocks and foreign tariffs.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261208123000-856": {
+   "title": "Nvidia chip sellers target U.S. data center deals as China curbs hit",
+   "crawl_time": "2026-12-08 12:30:00+00:00",
+   "summary": "U.S. export controls on advanced AI chips prompt suppliers to prioritize domestic buyers to avoid stringent foreign compliance procedures.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208143000-1025": {
+   "title": "Big Pharma warns of impact from proposed US curbs on China biotech deals",
+   "crawl_time": "2026-12-08 14:30:00+00:00",
+   "summary": "Major drugmakers warned the US Treasury about proposed restrictions barring American equity investments and joint ventures in Chinese biotechnology.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208144500-340": {
+   "title": "After US crackdown on Nvidia chip smuggling through Southeast Asia, smugglers reportedly turn to Europe; as some high-end chips now cost\u2026",
+   "crawl_time": "2026-12-08 14:45:00+00:00",
+   "summary": "Smugglers are reportedly routing Nvidia AI chips through Europe to China to bypass tightened US export control scrutiny in Southeast Asia.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208153000-1395": {
+   "title": "U.S. Adds Baranskyi-Linked Entities, Two Vessels to Iran Sanctions List",
+   "crawl_time": "2026-12-08 15:30:00+00:00",
+   "summary": "The US Treasury designated a shipping network, companies, and two vessels targeting Iranian oil trade under sanctions authorities.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208154500-1151": {
+   "title": "Dozens of individuals, entities added to US list of Iran-related sanctions",
+   "crawl_time": "2026-12-08 15:45:00+00:00",
+   "summary": "The US sanctioned an international shipping network and blocked tanker vessels involved in transporting Iranian oil and petrochemicals.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208170000-126": {
+   "title": "Trump's Tariff Clock Is Ticking: Canada Races For A Doral G20 Auto Deal As Toyota Says Ontario-Built RAV4s Now Lose Money",
+   "crawl_time": "2026-12-08 17:00:00+00:00",
+   "summary": "Canada and the US are negotiating a deal before the G20 summit to ease tariffs on autos, steel, aluminum, and lumber.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208171500-610": {
+   "title": "PODCAST: Moe pushes for trade deal as U.S. industry resists tariff relief",
+   "crawl_time": "2026-12-08 17:15:00+00:00",
+   "summary": "Ottawa launched an anti-dumping probe into Chinese power cables, updated its steel remission list, and faced industry demands regarding Chinese EV quotas.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261208171500-941": {
+   "title": "Chinese CEO diverted Nvidia AI chips to China, US indictment alleges",
+   "crawl_time": "2026-12-08 17:15:00+00:00",
+   "summary": "The US Justice Department indicted a Chinese executive for conspiring to divert servers containing advanced Nvidia AI chips to China in violation of export controls.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208180000-504": {
+   "title": "Trump administration moves to cut military ties with Canada as 50% auto tariffs loom",
+   "crawl_time": "2026-12-08 18:00:00+00:00",
+   "summary": "The US has threatened 50% tariffs on Canadian autos and auto parts, with bilateral trade talks currently stalled.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208183000-369": {
+   "title": "Justice Department indicts Chinese executive in Nvidia chip smuggling case",
+   "crawl_time": "2026-12-08 18:30:00+00:00",
+   "summary": "The US Justice Department unsealed an indictment charging individuals with smuggling $2.5 billion in Nvidia chip servers to China, violating export controls.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208184500-342": {
+   "title": "CFIB Calls For More Support For Small Businesses - Canadian Manufacturing",
+   "crawl_time": "2026-12-08 18:45:00+00:00",
+   "summary": "CFIB reports significant trade war impacts on Canadian small businesses from US Section 338 tariffs and Canadian counter-tariffs, urging expanded relief.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208184500-448": {
+   "title": "Nvidia: US Justice Department accuses executive of diverting chips to China for Megaspeed",
+   "crawl_time": "2026-12-08 18:45:00+00:00",
+   "summary": "The US Justice Department unsealed an indictment charging an executive with conspiring to divert restricted Nvidia AI chips and servers to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208190000-241": {
+   "title": "These Tariffs Support America's Backbone.",
+   "crawl_time": "2026-12-08 19:00:00+00:00",
+   "summary": "The USW union president advocates maintaining US Section 232 steel tariffs, citing industry and employment benefits since their 2018 implementation.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208191500-1652": {
+   "title": "Proposed U.S. tariffs could affect glass and machinery imports",
+   "crawl_time": "2026-12-08 19:15:00+00:00",
+   "summary": "USTR proposed Section 301 tariffs of up to 20% on Chinese goods and 15% on EU goods, impacting glass and machinery imports.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208191500-229": {
+   "title": "The question Nvidia was built not to ask",
+   "crawl_time": "2026-12-08 19:15:00+00:00",
+   "summary": "Nvidia acknowledges AI chip smuggling to China amid ongoing US export controls and scrutiny over supply chain diversion via Southeast Asia.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208193000-1202": {
+   "title": "US tightens AI chip export controls, pressuring Southeast Asia air freight in 2027",
+   "crawl_time": "2026-12-08 19:30:00+00:00",
+   "summary": "The US has announced new chip export controls to prevent Chinese firms from accessing advanced computing power via Southeast Asian data centers.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208194500-377": {
+   "title": "China Exec Joined Illegal Nvidia Tech Export Plot, Feds Say",
+   "crawl_time": "2026-12-08 19:45:00+00:00",
+   "summary": "A Chinese executive was indicted in the US for allegedly conspiring to illegally export $2.5 billion in Nvidia-powered servers to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208201500-765": {
+   "title": "Nvidia chip sellers prioritise US buyers amid tightening China restrictions",
+   "crawl_time": "2026-12-08 20:15:00+00:00",
+   "summary": "Nvidia chip sellers prioritize US buyers following new US Department of Commerce export controls restricting remote access to advanced chips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208221500-1008": {
+   "title": "Nvidia Executives Give Conflicting Accounts of Megaspeed Sales Halt",
+   "crawl_time": "2026-12-08 22:15:00+00:00",
+   "summary": "Nvidia executives provided conflicting testimony regarding the halt of GPU shipments to Megaspeed amid U.S. export control enforcement actions.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261208223000-104": {
+   "title": "SA to engage US on steel, aluminium tariffs",
+   "crawl_time": "2026-12-08 22:30:00+00:00",
+   "summary": "South Africa is engaging with the US over Donald Trump's decision to impose global tariffs on steel and aluminium.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209000000-1091": {
+   "title": "US eases Syria export controls on anniversary of Assad's fall - AL-MONITOR: The Middle East\u02bcs leading independent news source since 2012",
+   "crawl_time": "2026-12-09 00:00:00+00:00",
+   "summary": "The US Commerce Department eased export controls on Syria by removing it from the restrictive E:1 country group for dual-use goods and technology.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209010000-816": {
+   "title": "US Sen. Kim criticizes Trump's trade policy toward S. Korea, calls for stronger partnership",
+   "crawl_time": "2026-12-09 01:00:00+00:00",
+   "summary": "US Senator Andy Kim criticized the Trump administration's unilateral trade policies following USTR's announcement of new Section 301 tariffs targeting South Korea.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209010000-847": {
+   "title": "Govt. seeks to maintain balance in trade ties with US amid uncertainties: finance minister",
+   "crawl_time": "2026-12-09 01:00:00+00:00",
+   "summary": "South Korea responds to the US Trade Representative's announcement of new Section 301 tariffs targeting alleged excess manufacturing capacity across 16 economies.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209014500-13": {
+   "title": "Carmakers in Mexico Seek 15% US Car Tariff",
+   "crawl_time": "2026-12-09 01:45:00+00:00",
+   "summary": "Mexican automakers are pushing for US Section 232 tariffs on Mexican cars to be lowered from 25% to 15% amid bilateral negotiations.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209021500-511": {
+   "title": "US indictment: Chinese CEO working on behalf of Megaspeed diverted Nvidia AI chips to China",
+   "crawl_time": "2026-12-09 02:15:00+00:00",
+   "summary": "The US Justice Department indicted a Chinese executive for allegedly conspiring to evade export controls by diverting Nvidia AI chips to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209023000-504": {
+   "title": "Chinese CEO working on behalf of Megaspeed diverted Nvidia AI chips to China, US indictment alleges - The Business Journal U.S. indictment alleges Megaspeed helped divert Nvidia AI chips to China",
+   "crawl_time": "2026-12-09 02:30:00+00:00",
+   "summary": "The US Justice Department unsealed an indictment charging a Chinese executive with conspiring to illegally divert advanced Nvidia AI chips and servers to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209023000-975": {
+   "title": "South Korean trade minister says US chip investment decisions should be left to firms",
+   "crawl_time": "2026-12-09 02:30:00+00:00",
+   "summary": "South Korea discusses US semiconductor investments alongside a proposed 15% US tariff cap and ongoing bilateral trade deal commitments.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209030000-713": {
+   "title": "U.S. Sheep Industry Seeks Trade Relief From Lamb Imports",
+   "crawl_time": "2026-12-09 03:00:00+00:00",
+   "summary": "The U.S. sheep industry proposed Section 201 tariffs and tariff-rate quotas on lamb imports to the ITC.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209033000-218": {
+   "title": "US Sen. Andy Kim criticizes Trump's trade policy toward Korea, calls for stronger partnership",
+   "crawl_time": "2026-12-09 03:30:00+00:00",
+   "summary": "U.S. Senator Andy Kim criticized the administration's trade policy toward South Korea, including Section 301 investigations and tariffs, calling for stronger bilateral cooperation.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261209033000-62": {
+   "title": "U.S. Plan to Expand Investment Curbs to Biotech Raises Drug Development Concerns",
+   "crawl_time": "2026-12-09 03:30:00+00:00",
+   "summary": "The US Treasury proposed expanding outbound investment curbs to Chinese biotechnology companies developing biological systems and pharmaceutical ingredients.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209040000-438": {
+   "title": "US Commerce Department eases export controls on Syria",
+   "crawl_time": "2026-12-09 04:00:00+00:00",
+   "summary": "The US Commerce Department issued a final rule easing export controls on Syria, moving it to Country Group B.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209040000-680": {
+   "title": "Megaspeed diverted Nvidia AI chips to China, US indictment alleges",
+   "crawl_time": "2026-12-09 04:00:00+00:00",
+   "summary": "A US indictment accuses executives of conspiring to evade export controls by diverting Nvidia AI chip servers to China via Megaspeed.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209061500-679": {
+   "title": "Indictment: Chinese CEO and Megaspeed Accused of Diverting Nvidia AI Chips to China, ETTelecom",
+   "crawl_time": "2026-12-09 06:15:00+00:00",
+   "summary": "The US Justice Department unsealed an indictment charging a Chinese executive with illegally diverting Nvidia AI chips to China in violation of export controls.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209063000-490": {
+   "title": "Brazil Expects to Fend Off New US Tariffs",
+   "crawl_time": "2026-12-09 06:30:00+00:00",
+   "summary": "Brazil is preparing to contest a U.S. Section 301 proposal to impose tariffs on finished aircraft and modify sugar import duties.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209073000-622": {
+   "title": "Nvidia AI Chips: New Smuggling Routes Unveiled - Pragativadi I Latest Odisha News in English I Breaking News",
+   "crawl_time": "2026-12-09 07:30:00+00:00",
+   "summary": "Tighter US export controls on Nvidia AI chips prompted new smuggling routes via Europe into China, surging Chinese prices as enforcement expands.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209074500-582": {
+   "title": "Vietnam fast-tracks $920 million Trump Tower in Hanoi as U.S. tariff talks continue",
+   "crawl_time": "2026-12-09 07:45:00+00:00",
+   "summary": "The US proposed tariffs of up to 35% on Vietnamese goods citing excess capacity, prompting trade deal negotiations as Vietnam fast-tracks investment projects.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209090000-593": {
+   "title": "Houthis strike Riyadh's Kingdom Tower, UAE secures $43bn in water pledges and US eases Syrian export controls",
+   "crawl_time": "2026-12-09 09:00:00+00:00",
+   "summary": "The US Commerce Department has eased export controls on Syria, allowing greater access to American goods and technology.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209100000-315": {
+   "title": "US Charges Chinese CEO in Megaspeed Nvidia Chip Smuggling Plot as Texts About Beautiful Boss Surface in Case",
+   "crawl_time": "2026-12-09 10:00:00+00:00",
+   "summary": "US federal prosecutors charged a Chinese executive with conspiring to evade US export controls by smuggling Nvidia AI chips to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209100000-56": {
+   "title": "US Charges Chinese CEO in Megaspeed Nvidia Chip Smuggling",
+   "crawl_time": "2026-12-09 10:00:00+00:00",
+   "summary": "US prosecutors charged a Chinese executive with conspiring to smuggle over $2.5 billion of advanced Nvidia AI servers to China via Singapore.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209101500-839": {
+   "title": "China Turns To Europe For Nvidia AI Chips As US Export Restrictions Tighten",
+   "crawl_time": "2026-12-09 10:15:00+00:00",
+   "summary": "Chinese smugglers turn to Europe for Nvidia AI chips as tightened US export controls and Chinese import curbs restrict supply.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209111500-388": {
+   "title": "Indictment says Megaspeed helped smuggle Nvidia chips to China",
+   "crawl_time": "2026-12-09 11:15:00+00:00",
+   "summary": "US prosecutors unsealed an indictment charging an executive with smuggling advanced Nvidia AI chips to China in violation of US export controls.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209111500-892": {
+   "title": "Lutnick's Commerce Dept. has been letting Chinese companies use Nvidia chips on U.S. soil all along",
+   "crawl_time": "2026-12-09 11:15:00+00:00",
+   "summary": "US Commerce BIS export control rules restrict foreign data center access and require licenses for Southeast Asia, but leave domestic remote-access open.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209113000-298": {
+   "title": "US licensing rules for Nvidia chips unlikely to affect Malaysia in short term \u2013 Zafrul",
+   "crawl_time": "2026-12-09 11:30:00+00:00",
+   "summary": "Malaysia expects US licensing rules for Nvidia chips to have minimal short-term impact on its semiconductor industry as officials assess long-term effects.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209113000-821": {
+   "title": "Who Is Sam Shao? The Executive Accused Of Helping Get Restricted Nvidia Technology To China",
+   "crawl_time": "2026-12-09 11:30:00+00:00",
+   "summary": "US prosecutors indicted Chinese executive Sam Shao for allegedly evading US export controls to divert $2.5 billion in Nvidia-powered AI servers to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209114500-341": {
+   "title": "Department of Commerce sets duties on Asian plywood",
+   "crawl_time": "2026-12-09 11:45:00+00:00",
+   "summary": "The US Department of Commerce concluded its investigation and set duties on hardwood plywood imports from China, Indonesia, and Vietnam.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209114500-921": {
+   "title": "Arab News | US eases Syria export controls, widening access to commercial goods",
+   "crawl_time": "2026-12-09 11:45:00+00:00",
+   "summary": "The US eased export controls on Syria, expanding access to commercial goods.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209114500-924": {
+   "title": "Syria welcomes US decision to ease export restrictions",
+   "crawl_time": "2026-12-09 11:45:00+00:00",
+   "summary": "The US Department of Commerce eased export controls on Syria, reclassifying it under Country Group B and facilitating EAR99 exports.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209114500-946": {
+   "title": "Chinese CEO Linked With Chinese Military Charged By US In Fresh NVIDIA Chip Smuggling Case That Also Involves Alice Huang's Megaspeed",
+   "crawl_time": "2026-12-09 11:45:00+00:00",
+   "summary": "The US Justice Department charged another suspect in an alleged scheme smuggling restricted NVIDIA AI chips and servers to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209120000-1264": {
+   "title": "Syria welcomes US decision to ease export controls",
+   "crawl_time": "2026-12-09 12:00:00+00:00",
+   "summary": "Syria welcomed a decision by the United States to ease export controls under the US Export Administration Regulations.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209121500-485": {
+   "title": "T\u00fcrkiye says US sent 'positive' signals on F-35 jets",
+   "crawl_time": "2026-12-09 12:15:00+00:00",
+   "summary": "The US and Turkey are discussing lifting CAATSA sanctions and allowing Turkey to rejoin the F-35 fighter jet program.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209150000-494": {
+   "title": "US Section 301 Tariffs Compel Singapore to Make Costly Decisions \u2013 Thailand Business News",
+   "crawl_time": "2026-12-09 15:00:00+00:00",
+   "summary": "The US is negotiating potential Section 301 tariffs of 10% to 20% on Singapore over excess capacity concerns.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209161500-984": {
+   "title": "Trump's G20 Deadline: U.S. and Canada Race to Cut Auto Tariff Deal Before Jan. 1 Hike to 50%",
+   "crawl_time": "2026-12-09 16:15:00+00:00",
+   "summary": "The US and Canada are negotiating an interim deal to ease US tariffs on autos, steel, aluminum, and lumber.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209174500-767": {
+   "title": "ASEAN: Navigating our future together",
+   "crawl_time": "2026-12-09 17:45:00+00:00",
+   "summary": "An opinion piece summarizes high-level outcomes of the ASEAN Summit, including declarations on critical minerals, digital economy, and energy security.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261209193000-695": {
+   "title": "Vietnam fast-tracks Trump Tower as it seeks trade deal",
+   "crawl_time": "2026-12-09 19:30:00+00:00",
+   "summary": "Vietnam is negotiating a trade deal and expediting a Trump Tower project after the US proposed tariffs of up to 35% on Vietnamese goods.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209194500-1941": {
+   "title": "Shoppers Paid the Tariffs; Executives Get the Refunds",
+   "crawl_time": "2026-12-09 19:45:00+00:00",
+   "summary": "The US Supreme Court struck down emergency-power tariffs, leading to an estimated $166 billion in duty refunds to corporate importers.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209203000-78": {
+   "title": "US eases export controls on Syria to boost trade relations",
+   "crawl_time": "2026-12-09 20:30:00+00:00",
+   "summary": "The US Department of Commerce eased export controls on Syria, removing export license requirements for items not on the Commerce Control List.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209213000-763": {
+   "title": "US final rule ends comprehensive export restrictions on Syria",
+   "crawl_time": "2026-12-09 21:30:00+00:00",
+   "summary": "The US Department of Commerce issued a final rule easing comprehensive export controls and licensing requirements on exports and re-exports to Syria.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261209231500-237": {
+   "title": "White House official cops to Trump policy backfire on live TV",
+   "crawl_time": "2026-12-09 23:15:00+00:00",
+   "summary": "The US is threatening 50 percent tariffs on Canadian autos and auto parts in January while implementing new tariffs on microchips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210001500-733": {
+   "title": "Roombas are Doomed in New York State as Ban Looms",
+   "crawl_time": "2026-12-10 00:15:00+00:00",
+   "summary": "The US is expected to implement import restrictions on certain robotic products imported from China, potentially affecting robot vacuums.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210034500-879": {
+   "title": "Canada-U.S. trade: Hoekstra sees higher auto tariffs ahead",
+   "crawl_time": "2026-12-10 03:45:00+00:00",
+   "summary": "The US Ambassador to Canada warned that tariffs on Canadian autos and parts will likely rise to 50 percent in January absent a trade deal.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210041500-224": {
+   "title": "Nvidia quietly rewrites China warnings as chip smuggling draws scrutiny",
+   "crawl_time": "2026-12-10 04:15:00+00:00",
+   "summary": "Nvidia rewrote SEC risk disclosures to address chip smuggling, diversion risks, and expanding US export controls on advanced semiconductors.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210041500-31": {
+   "title": "Chinese Tech Is Trying to Access Nvidia Chips in America to Skirt Export Controls",
+   "crawl_time": "2026-12-10 04:15:00+00:00",
+   "summary": "Chinese firms seek to access Nvidia AI chips via US data centers following tighter US export controls targeting overseas remote access and smuggling.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210041500-583": {
+   "title": "SMM Analysis | US Section 232 Duties Could Raise Solar Cell and Module Costs",
+   "crawl_time": "2026-12-10 04:15:00+00:00",
+   "summary": "The US implemented Section 232 measures including minimum import prices and a 15% tariff on imported solar cells, modules, and components.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210050000-400": {
+   "title": "US Removes Syria, Led by Former Al-Qaeda Commander, From Arms Embargo List",
+   "crawl_time": "2026-12-10 05:00:00+00:00",
+   "summary": "The US Commerce Department removed Syria from its arms-embargoed countries list and moved it to Country Group B, easing export restrictions.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210074500-4": {
+   "title": "Damascus Welcomes Final US Rule to Ease Export Controls on Syria",
+   "crawl_time": "2026-12-10 07:45:00+00:00",
+   "summary": "Damascus welcomed a final US rule easing export controls on Syria.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210103000-628": {
+   "title": "The AI chip war: who is restricted, where compute is going, and how China is answering",
+   "crawl_time": "2026-12-10 10:30:00+00:00",
+   "summary": "The US revised export controls on advanced AI chips and computing power, expanding licensing requirements across 50 countries including China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210110000-219": {
+   "title": "China deepens opening-up after 25 years in WTO, with average import tariffs reduced sharply to 7.3%",
+   "crawl_time": "2026-12-10 11:00:00+00:00",
+   "summary": "China marked 25 years in the WTO, noting tariff reductions to 7.3 percent and the official entry into force of the China-ASEAN FTA 3.0 upgrade.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261210140000-727": {
+   "title": "Bangkok Post - Thailand, Southeast Asia's data centre boom hits wall amid US curbs on China's chip access",
+   "crawl_time": "2026-12-10 14:00:00+00:00",
+   "summary": "Southeast Asian data centre projects are being paused following new US export controls restricting Chinese firms' remote access to advanced AI chips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210153000-1326": {
+   "title": "Is the North American Trade Pact Ending?",
+   "crawl_time": "2026-12-10 15:30:00+00:00",
+   "summary": "Following the US refusal to extend USMCA in July 2026, the pact enters annual reviews while several US tariffs remain in force.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210154500-1304": {
+   "title": "Trump's Man in Ottawa Says 50% Canadian Auto Tariffs Are a 'High Probability' for January",
+   "crawl_time": "2026-12-10 15:45:00+00:00",
+   "summary": "The US ambassador to Canada signaled a high probability that US tariffs on Canadian vehicles and auto parts will rise to 50% in January.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210184500-245": {
+   "title": "Bureau of Industry and Security Issued Rule Addressing Semiconduc",
+   "crawl_time": "2026-12-10 18:45:00+00:00",
+   "summary": "The US BIS issued an interim final rule tightening export controls and licensing on advanced semiconductors, targeting remote access and diversion destinations.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210184500-300": {
+   "title": "Trump confirms Erdo\u011fan talks, backs S-400 sanctions waiver",
+   "crawl_time": "2026-12-10 18:45:00+00:00",
+   "summary": "U.S. President Trump indicated support for granting sanctions waivers to countries purchasing Turkey's Russian-made S-400 air defense systems.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210194500-14": {
+   "title": "Nvidia CEO faces questions over AI chip exports to China",
+   "crawl_time": "2026-12-10 19:45:00+00:00",
+   "summary": "US lawmakers and the DOJ are investigating Nvidia and alleged circumvention of export controls on AI chips to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210194500-280": {
+   "title": "Trump says Iraq could buy T\u00fcrkiye's S-400 air defense systems",
+   "crawl_time": "2026-12-10 19:45:00+00:00",
+   "summary": "President Trump stated he is reviewing possible sanctions waivers if Iraq purchases Turkey's S-400 systems to facilitate Turkey's F-35 re-entry.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261210201500-240": {
+   "title": "Lifting U.S. export restrictions to boost Syria's aviation",
+   "crawl_time": "2026-12-10 20:15:00+00:00",
+   "summary": "Syrian aviation authorities welcomed the lifting of US export restrictions, which allows the import of aircraft spare parts, technology, and equipment.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210203000-881": {
+   "title": "Mexico's Carmakers Wave The White Flag On Trump's Tariffs - Now They Just Want The 15% Deal Japan And Europe Got",
+   "crawl_time": "2026-12-10 20:30:00+00:00",
+   "summary": "Mexican automakers are pushing for a 15% rate on US Section 232 vehicle tariffs rather than the current 25% tariff.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210204500-1360": {
+   "title": "Department of Treasury Proposes Regulations Implementing COINS Ac",
+   "crawl_time": "2026-12-10 20:45:00+00:00",
+   "summary": "The US Treasury proposed regulations under the COINS Act restricting outbound investments into China across semiconductors, AI, quantum tech, and biotechnology.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261210233000-577": {
+   "title": "How Vietnam's $920 Million Trump Tower Is Wrapped Up In U.S. Tariff Talks",
+   "crawl_time": "2026-12-10 23:30:00+00:00",
+   "summary": "Vietnam is reportedly fast-tracking a Trump Tower project in Hanoi to avert proposed US tariffs of up to 35% on Vietnamese goods.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211003000-128": {
+   "title": "What to Buy for Your Home Before Tariffs Drive Up Prices in 2027",
+   "crawl_time": "2026-12-11 00:30:00+00:00",
+   "summary": "The US proposed Section 301 tariffs of 15% to 35% on 14 economies alongside scheduled furniture tariffs.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211004500-720": {
+   "title": "AI Tariff Exemptions Hinder Trump's Efforts to Cut Trade Deficit",
+   "crawl_time": "2026-12-11 00:45:00+00:00",
+   "summary": "USTR proposed new tariffs of up to 20% on 14 economies targeting excess manufacturing capacity, while AI goods remain exempt.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211020000-970": {
+   "title": "Costco says it's using tariff refunds to cut prices on steaks and coffee, but the benefits could be running out",
+   "crawl_time": "2026-12-11 02:00:00+00:00",
+   "summary": "Costco received $489 million in tariff refunds after the Supreme Court struck down Trump's emergency-powers tariffs, passing savings to consumers.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211034500-771": {
+   "title": "Windsor reacts to proposed U.S. auto tariffs",
+   "crawl_time": "2026-12-11 03:45:00+00:00",
+   "summary": "The US maintains threats to raise automotive tariffs on Canadian vehicles and parts to 50 percent in January unless a trade deal is reached.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211051500-396": {
+   "title": "Uncertainty remains over U.S. tariff talks: Mexican economy minister-Xinhua",
+   "crawl_time": "2026-12-11 05:15:00+00:00",
+   "summary": "Mexico is negotiating with the US to reduce Section 232 tariffs on steel, aluminum, and automotive products amid broader trade talks.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211051500-45": {
+   "title": "As the U.S. Tightens AI Chip Export Licensing, China Accelerates Its Domestic Computing Foundation",
+   "crawl_time": "2026-12-11 05:15:00+00:00",
+   "summary": "The US BIS issued an interim final rule restricting remote access to advanced semiconductors and tightening export licensing for AI chips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211053000-293": {
+   "title": "Uncertainty remains over U.S. tariff talks: Mexican economy minister",
+   "crawl_time": "2026-12-11 05:30:00+00:00",
+   "summary": "Mexico and the US are negotiating USMCA review terms alongside Mexico's efforts to reduce US Section 232 tariffs on steel, aluminum, and autos.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211080000-176": {
+   "title": "George Bogden at Copper Summit 2026: CBP, Tariffs, and a Tougher Enforcement Climate",
+   "crawl_time": "2026-12-11 08:00:00+00:00",
+   "summary": "Panelists at Copper Summit 2026 discussed heightened US CBP customs enforcement, tariffs, transshipment risks, and fraud task force actions.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261211081500-274": {
+   "title": "Cooperation potential seen for G20 summit",
+   "crawl_time": "2026-12-11 08:15:00+00:00",
+   "summary": "Experts anticipate G20 cooperation on technology and food trade, amid discussions of global trade growth and protectionist challenges.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261211141500-698": {
+   "title": "US lamb groups press for four more years of import tariffs \u2014 The Sheep Site",
+   "crawl_time": "2026-12-11 14:15:00+00:00",
+   "summary": "US lamb industry groups have urged the USITC to recommend four more years of tariffs on imported lamb.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211150000-884": {
+   "title": "South Africa Pitches LNG and Mineral Deals to Thaw U.S. Relations",
+   "crawl_time": "2026-12-11 15:00:00+00:00",
+   "summary": "South Africa's ambassador pitched a minerals and LNG purchase deal to the US to avoid AGOA removal and repair relations.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211151500-71": {
+   "title": "Bets on Trump tariff U-turn slash cost of aluminium for US buyers",
+   "crawl_time": "2026-12-11 15:15:00+00:00",
+   "summary": "Expectations that the US may halve or eliminate 50% tariffs on Canadian aluminium have sharply lowered US domestic aluminium premiums.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211160000-1322": {
+   "title": "Trump tariff U-turn bets fuel sharp drop in aluminium costs",
+   "crawl_time": "2026-12-11 16:00:00+00:00",
+   "summary": "US aluminium costs fell amid market bets and potential bilateral talks that President Trump may cut or remove tariffs on Canadian aluminium.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211160000-1362": {
+   "title": "Costco cuts Kirkland prices with $489M in tariff refunds",
+   "crawl_time": "2026-12-11 16:00:00+00:00",
+   "summary": "Costco reported receiving nearly $489 million in US IEEPA tariff refunds, allowing it to reduce prices across its Kirkland Signature private label products.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211160000-64": {
+   "title": "Vietnam\u2013US Trade Talks Conclude: US Tariff Update",
+   "crawl_time": "2026-12-11 16:00:00+00:00",
+   "summary": "Vietnam and the United States concluded trade agreement negotiations, alongside pending US proposals for Section 301 tariffs.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211160000-674": {
+   "title": "Brazil may block Miami G20 declaration: Report",
+   "crawl_time": "2026-12-11 16:00:00+00:00",
+   "summary": "The US proposed additional 10% tariffs on Brazilian aircraft alongside duties on sugar imports, sparking disputes ahead of the G20 summit.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211160000-722": {
+   "title": "Bets on Trump tariff U-turn slash cost of aluminum for US buyers",
+   "crawl_time": "2026-12-11 16:00:00+00:00",
+   "summary": "US aluminum costs drop as markets anticipate President Trump may halve or remove 50% tariffs on Canadian aluminum.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211161500-1027": {
+   "title": "What to expect when Xi Jinping and Donald Trump meet for a fourth time in 2026",
+   "crawl_time": "2026-12-11 16:15:00+00:00",
+   "summary": "Negotiations between the US and China to extend their temporary Busan trade deal have slowed ahead of the upcoming G20 summit.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211161500-822": {
+   "title": "US Trade Representative defends Trump's targeted tariff policy",
+   "crawl_time": "2026-12-11 16:15:00+00:00",
+   "summary": "USTR Jamieson Greer defended proposed US Section 301 tariffs against 14 trading partners accused of industrial overcapacity policies.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211173000-478": {
+   "title": "Sheep industry outlines lamb import remedies",
+   "crawl_time": "2026-12-11 17:30:00+00:00",
+   "summary": "The USITC held a remedy hearing where US producers proposed tariffs and quotas on imported lamb following an injury determination.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211183000-623": {
+   "title": "Commerce Opens Duty Probe Into Chinese Plastic Balloons",
+   "crawl_time": "2026-12-11 18:30:00+00:00",
+   "summary": "The US Department of Commerce initiated anti-dumping and countervailing duty investigations into plastic balloons imported from China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211184500-24": {
+   "title": "These Tariffs Protect America's Backbone | naked capitalism",
+   "crawl_time": "2026-12-11 18:45:00+00:00",
+   "summary": "United Steelworkers leadership advocates retaining US Section 232 steel tariffs, detailing positive impacts on domestic steel mills and employment.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211190000-673": {
+   "title": "China to US ocean freight rates flat ahead of pre-Lunar New Year demand",
+   "crawl_time": "2026-12-11 19:00:00+00:00",
+   "summary": "The US began collecting additional duties on polysilicon imports, alongside other trade measures taking effect in the EU and Asia.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211191500-1445": {
+   "title": "Trump Cabinet Officials Are Turning on Each Other as Lutnick Tells GOP Senators To Look at Bessent Over NVIDIA",
+   "crawl_time": "2026-12-11 19:15:00+00:00",
+   "summary": "US officials clash over export controls as a Commerce rule placed Singapore-based Megaspeed and six others on the Entity List effective November 23.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211194500-1325": {
+   "title": "USTR accuses Korean automakers of 'laundering' Chinese inputs in defense of targeted tariffs",
+   "crawl_time": "2026-12-11 19:45:00+00:00",
+   "summary": "USTR Jamieson Greer defended proposed tariffs of up to 15 to 25 percent on South Korean goods, citing Chinese input laundering in auto manufacturing.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211204500-1191": {
+   "title": "Trump's Trade Chief Accuses South Korea Of 'Laundering' Chinese Parts Into Cars Sold In America - Targeted Tariffs On The Table",
+   "crawl_time": "2026-12-11 20:45:00+00:00",
+   "summary": "The US Trade Representative accused South Korea of laundering Chinese components into cars, raising the threat of targeted auto tariffs of up to 25 percent.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211220000-20": {
+   "title": "Weekly Protein Report: USDA proposes higher protein requirements for school meals",
+   "crawl_time": "2026-12-11 22:00:00+00:00",
+   "summary": "Trump threatened to increase US tariffs on Canadian vehicles from 25% to 50% and extend them to parts starting January 1.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211220000-365": {
+   "title": "EU taps British Columbia rare earth project to diversify supply",
+   "crawl_time": "2026-12-11 22:00:00+00:00",
+   "summary": "The European Commission selected Defense Metals' Wicheeda rare earth project in Canada as a Strategic Project under its Critical Raw Materials Act.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261211223000-739": {
+   "title": "'Meyer offered trade concessions to US without permission'",
+   "crawl_time": "2026-12-11 22:30:00+00:00",
+   "summary": "South Africa's ambassador proposed trade concessions on critical minerals to the US without government approval in an attempt to delay AGOA suspension.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211224500-911": {
+   "title": "Costco credits tariff refunds in Q1 sales gains",
+   "crawl_time": "2026-12-11 22:45:00+00:00",
+   "summary": "Costco received hundreds of millions of dollars in tariff refunds after the Supreme Court ruled against IEEPA tariffs, lowering retail prices.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211231500-884": {
+   "title": "U.S. opens tariff probes into imported batteries",
+   "crawl_time": "2026-12-11 23:15:00+00:00",
+   "summary": "The US opened a Section 232 national security tariff investigation into imports of batteries, storage systems, and related components.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261211233000-525": {
+   "title": "US opens tariff probes into imported batteries, storage systems",
+   "crawl_time": "2026-12-11 23:30:00+00:00",
+   "summary": "The US opened a Section 232 national security investigation into imports of batteries and energy storage systems.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212003000-842": {
+   "title": "US battery probe poses new tariff threat for China and Asian suppliers",
+   "crawl_time": "2026-12-12 00:30:00+00:00",
+   "summary": "A US trade probe into batteries threatens new tariffs against China and other Asian suppliers.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212014500-37": {
+   "title": "Commerce officials say Nvidia CEO Jensen Huang's clout with Trump slowed export control probes involving China",
+   "crawl_time": "2026-12-12 01:45:00+00:00",
+   "summary": "Commerce Department officials reportedly slowed export enforcement investigations and rescinded export control rules related to Nvidia and Chinese chip smuggling.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212020000-641": {
+   "title": "Canadian Government Creates Economic Spy and Surveillance Agency, While U.S. Begins Blocking Canada from U.S. Government Contracts",
+   "crawl_time": "2026-12-12 02:00:00+00:00",
+   "summary": "The US notified the WTO of plans to block Canadian companies from bidding on US government procurement contracts under the GPA.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212034500-263": {
+   "title": "US Commerce Secretary Lutnick blames Treasury Secretary Bessent over China chip exports ahead of Senate hearing",
+   "crawl_time": "2026-12-12 03:45:00+00:00",
+   "summary": "US officials dispute responsibility for semiconductor export controls following an alleged $2.5 billion diversion of Nvidia AI chips and servers to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212044500-427": {
+   "title": "Lutnick tries to deflect blame for chips going to China, pointing finger at Bessent",
+   "crawl_time": "2026-12-12 04:45:00+00:00",
+   "summary": "Commerce Secretary Lutnick and Treasury Secretary Bessent spar over responsibility regarding enforcement gaps in US semiconductor export controls to China.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261212054500-103": {
+   "title": "USTR accuses S. Korean auto firms of 'laundering' Chinese manufacturing inputs",
+   "crawl_time": "2026-12-12 05:45:00+00:00",
+   "summary": "USTR defended proposed Section 301 tariffs of up to 15% to 25% on South Korean goods over allegations of laundering Chinese manufacturing inputs.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212054500-619": {
+   "title": "US Launches National Security Probe Into Imported Batteries, Storage Systems",
+   "crawl_time": "2026-12-12 05:45:00+00:00",
+   "summary": "The US Commerce Department launched a Section 232 national security investigation into imports of batteries and battery energy storage systems.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212091500-386": {
+   "title": "SA's Agoa standoff circles back to Obama-era chicken and pork dispute",
+   "crawl_time": "2026-12-12 09:15:00+00:00",
+   "summary": "The US issued formal notice to remove South Africa from AGOA duty-free access starting January 2027 amid disputes over chicken and pork market access.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212110000-511": {
+   "title": "Commerce: Howard Lutnick blames Scott Bessent for Nvidia chip diversion to China ahead of senate hearing: Report | World News",
+   "crawl_time": "2026-12-12 11:00:00+00:00",
+   "summary": "Internal US administration disputes and congressional scrutiny emerge over export controls and the Entity List designation of Megaspeed regarding diverted Nvidia AI chips.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212113000-92": {
+   "title": "Stellantis reverses sale of idled Canadian auto plant | The Arkansas Democrat-Gazette",
+   "crawl_time": "2026-12-12 11:30:00+00:00",
+   "summary": "Stellantis called off the sale of its Brampton plant after securing Canadian government subsidies following US auto tariffs.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212143000-288": {
+   "title": "US Tightens Global Export Controls on Quantum Computing, Semiconductor Technologies",
+   "crawl_time": "2026-12-12 14:30:00+00:00",
+   "summary": "The US Commerce Department imposed worldwide export licensing restrictions on quantum computing and semiconductor technologies.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212151500-576": {
+   "title": "'Iran's oil is replaceable': Bessent says US blockade has cut off Iran's oil supply to China",
+   "crawl_time": "2026-12-12 15:15:00+00:00",
+   "summary": "US Treasury claims an ongoing naval blockade and targeted sanctions have effectively cut off Iran's oil exports to China.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212181500-187": {
+   "title": "Iran rejects US offer to help ease medicine shortage \u2013 The Indian Awaaz",
+   "crawl_time": "2026-12-12 18:15:00+00:00",
+   "summary": "Iran rejected a US humanitarian proposal offering shipments of medicines and petrol alongside a temporary shipping pause in the Strait of Hormuz.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261212191500-77": {
+   "title": "White House Hints At India-US Trade Deal Announcement During Modi's US Visit",
+   "crawl_time": "2026-12-12 19:15:00+00:00",
+   "summary": "The US and India are nearing the finalisation of a bilateral trade agreement that could lower tariffs on Indian goods.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212204500-275": {
+   "title": "Tariffs haven't changed anything | Tatiana Bailey",
+   "crawl_time": "2026-12-12 20:45:00+00:00",
+   "summary": "Donald Trump has threatened to raise tariffs on Canadian vehicles and auto parts from 25% to 50%.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212210000-493": {
+   "title": "Govt prepares for US tariff hearing on Jan 25",
+   "crawl_time": "2026-12-12 21:00:00+00:00",
+   "summary": "Bangladesh is preparing for a US hearing regarding proposed Section 301 tariffs of up to 18 to 20 percent on its exports.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261212230000-373": {
+   "title": "Turkey moves to sell Russian S-400s to Indonesia to secure US F-35 fighter jets",
+   "crawl_time": "2026-12-12 23:00:00+00:00",
+   "summary": "Turkey is reportedly negotiating to sell Russian S-400 systems to Indonesia to overcome US sanctions blocking F-35 fighter jet acquisitions.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261212231500-308": {
+   "title": "Iran War Day 288: Iran Shutters Offices to Save Fuel as U.S. Touts Economic Warfare Campaign",
+   "crawl_time": "2026-12-12 23:15:00+00:00",
+   "summary": "Iran shuttered offices to conserve fuel amid shortages caused by a US blockade and economic sanctions.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213030000-110": {
+   "title": "The upcoming Miami G20 Summit and the unravelling of the global economic order",
+   "crawl_time": "2026-12-13 03:00:00+00:00",
+   "summary": "An opinion piece discusses US proposed tariffs announced November 25 targeting 14 economies to curb structural excess manufacturing capacity.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213041500-152": {
+   "title": "Why the US Is Restricting Quantum Computing Refrigerators: Explained",
+   "crawl_time": "2026-12-13 04:15:00+00:00",
+   "summary": "The US Bureau of Industry and Security introduced worldwide export controls requiring licences for cryogenic refrigerators used in quantum computing.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213050000-38": {
+   "title": "Trump arrives in Florida ahead of G20 Summit",
+   "crawl_time": "2026-12-13 05:00:00+00:00",
+   "summary": "President Trump is scheduled to sign a trade deal with Vietnam during the G20 summit in Florida.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213071500-14": {
+   "title": "Brazil's Lula Heads to Trump's G20 as Tariffs Stay Open",
+   "crawl_time": "2026-12-13 07:15:00+00:00",
+   "summary": "The US proposed new Section 301 tariffs on Brazilian finished aircraft and out-of-quota sugar, following an existing 25% tariff on Brazilian goods.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213074500-112": {
+   "title": "Trump, Xi prepare to meet again as Nvidia fallout leaves rockier path for U.S.-China relations",
+   "crawl_time": "2026-12-13 07:45:00+00:00",
+   "summary": "Donald Trump and Xi Jinping prepare to meet as tensions over semiconductor controls and the expiring trade truce persist, with no new measures announced.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261213080000-284": {
+   "title": "Trump and Xi meet again as Nvidia, trade tensions cloud relationship",
+   "crawl_time": "2026-12-13 08:00:00+00:00",
+   "summary": "Donald Trump and Xi Jinping prepare to meet as US-China trade truce approaches expiration, with discussions surrounding tech export controls and minerals.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261213083000-96": {
+   "title": "US tightens export controls on quantum and chip technology",
+   "crawl_time": "2026-12-13 08:30:00+00:00",
+   "summary": "The US Commerce Department established worldwide export licensing requirements for quantum computing equipment and advanced semiconductor technologies.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213090000-112": {
+   "title": "Trump, Xi prepare to meet again as Nvidia row clouds US-China relations",
+   "crawl_time": "2026-12-13 09:00:00+00:00",
+   "summary": "Trump and Xi prepare to meet amid tensions over Nvidia, semiconductor export controls, and an expiring trade truce.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261213100000-456": {
+   "title": "What does the EU's new trade strategy mean for businesses?",
+   "crawl_time": "2026-12-13 10:00:00+00:00",
+   "summary": "The European Commission proposed the DiversifyEU package to accelerate trade defence measures, address supply chain dependencies, and counter economic coercion.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261213101500-360": {
+   "title": "Tariff Compromise in Congress - AG INFORMATION NETWORK OF THE WEST",
+   "crawl_time": "2026-12-13 10:15:00+00:00",
+   "summary": "Senate Republicans express openness to congressional reviews of presidential tariff powers as legal battles continue over Trump's 10% global tariff.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213103000-402": {
+   "title": "IRGC's Bank Collapsed, Blockade Has Cost Iran $35 Billion: CENTCOM",
+   "crawl_time": "2026-12-13 10:30:00+00:00",
+   "summary": "A US naval blockade has deprived Iran of over $35 billion in oil export revenue, severely restricting tanker traffic.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213110000-372": {
+   "title": "Trump Expected To Sign US-Vietnam Trade Deal At G20 Summit: Report",
+   "crawl_time": "2026-12-13 11:00:00+00:00",
+   "summary": "Donald Trump is reportedly expected to sign a bilateral trade deal with Vietnam at the G20 summit.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213113000-93": {
+   "title": "Chinese firms used loophole to access chips | The Arkansas Democrat-Gazette",
+   "crawl_time": "2026-12-13 11:30:00+00:00",
+   "summary": "The US outlined rules requiring data centers using American chips to obtain licenses before providing computing power to Chinese companies.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213124500-103": {
+   "title": "What to expect from this week's G20 summit",
+   "crawl_time": "2026-12-13 12:45:00+00:00",
+   "summary": "US ordered restrictions on AI chip shipments to Southeast Asian nations and Brazil, while negotiating bilateral trade deals to cap tariff rates.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213133000-214": {
+   "title": "Editorial: US refunds illegal tariffs. How much did you get?",
+   "crawl_time": "2026-12-13 13:30:00+00:00",
+   "summary": "Companies are collecting over $166 billion in US tariff refunds after courts struck down challenged Trump-era tariffs as illegal.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213140000-148": {
+   "title": "Co-founder of China's leading chipmaker says country is now five or six years behind TSMC, collapsing from one year at its best \u2014 SMIC blames US restrictions on chipmaking equipment",
+   "crawl_time": "2026-12-13 14:00:00+00:00",
+   "summary": "An SMIC co-founder stated US export controls on chipmaking tools have widened China's semiconductor gap with TSMC to five to six years.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213140000-253": {
+   "title": "US and Vietnam prepare to sign trade agreement at G20",
+   "crawl_time": "2026-12-13 14:00:00+00:00",
+   "summary": "The United States and Vietnam are preparing to sign a bilateral trade agreement during the upcoming G20 summit following months of negotiations.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213144500-112": {
+   "title": "Mexico could face US trade action over manufacturing policies",
+   "crawl_time": "2026-12-13 14:45:00+00:00",
+   "summary": "USTR found Mexico's manufacturing policies actionable under Section 301 for structural excess capacity, preparing responsive trade measures.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213150000-525": {
+   "title": "Walmart Tariff Refunds Lawsuit: Supreme Court IEEPA Ruling, Rollbacks and Shopper Claims Explained",
+   "crawl_time": "2026-12-13 15:00:00+00:00",
+   "summary": "Walmart faces a class-action lawsuit from shoppers seeking compensation over tariff-related price rises after receiving federal refunds following struck-down IEEPA tariffs.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213151500-131": {
+   "title": "US says Mexico's factory practices unreasonable, opens door to action",
+   "crawl_time": "2026-12-13 15:15:00+00:00",
+   "summary": "USTR determined Mexico's manufacturing practices are unreasonable under Section 301, preparing responsive trade actions against Mexican manufactured goods.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213151500-313": {
+   "title": "US trade office targets Mexico over excess factory capacity",
+   "crawl_time": "2026-12-13 15:15:00+00:00",
+   "summary": "The USTR determined Mexico's manufacturing practices restrict US commerce under Section 301, preparing responsive trade actions.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213151500-55": {
+   "title": "China summons top US automakers over America's Connected Vehicle Security bill on which GM CEO sent 'thanks message' to the US lawmakers, Toyota a memo to its dealers",
+   "crawl_time": "2026-12-13 15:15:00+00:00",
+   "summary": "The proposed US Connected Vehicle Security Act would ban imports and sales of Chinese connected vehicles and linked hardware and software.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213160000-333": {
+   "title": "What to watch as Trump hosts G20 summit in Florida",
+   "crawl_time": "2026-12-13 16:00:00+00:00",
+   "summary": "Ahead of the G20 summit, the US explores extending a trade truce with China while negotiating tariff-capping bilateral trade deals with partners.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213160000-429": {
+   "title": "Trump and Xi Set for Record-Breaking US-China Meeting in Miami",
+   "crawl_time": "2026-12-13 16:00:00+00:00",
+   "summary": "President Donald Trump announced the US will extend its tariff truce on Chinese imports ahead of the G20 summit in Miami.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213161500-384": {
+   "title": "18% US Tariff on Bangladesh | Govt prepares for US tariff hearing on January 25",
+   "crawl_time": "2026-12-13 16:15:00+00:00",
+   "summary": "Bangladesh is preparing for a US hearing regarding proposed Section 301 tariffs of up to 18 percent on Bangladeshi goods.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213164500-490": {
+   "title": "Piyush Goyal accompanies PM Modi to US amid trade deal talks",
+   "crawl_time": "2026-12-13 16:45:00+00:00",
+   "summary": "India and the United States near completion of a bilateral trade agreement phase, potentially reducing US Section 301 tariffs.",
+   "category": "policy",
+   "about_us": true
+  },
+  "20261213164500-691": {
+   "title": "PM Modi departs from Canada after 'successful' visit, heads to US for G20 Summit",
+   "crawl_time": "2026-12-13 16:45:00+00:00",
+   "summary": "India and Canada concluded negotiations on a Comprehensive Economic Partnership Agreement aimed at providing duty-free access for Indian exports.",
+   "category": "policy",
+   "about_us": false
+  },
+  "20261213171500-432": {
+   "title": "Trump: Miami Heat: US, India warm up trade deal but Donald Trump still cool to it",
+   "crawl_time": "2026-12-13 17:15:00+00:00",
+   "summary": "The US and India are nearing completion of a bilateral trade agreement, pending final approval from President Trump during the G20 summit.",
+   "category": "policy",
+   "about_us": true
+  }
+ }
+}

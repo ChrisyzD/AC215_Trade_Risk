@@ -36,7 +36,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from trade_risk_api import config
-from trade_risk_api.v2 import matching, membership, odds, official, stories
+from trade_risk_api.v2 import matching, membership, odds, official, stories, user_measures
 
 log = logging.getLogger(__name__)
 
@@ -249,9 +249,10 @@ CHANGES = ("proposal", "passed", "in_force", "ended")    # a document at one of 
 
 def _official(st: stories.Stories, ends: list[datetime], p: matching.Profile | None) -> dict[datetime, list[dict]]:
     """Batch time -> what the official record gained in the batch's window (after the batch before it, up to it): each
-    document, or start of duties, on a US trade measure that a storyline in the feed is about or that moves the
-    measure to a stage of CHANGES. Each with the measure's stage before and after it, and those storylines (linked
-    as the cards link them, as of the data's now), the ones on the user's lanes first."""
+    document, or start of duties, on a US trade measure that news in the feed is about or that moves the
+    measure to a stage of CHANGES. Each with the measure's stage before and after it, and that news: the cards
+    (events, or storylines while no event grouping is served) with a report linked to the measure, each told by the
+    reports that link (user_measures.about, as of the data's now), the ones on the user's lanes first."""
     data = official.RECORD.get()
     if not data or not ends or st.now is None:
         return {}
@@ -260,13 +261,7 @@ def _official(st: stories.Stories, ends: list[datetime], p: matching.Profile | N
              if (t := official.ts(e.get("at"))) is not None and lo < t <= hi]
     if not found:
         return {}
-    L = st.lines
-    about: dict[str, list[int]] = {}
-    for li, evs in enumerate(L.lines):
-        reps = [x for e in evs for x in L.events[e].members]
-        if any(official.about_us(r) for r in reps):
-            for k in official.link(reps, data, st.now):
-                about.setdefault(k.measure_id, []).append(li)
+    about = user_measures.about(st, data, st.now)
     out: dict[datetime, list[dict]] = {}
     for t, e, m in sorted(found, key=lambda x: x[0]):
         lines = about.get(m["measure_id"], [])
@@ -274,11 +269,10 @@ def _official(st: stories.Stories, ends: list[datetime], p: matching.Profile | N
             continue
         before, after = official.view(m, t - timedelta(seconds=1)), official.view(m, t)
         told = []
-        for li in lines:
-            reps = sorted((x for ev in L.lines[li] for x in L.events[ev].members), key=lambda x: str(x["crawl_time"]))
+        for g, reps in lines:
             hits = [h for s in reps if p and (h := matching.recall(p, s))] if p else []
             hit = min(hits, key=lambda h: h.rank()) if hits else None
-            told.append({"storyline": L.summary(li)["id"], "title": reps[-1]["title"], "url": reps[-1]["url"],
+            told.append({"storyline": g.id, "title": reps[-1]["title"], "url": reps[-1]["url"],
                          "source": reps[-1]["source"], "reports": len(reps), "for_you": hit.public() if hit else None})
         told.sort(key=lambda x: (x["for_you"] is None, -x["reports"]))
         batch = min(b for b in ends if b >= t)

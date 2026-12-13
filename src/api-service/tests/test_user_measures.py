@@ -176,6 +176,69 @@ def test_the_measures_come_in_two_groups_whether_or_not_any_news_is_about_them()
     assert out["unconfirmed"] == {"total": 0, "items": []}
 
 
+def test_by_event_a_row_under_a_measure_is_a_card_told_by_the_reports_that_link(tmp_path, monkeypatch):
+    """The news page's cards are events (v2/storylines.py). A row under a measure is such a card with a report that
+    links to the measure, and it counts and lists those reports alone: the event's other reports are about what the
+    event is about, which need not be the measure."""
+    monkeypatch.setattr(stories, "UNIT", "event")
+    deal = dict(implementers=["CA"], affected=["IN"], instrument="trade_agreement", stage="passed")
+    rows = [dairy_report(1),
+            report(2, "Canada and India agree to cut tariffs on most goods", **deal),
+            report(3, "Canada, India trade deal: what it means for exporters", **deal),
+            dairy_report(4, title="Canadian cheese makers brace as US Section 338 dairy tariffs bite"),
+            dairy_report(5, title="US Section 338 tariffs on Canadian dairy: what importers pay")]
+    st = feed(*rows)
+    # the event pipeline put the first dairy report in the event of the Canada-India deal
+    membership.STORE.pin(mem(tmp_path, {"r1": ["ev-deal"], "r2": ["ev-deal"], "r3": ["ev-deal"],
+                                        "r4": ["ev-dairy"], "r5": ["ev-dairy"]}, st.rows))
+    assert user_measures.unit(st) == "event"
+    out = user_measures.for_user(st, record(DAIRY, CARS), BUYS_CHEESE)
+    [dairy] = out["in_force"]["items"]
+    # the event with the most reports that link comes first, not the largest event
+    assert [(x["storyline"], x["reports"], x["group_reports"]) for x in dairy["storylines"]] == [
+        ("ev-dairy", 2, 2), ("ev-deal", 1, 3)]
+    assert (dairy["reports"], dairy["n_storylines"]) == (3, 2)             # the reports that link, each once
+    deal_row = dairy["storylines"][1]
+    assert [r["id"] for r in deal_row["latest"]] == ["r1"] and deal_row["sources_n"] == 1
+    assert "dairy" in deal_row["title"].lower()                             # told by the report that links
+    # a row's id is its card's, so the page hangs the card under the measure. The deal's event has no card for this
+    # reader: the one report that would recall it does not speak for its event (Storylines.witnesses)
+    cards = stories.for_user(st, BUYS_CHEESE, 10, 60)
+    assert cards["unit"] == "event" and [c["storyline"]["id"] for c in cards["items"]] == ["ev-dairy"]
+
+
+def test_while_no_event_grouping_is_served_the_rows_are_storylines_as_the_cards_are(monkeypatch):
+    monkeypatch.setattr(stories, "UNIT", "event")
+    st = feed(dairy_report(1), dairy_report(2, title="Canadian cheese makers brace as US Section 338 dairy tariffs bite"))
+    assert st.lines.grouping["method"] == "none" and user_measures.unit(st) == "storyline"
+    [dairy] = user_measures.for_user(st, record(DAIRY), BUYS_CHEESE)["in_force"]["items"]
+    cards = stories.for_user(st, BUYS_CHEESE, 10, 60)
+    assert cards["unit"] == "storyline"
+    assert {x["storyline"] for x in dairy["storylines"]} <= {c["storyline"]["id"] for c in cards["items"]}
+    assert all(x["storyline"].startswith("sl-") for x in dairy["storylines"]) and dairy["reports"] == 2
+
+
+def test_by_event_unconfirmed_news_is_the_reported_only_cards(tmp_path, monkeypatch):
+    """Each row is a card of the news page (an event, or a story no event holds), so the page can order its
+    reported-only cards by this list."""
+    monkeypatch.setattr(stories, "UNIT", "event")
+    oil = Profile("US", [Lane(Good("motor oil", ("2710",)), "SA", "US", "buy"), Lane(CHEESE, "CA", "US", "buy")])
+
+    def diesel(i, title, **kw):
+        return report(i, title, **({"instrument": "export_barrier", "affected": ["ALL"], "products": "diesel",
+                                    "hs_codes": ["2710"], "stage": "rumor"} | kw))
+    bill = [diesel(i, "Commerce proposes a rule on lubricant exports", stage="proposal", products="lubricants",
+                   measure_name="lubricant export rule") for i in (3, 4)]
+    st = feed(diesel(1, "Energy secretary may limit diesel exports"), *bill, dairy_report(7))
+    membership.STORE.pin(mem(tmp_path, {"r3": ["ev-bill"], "r4": ["ev-bill"], "r7": ["ev-dairy"]}, st.rows))
+    got = user_measures.unconfirmed(st, record(DAIRY), oil, T0, 60, None)
+    assert got[0]["storyline"] == "ev-bill" and got[0]["reports"] == 2 and got[0]["signals"]["formal_proposal"]
+    assert len(got) == 2 and "ev-dairy" not in {u["storyline"] for u in got}     # linked to a measure: not unconfirmed
+    cards = stories.for_user(st, oil, 10, 60)
+    ids = {c["storyline"]["id"] for c in [*cards["items"], *cards["others"]]}
+    assert {u["storyline"] for u in got} <= ids
+
+
 def test_a_measure_in_process_says_what_happens_next_as_a_count_of_past_measures(monkeypatch):
     rates = forecast.BaseRates(version="t", cells={
         "q2|presidential|passed|due|56": {"k": 29, "n": 29, "measures": 12}, "q2|all|all|all|56": {"k": 10, "n": 100},

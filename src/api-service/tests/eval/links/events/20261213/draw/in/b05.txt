@@ -1,0 +1,173 @@
+=== STORYLINE evt-20261211161500-1027 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 16:15 UTC)
+[20261211161500-1027] 2026-12-11 16:15 | thestar.com.my | What to expect when Xi Jinping and Donald Trump meet for a fourth time in 2026
+    url: https://www.thestar.com.my/aseanplus/aseanplus-news/2026/12/11/what-to-expect-when-xi-jinping-and-donald-trump-meet-for-a-fourth-time-in-2026
+    summary: Negotiations between the US and China to extend their temporary Busan trade deal have slowed ahead of the upcoming G20 summit.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage proposal; goods rare earths and certain imports; measure Busan trade deal extension
+
+=== STORYLINE evt-20261210041500-583 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 04:15 UTC)
+[20261210041500-583] 2026-12-10 04:15 | metal.com | SMM Analysis | US Section 232 Duties Could Raise Solar Cell and Module Costs
+    url: https://news.metal.com/newscontent/FFWARLNGY3A27RJD5WYWJW7CW2O7YRI2U6T7ZIA-smm-analysis-us-section-232-duties-could-raise-solar-cell-and-module-costs
+    summary: The US implemented Section 232 measures including minimum import prices and a 15% tariff on imported solar cells, modules, and components.
+    model's reading: by US; on ALL; kind import_barrier; stage in_force; goods photovoltaic products polysilicon ingots wafers solar cells modules; HS 8541, 2804; date 2026-12-04; measure Section 232 duties on photovoltaic products
+
+=== STORYLINE evt-20261212163000-109 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 16:30 UTC)
+[20261212163000-109] 2026-12-12 16:30 | econotimes.com | Lutnick Set for Senate Testimony Over Nvidia's China-Related Chip Risks
+    url: https://econotimes.com/Lutnick-Set-for-Senate-Testimony-Over-Nvidia-s-China-Related-Chip-Risks-1785994
+    summary: U.S. lawmakers and officials scrutinize Commerce Department enforcement of export controls after advanced Nvidia chip servers were allegedly diverted to China.
+    model's reading: by US; on CN, SG; kind export_barrier; stage in_force; goods servers containing Nvidia GPUs; HS 8471, 8542; measure Entity List export controls
+
+=== STORYLINE evt-20261213133000-214 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 13:30 UTC)
+[20261213133000-214] 2026-12-13 13:30 | chicagotribune.com | Editorial: US refunds illegal tariffs. How much did you get?
+    url: https://www.chicagotribune.com/2026/12/13/editorial-uncle-sam-is-giving-back-billions-in-refunds-for-illegal-tariffs-how-much-did-you-get/
+    summary: Companies are collecting over $166 billion in US tariff refunds after courts struck down challenged Trump-era tariffs as illegal.
+    model's reading: by US; on ALL; kind import_barrier; stage suspended_or_lifted; measure Liberation Day tariffs
+
+=== STORYLINE evt-20261211004500-720 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 00:45 UTC)
+[20261211004500-720] 2026-12-11 00:45 | econotimes.com | AI Tariff Exemptions Hinder Trump's Efforts to Cut Trade Deficit
+    url: https://econotimes.com/AI-Tariff-Exemptions-Hinder-Trump-s-Efforts-to-Cut-Trade-Deficit-1785426
+    summary: USTR proposed new tariffs of up to 20% on 14 economies targeting excess manufacturing capacity, while AI goods remain exempt.
+    model's reading: by US; on CN, KR, JP, TW, SG, VN; kind import_barrier; stage proposal
+
+=== STORYLINE evt-20261211213000-533 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 21:30 UTC)
+[20261211213000-533] 2026-12-11 21:30 | econotimes.com | Nvidia's Advanced AI Chips Reach China Through Gaps in US Export Controls
+    url: https://econotimes.com/Nvidia-s-Advanced-AI-Chips-Reach-China-Through-Gaps-in-US-Export-Controls-1785828
+    summary: A report highlights gaps in US export controls enabling Chinese firms to access advanced Nvidia Blackwell AI chips despite recent restrictions.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced AI chips; HS 8542; measure US AI chip export controls
+
+=== STORYLINE evt-20261213151500-131 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 15:15 UTC)
+[20261213151500-131] 2026-12-13 15:15 | bignewsnetwork.com | US says Mexico's factory practices unreasonable, opens door to action
+    url: http://www.bignewsnetwork.com/news/279500119/us-says-mexicos-factory-practices-unreasonable-opens-door-to-action
+    summary: USTR determined Mexico's manufacturing practices are unreasonable under Section 301, preparing responsive trade actions against Mexican manufactured goods.
+    model's reading: by US; on MX; kind import_barrier; stage proposal; goods manufacturing goods; measure Section 301 investigation
+
+=== STORYLINE evt-20261211194500-1325 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 19:45 UTC)
+[20261211194500-1325] 2026-12-11 19:45 | koreatimes.co.kr | USTR accuses Korean automakers of 'laundering' Chinese inputs in defense of targeted tariffs
+    url: https://www.koreatimes.co.kr/world/20261212/ustr-accuses-korean-automakers-of-laundering-chinese-inputs-in-defense-of-targeted-tariffs
+    summary: USTR Jamieson Greer defended proposed tariffs of up to 15 to 25 percent on South Korean goods, citing Chinese input laundering in auto manufacturing.
+    model's reading: by US; on KR; kind import_barrier; stage proposal; goods goods, vehicles; HS 87; measure Section 301 tariffs
+
+=== STORYLINE evt-20261213140000-253 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 14:00 UTC)
+[20261213140000-253] 2026-12-13 14:00 | newdelhitimes.com | US and Vietnam prepare to sign trade agreement at G20
+    url: https://www.newdelhitimes.com/us-vietnam-trade-agreement-miami-g20-december-2026/
+    summary: The United States and Vietnam are preparing to sign a bilateral trade agreement during the upcoming G20 summit following months of negotiations.
+    model's reading: by US, VN; on US, VN; kind trade_agreement; stage proposal
+
+=== STORYLINE evt-20261213164500-490 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 16:45 UTC)
+[20261213164500-490] 2026-12-13 16:45 | business-standard.com | Piyush Goyal accompanies PM Modi to US amid trade deal talks
+    url: https://www.business-standard.com/economy/news/piyush-goyal-accompanies-pm-modi-to-us-amid-india-us-trade-deal-talks-126121300731_1.html
+    summary: India and the United States near completion of a bilateral trade agreement phase, potentially reducing US Section 301 tariffs.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure India-US Bilateral Trade Agreement
+
+=== STORYLINE evt-20261210153000-1326 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 15:30 UTC)
+[20261210153000-1326] 2026-12-10 15:30 | riotimesonline.com | Is the North American Trade Pact Ending?
+    url: https://www.riotimesonline.com/usmca-review-what-happens-next-2026/
+    summary: Following the US refusal to extend USMCA in July 2026, the pact enters annual reviews while several US tariffs remain in force.
+    model's reading: by US; on CA, MX; kind trade_agreement; stage in_force; measure USMCA review
+
+=== STORYLINE evt-20261210034500-879 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 03:45 UTC)
+[20261210034500-879] 2026-12-10 03:45 | bnnbloomberg.ca | Canada-U.S. trade: Hoekstra sees higher auto tariffs ahead
+    url: https://www.bnnbloomberg.ca/tariffs/2026/12/10/high-probability-us-ambassador-says-increased-auto-tariffs-are-coming-in-january/
+    summary: The US Ambassador to Canada warned that tariffs on Canadian autos and parts will likely rise to 50 percent in January absent a trade deal.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods autos and auto parts; HS 87; date 2027-01-01
+
+=== STORYLINE evt-20261209083000-218 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 08:30 UTC)
+[20261209083000-218] 2026-12-09 08:30 | freepressjournal.in | India-US Trade Deal Nears Completion, Only Final Details Remain: Foreign Secretary
+    url: https://www.freepressjournal.in/business/india-us-trade-deal-nears-completion-only-final-details-remain-foreign-secretary
+    summary: India and the US are nearing the completion of a bilateral trade agreement, which includes proposed US tariff cuts on Indian goods.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure India-US bilateral trade agreement
+
+=== STORYLINE evt-20261207131500-659 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 13:15 UTC)
+[20261207131500-659] 2026-12-07 13:15 | ibtimes.co.uk | Over 300 Shell Companies Moved $104 Million in Sanctioned NVIDIA Chips to Russia, Customs Data Shows
+    url: https://www.ibtimes.co.uk/russian-companies-nvidia-chips-foreign-intermediaries-1837158
+    summary: Customs data shows over 300 intermediaries helped move $104 million in advanced NVIDIA AI chips to Russia, circumventing US and EU export controls.
+    model's reading: by US, EU; on RU; kind export_barrier; stage in_force; goods advanced computer chips and AI chips; HS 8542
+
+=== STORYLINE evt-20261207013000-27 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 01:30 UTC)
+[20261207013000-27] 2026-12-07 01:30 | attackofthefanboy.com | How is the Canadian economy doing?
+    url: https://attackofthefanboy.com/news/trump-imposed-tariffs-on-canadian-products-but-newly-released-job-reports-show-canada-is-outpacing-the-us-on-job-growth/
+    summary: Donald Trump has threatened to raise U.S. tariffs on Canadian automotive imports from 25 percent to 50 percent starting January 1, 2027.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods automotive imports; HS 87; date 2027-01-01
+
+=== STORYLINE evt-20261210223000-662 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 22:30 UTC)
+[20261210223000-662] 2026-12-10 22:30 | livemint.com | Soybeans gain on export demand, corn tumbles as USDA cuts US export view
+    url: https://www.livemint.com/market/soybeans-gain-on-export-demand-corn-tumbles-as-usda-cuts-us-export-view-11796933113942.html
+    summary: Soybean futures rose as the USDA raised export forecasts and President Trump announced an extension of the trade truce with China.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage passed; measure US-China trade truce
+
+=== STORYLINE evt-20261212014500-37 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 01:45 UTC)
+[20261212014500-37] 2026-12-12 01:45 | cbsnews.com | Commerce officials say Nvidia CEO Jensen Huang's clout with Trump slowed export control probes involving China
+    url: https://www.cbsnews.com/news/commerce-officials-nvidia-jensen-huang-trump-china/
+    summary: Commerce Department officials reportedly slowed export enforcement investigations and rescinded export control rules related to Nvidia and Chinese chip smuggling.
+    model's reading: by US; on CN; kind export_barrier; stage suspended_or_lifted; goods AI chips; HS 8542; date 2025-05; measure AI Diffusion Rule
+
+=== STORYLINE evt-20261210051500-206 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 05:15 UTC)
+[20261210051500-206] 2026-12-10 05:15 | business-standard.com | India-US trade deal almost ready, no deadline for signing it: Piyush Goyal
+    url: https://www.business-standard.com/economy/news/india-us-trade-deal-likely-to-be-concluded-in-coming-days-piyush-goyal-126120800753_1.html
+    summary: India and the US are nearing completion on an interim trade agreement, potentially reducing proposed US Section 301 tariffs from 25% to 17%.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure India-US interim trade deal
+
+=== STORYLINE evt-20261210183000-998 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 18:30 UTC)
+[20261210183000-998] 2026-12-10 18:30 | tomshardware.com | Nvidia warns it may face export control fines over shipments to Taiwan customer — company vows to self-report any violations, says penalties 'reasonably possible and could be material'
+    url: https://www.tomshardware.com/tech-industry/policy/nvidia-warns-it-may-face-export-control-fines-over-shipments-to-taiwan-customer-company-vows-to-self-report-any-violations-says-penalties-reasonably-possible-and-could-be-material
+    summary: Nvidia warned investors it may face material fines as it investigates potential US export control violations regarding deliveries to a customer in Taiwan.
+    model's reading: by US; on TW, CN; kind export_barrier; stage in_force; goods AI hardware, controlled products, servers, GPUs; HS 8471, 8542; measure U.S. export control rules
+
+=== STORYLINE evt-20261209020000-992 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 02:00 UTC)
+[20261209020000-992] 2026-12-09 02:00 | webindia123.com | US intelligence chief says "world does not need Iranian oil" amid fresh Iran sanctions
+    url: https://news.webindia123.com/news/Articles/World/20261209/4530209.html
+    summary: The US sanctioned dozens of entities, individuals, and vessels facilitating Iran's illicit petroleum and petrochemical trade.
+    model's reading: by US; on IR; kind sanctions; stage in_force; goods petroleum, crude oil, and petrochemicals; HS 2709, 2710, 2905; measure Operation Economic Outcast sanctions
+
+=== STORYLINE evt-20261211131500-123 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 13:15 UTC)
+[20261211131500-123] 2026-12-11 13:15 | prokerala.com | India, Israel conclude third round of trade talks
+    url: https://www.prokerala.com/news/articles/a1847662.html
+    summary: India and Israel have concluded the third round of negotiations for a bilateral Free Trade Agreement covering goods, services, and trade rules.
+    model's reading: by IN, IL; on IN, IL; kind trade_agreement; stage proposal; measure India-Israel Free Trade Agreement
+
+=== STORYLINE evt-20261213064500-244 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 06:45 UTC)
+[20261213064500-244] 2026-12-13 06:45 | rediff.com | India-Canada Trade Deal: What's in It for Both Nations
+    url: https://www.rediff.com/news/report/india-canada-trade-deal-whats-in-it-for-both-nations/20261213.htm
+    summary: India and Canada concluded negotiations on a Comprehensive Economic Partnership Agreement, eliminating tariffs on most goods with signing expected next year.
+    model's reading: by IN, CA; on IN, CA; kind trade_agreement; stage passed; measure India-Canada CEPA
+
+=== STORYLINE evt-20261213151500-313 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 15:15 UTC)
+[20261213151500-313] 2026-12-13 15:15 | thailandnews.net | US trade office targets Mexico over excess factory capacity
+    url: http://www.thailandnews.net/news/279500119/us-trade-office-targets-mexico-over-excess-factory-capacity
+    summary: The USTR determined Mexico's manufacturing practices restrict US commerce under Section 301, preparing responsive trade actions.
+    model's reading: by US; on MX; kind trade_defence; stage proposal; measure Section 301 investigation
+
+=== STORYLINE evt-20261209223000-326 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 22:30 UTC)
+[20261209223000-326] 2026-12-09 22:30 | globalnews.ca | Canada-U.S. trade deal unlikely until early 2027, Rubio suggests - National
+    url: https://globalnews.ca/news/12186237/canada-us-trade-deal-not-yet-marco-rubio/
+    summary: The U.S. notified the WTO it plans to exclude Canadian suppliers from federal procurement contracts in response to Canada's procurement policy.
+    model's reading: by US; on CA; kind localisation_requirement; stage proposal
+
+=== STORYLINE evt-20261208191500-1652 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 19:15 UTC)
+[20261208191500-1652] 2026-12-08 19:15 | glassonweb.com | Proposed U.S. tariffs could affect glass and machinery imports
+    url: https://www.glassonweb.com/news/proposed-us-tariffs-could-affect-glass-and-machinery-imports
+    summary: USTR proposed Section 301 tariffs of up to 20% on Chinese goods and 15% on EU goods, impacting glass and machinery imports.
+    model's reading: by US; on CN, EU; kind import_barrier; stage proposal; goods flat glass and glass-processing machinery; HS 70, 8464; measure Section 301 tariffs
+
+=== STORYLINE evt-20261209014500-13 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 01:45 UTC)
+[20261209014500-13] 2026-12-09 01:45 | riotimesonline.com | Carmakers in Mexico Seek 15% US Car Tariff
+    url: https://www.riotimesonline.com/mexico-carmakers-seek-15-percent-us-tariff/
+    summary: Mexican automakers are pushing for US Section 232 tariffs on Mexican cars to be lowered from 25% to 15% amid bilateral negotiations.
+    model's reading: by US; on MX; kind import_barrier; stage in_force; goods cars; HS 8703; measure Section 232 car tariff
+
+=== STORYLINE evt-20261210214500-947 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 21:45 UTC)
+[20261210214500-947] 2026-12-10 21:45 | econotimes.com | Nvidia says Taiwan shipments could lead to material fines
+    url: https://econotimes.com/Nvidia-says-Taiwan-shipments-could-lead-to-material-fines-1785313
+    summary: Nvidia warns Taiwan shipments could risk export control violation fines and says it will not seek licences for China chip exports.
+    model's reading: by US; on CN, TW; kind export_barrier; stage in_force; goods chips; HS 8542
+
+=== STORYLINE evt-20261210204500-328 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 20:45 UTC)
+[20261210204500-328] 2026-12-10 20:45 | iheart.com | President To Extend Trade Truce With China | Newsradio 970 KFBX-AM
+    url: https://970kfbx.iheart.com/content/2026-12-10-president-to-extend-trade-truce-with-china/
+    summary: President Donald Trump announced the US will extend its trade truce with China, pausing tariffs as China commits to agricultural purchases.
+    model's reading: by US, CN; on CN, US; kind trade_agreement; stage passed; goods soybeans and agricultural goods; HS 1201; measure trade truce
+
+=== STORYLINE evt-20261211204500-1191 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 20:45 UTC)
+[20261211204500-1191] 2026-12-11 20:45 | autospies.com | Trump's Trade Chief Accuses South Korea Of 'Laundering' Chinese Parts Into Cars Sold In America - Targeted Tariffs On The Table
+    url: https://www.autospies.com/news/index.aspx?submissionid=133067
+    summary: The US Trade Representative accused South Korea of laundering Chinese components into cars, raising the threat of targeted auto tariffs of up to 25 percent.
+    model's reading: by US; on KR; kind import_barrier; stage rumor; goods cars SUVs and EVs; HS 8703; measure Targeted auto tariffs

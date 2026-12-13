@@ -338,6 +338,27 @@ def test_freeze_writes_once_a_day_and_settle_appends_each_forecast_once(tmp_path
 
 # --- base rates from past cases ---------------------------------------------------------------------------------------
 
+def test_freeze_issues_on_the_rule_storylines_whatever_event_grouping_is_served(tmp_path):
+    """The base rates count one case a rule storyline (scripts/base_rates.py through replay.py), so the forecast job
+    groups as the replay does, not as the news page does."""
+    from test_grouping_bge import mem
+
+    from trade_risk_api.baselines import rules_v2
+    from trade_risk_api.v2 import membership
+
+    data = record(DELAYED, DAIRY, PIPES, GRAHAM)
+    at = datetime(2026, 9, 26, 23, 0, tzinfo=UTC)
+    rows = [report(1, "Senate passes the Lindsey Graham bill", **GRAHAM_BILL),
+            report(2, "Senate passes the Lindsey Graham bill, says sponsor", **GRAHAM_BILL)]
+    # the event pipeline keeps the two reports apart; the rules make one storyline of them
+    membership.STORE.pin(mem(tmp_path, {"r1": ["ev-1"], "r2": ["ev-2"]}, rows))
+    got = forecast.freeze(rows, data, RATES, at, tmp_path / "out")
+    lines = [json.loads(x) for x in (tmp_path / "out" / "issued" / "20260926.jsonl").read_text().splitlines()]
+    R = rules_v2.build(rows)
+    assert got["storylines"] == len(R.lines) == 1
+    assert {f["storyline_id"] for f in lines} == {R.summary(0)["id"]} and {f["anchor"] for f in lines} == {"r1"}
+
+
 def test_freeze_keeps_the_announcing_reports_and_land_writes_each_decision_once(tmp_path):
     """The feed forgets a report within a week and a decision can come months later: freeze keeps the reports that
     announce a rate or a start day, each once, and land puts them beside the decision three days after it."""

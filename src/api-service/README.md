@@ -412,8 +412,19 @@ from the official measures on the user's goods, not from the news. The body is a
   page's time, plus `match` (the lane it meets and how: `hs4` a heading on its own list, `hs4_shared` on a document it
   shares with other measures, `words` its product names the good, `unstated` the record reads no goods for it, so it
   is matched on country and legal basis), `cbp` (CBP's message that the duties are collected, when the record holds
-  one), `storylines` (the storylines `official.link` ties to it, each with its newest reports) and `landed` (what was
-  announced against what was decided, or null: [below](#announced-against-decided)).
+  one), `storylines` (the news about it, next point) and `landed` (what was announced against what was decided, or
+  null: [below](#announced-against-decided)).
+- **The news under a measure** (`storylines`, 2026-12-13). A row is one of the news page's cards: an event of the
+  event pipeline (`v2/storylines.py`, its primary members), or a storyline while no event grouping is served
+  (`user_measures.unit`). It is listed when one of its reports links to the measure (`official.link`, each report on
+  its own evidence), and it is told by those reports alone: `reports` and `sources_n` count the reports that link,
+  `latest` lists the newest three of them, `group_reports` says how many reports the card holds in all. The rows
+  with the most linked reports come first; `storyline` is the card's id, so the page hangs the card under the
+  measure. A card's other reports are not listed: on 2026-12-13 the event grouping's largest storyline (1,475
+  reports, 320 events) held a report on each of 26 measures and stood as the first row under all of them. Blind
+  labels on that day's feed: of the reports listed under a measure, 48 of 272 were about it with storyline rows
+  and 86 of 177 with these; the rest of the error is the rule linker's (`scripts/events_reading.py`,
+  [tests/eval/links/README.md](tests/eval/links/README.md#the-news-under-a-measure-by-event-a-blind-reading-2026-12-13-scriptsevents_readingpy)).
 - Words are matched only against the product of a Section 232 action, a safeguard or an antidumping or countervailing
   case, never against a title (decided 2026-12-05: the Section 338 actions "... With Respect to Motor Vehicles"
   matched "auto parts", and their duty list has no heading of auto parts). So a measure of another legal basis whose
@@ -432,9 +443,10 @@ from the official measures on the user's goods, not from the news. The body is a
   window. Where fewer than 10 past measures stood there (`forecast.Q2_ENOUGH`), no rate is shown: `p`, `word` and
   `priced_by` are null and `said` is "9 measures have stood at this step since 2025: too few to give a rate (at least
   10 are needed)." A measure with no news says "In force by", not "Duties collected by".
-- `unconfirmed`: the user's storylines about a US measure that link to no official measure. A storyline whose reports
-  state a duty rate or have reached a formal proposal comes first, then the higher score of the news model's Q1
-  (`API_NEWS_MODEL`). The score orders the list and is not returned.
+- `unconfirmed`: the user's cards about a US measure (the same shortlist the news page reads, so events while an
+  event grouping is served) that link to no official measure. One whose reports state a duty rate or have reached a
+  formal proposal comes first, then the higher score of the news model's Q1 (`API_NEWS_MODEL`). The score orders
+  the list and is not returned. `storyline` is the card's id here too.
 - A measure meets a lane on the side of the border its legal basis works on (export controls: lanes out of the US;
   every other basis: lanes into the US), the country, and the goods. A measure that names its goods, none of them the
   user's, is not matched: that includes a title that ends "With Respect to Dairy".
@@ -472,9 +484,10 @@ before the page's time, the newest first.
   about three of the user's measures), and so do antidumping and countervailing cases on the same product.
   `measures` says what the moment brought to each. The alert's own fields are those of the measure that moved
   furthest; `title` is the measure's, the product's for cases on one product, or null for different measures.
-- **The news after it.** `news`: the reports of the storylines `official.link` ties to the measure that came after
-  the alert, each under the latest alert before it, the newest three listed. With a live feed they are added as
-  they arrive. The alerts are the same with no news at all.
+- **The news after it.** `news`: the reports `official.link` ties to the measure, each on its own evidence, that
+  came after the alert, each under the latest alert before it, the newest three listed (`storylines` counts the
+  cards they belong to). A report that only shares a storyline with such a report is not listed (2026-12-13, as on
+  the first page). With a live feed they are added as they arrive. The alerts are the same with no news at all.
 - Each alert also says how the measure meets the user's trade (`match`, `also`, as on the first page). Without a
   record: `"source": "none"` and no items.
 
@@ -628,7 +641,10 @@ storyline about a US measure, each a probability that the official record settle
   also keeps the day's announcing reports and `land` writes `landed.jsonl`
   ([Announced against decided](#announced-against-decided)). Append-only:
   an issued day is never rewritten and a settled forecast never reopened. A storyline's id changes as reports join it,
-  so a forecast is keyed by its storyline's earliest report (`anchor`).
+  so a forecast is keyed by its storyline's earliest report (`anchor`). `freeze` groups the feed by the archived
+  rule grouping (`replay.grouped`, `baselines/rules_v2.py`), whatever grouping the cards are served with
+  (2026-12-13): Q1's and Q3's base rates count one case per storyline of that grouping, so a forecast is issued on
+  the unit its rate was counted on. Issuing on events needs event memberships for the backfilled weeks first.
 - **`v2/settle.py`**: `settle(forecast, record, as_of, reports)`, a pure function: `not_due`, `happened`,
   `did_not_happen`, or `void` when the record cannot answer (the measure gone, a quota CBP runs with no start the record
   reads, no AD/CVD margins). Step 6 takes its training labels from it.
@@ -715,7 +731,8 @@ scripts/forecast_step6.sh --open-test    # done once (2026-12-09): also scores t
 ```
 
 - **`v2/replay.py`**: `run(rows, record)` replays each past day as the live path would have seen it: the feed of the
-  last `API_LIVE_DAYS` days, `storylines.build`, `forecast.questions`, `settle.settle`. Rows are cut by `crawl_time`.
+  last `API_LIVE_DAYS` days, `replay.grouped` (the archived rule grouping, which `forecast.freeze` issues on too),
+  `forecast.questions`, `settle.settle`. Rows are cut by `crawl_time`.
   A day's result is cached under a key of its feed, the record's build and the code. `follow` follows storylines from
   day to day (a storyline continues the thread most of its reports were in). `unit` names what counts once: the
   thread for a forecast on news alone, the measure for a linked one.

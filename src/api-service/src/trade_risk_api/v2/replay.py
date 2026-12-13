@@ -76,10 +76,16 @@ def feed(days: dict[date, list[dict]], d: date, n: int | None = None) -> list[di
     return rows
 
 
+def grouped(rows: list[dict]):
+    """The storylines forecasts are issued on (forecast.freeze) and replayed on (one_day): the archived rule grouping,
+    which the base rates were counted on."""
+    return rules_v2.build(rows)
+
+
 def one_day(rows: list[dict], data: dict, d: date) -> list[dict]:
     """The cases of one day: every storyline of the feed with a report about a US measure, its questions settled."""
     as_of, built = end_of(d), official.ts(data["as_of"])
-    lines = rules_v2.build(rows)
+    lines = grouped(rows)
     cases = []
     for evs in lines.lines:
         reps = sorted((m for i in evs for m in lines.events[i].members), key=lambda m: str(m["crawl_time"]))

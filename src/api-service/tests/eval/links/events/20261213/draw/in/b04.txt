@@ -1,0 +1,173 @@
+=== STORYLINE evt-20261212140000-395 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 14:00 UTC)
+[20261212140000-395] 2026-12-12 14:00 | nikkei.com | US-China AI safety talks falter under fresh chip export curbs
+    url: https://asia.nikkei.com/politics/international-relations/us-china-tensions/us-china-ai-safety-talks-falter-under-fresh-chip-export-curbs
+    summary: US-China AI safety talks stall amid recently imposed US chip export controls and congressional scrutiny of Nvidia.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods chips; HS 8542
+
+=== STORYLINE evt-20261210074500-4 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 07:45 UTC)
+[20261210074500-4] 2026-12-10 07:45 | aawsat.com | Damascus Welcomes Final US Rule to Ease Export Controls on Syria
+    url: https://english.aawsat.com/arab-world/5351141-damascus-welcomes-final-us-rule-ease-export-controls-syria
+    summary: Damascus welcomed a final US rule easing export controls on Syria.
+    model's reading: by US; on SY; kind export_barrier; stage passed; measure US export controls on Syria
+
+=== STORYLINE evt-20261210051500-373 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 05:15 UTC)
+[20261210051500-373] 2026-12-10 05:15 | business-standard.com | Not set to announce India trade deal at G20 Summit: US Secy of State Rubio
+    url: https://www.business-standard.com/external-affairs-defence-security/news/not-set-to-announce-india-trade-deal-at-g20-summit-us-secy-of-state-rubio-126121000015_1.html
+    summary: US Secretary of State Rubio stated the US and India are close to a trade deal, though an announcement is not ready.
+    model's reading: by US, IN; on US, IN; kind trade_agreement; stage proposal; measure US-India trade deal
+
+=== STORYLINE evt-20261212044500-419 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 04:45 UTC)
+[20261212044500-419] 2026-12-12 04:45 | inquisitr.com | Jensen Huang's Trump ties slowed Nvidia probes, CBS reports
+    url: https://www.inquisitr.com/nvidia-export-probes-jensen-huang-trump-ties/
+    summary: Commerce Department officials reportedly slowed export control investigations into Nvidia chip diversions to China, amid enforcement controversies and recent Entity List additions.
+    model's reading: by US; on CN, SG; kind export_barrier; stage in_force; goods advanced AI chips and servers; HS 8471, 8542; measure US advanced computing export controls
+
+=== STORYLINE evt-20261210193000-876 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 19:30 UTC)
+[20261210193000-876] 2026-12-10 19:30 | indiatimes.com | Nvidia CEO to tell lawmakers he used 'poor judgment' and lay out plan to limit China's access to chips
+    url: https://economictimes.indiatimes.com/tech/technology/nvidia-ceo-to-tell-lawmakers-he-used-poor-judgment-and-lay-out-plan-to-limit-chinas-access-to-chips/articleshow/136634970.cms
+    summary: Nvidia CEO Jensen Huang outlines plans to Congress to limit China's access to AI chips amid export control compliance investigations.
+    model's reading: 
+
+=== STORYLINE evt-20261207101500-258 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 10:15 UTC)
+[20261207101500-258] 2026-12-07 10:15 | dealstreetasia.com | Proposed US curbs force rethink of China biotech deals
+    url: https://www.dealstreetasia.com/stories/proposed-us-curbs-china-biotech-deals-503275
+    summary: Proposed US curbs on outbound biotech investments and Chinese export controls on biopharma technologies disrupt cross-border biotechnology deals.
+    model's reading: by US; on CN; kind fdi_restriction; stage proposal; goods biotechnology
+
+=== STORYLINE evt-20261213144500-112 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 14:45 UTC)
+[20261213144500-112] 2026-12-13 14:45 | mainemirror.com | Mexico could face US trade action over manufacturing policies
+    url: http://www.mainemirror.com/news/279500119/mexico-could-face-us-trade-action-over-manufacturing-policies
+    summary: USTR found Mexico's manufacturing policies actionable under Section 301 for structural excess capacity, preparing responsive trade measures.
+    model's reading: by US; on MX; kind import_barrier; stage proposal; goods manufacturing goods; measure Section 301 investigation
+
+=== STORYLINE evt-20261213063000-479 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 06:30 UTC)
+[20261213063000-479] 2026-12-13 06:30 | ianslive.in | From textiles to pharmaceuticals: India set for gains under Canada trade pact
+    url: https://ianslive.in/from-textiles-to-pharmaceuticals-india-set-for-gains-under-canada-trade-pact--20261213111716
+    summary: India and Canada concluded negotiations on a Comprehensive Economic Partnership Agreement aimed at eliminating tariffs on most bilateral trade.
+    model's reading: by IN, CA; on IN, CA; kind trade_agreement; stage passed; measure India-Canada Comprehensive Economic Partnership Agreement
+
+=== STORYLINE evt-20261210200000-832 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 20:00 UTC)
+[20261210200000-832] 2026-12-10 20:00 | digg.com | Trump says he'll extend the China trade truce. For how long? He didn't say. · Digg
+    url: https://digg.com/world-business/zdlxr82i
+    summary: President Donald Trump announced the US plans to extend its trade truce with China beyond January 10, 2027.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage rumor; measure US-China trade truce
+
+=== STORYLINE evt-20261211113000-732 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 11:30 UTC)
+[20261211113000-732] 2026-12-11 11:30 | investinglive.com | Trump and Xi set for Florida talks with trade truce deadline just around the corner
+    url: https://investinglive.com/news/trump-and-xi-set-for-florida-talks-with-trade-truce-deadline-just-around-the-corner/
+    summary: Trump and Xi are scheduled to meet ahead of a January 10 trade truce deadline, with an extension likely but no specific deal finalised.
+    model's reading: 
+
+=== STORYLINE evt-20261210050000-400 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 05:00 UTC)
+[20261210050000-400] 2026-12-10 05:00 | antiwar.com | US Removes Syria, Led by Former Al-Qaeda Commander, From Arms Embargo List
+    url: https://news.antiwar.com/2026/12/09/us-removes-syria-led-by-former-al-qaeda-commander-from-arms-embargo-list/
+    summary: The US Commerce Department removed Syria from its arms-embargoed countries list and moved it to Country Group B, easing export restrictions.
+    model's reading: by US; on SY; kind export_barrier; stage in_force; goods arms and defense articles; HS 93
+
+=== STORYLINE evt-20261212020000-641 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 02:00 UTC)
+[20261212020000-641] 2026-12-12 02:00 | theconservativetreehouse.com | Canadian Government Creates Economic Spy and Surveillance Agency, While U.S. Begins Blocking Canada from U.S. Government Contracts
+    url: https://theconservativetreehouse.com/blog/2026/12/11/canadian-government-creates-economic-spy-and-surveillance-agency-while-u-s-begins-blocking-canada-from-u-s-government-contracts/
+    summary: The US notified the WTO of plans to block Canadian companies from bidding on US government procurement contracts under the GPA.
+    model's reading: by US; on CA; kind localisation_requirement; stage proposal; measure GPA procurement changes
+
+=== STORYLINE evt-20261212033000-92 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 03:30 UTC)
+[20261212033000-92] 2026-12-12 03:30 | thestar.com.my | US to require export licenses for quantum-related tech amid encryption fears
+    url: https://www.thestar.com.my/tech/tech-news/2026/12/12/us-to-require-export-licenses-for-quantum-related-tech-amid-encryption-fears
+    summary: The US is implementing worldwide export licensing requirements on critical quantum and semiconductor commodities including helium refrigeration systems and Cryo-ECAD software.
+    model's reading: by US; on ALL; kind export_barrier; stage passed; goods quantum and semiconductor commodities, refrigeration systems, software; HS 8418, 8542, 8543
+
+=== STORYLINE evt-20261209041500-358 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 04:15 UTC)
+[20261209041500-358] 2026-12-09 04:15 | siliconindia.com | India-US Interim Trade Agreement Nears Completion, but No Signing Deadline says Piyush Goyal
+    url: https://www.siliconindia.com/news/general/indiaus-interim-trade-agreement-nears-completion-but-no-signing-deadline-says-piyush-goyal-nid-243420-cid-1.html
+    summary: India and the United States are nearing completion of an interim trade agreement amid ongoing US Section 301 tariff investigations.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure India-US Interim Trade Agreement
+
+=== STORYLINE evt-20261208184500-638 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 18:45 UTC)
+[20261208184500-638] 2026-12-08 18:45 | washingtonexaminer.com | US has proved world can live without Iranian oil, Bessent says in sanction push
+    url: https://www.washingtonexaminer.com/policy/energy-and-environment/4826451/us-has-proved-world-can-live-without-iranian-oil-bessent-says-in-new-sanctions-push/
+    summary: The US announced new sanctions against shippers and front companies moving Iranian crude oil to intensify pressure on Iran's economy.
+    model's reading: by US; on IR; kind sanctions; stage passed; goods oil; HS 2709
+
+=== STORYLINE evt-20261208123000-856 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 12:30 UTC)
+[20261208123000-856] 2026-12-08 12:30 | cnbc.com | Nvidia chip sellers target U.S. data center deals as China curbs hit
+    url: https://www.cnbc.com/2026/12/08/nvidia-chip-sellers-us-data-centers.html
+    summary: U.S. export controls on advanced AI chips prompt suppliers to prioritize domestic buyers to avoid stringent foreign compliance procedures.
+    model's reading: by US; on CN, ID, MY, SG, TH; kind export_barrier; stage in_force; goods artificial intelligence chips, GPUs and servers; HS 8471, 8542; date 2026-11-19; measure BIS export controls on AI chips
+
+=== STORYLINE evt-20261211183000-623 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 18:30 UTC)
+[20261211183000-623] 2026-12-11 18:30 | law360.com | Commerce Opens Duty Probe Into Chinese Plastic Balloons
+    url: https://www.law360.com:443/articles/2566010
+    summary: The US Department of Commerce initiated anti-dumping and countervailing duty investigations into plastic balloons imported from China.
+    model's reading: by US; on CN; kind trade_defence; stage proposal; goods plastic balloons
+
+=== STORYLINE evt-20261208230000-1061 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 23:00 UTC)
+[20261208230000-1061] 2026-12-08 23:00 | newrepublic.com | Nvidia and Megaspeed in Even Bigger Trouble After Bombshell DOJ Filing
+    url: https://newrepublic.com/post/218760/department-justice-indictment-megaspeed-nvidia-chips-china
+    summary: The US DOJ unsealed an indictment charging individuals for diverting advanced Nvidia AI chips to China in violation of export restrictions.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods AI chips; HS 8542
+
+=== STORYLINE evt-20261210234500-994 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 23:45 UTC)
+[20261210234500-994] 2026-12-10 23:45 | theepochtimes.com | US Will Extend Trade Truce With China, Trump Says
+    url: https://www.theepochtimes.com/china/us-will-extend-trade-truce-with-china-trump-says-6135397
+    summary: President Trump stated that the US will extend its bilateral trade truce with China, continuing a suspension of tariffs and trade commitments.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage rumor; measure US-China trade truce
+
+=== STORYLINE evt-20261208141500-295 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 14:15 UTC)
+[20261208141500-295] 2026-12-08 14:15 | stcatharinesstandard.ca | Carney must avoid bad deal with Trump before Dems take over
+    url: https://www.stcatharinesstandard.ca/opinion/columnists/carney-could-face-trouble-at-home-if-he-signs-the-wrong-trade-deal-with-trump-next-week/article_478ccd93-5297-5247-8e94-851fe71f89ac.html
+    summary: An opinion piece analyzes the political and trade risks for Canada if it negotiates an interim tariff deal with the US.
+    model's reading: 
+
+=== STORYLINE evt-20261211224500-911 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 22:45 UTC)
+[20261211224500-911] 2026-12-11 22:45 | supermarketnews.com | Costco credits tariff refunds in Q1 sales gains
+    url: https://www.supermarketnews.com/finance/costco-credits-tariff-refunds-in-q1-sales-gains
+    summary: Costco received hundreds of millions of dollars in tariff refunds after the Supreme Court ruled against IEEPA tariffs, lowering retail prices.
+    model's reading: by US; kind import_barrier; stage suspended_or_lifted; measure IEEPA tariffs
+
+=== STORYLINE evt-20261213121500-85 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 12:15 UTC)
+[20261213121500-85] 2026-12-13 12:15 | businesstoday.in | Zero duty, golden gains: India Canada trade deal to open $21.67 bn jewellery market for Indian exporters
+    url: https://www.businesstoday.in/latest/economy/story/zero-duty-golden-gains-india-canada-trade-deal-to-open-21-67-bn-jewellery-market-exporters-eye-fivefold-growth-572963-2026-12-13
+    summary: The India-Canada CEPA trade deal provides duty-free access to Canada's market, eliminating import duties up to 9% on Indian jewellery.
+    model's reading: by CA, IN; on IN; kind trade_agreement; stage passed; goods finished jewellery, gem and jewellery; HS 7113, 71; measure India-Canada CEPA
+
+=== STORYLINE evt-20261208000000-741 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 00:00 UTC)
+[20261208000000-741] 2026-12-08 00:00 | wwd.com | Retailers Face Earnings Risks Amid Proposed 2027 Tariffs
+    url: https://wwd.com/sourcing-journal/industry-news/retailers-face-risks-to-eps-estimates-due-to-new-tariffs-1239481396/
+    summary: USTR proposed tariffs between 15% and 35% on 14 economies, with rates up to 40% on China, posing earnings risks for retailers.
+    model's reading: by US; on CN; kind import_barrier; stage proposal; date 2027-01; measure Section 301 tariffs
+
+=== STORYLINE evt-20261211143000-581 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 14:30 UTC)
+[20261211143000-581] 2026-12-11 14:30 | newdelhitimes.com | India–US energy security partnership expands to critical minerals
+    url: https://www.newdelhitimes.com/india-u-s-energy-security-partnership-esp-formally-launched/
+    summary: India and the United States launched an expanded energy partnership covering critical minerals, electricity, and fuels without announcing specific trade measures.
+    model's reading: 
+
+=== STORYLINE evt-20261212044500-427 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 04:45 UTC)
+[20261212044500-427] 2026-12-12 04:45 | channel3000.com | Lutnick tries to deflect blame for chips going to China, pointing finger at Bessent
+    url: https://www.channel3000.com/news/lutnick-tries-to-deflect-blame-for-chips-going-to-china-pointing-finger-at-bessent/article_e8096a2e-4f1a-5093-b3cc-ede6f298d86a.html
+    summary: Commerce Secretary Lutnick and Treasury Secretary Bessent spar over responsibility regarding enforcement gaps in US semiconductor export controls to China.
+    model's reading: 
+
+=== STORYLINE evt-20261208194500-1219 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 19:45 UTC)
+[20261208194500-1219] 2026-12-08 19:45 | cbsnews.com | Executive who worked with Megaspeed charged with diverting Nvidia tech to China
+    url: https://www.cbsnews.com/news/chinese-executive-indictment-megaspeed-diverting-chips-china/
+    summary: A Chinese electronics executive was indicted in the US for allegedly conspiring to divert export-controlled Nvidia AI servers and chips to China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods computer servers with Nvidia chips; HS 8471, 8542; measure Export Controls Reform Act
+
+=== STORYLINE evt-20261213070000-396 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 07:00 UTC)
+[20261213070000-396] 2026-12-13 07:00 | thenationalnews.com | Trump's G20 summit to focus on pageantry, China ties and Iran
+    url: https://www.thenationalnews.com/news/us/2026/12/13/trumps-g20-summit-to-focus-on-pageantry-china-ties-and-iran/
+    summary: Ahead of the G20 summit, President Trump indicates the US will extend a trade truce pausing tariff escalations with China.
+    model's reading: 
+
+=== STORYLINE evt-20261209173000-251 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 17:30 UTC)
+[20261209173000-251] 2026-12-09 17:30 | nltimes.nl | ASML warns U.S. chip export restrictions could have unintended consequences
+    url: https://nltimes.nl/2026/12/09/asml-warns-us-chip-export-restrictions-unintended-consequences
+    summary: ASML warns against proposed US MATCH Act legislation that would expand export controls on advanced chipmaking machinery to China.
+    model's reading: by US; on CN, NL; kind export_barrier; stage proposal; goods advanced chipmaking machinery; HS 8486; measure MATCH Act
+
+=== STORYLINE evt-20261207060000-270 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 06:00 UTC)
+[20261207060000-270] 2026-12-07 06:00 | indiatimes.com | China is eating into India's textile market share in America. Can Trump's tariffs turn the tables?
+    url: https://economictimes.indiatimes.com/markets/stocks/news/china-is-eating-into-indias-textile-market-share-in-america-can-trumps-tariffs-turn-the-tables/articleshow/136515755.cms
+    summary: Proposed US Section 301 tariffs could impose levies of up to 25% on India, 40% on China, and 35% on Vietnam.
+    model's reading: by US; on IN, CN, VN; kind import_barrier; stage proposal; goods textiles and apparel; HS 61, 62, 63; measure Section 301 tariffs

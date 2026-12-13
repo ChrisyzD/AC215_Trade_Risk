@@ -1,0 +1,173 @@
+=== STORYLINE evt-20261211133000-220 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 13:30 UTC)
+[20261211133000-220] 2026-12-11 13:30 | reporterbrasil.org.br | Agribusiness giants exported Brazilian cotton to Chinese groups accused of links to forced labour
+    url: https://reporterbrasil.org.br/2026/12/agribusiness-giants-brazilian-cotton-china-forced-labour/
+    summary: Brazilian agribusinesses exported cotton to Chinese firms targeted by the US Uyghur Forced Labor Prevention Act entity list.
+    model's reading: by US; on CN; kind import_barrier; stage in_force; goods cotton and cotton products; HS 52; date 2022-06; measure Uyghur Forced Labor Prevention Act
+
+=== STORYLINE evt-20261212230000-57 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 23:00 UTC)
+[20261212230000-57] 2026-12-12 23:00 | inquisitr.com | Canada, India conclude trade talks, target C$70 billion
+    url: https://www.inquisitr.com/canada-india-trade-deal-carney-modi/
+    summary: Canada and India concluded negotiations on a free trade agreement to cut or eliminate tariffs on over 95% of bilateral trade.
+    model's reading: by CA, IN; on CA, IN; kind trade_agreement; stage passed; HS 3104, 84; measure Canada-India free trade agreement
+
+=== STORYLINE evt-20261211160000-674 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 16:00 UTC)
+[20261211160000-674] 2026-12-11 16:00 | prokerala.com | Brazil may block Miami G20 declaration: Report
+    url: https://www.prokerala.com/news/articles/a1847802.html
+    summary: The US proposed additional 10% tariffs on Brazilian aircraft alongside duties on sugar imports, sparking disputes ahead of the G20 summit.
+    model's reading: by US; on BR; kind import_barrier; stage proposal; goods finished aircraft and sugar; HS 8802, 1701
+
+=== STORYLINE evt-20261211131500-502 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 13:15 UTC)
+[20261211131500-502] 2026-12-11 13:15 | digitimes.com | GPU demand surges across Asia-Pacific as Taiwan's AI supply chain faces mounting compliance risks
+    url: https://www.digitimes.com/news/a20261211PD208/gpu-supply-chain-demand-taiwan-nvidia.html
+    summary: Expanding US AI chip export controls exert pressure on global AI server supply chains and create GPU shortages.
+    model's reading: by US; kind export_barrier; stage in_force; goods AI chips and high-end GPUs; HS 8542; measure AI chip export controls
+
+=== STORYLINE evt-20261208233000-589 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 23:30 UTC)
+[20261208233000-589] 2026-12-08 23:30 | courant.com | US says Chinese CEO acted on Megaspeed behalf to divert AI chips
+    url: https://www.courant.com/2026/12/08/us-says-chinese-ceo-acted-on-megaspeed-behalf-to-divert-ai-chips/
+    summary: The US Justice Department charged a Chinese executive with conspiring to illegally divert Nvidia AI chip servers to China in violation of export controls.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods computer servers with Nvidia GPUs; HS 8471, 8542; measure U.S. export control laws
+
+=== STORYLINE evt-20261213064500-131 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 06:45 UTC)
+[20261213064500-131] 2026-12-13 06:45 | webindia123.com | India-Canada CEPA boost for farmers, MSMEs, exporters, Randhir Jaiswal shares key benefits
+    url: https://news.webindia123.com/news/Articles/Business/20261213/4532075.html
+    summary: India and Canada concluded negotiations on the Comprehensive Economic Partnership Agreement, offering duty-free access for 97.7% of Indian exports.
+    model's reading: by IN, CA; on IN, CA; kind trade_agreement; stage passed; measure India-Canada CEPA
+
+=== STORYLINE evt-20261212230000-373 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 23:00 UTC)
+[20261212230000-373] 2026-12-12 23:00 | bankingnews.gr | Turkey moves to sell Russian S-400s to Indonesia to secure US F-35 fighter jets
+    url: https://www.bankingnews.gr/amyna-diplomatia/articles/916571/turkey-moves-to-sell-russian-s-400s-to-indonesia-to-secure-us-f-35-fighter-jets
+    summary: Turkey is reportedly negotiating to sell Russian S-400 systems to Indonesia to overcome US sanctions blocking F-35 fighter jet acquisitions.
+    model's reading: 
+
+=== STORYLINE evt-20261211143000-622 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 14:30 UTC)
+[20261211143000-622] 2026-12-11 14:30 | ibtimes.com | Nvidia Floats Chip Export Overhaul That Would Keep Its Newest AI Systems Under Its Control
+    url: https://www.ibtimes.com/nvidia-ai-systems-chip-diversion-china-3810765
+    summary: Nvidia proposed an export compliance overhaul to prevent AI chip diversion to China amid broader US congressional export control plans.
+    model's reading: by US; on CN; kind export_barrier; stage proposal; goods advanced AI hardware and chips; HS 8471, 8542
+
+=== STORYLINE evt-20261213164500-691 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 16:45 UTC)
+[20261213164500-691] 2026-12-13 16:45 | prokerala.com | PM Modi departs from Canada after 'successful' visit, heads to US for G20 Summit
+    url: https://www.prokerala.com/news/articles/a1848510.html
+    summary: India and Canada concluded negotiations on a Comprehensive Economic Partnership Agreement aimed at providing duty-free access for Indian exports.
+    model's reading: by CA, IN; on CA, IN; kind trade_agreement; stage proposal; measure Comprehensive Economic Partnership Agreement
+
+=== STORYLINE evt-20261208080000-117 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 08:00 UTC)
+[20261208080000-117] 2026-12-08 08:00 | hani.co.kr | US policy is creating headaches for Korean chipmakers at every turn
+    url: https://www.hani.co.kr/arti/english_edition/e_business/1291044.html
+    summary: The US pressures Korean chipmakers through export controls on equipment to China and threats of tariffs up to 300% or Section 301 duties.
+    model's reading: by US; on KR, CN; kind export_barrier; stage in_force; goods chipmaking equipment and semiconductors; HS 8486, 8542
+
+=== STORYLINE evt-20261213060000-270 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 06:00 UTC)
+[20261213060000-270] 2026-12-13 06:00 | theage.com.au | Trump, the G20 and the looming deadline that could upend the world economy
+    url: https://www.theage.com.au/world/north-america/trump-the-g20-and-the-looming-deadline-that-could-upend-the-world-economy-20261213-p61lze.html
+    summary: The US and China face a January deadline to extend their interim trade truce amid congressional pressure to tighten semiconductor export controls.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage proposal; measure US-China trade truce
+
+=== STORYLINE evt-20261208220000-910 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 22:00 UTC)
+[20261208220000-910] 2026-12-08 22:00 | gcaptain.com | Bessent Claims Victory Over Iranian Oil Exports as Treasury Expands Sanctions
+    url: https://gcaptain.com/bessent-claims-victory-over-iranian-oil-exports-as-treasury-expands-sanctions/
+    summary: The US Treasury imposed new sanctions on front companies and tankers facilitating Iranian petroleum and petrochemical exports.
+    model's reading: by US; on IR; kind sanctions; stage in_force; goods oil, petrochemicals and petroleum; HS 2709, 2710; date 2026-12-08
+
+=== STORYLINE evt-20261213003000-129 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 00:30 UTC)
+[20261213003000-129] 2026-12-13 00:30 | rockymounttelegram.com | Canada and India reach free trade deal as Modi echoes Carney's Davos message | World
+    url: http://www.rockymounttelegram.com/news/world/canada-and-india-reach-free-trade-deal-as-modi-echoes-carney-s-davos-message/article_1855274a-fec2-50fa-a1ad-af3a5550b69f.html
+    summary: Canada and India concluded free trade negotiations to reduce or eliminate tariffs on more than 95% of bilateral trade.
+    model's reading: by CA, IN; on CA, IN; kind trade_agreement; stage passed; measure Canada-India free trade agreement
+
+=== STORYLINE evt-20261211173000-894 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 17:30 UTC)
+[20261211173000-894] 2026-12-11 17:30 | nbcmiami.com | China confirms Xi's G20 trip, declines to say if trade truce with U.S. will be extended
+    url: https://www.nbcmiami.com/g20-miami/china-confirms-xis-g20-trip-declines-to-say-if-trade-truce-with-u-s-will-be-extended/3899451/
+    summary: Chinese President Xi will attend the G20 summit amid speculation over extending a US-China trade truce.
+    model's reading: 
+
+=== STORYLINE evt-20261209150000-494 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 15:00 UTC)
+[20261209150000-494] 2026-12-09 15:00 | thailand-business-news.com | US Section 301 Tariffs Compel Singapore to Make Costly Decisions – Thailand Business News
+    url: https://www.thailand-business-news.com/asean/singapore/344755-us-section-301-tariffs-compel-singapore-to-make-costly-decisions
+    summary: The US is negotiating potential Section 301 tariffs of 10% to 20% on Singapore over excess capacity concerns.
+    model's reading: by US; on SG; kind import_barrier; stage proposal; measure Section 301 tariffs
+
+=== STORYLINE evt-20261212204500-275 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 20:45 UTC)
+[20261212204500-275] 2026-12-12 20:45 | gazette.com | Tariffs haven't changed anything | Tatiana Bailey
+    url: https://gazette.com/2026/12/12/tariffs-havent-changed-anything-tatiana-bailey/
+    summary: Donald Trump has threatened to raise tariffs on Canadian vehicles and auto parts from 25% to 50%.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods vehicles and auto parts; HS 87
+
+=== STORYLINE evt-20261211190000-673 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 19:00 UTC)
+[20261211190000-673] 2026-12-11 19:00 | westhawaiitoday.com | China to US ocean freight rates flat ahead of pre-Lunar New Year demand
+    url: https://www.westhawaiitoday.com/syndicated/china-to-us-ocean-freight-rates-flat-ahead-of-pre-lunar-new-year-demand
+    summary: The US began collecting additional duties on polysilicon imports, alongside other trade measures taking effect in the EU and Asia.
+    model's reading: by US; kind import_barrier; stage in_force; goods covered polysilicon imports; HS 2804
+
+=== STORYLINE evt-20261211053000-293 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 05:30 UTC)
+[20261211053000-293] 2026-12-11 05:30 | bignewsnetwork.com | Uncertainty remains over U.S. tariff talks: Mexican economy minister
+    url: http://www.bignewsnetwork.com/news/279496796/uncertainty-remains-over-us-tariff-talks-mexican-economy-minister
+    summary: Mexico and the US are negotiating USMCA review terms alongside Mexico's efforts to reduce US Section 232 tariffs on steel, aluminum, and autos.
+    model's reading: by US; on MX; kind import_barrier; stage in_force; goods steel, aluminum and the automotive industry; HS 72, 73, 76, 87; measure Section 232 tariffs
+
+=== STORYLINE evt-20261210154500-1304 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 15:45 UTC)
+[20261210154500-1304] 2026-12-10 15:45 | autospies.com | Trump's Man in Ottawa Says 50% Canadian Auto Tariffs Are a 'High Probability' for January
+    url: https://www.autospies.com/news/index.aspx?submissionid=133037
+    summary: The US ambassador to Canada signaled a high probability that US tariffs on Canadian vehicles and auto parts will rise to 50% in January.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods Canadian vehicles and parts; HS 87; date 2027-01-01
+
+=== STORYLINE evt-20261212113000-92 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 11:30 UTC)
+[20261212113000-92] 2026-12-12 11:30 | arkansasonline.com | Stellantis reverses sale of idled Canadian auto plant | The Arkansas Democrat-Gazette
+    url: https://www.arkansasonline.com/news/2026/dec/12/stellantis-reverses-sale-of-idled-canadian-auto/
+    summary: Stellantis called off the sale of its Brampton plant after securing Canadian government subsidies following US auto tariffs.
+    model's reading: by US; on CA; kind import_barrier; stage in_force; goods Canadian-made vehicles; HS 8703; measure tariffs on Canadian-made vehicles
+
+=== STORYLINE evt-20261210041500-472 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 04:15 UTC)
+[20261210041500-472] 2026-12-10 04:15 | digg.com | Nvidia files its delayed report—and warns export-control trouble could get expensive · Digg
+    url: https://digg.com/tech/s1ykry4w
+    summary: Nvidia warned in a regulatory filing that potential penalties regarding compliance with US export controls could be material.
+    model's reading: by US; on TW; kind export_barrier; stage in_force; HS 8471, 8542
+
+=== STORYLINE evt-20261210161500-169 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 16:15 UTC)
+[20261210161500-169] 2026-12-10 16:15 | webindia123.com | PM Modi to begin highly anticipated Canada visit, CEPA and defence agreements on agenda
+    url: https://news.webindia123.com/news/Articles/World/20261210/4531069.html
+    summary: India and Canada seek to conclude negotiations on a Comprehensive Economic Partnership Agreement during PM Modi's visit to Canada.
+    model's reading: by IN, CA; on IN, CA; kind trade_agreement; stage proposal; measure Comprehensive Economic Partnership Agreement
+
+=== STORYLINE evt-20261208223000-104 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 22:30 UTC)
+[20261208223000-104] 2026-12-08 22:30 | sanews.gov.za | SA to engage US on steel, aluminium tariffs
+    url: https://www.sanews.gov.za/south-africa/sa-engage-us-steel-aluminium-tariffs
+    summary: South Africa is engaging with the US over Donald Trump's decision to impose global tariffs on steel and aluminium.
+    model's reading: by US; on ALL; kind import_barrier; stage passed; goods steel and aluminium; HS 72, 76; measure steel and aluminium tariffs
+
+=== STORYLINE evt-20261207014500-346 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 01:45 UTC)
+[20261207014500-346] 2026-12-07 01:45 | asianews.network | Singapore unlikely to import Indonesian electricity at 27-cent price tag
+    url: https://asianews.network/singapore-unlikely-to-import-indonesian-electricity-at-27-cent-price-tag/
+    summary: Singapore stated it is unlikely to import Indonesian electricity at Indonesia's proposed price of 27 US cents per kilowatt-hour.
+    model's reading: 
+
+=== STORYLINE evt-20261211051500-396 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 05:15 UTC)
+[20261211051500-396] 2026-12-11 05:15 | english.news.cn | Uncertainty remains over U.S. tariff talks: Mexican economy minister-Xinhua
+    url: https://english.news.cn/20261211/cab2ddfadb6b49fb9cc0b4b3ac92125a/c.html
+    summary: Mexico is negotiating with the US to reduce Section 232 tariffs on steel, aluminum, and automotive products amid broader trade talks.
+    model's reading: by US; on MX; kind import_barrier; stage in_force; goods steel, aluminum and the automotive industry; HS 72, 73, 76, 87; measure Section 232 tariffs
+
+=== STORYLINE evt-20261211231500-1125 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 23:15 UTC)
+[20261211231500-1125] 2026-12-11 23:15 | nypost.com | Lutnick calling GOP senators to accuse Bessent of letting China get AI chips: report
+    url: https://nypost.com/2026/12/11/us-news/lutnick-calling-gop-senators-to-accuse-bessent-of-letting-china-get-ai-chips-report/
+    summary: Internal US administration disputes and congressional scrutiny intensify over export controls and enforcement restricting advanced AI chip sales to China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced AI chips; HS 8542; measure Entity List AI chip export controls
+
+=== STORYLINE evt-20261208190000-241 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 19:00 UTC)
+[20261208190000-241] 2026-12-08 19:00 | dailykos.com | These Tariffs Support America's Backbone.
+    url: https://www.dailykos.com/stories/2026/12/8/800139292/community/these-tariffs-support-americas-backbone/
+    summary: The USW union president advocates maintaining US Section 232 steel tariffs, citing industry and employment benefits since their 2018 implementation.
+    model's reading: by US; on ALL; kind import_barrier; stage in_force; goods steel imports; HS 72; date 2018-03; measure Section 232 steel tariffs
+
+=== STORYLINE evt-20261213171500-432 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 17:15 UTC)
+[20261213171500-432] 2026-12-13 17:15 | indiatimes.com | Trump: Miami Heat: US, India warm up trade deal but Donald Trump still cool to it
+    url: https://timesofindia.indiatimes.com/world/us/miami-heat-us-india-warm-up-trade-deal-but-donald-trump-still-cool-to-it/articleshow/136705344.cms
+    summary: The US and India are nearing completion of a bilateral trade agreement, pending final approval from President Trump during the G20 summit.
+    model's reading: by US, IN; on US, IN; kind trade_agreement; stage proposal; measure US-India trade deal
+
+=== STORYLINE evt-20261208184500-342 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 18:45 UTC)
+[20261208184500-342] 2026-12-08 18:45 | canadianmanufacturing.com | CFIB Calls For More Support For Small Businesses - Canadian Manufacturing
+    url: https://www.canadianmanufacturing.com/manufacturing/cfib-calls-for-more-support-for-small-businesses-323364/
+    summary: CFIB reports significant trade war impacts on Canadian small businesses from US Section 338 tariffs and Canadian counter-tariffs, urging expanded relief.
+    model's reading: by US; on CA; kind import_barrier; stage in_force; date 2026-08; measure Section 338 tariffs

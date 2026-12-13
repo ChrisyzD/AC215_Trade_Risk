@@ -1,0 +1,1125 @@
+{
+ "score": {
+  "before": {
+   "slots": 60,
+   "right": 9,
+   "wrong": 51,
+   "share_right": 0.15,
+   "right_unsure": 1,
+   "wrong_unsure": 1,
+   "wrong_with_no_measure_at_all": 37,
+   "wrong_not_a_us_policy_report": 1,
+   "links_itself": 14,
+   "links_itself_right": 9,
+   "reports": 25,
+   "measures": 42
+  },
+  "now": {
+   "slots": 60,
+   "right": 5,
+   "wrong": 55,
+   "share_right": 0.083,
+   "right_unsure": 0,
+   "wrong_unsure": 1,
+   "wrong_with_no_measure_at_all": 40,
+   "wrong_not_a_us_policy_report": 13,
+   "links_itself": 13,
+   "links_itself_right": 5,
+   "reports": 32,
+   "measures": 37
+  },
+  "tried": {
+   "slots": 60,
+   "right": 19,
+   "wrong": 41,
+   "share_right": 0.317,
+   "right_unsure": 3,
+   "wrong_unsure": 4,
+   "wrong_with_no_measure_at_all": 20,
+   "wrong_not_a_us_policy_report": 0,
+   "links_itself": 60,
+   "links_itself_right": 19,
+   "reports": 52,
+   "measures": 33
+  },
+  "mates": {
+   "slots": 60,
+   "right": 0,
+   "wrong": 60,
+   "share_right": 0.0,
+   "right_unsure": 0,
+   "wrong_unsure": 0,
+   "wrong_with_no_measure_at_all": 56,
+   "wrong_not_a_us_policy_report": 23,
+   "links_itself": 0,
+   "links_itself_right": 0,
+   "reports": 58,
+   "measures": 17
+  },
+  "rule": {
+   "tried_above_before": true,
+   "tried_above_now": true,
+   "kept": true,
+   "mates_meet_the_bar": false
+  }
+ },
+ "labels": {
+  "20261212110000-511": {
+   "measures": [
+    "export_control-rin-0694-ak59"
+   ],
+   "none": null,
+   "unsure": [
+    "export_control-rin-0694-ak59"
+   ],
+   "note": "Entity List designation of Megaspeed with SG and the date 2026-11-23 fit the 2026-11-23 Entity List additions (MY, SG, TH); the report's main subject is the blame dispute over the diversion."
+  },
+  "20261209114500-341": {
+   "measures": [
+    "adcvd-a-552-851",
+    "adcvd-a-560-844",
+    "adcvd-a-570-211",
+    "adcvd-c-552-852",
+    "adcvd-c-560-845",
+    "adcvd-c-570-212"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Duties on hardwood plywood from China, Indonesia and Vietnam without saying AD or CVD, so both cases per country; the older China-only Certain Hardwood Plywood Products cases left out."
+  },
+  "20261207071500-206": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "US-India trade agreement first tranche under negotiation; no implementing action in the record."
+  },
+  "20261211140000-993": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed Section 301 tariffs on India at 17-25% fit the excess-capacity proposal, not the forced-labor action already in force at 10%/12.5%."
+  },
+  "20261211040000-49": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "note": "50% on Canadian vehicles fits the Section 338 motor-vehicle duties (temporarily suspended), not the Section 232 autos measure (25%); no legal basis is named and the January 2027 date is not in the record."
+  },
+  "20261212163000-236": {
+   "measures": [
+    "export_control-fr-2026-25447"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Commerce export licensing for quantum and advanced semiconductors matches the BIS rule on critical quantum and semiconductor technologies of 2026-12-11."
+  },
+  "20261212034500-263": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "export_control-rin-0694-ak59"
+   ],
+   "note": "Entity List and chip export controls named with China only, which does not narrow to one rule; the blame dispute is the subject."
+  },
+  "20261211161500-822": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20261211160000-1362": {
+   "measures": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "IEEPA refunds named in the summary with no country, so the all-partners reciprocal tariff only."
+  },
+  "20261209150000-174": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "DOJ indictment over export-control violations; no specific rule named."
+  },
+  "20261210061500-59": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada CEPA, not a US measure."
+  },
+  "20261211061500-868": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Interview on US tariffs and de minimis in general; the proposed Section 301 tariffs appear as the time peg."
+  },
+  "20261212214500-220": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Nvidia compliance review under export controls in general."
+  },
+  "20261213150000-525": {
+   "measures": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Lawsuit over IEEPA tariff refunds with no country named, so the all-partners reciprocal tariff only."
+  },
+  "20261213030000-110": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Opinion piece; the proposed tariffs of November 25 on 14 economies over structural excess capacity identify the measure, but the piece is broad."
+  },
+  "20261208184500-566": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "DOJ indictment over chip diversion; no specific rule named."
+  },
+  "20261210041500-224": {
+   "measures": [
+    "export_control-rin-0694-ak50"
+   ],
+   "none": null,
+   "unsure": [
+    "export_control-rin-0694-ak50"
+   ],
+   "note": "Export controls on advanced chips with BR, ID, MY, SG, TH and the date 2026-11-19 fit the remote-access rule; the subject is Nvidia's rewritten disclosures."
+  },
+  "20261208234500-1118": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Proposed new tariffs on 14 trading partners identify the excess-capacity Section 301 proposal, though no legal basis is named."
+  },
+  "20261207170000-741": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Up to 50% on Canadian goods with no goods named fits several measures."
+  },
+  "20261207134500-332": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Export controls on AI chips in general."
+  },
+  "20261208193000-398": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India's measure, not a US one."
+  },
+  "20261210204500-1360": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Treasury outbound investment rules under the COINS Act are not held by the record."
+  },
+  "20261209100000-315": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Prosecution over export-control evasion; no specific rule named."
+  },
+  "20261212044500-279": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada CEPA, not a US measure."
+  },
+  "20261207110000-350": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "MATCH Act is a bill; no action in the record carries it out."
+  },
+  "20261213151500-55": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Connected Vehicle Security Act is a bill; the 2025 BIS connected-vehicles rule does not carry it out."
+  },
+  "20261213104500-122": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Trade truce extension with nothing named as extended."
+  },
+  "20261209030000-713": {
+   "measures": [
+    "s201-ta-201-80"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20261211141500-698": {
+   "measures": [
+    "s201-ta-201-80"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Lamb industry asking the USITC for tariffs on imported lamb is the remedy phase of the Section 201 lamb investigation."
+  },
+  "20261210161500-140": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Energy cooperation partnership, no trade measure."
+  },
+  "20261211133000-220": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "The UFLPA Entity List (DHS) is not a measure the record holds; not the Section 301 forced-labor action."
+  },
+  "20261212230000-57": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Canada-India agreement, not a US measure."
+  },
+  "20261211160000-674": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [
+    "s301-ustr-2025-0043"
+   ],
+   "note": "A proposed 10% on Brazilian aircraft and sugar duties may be the Nov 2026 proposed modification of the Brazil Section 301 action, but the report names no legal basis and the record shows neither those goods nor 10% for it."
+  },
+  "20261211131500-502": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "AI chip export controls in general; nothing narrows to one rule."
+  },
+  "20261208233000-589": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "DOJ prosecution for diverting AI chips under export controls in general; no rule named."
+  },
+  "20261213064500-131": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada CEPA, not a US measure."
+  },
+  "20261212230000-373": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "US sanctions over Turkey's S-400s / F-35 access are not trade measures the record holds."
+  },
+  "20261211143000-622": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "A company's proposal and unnamed congressional plans."
+  },
+  "20261213164500-691": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada CEPA, not a US measure."
+  },
+  "20261208080000-117": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0067",
+    "export_control-rin-0694-ak32"
+   ],
+   "note": "Commentary on export controls on chip equipment to China and threatened Section 301 duties; with KR two Section 301 measures fit and no export-control rule is named."
+  },
+  "20261213060000-270": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "US-China truce deadline; the report does not name what would be extended."
+  },
+  "20261208220000-910": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Treasury (OFAC) sanctions on Iranian oil."
+  },
+  "20261213003000-129": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Canada-India agreement, not a US measure."
+  },
+  "20261211173000-894": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "US-China truce; nothing named."
+  },
+  "20261209150000-494": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 301 on Singapore over excess capacity."
+  },
+  "20261212204500-275": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+   ],
+   "note": "Threat of 50% on Canadian vehicles: 50% fits the Section 338 motor-vehicles duties, not Section 232 autos (25% is today's rate), but no legal basis is named."
+  },
+  "20261211190000-673": {
+   "measures": [
+    "s232-fr-2025-13345"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Start of duty collection on polysilicon (Section 232, effective 2026-12-04)."
+  },
+  "20261211053000-293": {
+   "measures": [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Mexico negotiating to reduce Section 232 tariffs on steel, aluminum and autos."
+  },
+  "20261210154500-1304": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+   ],
+   "note": "50% on Canadian vehicles in January: the rate fits the Section 338 motor-vehicles duties only, but no legal basis is named."
+  },
+  "20261212113000-92": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "note": "Plant decision after 'US auto tariffs' with no basis or rate; Canadian vehicles fit both Section 232 autos and the Section 338 motor-vehicles duties."
+  },
+  "20261210041500-472": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Nvidia's filing on export-control compliance risk in general."
+  },
+  "20261210161500-169": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada CEPA, not a US measure."
+  },
+  "20261208223000-104": {
+   "measures": [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "South Africa engaging the US over the global steel and aluminium tariffs."
+  },
+  "20261207014500-346": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Singapore-Indonesia electricity pricing, not a US measure."
+  },
+  "20261211051500-396": {
+   "measures": [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Mexico negotiating to reduce Section 232 tariffs on steel, aluminum and autos."
+  },
+  "20261211231500-1125": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Administration dispute over AI chip export controls in general."
+  },
+  "20261208190000-241": {
+   "measures": [
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Union case for keeping the Section 232 steel tariffs, citing their effects."
+  },
+  "20261213171500-432": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "US-India trade deal not yet concluded; no implementing action in the record."
+  },
+  "20261208184500-342": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Names the Section 338 tariffs on Canada as a group with no goods, so all three duty proclamations; the import bans are not tariffs."
+  },
+  "20261210194500-14": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "An enforcement probe into alleged circumvention of AI chip export controls in general; no single rule is reported on."
+  },
+  "20261210034500-87": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "India-US trade deal still under negotiation; no implementing action in the record."
+  },
+  "20261207171500-1155": {
+   "measures": [
+    "adcvd-a-122-873",
+    "adcvd-c-122-874"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Commerce's final AD and CVD rates on fresh mushrooms from Canada; both cases decided 2026-12-07."
+  },
+  "20261209033000-218": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "A senator's criticism of trade policy toward Korea; the Section 301 investigations are one item mentioned, not what is reported on."
+  },
+  "20261207190000-1389": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada energy dialogue; no US measure."
+  },
+  "20261208064500-661": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada trade agreement; not a US measure."
+  },
+  "20261211034500-771": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+   ],
+   "note": "The looming 50% tariff on Canadian vehicles fits the Section 338 motor-vehicle duties (50%), not the Section 232 autos measure (rates up to 25%)."
+  },
+  "20261212191500-77": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "India-US trade deal not yet concluded; nothing in the record."
+  },
+  "20261210203000-915": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Truce extension without naming which US measure is extended; soybeans and rare earths are Chinese commitments."
+  },
+  "20261211080000-450": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "US-China truce extension named in general only."
+  },
+  "20261209180000-380": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Vietnam-US trade agreement concluded in talks; the proposed tariffs of up to 35% carry no legal basis and no implementing action is in the record."
+  },
+  "20261211191500-1445": {
+   "measures": [
+    "export_control-rin-0694-ak59"
+   ],
+   "none": null,
+   "unsure": [
+    "export_control-rin-0694-ak59"
+   ],
+   "note": "Entity List additions of Singapore-based Megaspeed and others effective 2026-11-23 match ak59 (MY, SG, TH); the report centres on a cabinet clash, so the rule may be background."
+  },
+  "20261209161500-984": {
+   "measures": [
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+    "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+    "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+    "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6"
+   ],
+   "note": "The Jan. 1 hike to 50% on autos fits the Section 338 motor-vehicle duties; the interim deal named in the summary would ease US tariffs on Canadian autos, steel, aluminum and lumber (the Section 232 measures), named by goods only."
+  },
+  "20261213160000-429": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Tariff truce extension on Chinese imports with no measure named."
+  },
+  "20261209111500-224": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India's curbs on Chinese tankers; not a US measure."
+  },
+  "20261209120000-1264": {
+   "measures": [
+    "export_control-rin-0694-ak55"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "The US decision to ease EAR export controls for Syria is the 2026-12-08 rule on Syria's country group status; the older Syria rule (ak28, 2025) is not what the report covers."
+  },
+  "20261210030000-634": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Enforcement probe of alleged chip diversion; no specific rule reported on."
+  },
+  "20261212054500-103": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed Section 301 tariffs on South Korean goods over excess capacity match the structural excess capacity investigation, which names KR and had proposed actions on 2026-11-25."
+  },
+  "20261213061500-441": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "A House bill on Chinese connected vehicles and China's summons of US automakers; no record action names the bill."
+  },
+  "20261207184500-1101": {
+   "measures": [
+    "export_control-rin-0694-ak32"
+   ],
+   "none": null,
+   "unsure": [
+    "export_control-rin-0694-ak32"
+   ],
+   "note": "Stalled US export licenses for chipmaking equipment to Solidigm's China fab follow from the revocation of validated end-user authorizations in China; the report does not name the VEU rule."
+  },
+  "20261207134500-667": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Evasion of Western sanctions and export controls on Russia; no specific US measure in the record."
+  },
+  "20261210230000-698": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Possible fines over alleged chip diversion; enforcement of export controls in general."
+  },
+  "20261207234500-324": {
+   "measures": [
+    "export_control-rin-0694-ak50"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "License requirements for advanced semiconductors to Indonesia, Malaysia and others effective 2026-11-19 match ak50 (MO, ID, MY, SG, TH, BR)."
+  },
+  "20261210183000-660": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Optimism about an India-US trade deal; nothing in the record."
+  },
+  "20261210084500-367": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "India-US trade deal close but not concluded; no legal basis named for the proposed rates."
+  },
+  "20261210163000-1182": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "India-US trade deal not concluded; nothing in the record."
+  },
+  "20261208154500-1151": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Treasury (OFAC) Iran sanctions designations are not held by the record."
+  },
+  "20261213160000-333": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "G20 preview on a possible truce extension and bilateral deals; no measure named."
+  },
+  "20261212081500-426": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada CEPA; not a US measure."
+  },
+  "20261212140000-395": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "export_control-fr-2026-25447"
+   ],
+   "note": "The report is about the talks; 'fresh chip export curbs' on China names no rule, and chips plus export controls fit several rules."
+  },
+  "20261210074500-4": {
+   "measures": [
+    "export_control-rin-0694-ak55"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "The final rule easing Syria's export controls welcomed in December 2026 is the Country Group revision of 2026-12-08, not the 2025 relaxation (ak28)."
+  },
+  "20261210051500-373": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "A US-India trade deal not yet concluded; no implementing action in the record."
+  },
+  "20261212044500-419": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "About enforcement probes into Nvidia chip diversion; Entity List additions are background only."
+  },
+  "20261210193000-876": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": ""
+  },
+  "20261207101500-258": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Proposed curbs on outbound biotech investment are not a kind the record holds; China's export controls are another government's."
+  },
+  "20261213144500-112": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20261213063000-479": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada agreement, not a US measure."
+  },
+  "20261210200000-832": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "The truce extension names nothing that is extended."
+  },
+  "20261211113000-732": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": ""
+  },
+  "20261210050000-400": {
+   "measures": [
+    "export_control-rin-0694-ak55"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20261212020000-641": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Excluding Canada from US government procurement under the GPA is not a kind of measure the record holds (no procurement action in it); not_yet_official is the alternative reading."
+  },
+  "20261212033000-92": {
+   "measures": [
+    "export_control-fr-2026-25447"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20261209041500-358": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "About the interim trade agreement; the Section 301 investigations are background."
+  },
+  "20261208184500-638": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Treasury sanctions on Iranian oil shippers."
+  },
+  "20261208123000-856": {
+   "measures": [
+    "export_control-rin-0694-ak50"
+   ],
+   "none": null,
+   "unsure": [
+    "export_control-rin-0694-ak50"
+   ],
+   "note": "Linked on the model's reading only: date 2026-11-19 (ak50's effective date) and countries ID, MY, SG, TH match the remote-access rule; the title's 'China curbs' could be China's own."
+  },
+  "20261211183000-623": {
+   "measures": [
+    "adcvd-701-ta-812",
+    "adcvd-731-ta-1814"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20261208230000-1061": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "A DOJ indictment for chip diversion; no export-control rule named."
+  },
+  "20261210234500-994": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "The truce extension names nothing that is extended."
+  },
+  "20261208141500-295": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": ""
+  },
+  "20261211224500-911": {
+   "measures": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Refunds after the Supreme Court ruling; the summary names IEEPA and no country."
+  },
+  "20261213121500-85": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada agreement, not a US measure."
+  },
+  "20261208000000-741": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "USTR's proposed 15-35% tariffs on 14 economies (40% on China) are the excess-capacity Section 301 proposals of 2026-11-25."
+  },
+  "20261211143000-581": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": ""
+  },
+  "20261212044500-427": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": ""
+  },
+  "20261208194500-1219": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "A DOJ indictment for chip diversion; no export-control rule named."
+  },
+  "20261213070000-396": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": ""
+  },
+  "20261209173000-251": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "A report on the MATCH Act bill; no action in the record carries out that law."
+  },
+  "20261207060000-270": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed Section 301 rates up to 25% India, 40% China, 35% Vietnam fit the excess-capacity proposals, not the forced-labor action in force at 10-12.5%."
+  },
+  "20261211161500-1027": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Busan deal extension talks; names no US measure that would be extended."
+  },
+  "20261210041500-583": {
+   "measures": [
+    "s232-fr-2025-13345"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 232 on polysilicon derivatives (solar cells, modules), 15%, effective 2026-12-04."
+  },
+  "20261212163000-109": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Scrutiny of export-control enforcement after chip diversion; no specific rule named."
+  },
+  "20261213133000-214": {
+   "measures": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+   ],
+   "none": null,
+   "unsure": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+   ],
+   "note": "Refund editorial; only the model's reading names the 'Liberation Day tariffs' (reciprocal tariffs), no country."
+  },
+  "20261211004500-720": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "USTR's proposed tariffs on 14 economies over excess manufacturing capacity, AI goods exempt."
+  },
+  "20261211213000-533": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Gaps in US chip export controls in general; no specific rule named."
+  },
+  "20261213151500-131": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 301 determination on Mexico's excess factory capacity; Mexico is in the excess-capacity investigations."
+  },
+  "20261211194500-1325": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed Section 301 tariffs (15-25%) on Korea fit the excess-capacity proposal, not the forced-labor action in force at 10/12.5%."
+  },
+  "20261213140000-253": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "US-Vietnam agreement to be signed; no measure named."
+  },
+  "20261213164500-490": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Section 301 tariffs on India without rate or 'proposed': both the excess-capacity and forced-labor 301 measures name India."
+  },
+  "20261210153000-1326": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "USMCA review commentary; tariffs in general."
+  },
+  "20261210034500-879": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146"
+   ],
+   "note": "Canadian autos rising to 50% in January: 50% fits the suspended Section 338 motor-vehicle duties, not Section 232 autos; no legal basis named."
+  },
+  "20261209083000-218": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-US deal near; tariff cuts with no legal basis named."
+  },
+  "20261207131500-659": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Circumvention of US and EU chip export controls to Russia; no specific rule."
+  },
+  "20261207013000-27": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146"
+   ],
+   "note": "Threat to raise Canadian auto tariffs from 25% to 50% on 2027-01-01: 50% fits the Section 338 motor-vehicle duties; no legal basis named."
+  },
+  "20261210223000-662": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Trade truce extension with China; names nothing extended."
+  },
+  "20261212014500-37": {
+   "measures": [
+    "export_control-rin-0694-aj90"
+   ],
+   "none": null,
+   "unsure": [
+    "export_control-rin-0694-aj90",
+    "export_control-rin-0694-xc11"
+   ],
+   "note": "Model's reading names the AI Diffusion Rule as rescinded (2025-05); the report's main subject is slowed probes, so the link may be background."
+  },
+  "20261210051500-206": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Deal would cut proposed Section 301 tariffs on India from 25% to 17%: the excess-capacity proposal."
+  },
+  "20261210183000-998": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Nvidia's possible export-control fines; no specific rule."
+  },
+  "20261209020000-992": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Treasury sanctions designations on Iran oil trade."
+  },
+  "20261211131500-123": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Israel FTA talks; not a US measure."
+  },
+  "20261213064500-244": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "India-Canada CEPA; not a US measure."
+  },
+  "20261213151500-313": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 301 determination on Mexico's excess factory capacity."
+  },
+  "20261209223000-326": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Planned exclusion of Canadian suppliers from US federal procurement; the record holds no procurement measures."
+  },
+  "20261208191500-1652": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed Section 301 tariffs on China (20%) and the EU (15%): the excess-capacity proposal."
+  },
+  "20261209014500-13": {
+   "measures": [
+    "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Push to lower Section 232 car tariffs on Mexico from 25% to 15%."
+  },
+  "20261210214500-947": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Nvidia's possible export-control fines; no specific rule."
+  },
+  "20261210204500-328": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Trade truce extension with China; names no paused measure."
+  },
+  "20261211204500-1191": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Targeted auto tariffs up to 25% on Korea, no legal basis named; 25% also fits Section 232 autos, so nothing narrows it to the excess-capacity 301 proposal."
+  }
+ }
+}

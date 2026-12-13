@@ -1,0 +1,173 @@
+=== STORYLINE evt-20261210194500-14 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 19:45 UTC)
+[20261210194500-14] 2026-12-10 19:45 | youralaskalink.com | Nvidia CEO faces questions over AI chip exports to China
+    url: https://www.youralaskalink.com/news/national/nvidia-ceo-faces-questions-over-ai-chip-exports-to-china/article_58508ec2-ca0c-5433-9e58-3a326cd69c3c.html
+    summary: US lawmakers and the DOJ are investigating Nvidia and alleged circumvention of export controls on AI chips to China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced artificial intelligence chips; HS 8542; measure AI chip export controls
+
+=== STORYLINE evt-20261210034500-87 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 03:45 UTC)
+[20261210034500-87] 2026-12-10 03:45 | livemint.com | India-US trade deal to be announced at G20? Marco Rubio says 'I think we are very close' but 'not sure'
+    url: https://www.livemint.com/news/india/indiaus-trade-deal-to-be-announced-at-g20-marco-rubio-says-i-think-we-are-very-close-but-not-sure-11796870511361.html
+    summary: US and Indian officials report that bilateral trade deal negotiations are nearly complete, though no announcement is planned for the G20.
+    model's reading: by US, IN; on US, IN; kind trade_agreement; stage proposal; measure India-US trade deal
+
+=== STORYLINE evt-20261207171500-1155 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 17:15 UTC)
+[20261207171500-1155] 2026-12-07 17:15 | law360.com | Commerce Finalizes Canadian Mushroom Duty Rates
+    url: https://www.law360.com:443/articles/2563618
+    summary: The US Commerce Department finalized antidumping and countervailing duty rates on imports of Canadian fresh mushrooms.
+    model's reading: by US; on CA; kind trade_defence; stage passed; goods fresh mushrooms; HS 0709
+
+=== STORYLINE evt-20261209033000-218 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 03:30 UTC)
+[20261209033000-218] 2026-12-09 03:30 | koreatimes.co.kr | US Sen. Andy Kim criticizes Trump's trade policy toward Korea, calls for stronger partnership
+    url: https://www.koreatimes.co.kr/foreignaffairs/20261209/us-sen-andy-kim-criticizes-trumps-trade-policy-toward-korea-calls-for-stronger-partnership
+    summary: U.S. Senator Andy Kim criticized the administration's trade policy toward South Korea, including Section 301 investigations and tariffs, calling for stronger bilateral cooperation.
+    model's reading: 
+
+=== STORYLINE evt-20261207190000-1389 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 19:00 UTC)
+[20261207190000-1389] 2026-12-07 19:00 | theindianawaaz.com | India- Canada co-chair first meeting of renewed India-Canada Energy Dialogue – The Indian Awaaz
+    url: https://theindianawaaz.com/india-canada-co-chair-first-meeting-of-renewed-india-canada-energy-dialogue/
+    summary: India and Canada co-chaired the first meeting of their renewed Energy Dialogue to discuss long-term trade, investment, and energy cooperation.
+    model's reading: 
+
+=== STORYLINE evt-20261208064500-661 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 06:45 UTC)
+[20261208064500-661] 2026-12-08 06:45 | chennaionline.com | India-Canada Trade Deal Faces Hurdles Before Modi's Visit – Chennaionline
+    url: https://www.chennaionline.com/news/india-canada-trade-deal-faces-hurdles-before-modis-visit/
+    summary: India and Canada are working to resolve hurdles around agricultural tariffs and market access ahead of potentially signing a trade agreement.
+    model's reading: by IN, CA; on IN, CA; kind trade_agreement; stage proposal; goods agricultural products, automobiles, aerospace; measure Comprehensive Economic Partnership Agreement
+
+=== STORYLINE evt-20261211034500-771 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 03:45 UTC)
+[20261211034500-771] 2026-12-11 03:45 | bnnbloomberg.ca | Windsor reacts to proposed U.S. auto tariffs
+    url: https://www.bnnbloomberg.ca/tariffs/2026/12/11/auto-industry-hopeful-deal-can-avert-looming-50-per-cent-tariffs/
+    summary: The US maintains threats to raise automotive tariffs on Canadian vehicles and parts to 50 percent in January unless a trade deal is reached.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods Canadian vehicles and auto parts; HS 87; date 2027-01
+
+=== STORYLINE evt-20261212191500-77 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 19:15 UTC)
+[20261212191500-77] 2026-12-12 19:15 | oneindia.com | White House Hints At India-US Trade Deal Announcement During Modi's US Visit
+    url: https://www.oneindia.com/india/white-house-hints-at-india-us-trade-deal-announcement-during-modis-us-visit-8287569.html
+    summary: The US and India are nearing the finalisation of a bilateral trade agreement that could lower tariffs on Indian goods.
+    model's reading: by US, IN; on US, IN; kind trade_agreement; stage proposal; measure bilateral trade agreement
+
+=== STORYLINE evt-20261210203000-915 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 20:30 UTC)
+[20261210203000-915] 2026-12-10 20:30 | punchng.com | US trade truce with China will be extended, says Trump
+    url: https://punchng.com/us-trade-truce-with-china-will-be-extended-says-trump/
+    summary: Donald Trump announced that the US will extend its trade truce with China beyond January 10, citing increased Chinese agricultural purchases.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage proposal; goods soybeans, rare earths; HS 1201
+
+=== STORYLINE evt-20261211080000-450 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 08:00 UTC)
+[20261211080000-450] 2026-12-11 08:00 | thenews.com.pk | China confirms Xi Jinping's visit to US for G20 summit
+    url: https://www.thenews.com.pk/latest/1427243-china-confirms-xi-jinpings-visit-to-us-for-g20-summit
+    summary: The US and China announced an extension of their bilateral trade truce ahead of the G20 summit.
+    model's reading: by US, CN; on US, CN; kind trade_agreement; stage passed; goods soybeans and other things; HS 1201; measure bilateral trade truce extension
+
+=== STORYLINE evt-20261209180000-380 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 18:00 UTC)
+[20261209180000-380] 2026-12-09 18:00 | kob.com | Vietnam concludes US trade talks as Hanoi fast-tracks a Trump Tower project
+    url: https://www.kob.com/ap-top-news/vietnam-concludes-us-trade-talks-as-hanoi-fast-tracks-a-trump-tower-project/
+    summary: Vietnam concluded negotiations on a trade agreement with the US in an effort to avert proposed tariffs of up to 35%.
+    model's reading: by VN, US; on VN, US; kind trade_agreement; stage passed
+
+=== STORYLINE evt-20261211191500-1445 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 19:15 UTC)
+[20261211191500-1445] 2026-12-11 19:15 | ibtimes.co.uk | Trump Cabinet Officials Are Turning on Each Other as Lutnick Tells GOP Senators To Look at Bessent Over NVIDIA
+    url: https://www.ibtimes.co.uk/trump-officials-clash-nvidia-chip-exports-china-1838217
+    summary: US officials clash over export controls as a Commerce rule placed Singapore-based Megaspeed and six others on the Entity List effective November 23.
+    model's reading: by US; on SG, MY, TH, CN; kind export_barrier; stage in_force; goods advanced computing technology; HS 8471, 8542; date 2026-11-23; measure Entity List addition
+
+=== STORYLINE evt-20261209161500-984 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 16:15 UTC)
+[20261209161500-984] 2026-12-09 16:15 | autospies.com | Trump's G20 Deadline: U.S. and Canada Race to Cut Auto Tariff Deal Before Jan. 1 Hike to 50%
+    url: https://www.autospies.com/news/index.aspx?submissionid=133027
+    summary: The US and Canada are negotiating an interim deal to ease US tariffs on autos, steel, aluminum, and lumber.
+    model's reading: by US; on CA; kind import_barrier; stage proposal; goods Canadian vehicles and parts; HS 87
+
+=== STORYLINE evt-20261213160000-429 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 16:00 UTC)
+[20261213160000-429] 2026-12-13 16:00 | newsweek.com | Trump and Xi Set for Record-Breaking US-China Meeting in Miami
+    url: https://www.newsweek.com/trump-and-xi-set-for-record-breaking-us-china-meeting-in-miami-12819307
+    summary: President Donald Trump announced the US will extend its tariff truce on Chinese imports ahead of the G20 summit in Miami.
+    model's reading: by US; on CN; kind import_barrier; stage passed
+
+=== STORYLINE evt-20261209111500-224 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 11:15 UTC)
+[20261209111500-224] 2026-12-09 11:15 | rigzone.com | India Eases Curbs on Chinese Tankers for Gulf Oil Imports
+    url: https://www.rigzone.com/news/wire/india_eases_curbs_on_chinese_tankers_for_gulf_oil_imports-09-dec-2026-185267-article/
+    summary: India has temporarily exempted state refiners from curbs banning Chinese and Hong Kong-flagged tankers for Gulf oil and gas imports.
+    model's reading: by IN; on CN, HK; kind import_barrier; stage in_force; goods crude oil, liquefied petroleum gas, liquefied natural gas; HS 2709, 2711; date 2026-12-07
+
+=== STORYLINE evt-20261209120000-1264 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 12:00 UTC)
+[20261209120000-1264] 2026-12-09 12:00 | aa.com.tr | Syria welcomes US decision to ease export controls
+    url: https://aa.com.tr/en/middle-east/syria-welcomes-us-decision-to-ease-export-controls/4153013
+    summary: Syria welcomed a decision by the United States to ease export controls under the US Export Administration Regulations.
+    model's reading: by US; on SY; kind export_barrier; stage passed; measure ease export controls
+
+=== STORYLINE evt-20261210030000-634 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 03:00 UTC)
+[20261210030000-634] 2026-12-10 03:00 | webindia123.com | Nvidia says it may face "large fines" over Taiwan chip shipments amid US probe into alleged diversion to China
+    url: https://news.webindia123.com/news/Articles/World/20261210/4530664.html
+    summary: Nvidia faces potential fines as US authorities investigate alleged diversion and smuggling of advanced AI chips to China in violation of export controls.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced artificial intelligence chips; HS 8542; measure Export Controls Reform Act
+
+=== STORYLINE evt-20261212054500-103 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 05:45 UTC)
+[20261212054500-103] 2026-12-12 05:45 | prokerala.com | USTR accuses S. Korean auto firms of 'laundering' Chinese manufacturing inputs
+    url: https://www.prokerala.com/news/articles/a1847887.html
+    summary: USTR defended proposed Section 301 tariffs of up to 15% to 25% on South Korean goods over allegations of laundering Chinese manufacturing inputs.
+    model's reading: by US; on KR; kind import_barrier; stage proposal; goods goods, cars and auto parts; HS 87; measure Section 301 tariffs on excess capacity
+
+=== STORYLINE evt-20261213061500-441 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 06:15 UTC)
+[20261213061500-441] 2026-12-13 06:15 | business-standard.com | China summons GM, other US automakers over connected-vehicle security Bill
+    url: https://www.business-standard.com/world-news/china-summons-gm-other-us-automakers-over-connected-vehicle-security-bill-126121300143_1.html
+    summary: China summoned US automakers after the US House approved a bill restricting the import and sale of Chinese connected vehicles.
+    model's reading: by US; on CN; kind import_barrier; stage proposal; goods connected vehicles; HS 8703; measure connected-vehicle security Bill
+
+=== STORYLINE evt-20261207184500-1101 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 18:45 UTC)
+[20261207184500-1101] 2026-12-07 18:45 | techtimes.com | Solidigm Drops $45 Billion New York NAND Plant as US Export Licenses for China Fab Stall
+    url: https://www.techtimes.com/articles/332283/20261207/solidigm-drops-45-billion-new-york-nand-plant-us-export-licenses-china-fab-stall.htm
+    summary: Solidigm dropped plans for a $45 billion New York plant as US export licenses for chipmaking equipment bound for China stalled.
+    model's reading: by US; on CN, KR; kind export_barrier; stage in_force; goods chipmaking equipment; HS 8486
+
+=== STORYLINE evt-20261207134500-667 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 13:45 UTC)
+[20261207134500-667] 2026-12-07 13:45 | techtimes.com | Yle Finds 300-Plus Middlemen Shipped Nvidia Parts to Russia; Most Sit on No US or EU Sanctions List
+    url: https://www.techtimes.com/articles/332298/20261207/yle-finds-300-plus-middlemen-shipped-nvidia-parts-russia-most-sit-no-us-eu-sanctions-list.htm
+    summary: An investigation found hundreds of intermediary firms funneled over €100 million of Nvidia components into Russia, evading Western sanctions and export controls.
+    model's reading: by US, EU; on RU; kind export_barrier; stage in_force; goods Nvidia components, microchips, edge AI hardware; HS 8542; measure Export controls on advanced chips to Russia
+
+=== STORYLINE evt-20261210230000-698 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 23:00 UTC)
+[20261210230000-698] 2026-12-10 23:00 | dailycaller.com | One Mystery Taiwan Buyer May Have Landed Nvidia In Hot Water With Feds
+    url: https://dailycaller.com/2026/12/10/nvidia-taiwan-buyer-export-controls-china-sec-filing/
+    summary: Nvidia faces potential material fines and investigations over alleged diversions of export-controlled advanced AI chips via Taiwan to China.
+    model's reading: by US; on CN, TW; kind export_barrier; stage in_force; goods advanced AI chips and computer servers; HS 8471, 8542; measure US export controls on AI chips
+
+=== STORYLINE evt-20261207234500-324 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 23:45 UTC)
+[20261207234500-324] 2026-12-07 23:45 | bursa.ro | US chip export restrictions complicate AI infrastructure financing in Asia
+    url: https://www.bursa.ro/us-chip-export-restrictions-complicate-ai-infrastructure-financing-in-asia-86213169
+    summary: US export controls requiring licenses for advanced semiconductors to countries like Indonesia and Malaysia are complicating Asian AI data centre financing.
+    model's reading: by US; on ID, MY, SG, TH, BR; kind export_barrier; stage in_force; goods advanced semiconductors; HS 8542; date 2026-11-19
+
+=== STORYLINE evt-20261210183000-660 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 18:30 UTC)
+[20261210183000-660] 2026-12-10 18:30 | moneycontrol.com | CEA Nageswaran optimistic about India-US trade deal, says agreement could happen in near term
+    url: https://www.moneycontrol.com/news/business/economy/cea-nageswaran-optimistic-about-india-us-trade-deal-says-agreement-could-happen-in-near-term-14101218.html
+    summary: India's Chief Economic Advisor expressed optimism that trade agreements with the US and other partners could be concluded in the near term.
+    model's reading: 
+
+=== STORYLINE evt-20261210084500-367 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 08:45 UTC)
+[20261210084500-367] 2026-12-10 08:45 | livemint.com | India, US close to trade deal, but G20 announcement unlikely: Rubio
+    url: https://www.livemint.com/news/india/indiaus-trade-deal-very-close-but-no-g20-announcement-scheduled-rubio-11796882838907.html
+    summary: The US and India are nearing a bilateral trade agreement that could lower proposed US tariff rates on Indian imports.
+    model's reading: by US, IN; on US, IN; kind trade_agreement; stage proposal; measure US-India trade agreement
+
+=== STORYLINE evt-20261210163000-1182 (1 reports, 2026-12-10 to 2026-12-10; last report 2026-12-10 16:30 UTC)
+[20261210163000-1182] 2026-12-10 16:30 | indianewengland.com | US-India Trade Deal Close but No Announcement Planned for G20 Summit, Rubio Says
+    url: https://indianewengland.com/us-india-trade-deal-close-but-no-announcement-planned-for-g20-summit-rubio-says/
+    summary: US Secretary of State Marco Rubio stated the US and India are nearing a bilateral trade agreement, though no announcement is planned for G20.
+    model's reading: by US, IN; on US, IN; kind trade_agreement; stage proposal; measure US-India bilateral trade agreement
+
+=== STORYLINE evt-20261208154500-1151 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 15:45 UTC)
+[20261208154500-1151] 2026-12-08 15:45 | jpost.com | Dozens of individuals, entities added to US list of Iran-related sanctions
+    url: http://www.jpost.com/middle-east/iran-news/article-917515
+    summary: The US sanctioned an international shipping network and blocked tanker vessels involved in transporting Iranian oil and petrochemicals.
+    model's reading: by US; on IR; kind sanctions; stage in_force; goods oil, petrochemicals, petroleum; HS 2709, 2710; date 2026-12-08
+
+=== STORYLINE evt-20261213160000-333 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 16:00 UTC)
+[20261213160000-333] 2026-12-13 16:00 | bdnews24.com | What to watch as Trump hosts G20 summit in Florida
+    url: https://bdnews24.com/world/51vw9a5cbg
+    summary: Ahead of the G20 summit, the US explores extending a trade truce with China while negotiating tariff-capping bilateral trade deals with partners.
+    model's reading: by US; on CN; kind import_barrier; stage proposal; measure US-China trade truce
+
+=== STORYLINE evt-20261212081500-426 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 08:15 UTC)
+[20261212081500-426] 2026-12-12 08:15 | indiatimes.com | 'Fastest acceleration' in any relationship set to culminate in trade deal, PM confirms CEPA taking final shape
+    url: https://timesofindia.indiatimes.com/india/fastest-acceleration-in-any-relationship-set-to-culminate-in-trade-deal-pm-confirms-cepa-taking-final-shape/articleshow/136675466.cms
+    summary: India and Canada are finalizing the text of their Comprehensive Economic Partnership Agreement, with formal signing expected next year.
+    model's reading: by IN, CA; on IN, CA; kind trade_agreement; stage proposal; measure Comprehensive Economic Partnership Agreement

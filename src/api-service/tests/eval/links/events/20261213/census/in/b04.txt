@@ -1,0 +1,179 @@
+=== STORYLINE evt-20261212003000-842 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 00:30 UTC)
+[20261212003000-842] 2026-12-12 00:30 | nikkei.com | US battery probe poses new tariff threat for China and Asian suppliers
+    url: https://asia.nikkei.com/economy/trade-war/trump-tariffs/us-battery-probe-poses-new-tariff-threat-for-china-and-asian-suppliers
+    summary: A US trade probe into batteries threatens new tariffs against China and other Asian suppliers.
+    model's reading: by US; on CN; kind import_barrier; stage proposal; goods batteries; HS 8506, 8507
+
+=== STORYLINE evt-20261209114500-946 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 11:45 UTC)
+[20261209114500-946] 2026-12-09 11:45 | wccftech.com | Chinese CEO Linked With Chinese Military Charged By US In Fresh NVIDIA Chip Smuggling Case That Also Involves Alice Huang's Megaspeed
+    url: https://wccftech.com/chinese-ceo-linked-with-chinese-military-charged-by-us-in-fresh-nvidia-chip-smuggling-case-that-also-involves-alice-huangs-megaspeed/
+    summary: The US Justice Department charged another suspect in an alleged scheme smuggling restricted NVIDIA AI chips and servers to China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods restricted NVIDIA servers and GPUs; HS 8471, 8542; measure US export controls on advanced chips
+
+=== STORYLINE evt-20261207204500-676 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 20:45 UTC)
+[20261207204500-676] 2026-12-07 20:45 | prnewswire.com | U.S. Lumber Coalition: The United States Must Not Concede to Canada's Undue Demands on Softwood Lumber
+    url: https://www.prnewswire.com/news-releases/us-lumber-coalition-the-united-states-must-not-concede-to-canadas-undue-demands-on-softwood-lumber-302959573.html
+    summary: The U.S. Lumber Coalition urged USTR to reject Canada's demands to remove Section 232 tariffs and AD/CVD duties on Canadian softwood lumber.
+    model's reading: by US; on CA; kind import_barrier; stage in_force; goods softwood lumber; HS 44; measure Section 232 tariffs
+
+=== STORYLINE evt-20261208183000-369 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 18:30 UTC)
+[20261208183000-369] 2026-12-08 18:30 | yahoo.com | Justice Department indicts Chinese executive in Nvidia chip smuggling case
+    url: https://finance.yahoo.com/technology/article/justice-department-indicts-chinese-executive-in-nvidia-chip-smuggling-case-174533464.html
+    summary: The US Justice Department unsealed an indictment charging individuals with smuggling $2.5 billion in Nvidia chip servers to China, violating export controls.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods servers integrating Nvidia GPUs; HS 8471, 8542; measure US export controls on advanced chips
+
+=== STORYLINE evt-20261209111500-892 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 11:15 UTC)
+[20261209111500-892] 2026-12-09 11:15 | fortune.com | Lutnick's Commerce Dept. has been letting Chinese companies use Nvidia chips on U.S. soil all along
+    url: https://fortune.com/2026/12/09/us-lawmakers-crack-down-on-smuggled-chips-china-remote-access-loophole-american-data-centers/
+    summary: US Commerce BIS export control rules restrict foreign data center access and require licenses for Southeast Asia, but leave domestic remote-access open.
+    model's reading: by US; on CN, ID, MY, SG, TH; kind export_barrier; stage in_force; goods AI chips; HS 8542; date 2026-11; measure BIS remote-access export controls
+
+=== STORYLINE evt-20261209090000-593 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 09:00 UTC)
+[20261209090000-593] 2026-12-09 09:00 | thenationalnews.com | Houthis strike Riyadh's Kingdom Tower, UAE secures $43bn in water pledges and US eases Syrian export controls
+    url: https://www.thenationalnews.com/podcasts/trending-middle-east/2026/12/09/houthis-strike-riyadhs-kingdom-tower-uae-secures-43bn-in-water-pledges-and-us-eases-syrian-export-controls/
+    summary: The US Commerce Department has eased export controls on Syria, allowing greater access to American goods and technology.
+    model's reading: by US; on SY; kind export_barrier; stage in_force; goods goods and technology
+
+=== STORYLINE evt-20261208170000-126 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 17:00 UTC)
+[20261208170000-126] 2026-12-08 17:00 | autospies.com | Trump's Tariff Clock Is Ticking: Canada Races For A Doral G20 Auto Deal As Toyota Says Ontario-Built RAV4s Now Lose Money
+    url: https://www.autospies.com/news/index.aspx?submissionid=133002
+    summary: Canada and the US are negotiating a deal before the G20 summit to ease tariffs on autos, steel, aluminum, and lumber.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods cars, trucks, auto parts and steel; HS 8703, 8704, 8708, 72; date 2027-01-01
+
+=== STORYLINE evt-20261209113000-821 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 11:30 UTC)
+[20261209113000-821] 2026-12-09 11:30 | outlookindia.com | Who Is Sam Shao? The Executive Accused Of Helping Get Restricted Nvidia Technology To China
+    url: https://www.outlookindia.com/international/who-is-sam-shao-nvidia-megaspeed-china-chip-diversion-case
+    summary: US prosecutors indicted Chinese executive Sam Shao for allegedly evading US export controls to divert $2.5 billion in Nvidia-powered AI servers to China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods servers containing Nvidia GPUs; HS 8471; measure Export Controls Reform Act AI chip restrictions
+
+=== STORYLINE evt-20261208071500-664 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 07:15 UTC)
+[20261208071500-664] 2026-12-08 07:15 | en.people.cn | Clued-in | America's tech blockade is backfiring - People's Daily Online
+    url: http://en.people.cn/n3/2026/1208/c90000-20527135.html
+    summary: An opinion piece reports on US export controls on AI chips to China, detailing impacts on Nvidia shipments and Chinese domestic substitution.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods AI chips, AI accelerators; HS 8542; measure tech blockade export controls
+
+=== STORYLINE evt-20261209021500-511 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 02:15 UTC)
+[20261209021500-511] 2026-12-09 02:15 | eldoradonews.com | US indictment: Chinese CEO working on behalf of Megaspeed diverted Nvidia AI chips to China
+    url: https://www.eldoradonews.com/news/2026/dec/08/us-indictment-chinese-ceo-working-on-behalf-of/
+    summary: The US Justice Department indicted a Chinese executive for allegedly conspiring to evade export controls by diverting Nvidia AI chips to China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods artificial intelligence chips and servers; HS 8471, 8542; measure US export controls on advanced chips
+
+=== STORYLINE evt-20261211160000-722 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 16:00 UTC)
+[20261211160000-722] 2026-12-11 16:00 | mining.com | Bets on Trump tariff U-turn slash cost of aluminum for US buyers
+    url: https://www.mining.com/web/bets-on-trump-tariff-u-turn-slash-cost-of-aluminum-for-us-buyers/
+    summary: US aluminum costs drop as markets anticipate President Trump may halve or remove 50% tariffs on Canadian aluminum.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods aluminum; HS 76
+
+=== STORYLINE evt-20261211173000-478 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 17:30 UTC)
+[20261211173000-478] 2026-12-11 17:30 | wlj.net | Sheep industry outlines lamb import remedies
+    url: https://www.wlj.net/sheep-industry-outlines-lamb-import-remedies/
+    summary: The USITC held a remedy hearing where US producers proposed tariffs and quotas on imported lamb following an injury determination.
+    model's reading: by US; on AU, NZ; kind trade_defence; stage proposal; goods lamb; HS 0204
+
+=== STORYLINE evt-20261208153000-1395 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 15:30 UTC)
+[20261208153000-1395] 2026-12-08 15:30 | econotimes.com | U.S. Adds Baranskyi-Linked Entities, Two Vessels to Iran Sanctions List
+    url: https://econotimes.com/U-S-Adds-Baranskyi-Linked-Entities-Two-Vessels-to-Iran-Sanctions-List-1784563
+    summary: The US Treasury designated a shipping network, companies, and two vessels targeting Iranian oil trade under sanctions authorities.
+    model's reading: by US; on IR; kind sanctions; stage in_force; goods oil; HS 2709; date 2026-12-08; measure Operation Economic Outcast
+
+=== STORYLINE evt-20261207051500-559 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 05:15 UTC)
+[20261207051500-559] 2026-12-07 05:15 | digitimes.com | Malaysia, Singapore weigh joint response to US chip curbs as Thai data center projects face risk
+    url: https://www.digitimes.com/news/a20261207VL204/data-center-licensing-chips-asia.html
+    summary: Malaysia and Singapore weigh joint responses to US semiconductor export controls affecting data center projects in the region.
+    model's reading: by US; on MY, SG, TH; kind export_barrier; stage in_force; goods chips; HS 8542; measure US chip curbs
+
+=== STORYLINE evt-20261212181500-187 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 18:15 UTC)
+[20261212181500-187] 2026-12-12 18:15 | theindianawaaz.com | Iran rejects US offer to help ease medicine shortage – The Indian Awaaz
+    url: https://theindianawaaz.com/iran-rejects-us-offer-to-help-ease-medicine-shortage/
+    summary: Iran rejected a US humanitarian proposal offering shipments of medicines and petrol alongside a temporary shipping pause in the Strait of Hormuz.
+    model's reading: 
+
+=== STORYLINE evt-20261207000000-277 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 00:00 UTC)
+[20261207000000-277] 2026-12-07 00:00 | emsnow.com | Tighter US Chip Export Controls and Midterm Election Outcomes Introduce Uncertainties in Data Center Construction, Weighing on AI Supply Chain Growth, Says TrendForce · EMSNow
+    url: https://www.emsnow.com/tighter-us-chip-export-controls-and-midterm-election-outcomes-introduce-uncertainties-in-data-center-construction-weighing-on-ai-supply-chain-growth-says-trendforce/
+    summary: TrendForce reports that tightened US BIS export controls on high-end chips and servers are reducing shipment growth forecasts for AI servers and GPUs.
+    model's reading: by US; on CN; kind export_barrier; stage passed; goods chip and server exports, GPUs, AI servers; HS 8471, 8542
+
+=== STORYLINE evt-20261213124500-103 (1 reports, 2026-12-13 to 2026-12-13; last report 2026-12-13 12:45 UTC)
+[20261213124500-103] 2026-12-13 12:45 | rte.ie | What to expect from this week's G20 summit
+    url: https://www.rte.ie/news/2026/1213/1602748-g20-summit-what-to-expect/
+    summary: US ordered restrictions on AI chip shipments to Southeast Asian nations and Brazil, while negotiating bilateral trade deals to cap tariff rates.
+    model's reading: by US; on MY, SG, ID, TH, BR, CN; kind export_barrier; stage in_force; goods advanced AI chips; HS 8542
+
+=== STORYLINE evt-20261211220000-20 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 22:00 UTC)
+[20261211220000-20] 2026-12-11 22:00 | thepoultrysite.com | Weekly Protein Report: USDA proposes higher protein requirements for school meals
+    url: https://www.thepoultrysite.com/articles/weekly-protein-report-usda-investigation-raises-questions-about-competition-in-cattle-markets
+    summary: Trump threatened to increase US tariffs on Canadian vehicles from 25% to 50% and extend them to parts starting January 1.
+    model's reading: by US; on CA; kind import_barrier; stage rumor; goods Canadian-made vehicles and auto parts; HS 87; date 2027-01-01
+
+=== STORYLINE evt-20261211080000-176 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 08:00 UTC)
+[20261211080000-176] 2026-12-11 08:00 | lawfuel.com | George Bogden at Copper Summit 2026: CBP, Tariffs, and a Tougher Enforcement Climate
+    url: https://www.lawfuel.com/george-bogden-at-copper-summit-2026-cbp-tariffs-and-a-tougher-enforcement-climate/
+    summary: Panelists at Copper Summit 2026 discussed heightened US CBP customs enforcement, tariffs, transshipment risks, and fraud task force actions.
+    model's reading: 
+
+=== STORYLINE evt-20261208171500-610 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 17:15 UTC)
+[20261208171500-610] 2026-12-08 17:15 | gx94radio.com | PODCAST: Moe pushes for trade deal as U.S. industry resists tariff relief
+    url: https://www.gx94radio.com/2026/12/08/podcast-moe-pushes-for-trade-deal-as-u-s-industry-resists-tariff-relief/
+    summary: Ottawa launched an anti-dumping probe into Chinese power cables, updated its steel remission list, and faced industry demands regarding Chinese EV quotas.
+    model's reading: by CA; on CN; kind trade_defence; stage proposal; goods power cables; HS 8544
+
+=== STORYLINE evt-20261209100000-56 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 10:00 UTC)
+[20261209100000-56] 2026-12-09 10:00 | hngn.com | US Charges Chinese CEO in Megaspeed Nvidia Chip Smuggling
+    url: https://www.hngn.com/articles/274086/20261209/us-charges-chinese-ceo-megaspeed-nvidia-chip-smuggling.htm
+    summary: US prosecutors charged a Chinese executive with conspiring to smuggle over $2.5 billion of advanced Nvidia AI servers to China via Singapore.
+    model's reading: by US; on CN, SG; kind export_barrier; stage in_force; goods servers packed with advanced artificial intelligence chips; HS 8471, 8542; measure US export controls on advanced AI chips
+
+=== STORYLINE evt-20261207184500-1376 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 18:45 UTC)
+[20261207184500-1376] 2026-12-07 18:45 | techtimes.com | Nvidia Taiwan Shipments Under Compliance Review, SEC Notice Says; ASUS, Compal Deny Shipment Halt
+    url: https://www.techtimes.com/articles/332286/20261207/nvidia-taiwan-shipments-under-compliance-review-sec-notice-says-asus-compal-deny-shipment-halt.htm
+    summary: Nvidia is reviewing Taiwan shipments for compliance with US BIS export controls targeting advanced chips shipped to multiple destinations.
+    model's reading: by US; on CN, ID, MY, SG, TH, BR; kind export_barrier; stage in_force; goods advanced chips and AI servers; HS 8471, 8542; date 2026-11-19; measure BIS interim final rule
+
+=== STORYLINE evt-20261207031500-404 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 03:15 UTC)
+[20261207031500-404] 2026-12-07 03:15 | investinglive.com | Taiwan AI server makers pause shipments to 5 markets, but deny Nvidia ordered it
+    url: https://investinglive.com/stocks/taiwan-ai-server-makers-pause-shipments-to-5-markets-but-deny-nvidia-ordered-it/
+    summary: Taiwanese AI server makers paused shipments to five countries following new US export licensing rules taking effect on November 19.
+    model's reading: by US; on TH, SG, MY, ID, BR; kind export_barrier; stage in_force; goods sensitive AI servers and advanced computing hardware; HS 8471; date 2026-11-19
+
+=== STORYLINE evt-20261211160000-64 (1 reports, 2026-12-11 to 2026-12-11; last report 2026-12-11 16:00 UTC)
+[20261211160000-64] 2026-12-11 16:00 | vietnam-briefing.com | Vietnam–US Trade Talks Conclude: US Tariff Update
+    url: https://www.vietnam-briefing.com/news/vietnam-us-trade-talks-tariff-update.html
+    summary: Vietnam and the United States concluded trade agreement negotiations, alongside pending US proposals for Section 301 tariffs.
+    model's reading: by US, VN; on US, VN; kind trade_agreement; stage passed; measure reciprocal, fair and balanced trade agreement
+
+=== STORYLINE evt-20261207000000-474 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 00:00 UTC)
+[20261207000000-474] 2026-12-07 00:00 | bostonglobe.com | GOP lawmakers turn up pressure on Lutnick to answer on China chip exports
+    url: https://www.bostonglobe.com/2026/12/06/nation/gop-lutnick-china-chip-exports/
+    summary: Lawmakers are scrutinizing US Commerce Secretary Lutnick over export control enforcement after clearances allowed advanced Nvidia AI chips into China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods sophisticated semiconductors; HS 8542; measure semiconductor export controls
+
+=== STORYLINE evt-20261212143000-288 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 14:30 UTC)
+[20261212143000-288] 2026-12-12 14:30 | arabtimesonline.com | US Tightens Global Export Controls on Quantum Computing, Semiconductor Technologies
+    url: https://www.arabtimesonline.com/news/us-tightens-global-export-controls-on-quantum-computing-semiconductor-technologies/
+    summary: The US Commerce Department imposed worldwide export licensing restrictions on quantum computing and semiconductor technologies.
+    model's reading: by US; on ALL; kind export_barrier; stage passed; goods quantum computing and semiconductor technologies; date 2026-12-15; measure Commerce Control List revisions
+
+=== STORYLINE evt-20261207014500-400 (1 reports, 2026-12-07 to 2026-12-07; last report 2026-12-07 01:45 UTC)
+[20261207014500-400] 2026-12-07 01:45 | asianews.network | Malaysia to diversify investment sources amid potential US chip curbs, says economy minister
+    url: https://asianews.network/malaysia-to-diversify-investment-sources-amid-potential-us-chip-curbs-says-economy-minister/
+    summary: Malaysia aims to diversify investments as the US considers export curbs on advanced AI semiconductor chips.
+    model's reading: by US; on MY; kind export_barrier; stage rumor; goods advanced semiconductor chips; HS 8542
+
+=== STORYLINE evt-20261212091500-386 (1 reports, 2026-12-12 to 2026-12-12; last report 2026-12-12 09:15 UTC)
+[20261212091500-386] 2026-12-12 09:15 | dailymaverick.co.za | SA's Agoa standoff circles back to Obama-era chicken and pork dispute
+    url: https://www.dailymaverick.co.za/article/2026-12-12-sas-agoa-standoff-circles-back-to-obama-era-chicken-and-pork-dispute/
+    summary: The US issued formal notice to remove South Africa from AGOA duty-free access starting January 2027 amid disputes over chicken and pork market access.
+    model's reading: by US; on ZA; kind import_barrier; stage passed; date 2027-01-01; measure AGOA removal
+
+=== STORYLINE evt-20261209213000-763 (1 reports, 2026-12-09 to 2026-12-09; last report 2026-12-09 21:30 UTC)
+[20261209213000-763] 2026-12-09 21:30 | sana.sy | US final rule ends comprehensive export restrictions on Syria
+    url: https://sana.sy/en/syria/2366876/
+    summary: The US Department of Commerce issued a final rule easing comprehensive export controls and licensing requirements on exports and re-exports to Syria.
+    model's reading: by US; on SY; kind export_barrier; stage in_force; date 2026-12-08; measure Removal of Syria from Certain Country Groups
+
+=== STORYLINE evt-20261208194500-377 (1 reports, 2026-12-08 to 2026-12-08; last report 2026-12-08 19:45 UTC)
+[20261208194500-377] 2026-12-08 19:45 | law360.com | China Exec Joined Illegal Nvidia Tech Export Plot, Feds Say
+    url: https://www.law360.com:443/articles/2564330
+    summary: A Chinese executive was indicted in the US for allegedly conspiring to illegally export $2.5 billion in Nvidia-powered servers to China.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods servers containing Nvidia Corp. technology; HS 8471; measure export control laws
