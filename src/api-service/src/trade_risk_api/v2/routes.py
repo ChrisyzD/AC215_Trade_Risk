@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from trade_risk_api import config, nl
 from trade_risk_api.v2 import (
-    landed, live, matching, official, onboard, record_alerts, stories, track, user_measures, views,
+    backtest, landed, live, matching, official, onboard, record_alerts, stories, track, user_measures, views,
 )
 from trade_risk_api.v2.data import EU, Store
 from trade_risk_api.v2.profile import CODE_NAMES, parse, products_in, read
@@ -277,6 +277,18 @@ def track_record_news(question: Literal["q1", "q2", "q3_date", "q3_rate"] | None
     baselines; then the forecasts, each with its outcome and the official documents to check it by. Live, not as of a
     date. `source` is "none" where no forecast folder is served (API_FORECAST_DIR)."""
     return track.news(track.LOG.get(), record.get(), datetime.now(UTC), question, outcome, limit, offset)
+
+
+@router.get("/track-record/backtest")
+def track_record_backtest(came: bool | None = None, group: str | None = Query(None, max_length=40),
+                          limit: int = Query(12, ge=1, le=100), offset: int = Query(0, ge=0)) -> dict:
+    """The rates on the measures page, replayed (docs/evaluation/README.md; scripts/backtest.py): every Monday since
+    January 2025, each measure then proposed or decided, the rate the page would have shown from the counts known that
+    day, and whether the measure was in force within 8 and 12 weeks. By probability range how many came true, beside
+    three simple answers; then the measures, each with what the page said the first Monday the answer was yes. A
+    replay of the record as built, not forecasts frozen when issued: those are /track-record/news. `came` and `group`
+    filter the measures. `source` is "none" where no file is served (API_BACKTEST)."""
+    return backtest.public(backtest.FILE.get(), came, group, limit, offset)
 
 
 @router.get("/countries")

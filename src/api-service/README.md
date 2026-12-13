@@ -30,6 +30,7 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
 | `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
 | `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
+| `API_BACKTEST` | `seed/backtest.json` | The replay of the rates on the measures page that `GET /v2/track-record/backtest` serves (`scripts/backtest.py` writes it). Rebuild it with `seed/base_rates.json` whenever the record is rebuilt. See [The rates, replayed](#the-rates-replayed). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
 | `API_LINKS_DIR`, `API_LINKS_CHECK_S` | unset, `60` | The folder of stored links and how often it is looked at. Unset or empty: the rule linker links every report. See [Links stored once](#links-stored-once). |
 | `API_LINKS_JOB`, `API_LINKS_DAY_USD`, `API_LINKS_RUN_CALLS` | unset, `3`, `600` | `1` makes `forecast watch` link new reports first, one Gemini call each on Vertex AI; the UTC day's cap at list price and the calls one run may make. Set for `forecast-live` only: the API reads the store and never writes it. |
@@ -262,6 +263,7 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `GET`/`POST /v2/measures/{id}` | The measure page, optionally for a profile: steps, curve, why, evidence, history, calibration, settlement |
 | `GET /v2/track-record` | The duty cases' backtest: calibration (main, second opinion, stage-duration baseline), log loss and Brier, by type, settled warnings |
 | `GET /v2/track-record/news` | The news forecasts' track record, live: per question issued, settled and not yet due, by probability range beside the baselines, and each forecast with its outcome and documents. `question`, `outcome`, `limit` (at most 100), `offset`. See [below](#the-track-record-of-the-news-forecasts-step-4). |
+| `GET /v2/track-record/backtest` | The rates on the measures page, replayed over the official record since January 2025: per window, the forecasts given a rate by probability range and how many came true, their Brier score beside three simple answers, how early, and each measure with what would have been said. `came`, `group`, `limit` (at most 100), `offset` page the measures |
 | `GET /v2/countries` | Origins in the cases, for the profile editor |
 | `POST /v2/profile/read` | `{text, order_text}`: the matching profile from the user's side: `home`, `buys` (goods, HS-4 headings, `from` countries, `use`: input or resale), `sells` (goods, `to` markets, home included when sold at home), `horizon`, `role` (derived), each item with the words it came from |
 | `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `official`: the measures it is linked to, `questions`, `history`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
@@ -662,7 +664,35 @@ read-only in the API container) by `v2/track.py`. Live, not as of a date; `sourc
   (Q1), else its measure's documents as the record stood at the due time, those setting a start or a rate first.
 - **Files.** An issued day is read once; `settled.jsonl` again when it grows. The folder is looked at no more often
   than `API_FORECAST_CHECK_S`.
-- The web app's `/track-record` shows it above the duty cases' backtest. Tests: `tests/test_track.py`.
+- The web app does not show it yet: nothing settles before January 2027. Its `/track-record` shows the replay
+  below and the duty cases' backtest. Tests: `tests/test_track.py`.
+
+## The rates, replayed
+
+`GET /v2/track-record/backtest` (`v2/backtest.py`) serves `seed/backtest.json`, which `scripts/backtest.py` writes:
+a walk-forward replay of Q2, the one probability the pages show. Every Monday since 2025-01-06, each measure then
+proposed or decided is asked, priced, shown and settled by the app's own code, with base rates counted only from
+measure-weeks whose answer was already known that Monday. The method, the results and what the replay is not are
+in [docs/evaluation/README.md](../../docs/evaluation/README.md), section 1.
+
+- **Per window** (8 and 12 weeks): the forecasts the record can settle; those given a rate (`shown`: counts, the
+  cards' probability ranges with how many came true, Brier score, log loss and AUC, the three simple answers beside
+  them, and the difference from each with an interval that resamples measures); those given none (`not_shown`); and
+  every priced forecast (`priced`).
+- **`early`**: of the measures that came into force, how many had been called likely before, and how long before.
+  **`notice`**: days from a measure's first official document to its start, by legal basis.
+- **`measures`**: each measure with its first and last Monday in the replay, when it came into force, and what
+  would have been said the first Monday its start was inside the window. Newest start first; `came` and `group`
+  filter, `limit` and `offset` page.
+- The file also holds a what-if the app does not apply (`what_if_wider`); the route leaves it out.
+- With no file, `source` is `none` and the lists are empty.
+
+```
+uv run python scripts/backtest.py --record <repo>/data/official        # writes seed/backtest.json, about 3 s
+```
+
+Tests: `tests/test_backtest.py` (a forecast rests on nothing later than its own day; the committed file was built
+on the same record as `seed/base_rates.json`).
 
 ## The news model (step 6)
 

@@ -45,6 +45,19 @@ The news is replayed day by day with the live feed's window (`v2/replay.py`), an
 day it first appears. `--until TIME` counts only the cases issued before a time: step 6 fits its baseline that way
 (`scripts/forecast_train.py`).
 
+## `backtest.json`
+
+The rates on the measures page, replayed over the official record (`docs/evaluation/README.md`, section 1), which
+`GET /v2/track-record/backtest` serves. Written by `scripts/backtest.py`; the committed file
+(`20261213-5585fe95`) was built on the record of 2026-12-13 01:48 UTC, the one `base_rates.json` was counted on
+(a test holds the two to the same record):
+
+```
+uv run python scripts/backtest.py --record <repo>/data/official
+```
+
+It counts nothing from news, so it needs only the record. Rebuild it whenever `base_rates.json` is rebuilt.
+
 ## `news_model.json`
 
 The news model of step 6 as `scripts/forecast_train.py` fitted it and its sealed test scored it, once, on 2026-12-09

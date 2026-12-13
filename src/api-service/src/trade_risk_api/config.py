@@ -93,6 +93,9 @@ OFFICIAL_CHECK_S = float(os.environ.get("API_OFFICIAL_CHECK_S", "60"))   # how o
 FORECAST_DIR = os.environ.get("API_FORECAST_DIR") or None
 FORECAST_CHECK_S = float(os.environ.get("API_FORECAST_CHECK_S", "60"))   # how often the track record looks for new files
 BASE_RATES_PATH = Path(os.environ.get("API_BASE_RATES") or SERVICE_DIR / "seed" / "base_rates.json").expanduser()
+# The walk-forward backtest of the rates on the measures page (scripts/backtest.py), served by
+# /v2/track-record/backtest.
+BACKTEST_PATH = Path(os.environ.get("API_BACKTEST") or SERVICE_DIR / "seed" / "backtest.json").expanduser()
 # The fitted news model (v2/news_model.py). Only its Q1 weights are read, to order the reported-only news of
 # POST /v2/official (v2/user_measures.py); no probability from it is shown, logged or settled
 NEWS_MODEL_PATH = Path(os.environ.get("API_NEWS_MODEL") or SERVICE_DIR / "seed" / "news_model.json").expanduser()

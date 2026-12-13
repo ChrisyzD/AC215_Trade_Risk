@@ -241,6 +241,54 @@ export interface TrackRecord {
   models: Record<string, { name: string; label: string }>;
 }
 
+/** The rates on the measures page, replayed (GET /v2/track-record/backtest; docs/evaluation/README.md): every Monday
+ *  since January 2025, each measure then in process, the rate the page would have shown from the counts known that
+ *  day, and whether the measure was in force in time. A replay of the record as built, not forecasts frozen when
+ *  issued. */
+export interface BacktestScores extends NewsTrackScores {
+  log_loss: number; auc: number | null; per_measure: { brier: number; log_loss: number };
+}
+export interface BacktestAgainst {
+  name: string; skill: number | null;
+  /** ours minus theirs (negative: ours is better), with a 90% interval from measures resampled */
+  forecasts: { diff: number; low: number; high: number; better_share: number };
+  per_measure: { diff: number; low: number; high: number; better_share: number };
+}
+export interface BacktestCount { forecasts: number; measures: number; came_true: number }
+export interface BacktestWindow extends BacktestCount {
+  window_days: number; weeks: number;
+  /** the forecasts the page would have shown with a rate; the scores are absent when there were none */
+  shown: BacktestCount & {
+    forecast?: BacktestScores;
+    baselines?: (BacktestScores & { name: string; label: string; about: string })[];
+    against?: BacktestAgainst[];
+  };
+  /** the ones it gave no rate for: too few past measures had stood at the step */
+  not_shown: BacktestCount;
+}
+export interface BacktestMeasure {
+  measure_id: string; title: string | null; group: string; label: string; first: string; last: string; forecasts: number;
+  in_force_at: string | null; came_true: boolean;
+  /** the first Monday the answer was yes, and the rate shown then (null: the page gave none) */
+  said_at: string | null; said: number | null;
+  said_last: number | null; likely_at: string | null;
+}
+export interface Backtest {
+  source: "seed" | "none";
+  version?: string; record_built_at?: string; first?: string | null; last?: string | null; mondays?: number;
+  enough?: number; resamples?: number;
+  windows: BacktestWindow[];
+  early?: {
+    window_days: number; measures: number; came_into_force: number; with_rate: number; likely_before_start: number;
+    lead_days: { n: number; median?: number; p25?: number; p75?: number };
+    likely: { measures: number; in_window: number; later: number; not_in_force: number };
+  };
+  notice?: { group: string; label: string; started: number; no_notice: number; n: number; median?: number;
+    ahead: Record<string, number> }[];
+  measures: BacktestMeasure[];
+  total: number; limit: number; offset: number;
+}
+
 /** The news line's track record (GET /v2/track-record/news, step 4 of the plan): every forecast issued on the news,
  *  frozen when issued and settled by the official record when due. Live, not as of a date. */
 export type NewsQuestionKey = "q1" | "q2" | "q3_date" | "q3_rate";
