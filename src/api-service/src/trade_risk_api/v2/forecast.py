@@ -614,8 +614,18 @@ def main(argv: list[str] | None = None) -> None:
             log.warning("no official record (API_OFFICIAL_DIR): nothing issued or settled")
             return
         now = ts(a.as_of) if a.as_of else datetime.now(UTC)
+        rows = _rows(a.stories) if a.cmd in ("freeze", "watch") else []
+        if a.cmd == "watch" and config.LINKS_JOB:
+            # the linking job (v2/links.py) first: the freeze and the settlement below read the answers it stores.
+            # A failure leaves the store as it was, and the rules link what has no stored answer
+            try:
+                from trade_risk_api.v2 import links
+
+                log.info("links %s", json.dumps(links.live(rows, data, now)))
+            except Exception:                # noqa: BLE001
+                log.exception("linking failed")
         if a.cmd in ("freeze", "watch"):
-            log.info("freeze %s", json.dumps(freeze(_rows(a.stories), data, rates, now, out)))
+            log.info("freeze %s", json.dumps(freeze(rows, data, rates, now, out)))
         if a.cmd in ("settle", "watch"):
             log.info("settle %s", json.dumps(settle_all(data, now, out)))
         if a.cmd in ("land", "watch"):

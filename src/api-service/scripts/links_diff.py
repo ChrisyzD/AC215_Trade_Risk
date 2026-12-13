@@ -24,7 +24,10 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
+from trade_risk_api import config
 from trade_risk_api.v2 import official
+
+config.LINKS_DIR = None      # the rule linker on two records: never a store of answers (v2/link_store.py)
 
 
 def end_of_day(r: dict) -> datetime:

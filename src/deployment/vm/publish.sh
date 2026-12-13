@@ -5,6 +5,7 @@
 #   live/        the live news feed (processor-live)
 #   official/    the official record: measures.json and manifest.json only (official-live; the raw documents stay)
 #   forecasts/   the forecast log (forecast-live)
+#   links/lines/ the stored links (forecast-live's linking step); the job's own files beside them stay on the VM
 # The API reloads the feed when live/LATEST.json changes and the record when official/manifest.json changes, so those
 # go up last, after the files they point to. Unchanged files are not uploaded again.
 #
@@ -32,5 +33,8 @@ if [[ -d $data/official ]]; then
 fi
 if [[ -d $data/forecasts ]]; then
   sync --delete-unmatched-destination-objects "$data/forecasts" "gs://$BUCKET/forecasts"
+fi
+if [[ -d $data/links/lines ]]; then
+  sync "$data/links/lines" "gs://$BUCKET/links/lines"
 fi
 echo "published $data to gs://$BUCKET"

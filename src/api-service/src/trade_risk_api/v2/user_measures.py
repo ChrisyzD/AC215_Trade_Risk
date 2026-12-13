@@ -58,7 +58,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from trade_risk_api import config
-from trade_risk_api.v2 import forecast, landed, matching, news_model, official, stories
+from trade_risk_api.v2 import forecast, landed, link_store, matching, news_model, official, stories
 
 GOODS_RANK = {"hs4": 0, "hs4_shared": 1, "words": 2, "unstated": 3}
 WORD_BASES = official.NAMED_GOODS        # s232, s201, adcvd: the legal bases whose product may be matched in words
@@ -168,7 +168,7 @@ _LOCK = threading.Lock()
 def about(st: stories.Stories, data: dict, as_of: datetime) -> dict[str, list[int]]:
     """Measure id -> the storylines in the feed linked to it (official.link over each storyline's reports), kept for
     the feed and the record it was computed on: every user's page asks for the same map."""
-    key = (id(st), len(st.rows), data.get("built_at"), as_of.isoformat())
+    key = (id(st), len(st.rows), data.get("built_at"), as_of.isoformat(), link_store.STORE.signature())
     with _LOCK:
         if key in _ABOUT:
             return _ABOUT[key]

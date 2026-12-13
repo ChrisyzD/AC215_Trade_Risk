@@ -41,7 +41,12 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from trade_risk_api import config
 from trade_risk_api.v2 import official
+
+# This script, and those that load it (links_explore, links_llm, verify_eval), measure the rule linker: official.link
+# must not read a store of answers a developer's .env points to (v2/link_store.py)
+config.LINKS_DIR = None
 
 EVAL = Path(__file__).resolve().parents[1] / "tests" / "eval" / "links"
 RECORDS = {"dev2": "measures_20261205.json.gz", "test2": "measures_20261205.json.gz",     # others: measures.json.gz

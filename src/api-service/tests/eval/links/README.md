@@ -329,7 +329,8 @@ trade-war report); retrospective reports on measures that have ended; and digest
 
 ## An LLM linker, tried once (2026-12-05, `scripts/links_llm.py`)
 
-One experiment, not served: `official.link` is unchanged, and the work on the linker stops here. Rules shortlist
+One experiment. (It stopped the work on the linker until 2026-12-12, when its linker was built into the package,
+switched off: see "What storing links would take" below.) Rules shortlist
 candidate measures for each report. Then one Gemini call per report decides which of them the report is about,
 with the labellers' part of `GUIDELINE.md` as its instructions; only their answer format is replaced, by a JSON
 answer (the measures, and one sentence of evidence).
@@ -409,6 +410,39 @@ follows the guideline closely may agree with them more than a person would.
 - **This experiment** cost $17.50: $13.50 on tuning (three variants), $4 on the test sets.
 
 ### What storing links would take
+
+**Built 2026-12-12** as steps 1 to 5 of `docs/official-verification/PLAN_LINKS.md`, switched off: the job is
+`trade_risk_api.v2.links`, the reader `v2/link_store.py` inside `official.link` (the API README, "Links stored
+once"). `scripts/links_llm.py` now imports the call from the package. Checked on these sets with the cache above
+and no new call: the text sent has the same key for all 787 calls on arrival, and the job replayed over test and
+test2, read through `official.link`, gives the "then" row of the table above (0.90 / 0.84 and 0.87 / 0.77).
+
+**The re-links, checked with paid calls (2026-12-13, `scripts/links_llm.py store --set test,test2 --open-test`).**
+The job asks a report again when the record gives it a candidate it was never shown, as the record stood when that
+measure got its first document; the experiment asked once, as of the "later" time. That is new text, so it was
+paid for: 231 calls, USD 1.69, every answer readable. The replay runs the job at each report's arrival and each
+time the record gains a measure, as an hourly job would, then reads the store through `official.link`:
+
+| Set | Reading | Stored links: P / R / F1 | Rule linker: P / R / F1 | The experiment's own |
+|---|---|---|---|---|
+| test (60) | then | 0.90 / 0.84 / 0.87 | 0.70 / 0.72 / 0.71 | 0.90 / 0.84 / 0.87 |
+| test (60) | later | **0.91 / 0.83 / 0.87** | 0.71 / 0.69 / 0.70 | 0.91 / 0.86 / 0.88 |
+| test2 (60) | then | 0.87 / 0.77 / 0.82 | 0.65 / 0.71 / 0.68 | 0.87 / 0.77 / 0.82 |
+| test2 (60) | later | **0.87 / 0.79 / 0.83** | 0.67 / 0.77 / 0.72 | 0.87 / 0.80 / 0.84 |
+| test2, weighted | later | 0.87 / 0.80 / 0.83 | 0.60 / 0.69 / 0.64 | 0.87 / 0.81 / 0.84 |
+
+- The rule said before the test sets were first read (precision 0.8, recall no lower than the rules') holds on the
+  built job too, on both sets.
+- 74 of test's 224 reports and 98 of test2's 228 were asked again at least once (83 and 146 re-asks): more than the
+  experiment's "half again", because a report is asked each time a new candidate appears, not once at the end.
+- A first paid pass ran the job at the reports' times only (130 calls): 0.91 / 0.86 on test and 0.88 / 0.76 on
+  test2, later reading. It missed the re-asks for measures that appeared after a set's last report, which a live job
+  makes, so the table is the second pass (101 calls more). Both are logged in `LLM_TEST_OPENED.jsonl`; nothing was
+  changed between them but the replay's run times, and nothing in the job was tuned on either.
+- The paid answers are in the cache (`data/links_llm/answers.jsonl`, 2,519 lines), so the command reproduces the
+  table with no call.
+
+What was planned, as written on 2026-12-05:
 
 The calls cannot be made per request, as the rule linker is run today: the page asks for links again and again,
 for every card and every list. Links would be computed once and stored.

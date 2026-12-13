@@ -48,6 +48,7 @@ spec:
             - {name: API_LIVE_DIR, value: /serving/live}
             - {name: API_OFFICIAL_DIR, value: /serving/official}
             - {name: API_FORECAST_DIR, value: /serving/forecasts}
+            - {name: API_LINKS_DIR, value: /serving/links}   # stored links; none there: the rule linker links
             - {name: GOOGLE_GENAI_USE_VERTEXAI, value: "true"}
             - {name: GOOGLE_CLOUD_PROJECT, value: dulcet-record-511903-t2}
             - {name: GOOGLE_CLOUD_LOCATION, value: global}

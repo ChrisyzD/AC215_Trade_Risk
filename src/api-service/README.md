@@ -31,6 +31,9 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
 | `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
+| `API_LINKS_DIR`, `API_LINKS_CHECK_S` | unset, `60` | The folder of stored links and how often it is looked at. Unset or empty: the rule linker links every report. See [Links stored once](#links-stored-once). |
+| `API_LINKS_JOB`, `API_LINKS_DAY_USD`, `API_LINKS_RUN_CALLS` | unset, `3`, `600` | `1` makes `forecast watch` link new reports first, one Gemini call each on Vertex AI; the UTC day's cap at list price and the calls one run may make. Set for `forecast-live` only: the API reads the store and never writes it. |
+| `API_LINKS_MODEL`, `API_LINKS_LOCATION`, `API_LINKS_WORKERS`, `API_LINKS_DAYS` | `gemini-3.8-flash`, `GOOGLE_CLOUD_LOCATION`, `4`, `90` | The job's model and endpoint, calls at a time, and for how many days a report is asked again when the record gives it a new candidate. |
 | `API_VERIFY_DIR` | `data/verify` | Where the verify agent writes its runs (`runs/<id>.json`), which link or text each checked (`keys/`) and what each cost (`ledger/<day>/<id>.json`). The only folder the API writes to besides the feedback file; compose mounts `<pipeline data>/verify`. Several processes may share it (the pods on Kubernetes mount one bucket there): no file has two writers. See [Check a report](#check-a-report-the-verify-agent-v2verify). |
 | `API_VERIFY_DAY_USD`, `API_VERIFY_DAY_RUNS` | `3`, `200` | The verify agent's own cap per UTC day, read from the ledger, so it holds across restarts; past it `POST /v2/verify` answers 429 `day_cap`. |
 | `API_VERIFY_MODEL`, `API_VERIFY_LOCATION` | `gemini-3.8-flash`, `us` | The agent's model and its Vertex AI endpoint. `us` is the multi-region endpoint (10% dearer than `global`): on 2026-12-06 `global` took 2 to 68 s a call with gateway timeouts, `us` 1.4 to 3.4 s. |
@@ -527,6 +530,36 @@ to every measure one of its reports links to, with how many support it.
   weeks; on the 267 labelled reports precision goes from 0.51 to 0.91 and recall from 0.66 to 0.72 (249 links
   better, 21 worse; scored once). Those figures hold on the reports the change touches, not on the linker as a
   whole.
+
+### Links stored once
+
+Built 2026-12-12, **switched off** (`API_LINKS_JOB` unset): steps 1 to 5 of
+[`PLAN_LINKS.md`](../../docs/official-verification/PLAN_LINKS.md). It serves the LLM linker that
+`tests/eval/links` scored once on its two test sets (storyline pairs: precision 0.87 to 0.91, recall 0.80 to 0.86,
+against the rules' 0.67 to 0.71 and 0.69 to 0.77).
+
+- **The job** (`v2/links.py`; `python -m trade_risk_api.v2.links run | status | sample | tally`). The first step
+  of `forecast watch` where `API_LINKS_JOB=1`. For each US-policy report of the feed with no answer yet: the rules'
+  shortlist (`verify.shortlist`, at most 12 measures) and one Gemini call on Vertex AI, the same instructions and
+  text as the experiment. The answer is one appended line in `<links>/lines/<day>.jsonl`; a report with no candidate
+  gets a line and no call. The job remembers each report for 90 days (`<links>/reports/`) and asks again only when
+  the record gives it a candidate it was never shown, as the record stood when that measure got its first document.
+- **The budget.** `API_LINKS_DAY_USD` (USD 3) per UTC day from `<links>/ledger.jsonl`, and `API_LINKS_RUN_CALLS`
+  a run; the newest reports first, the rest wait. Expected: about USD 1 to 1.5 a day (145 calls a day on arrival
+  at USD 0.006 to 0.007, re-asks about half again); prices double on 2027-01-01.
+- **Reading** (`v2/link_store.py`, `official.link`). Per report, the answer asked last among those that rest on
+  nothing later than `as_of` (a line's `as_of` is the report's time or its candidates' newest document, whichever
+  is later); an answer that names no measure stands; a report with no such line is linked by the rules. Each link
+  carries `by`: `model` (its `reasons` is then the answer's one sentence of evidence) or `rules`. Every caller of
+  `official.link` reads it: the cards, the live batches, "Your measures", the alerts' news, the forecasts' freeze
+  and settlement. `landed` and the evaluation scripts stay on the rules.
+- **Checked without a paid call.** The text sent has the experiment's cache key for each of its 787 calls on
+  arrival. The job replayed over test and test2 from that cache, then read through `official.link`: 0.90 / 0.84
+  and 0.87 / 0.77, the experiment's "then" row. The re-links (162 reports of the two sets) are not in the cache.
+- **Not done.** No call has been made by the job and nothing is deployed. The backfill is not linked, so with the
+  job on, Q1's base rates and the news model's order would still rest on rule links (step 6 of the plan, USD 100
+  to 155). The linker is not measured on today's record: `links sample` draws 30 stored links a week for a person
+  to check, and `links tally` holds them to 8 in 10 right. Tests: `tests/test_link_store.py`.
 
 ### Announced against decided
 

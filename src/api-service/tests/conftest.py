@@ -17,6 +17,13 @@ def offline(monkeypatch):
     monkeypatch.setattr(config, "DEFAULT_AS_OF", None)
     # as on a machine with Google credentials: which backend is chosen then depends only on the settings a test makes
     monkeypatch.setattr(config, "adc_available", lambda: True)
+    # no stored links unless a test makes a store: the rules link every report, whatever this machine's .env says
+    from trade_risk_api.v2 import link_store
+
+    monkeypatch.setattr(config, "LINKS_DIR", None)
+    monkeypatch.setattr(config, "LINKS_JOB", False)
+    monkeypatch.setattr(config, "LINKS_CHECK_S", 0.0)
+    link_store.STORE.reset()
 
 
 @pytest.fixture

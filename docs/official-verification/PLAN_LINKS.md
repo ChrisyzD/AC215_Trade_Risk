@@ -1,9 +1,9 @@
 # Links stored once, from the LLM linker
 
-2026-12-06. Status: recommended, not started; the build waits for the user's word, because the work on the linker
-was stopped after the experiment. It can run beside [PLAN_VERIFY.md](PLAN_VERIFY.md) and
-[PLAN_READING.md](PLAN_READING.md). It is the step [PLAN_V2.md](PLAN_V2.md) left open under step 6 ("whether to
-build that step is open").
+2026-12-06. **Status (2026-12-13): steps 1 to 5 are built and tested, and the re-links were checked with paid
+calls (USD 1.69): the built job holds the rule on both test sets.** Step 6 waits for a decision: see
+[Built](#built-2026-12-12) below. It is the step
+[PLAN_V2.md](PLAN_V2.md) left open under step 6 ("whether to build that step is open").
 
 **In one sentence.** Each report about a US measure is linked once, by the rule shortlist and one Gemini call, and
 the answer is stored; every page reads the stored links instead of running the rule linker on each request.
@@ -46,6 +46,49 @@ The design is the one in the links README ("What storing links would take"); thi
 | 6 | **The backfill and what was fitted on rule links.** The 16 backfill weeks are linked once (17,220 reports). Q1's base rates and the news model's weights are fitted again on the fitting weeks only; the sealed test period stays closed | `seed/base_rates.json` and `seed/news_model.json` rebuilt, their versions changed |
 | 7 | **Deployed**, with the job as a compose service of profile `live` | Links on the VM come from the store |
 
+## Built (2026-12-12)
+
+On branch `feat/stored-links` (from `fix/official-rates`). With `API_LINKS_JOB` unset, which is the default, nothing
+is asked, nothing is spent and every report is linked by the rules as before.
+
+| Step | Built | Checked |
+|---|---|---|
+| 1 | `trade_risk_api/v2/links.py` holds the call: the adapter, the report and the candidates as text, the reading of an answer. The guideline is `verify_prompt.GUIDELINE` (already a checked copy) and the shortlist is `verify.shortlist` (it passes its switches to `official.score`, so `official.OPT` is not touched). `scripts/links_llm.py` imports them | The text sent has the experiment's key for every one of its 787 calls on arrival, on all five label sets, and the script reproduces the tuning table from its cache with no call (own 0.90 / 0.85, later 0.95 / 0.86) |
+| 2 | `links.run`, the first step of `forecast-live`'s loop (`forecast watch`), so the freeze and the settlement of a run read what it stored. One line per answer in `<data>/links/lines/<day>.jsonl`; the reports it read in `reports/<day>.jsonl`; cost in `ledger.jsonl`. A report with no candidate gets a line and no call | Tests: a second run asks nothing and writes nothing; a failed call leaves no line and the next run asks; an answer that cannot be read is asked once more |
+| 3 | A report asked before is asked again when its shortlist holds a candidate none of its answers was shown, for 90 days (`API_LINKS_DAYS`). It is read as the record stood when that candidate got its first document | Replayed over test and test2 with the experiment's cached answers (no call): the "then" reading through `official.link` is the README's, 0.90 / 0.84 and 0.87 / 0.77 (rules 0.70 / 0.72 and 0.65 / 0.71). The re-asks themselves were not in the cache. **Paid check, 2026-12-13** (231 calls, USD 1.69; `scripts/links_llm.py store`): on the "later" reading, the one a settlement uses, 0.91 / 0.83 on test and 0.87 / 0.79 on test2, against the rules' 0.71 / 0.69 and 0.67 / 0.77 and the experiment's 0.91 / 0.86 and 0.87 / 0.80 |
+| 4 | `official.link` reads, per report, the stored answer that rests on nothing later than `as_of` (`v2/link_store.py`), else the rules. A link says `by`: `model` or `rules`. An answer that names no measure stands. Callers are unchanged | The API's 561 tests pass with no store; 21 new tests with one (`tests/test_link_store.py`) |
+| 5 | `links status` (per day: lines, share with no candidate, share linked, cost, alerts outside the measured ranges), `links sample` (30 stored links as a sheet for a person) and `links tally` (the bar: 8 in 10 right) | Tests only: there is no live week yet |
+
+**Where it differs from the steps above.**
+
+- **One service, not two.** The job is the first step of `forecast-live`'s loop, not a service of its own: a
+  settlement that ran minutes before a re-link would settle a forecast on the old links, and a settlement is never
+  redone.
+- **What a line is read by.** Not the clock time it was asked at, but the time everything it was shown was public
+  (`as_of`: the report's time, or its candidates' newest document). A page reads the record as of the newest report
+  in the feed, which is behind the clock: by the clock, every new answer would wait for the next batch of news.
+- **A re-link is read as of the new measure's first document**, not as of the hour the record came to hold it, so a
+  settlement as of a due time reads it when the document was public by then.
+- **A report the live path reads again** (its fields change under one id) is a new report to the store; a forecast
+  frozen on the first reading keeps the first reading's answer.
+- **`landed`** (announced against decided) stays on the rule linker: it needs the rules' reason for a link (the name,
+  the law or the legal basis), which an answer does not give.
+- **Budget.** USD 3 a UTC day and 600 calls a run by default (`API_LINKS_DAY_USD`, `API_LINKS_RUN_CALLS`), the newest
+  reports first. On the first run the feed's 7 days are about 1,000 reports: the backlog clears in two to three days.
+
+**Not built, and what it means.**
+
+- **Step 6.** The backfill is not linked. So with the job on, Q1 forecasts are issued on stored links while their
+  base rates ("k of n reports like this got an official document within 90 days") and the news model's order of the
+  reported-only list were counted on rule links. Since the plan was written the news model's test period was opened
+  (2026-12-09): base rates can be counted again on stored links, the model cannot be tested again without new weeks.
+- **Step 7.** Nothing is deployed. On the VM it needs: the API image rebuilt, `API_LINKS_JOB=1` and
+  `API_ASSUME_ADC=1` for `forecast-live`, and the new `publish.sh` (it copies `links/lines/` to the serving bucket,
+  where the API on Kubernetes reads `/serving/links`). To go back: unset `API_LINKS_JOB` and move the folder away.
+- **On today's record the linker is not measured.** The two test sets were scored on the records of 2026-12-02 and
+  12-05. Since then the rules' duty rates changed (2026-12-12), and the candidates' text shows them. The store's
+  first week of the weekly hand check (step 5) is that measurement.
+
 ## Cost
 
 - Live: about 154 US-policy reports a day, USD 0.90 on arrival and USD 1.40 with re-asks (about USD 10 a week) at
@@ -65,7 +108,10 @@ The design is the one in the links README ("What storing links would take"); thi
 
 ## To confirm
 
-1. Build it at all (the recommendation above), and who: the backend agent that ran the experiment.
-2. The USD 100 to 155 for step 6, or a cheaper start: steps 1 to 5 on live reports only, with base rates and the news
-   model left as they are until step 6.
-3. The order with PLAN_V2's step 7.
+1. ~~Build it at all.~~ Built on the user's word of 2026-12-12 ("deal with the linker first"), steps 1 to 5.
+2. Switching it on, which spends about USD 1 to 1.5 a day (USD 3 a day while the first backlog clears).
+3. The USD 100 to 155 for step 6, or the cheaper start: live reports only, with base rates and the news model left
+   as they are until step 6.
+4. ~~The order with PLAN_V2's step 7.~~ Step 7 was done on 2026-12-09, on rule links.
+5. ~~A paid check of the re-links before switching on.~~ Done 2026-12-13 on the user's word: 231 calls, USD 1.69
+   (more than the USD 1 estimated: a report is asked each time a candidate appears). The rule holds.

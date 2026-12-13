@@ -650,6 +650,9 @@ export interface OfficialLink extends AwaitedDates {
   score: number;
   support: number;
   reasons: string[];
+  /** who linked it: a stored answer of the linking job ("model": `reasons` is then its one sentence of evidence),
+   *  or the rules, which link every report that has no stored answer */
+  by?: "model" | "rules";
 }
 
 /** How one lane of the reader's trade meets an official measure: a heading on the measure's own list, on the list

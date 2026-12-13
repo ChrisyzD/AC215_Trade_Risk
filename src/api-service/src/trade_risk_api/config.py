@@ -96,6 +96,18 @@ BASE_RATES_PATH = Path(os.environ.get("API_BASE_RATES") or SERVICE_DIR / "seed" 
 # The fitted news model (v2/news_model.py). Only its Q1 weights are read, to order the reported-only news of
 # POST /v2/official (v2/user_measures.py); no probability from it is shown, logged or settled
 NEWS_MODEL_PATH = Path(os.environ.get("API_NEWS_MODEL") or SERVICE_DIR / "seed" / "news_model.json").expanduser()
+# Stored links (v2/link_store.py, v2/links.py; docs/official-verification/PLAN_LINKS.md): the folder the linking job
+# writes one answer per report into. Unset: there is no store and the rule linker links every report, as before.
+LINKS_DIR = os.environ.get("API_LINKS_DIR") or None
+LINKS_CHECK_S = float(os.environ.get("API_LINKS_CHECK_S", "60"))        # how often the folder is looked at
+# The job itself runs only where this is set (forecast-live): the API reads the store and never writes it
+LINKS_JOB = os.environ.get("API_LINKS_JOB", "").strip().lower() in {"1", "true", "yes"}
+LINKS_MODEL = os.environ.get("API_LINKS_MODEL", "gemini-3.8-flash")       # the model the experiment was scored with
+LINKS_LOCATION = os.environ.get("API_LINKS_LOCATION") or None             # default: GOOGLE_CLOUD_LOCATION (global)
+LINKS_DAY_USD = float(os.environ.get("API_LINKS_DAY_USD", "3"))           # per UTC day, at list price
+LINKS_RUN_CALLS = int(os.environ.get("API_LINKS_RUN_CALLS", "600"))       # model calls in one run, at most
+LINKS_WORKERS = int(os.environ.get("API_LINKS_WORKERS", "4"))             # calls at a time
+LINKS_DAYS = int(os.environ.get("API_LINKS_DAYS", "90"))                  # how long a report is asked again
 # Where users' reactions to stories are appended (JSONL): real labels for the next tuning round
 FEEDBACK_PATH = Path(os.environ.get("API_FEEDBACK_PATH", SERVICE_DIR / "data" / "story_feedback.jsonl")).expanduser()
 
