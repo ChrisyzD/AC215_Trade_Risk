@@ -28,7 +28,7 @@ jobs:
       matrix:
         service: [data-collector, data-processor, api-service, rag-baseline, measure-registry, forecaster,
                   model-training, model-deploy, ml-workflow, relevance-tuner, event-clustering, event-extractor,
-                  event-clustering-model]
+                  event-clustering-model, event-pipeline]
     defaults:
       run:
         working-directory: src/${{ matrix.service }}

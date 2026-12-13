@@ -27,16 +27,18 @@ the bucket `dulcet-record-511903-t2-serving`:
 | `official/` (`measures.json`, `manifest.json`) | `official-live`, hourly | `/v2/official`, `/v2/measures` |
 | `forecasts/` | `forecast-live` | `/v2/track-record/news` |
 | `links/lines/` | `forecast-live`'s linking step, only where `API_LINKS_JOB=1` (off by default; `docs/official-verification/PLAN_LINKS.md`) | wherever a storyline is linked to a measure; absent or empty: the rule linker links |
+| `grouping/` (`CURRENT.json`, `revisions/`) | `events-tick`, the event pipeline (`vm.sh events`), hourly | the event cards of `/v2/stories`, `/v2/events/{id}/summary`, `/v2/live` (`grouping`) |
 
 Each API pod mounts the bucket read-only at `/serving` (Cloud Storage FUSE, metadata cached 10 s) and reloads the
-feed when `live/LATEST.json` changes and the record when `official/manifest.json` changes, so a new batch reaches the
+feed when `live/LATEST.json` or `grouping/CURRENT.json` changes (grouped in the background, the previous feed served
+meanwhile) and the record when `official/manifest.json` changes, so a new batch reaches the
 page within a few minutes, without a deploy. If the VM stops, the cluster keeps serving the last copy. With an empty
 bucket the API serves the seed baked into its image.
 
 | File | What it defines |
 |---|---|
 | `base/namespace.yaml` | the `trade-risk` namespace |
-| `base/api.yaml` | the API: its service account, Deployment (2 replicas, readiness and liveness on `/health`, zero-downtime rolling updates, the serving bucket mounted at `/serving`) and an internal Service |
+| `base/api.yaml` | the API: its service account, Deployment (2 replicas, readiness on `/ready`: ready once the live feed is read and grouped; liveness on `/health`; zero-downtime rolling updates, the serving bucket mounted at `/serving`) and an internal Service |
 | `base/frontend.yaml` | the web app: Deployment (2 replicas, probes on `/healthz`) and the public LoadBalancer Service |
 | `base/kustomization.yaml` | puts it all in the namespace; `k8s.sh deploy` sets the image tags of one commit |
 | `k8s.sh` | every command a person or CI runs |

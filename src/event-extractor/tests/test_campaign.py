@@ -107,8 +107,9 @@ def test_tier_selection_takes_every_eligible_article_of_the_tiers(data, tmp_path
     chosen, why = extractrun.select(d, "tiers", None, ("D_core", "E_adjacent"))
     assert sorted(chosen) == sorted(X.index[X.isin(["D_core", "E_adjacent"])]) and set(why.values()) == {
         "D_core", "E_adjacent"}
-    with pytest.raises(SystemExit, match="tiers not in this dataset run"):
-        extractrun.select(d, "tiers", None, ("C_rescue_audit",))
+    assert extractrun.select(d, "tiers", None, ("C_rescue_audit",)) == ([], {})      # a known tier with no article: empty (H2)
+    with pytest.raises(SystemExit, match="unknown tiers"):
+        extractrun.select(d, "tiers", None, ("Z_typo",))
     assert json.dumps(why)                                                 # the manifest records it as is
 
 

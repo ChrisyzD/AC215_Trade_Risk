@@ -4,6 +4,10 @@
 # dulcet-record-511903-t2-serving every 2 minutes (src/deployment/vm/publish.sh). Each pod mounts that bucket read-only
 # at /serving (Cloud Storage FUSE) and reloads the feed and the record when they change, as on the VM. With an empty
 # bucket the API serves the seed baked into its image.
+# Events: the VM's event pipeline (src/event-pipeline) publishes its grouping (a CURRENT.json pointer and the
+# revisions it names) to the same bucket, under grouping/. The API groups the news into those events
+# (API_EVENT_MEMBERSHIP_PATH) and rereads the pointer when it changes, keeping the last good grouping. While none is
+# published it serves storyline cards.
 # Models: Gemini on Vertex AI reads visitors' descriptions and the tuned relevance model judges the news for them, as
 # the pod's own identity (the Kubernetes service account below; roles granted by k8s.sh serving). Past
 # API_DAY_BUDGET_USD in a UTC day, per pod, the rule-based paths answer.
@@ -57,6 +61,7 @@ spec:
             - {name: API_OFFICIAL_DIR, value: /serving/official}
             - {name: API_FORECAST_DIR, value: /serving/forecasts}
             - {name: API_LINKS_DIR, value: /serving/links}   # stored links; none there: the rule linker links
+            - {name: API_EVENT_MEMBERSHIP_PATH, value: /serving/grouping}   # the event pipeline's grouping (above)
             - {name: GOOGLE_GENAI_USE_VERTEXAI, value: "true"}
             - {name: GOOGLE_CLOUD_PROJECT, value: dulcet-record-511903-t2}
             - {name: GOOGLE_CLOUD_LOCATION, value: global}
@@ -69,8 +74,11 @@ spec:
           resources:
             requests: {cpu: 250m, memory: 512Mi}
             limits: {memory: 512Mi}
+          # Ready once the live feed is read and grouped (/ready starts that): a new pod's first grouping of the
+          # week takes about a minute, longer than the web app's proxy waits, so it gets no request before. With
+          # maxUnavailable 0 the old pods serve meanwhile. Liveness stays on /health, which answers throughout.
           readinessProbe:
-            httpGet: {path: /health, port: http}
+            httpGet: {path: /ready, port: http}
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:

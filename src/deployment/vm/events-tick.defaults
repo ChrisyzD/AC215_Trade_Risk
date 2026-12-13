@@ -1,0 +1,23 @@
+# Settings of the event pipeline on the VM. `vm.sh events` installs this file as /etc/default/events-tick the first time
+# and never overwrites one that is there: edit that copy on the VM. Read by events-tick.service and events-tick.sh;
+# plain KEY=value lines. Every variable: src/event-pipeline/README.md.
+
+# Spending: nothing is sent to Vertex AI until EVENTS_LIVE=1. Then each extraction run (one scope of one day) stops at
+# EVENTS_MAX_COST_USD and all runs of a UTC day at EVENTS_DAY_CAP_USD; with 0 the tick uses cached answers only and
+# reports the articles it could not extract.
+EVENTS_LIVE=0
+EVENTS_MAX_COST_USD=1
+EVENTS_DAY_CAP_USD=6
+GOOGLE_CLOUD_PROJECT=dulcet-record-511903-t2
+
+# What a tick groups: the policy and disruption events of the live news, at most once an hour.
+EVENTS_CADENCE_MIN=60
+EVENTS_EXTRACT_SCOPES=policy,disruption
+EVENTS_CLUSTER_SCOPES=policy,disruption
+EVENTS_ACCEPT_MODELS=deepseek
+# The membership export joins the stories the API serves (data/live/stories/<day>.jsonl) over the tick's window.
+EVENTS_STORIES_FROM_LIVE=1
+
+# The first day the pipeline groups (YYYYMMDD): set it to the go-live day, so earlier days of a window are not
+# reported as missing.
+#EVENTS_PIPELINE_START=

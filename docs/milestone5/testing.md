@@ -27,10 +27,12 @@ Measured locally on 2026-12-10 with the CI command (below), on branch `test/cove
 | event-extractor | 112 (8) | **91%** | 91% |
 | event-clustering | 105 | **89%** | 63% |
 | event-clustering-model | 103 (8) | **82%** | 67% |
+| event-pipeline | 66 (1) | **96%** | new |
 
 Skipped tests: api-service and model-training skip the tests that need scikit-learn or torch when the optional group
 is not installed (as in CI); event-extractor and event-clustering-model skip the tests that read frozen local datasets,
-which are not in the repository. The web app (`frontend-app`) is outside the Python gate; CI reports its line coverage
+which are not in the repository. event-pipeline (added to CI after this table was measured) was measured on
+2026-12-12 with the same command; its skipped test needs the clustering package (`trade_risk_event_clustering`), which its environment does not install. The web app (`frontend-app`) is outside the Python gate; CI reports its line coverage
 (84.6% on 2026-12-08).
 
 No file is excluded from coverage: every number above counts all of `src/` in the service.
@@ -139,6 +141,10 @@ models:
   `freeze_lower_layers`) need torch and model weights; triple and batch construction are tested, and the pipeline
   around the loop is tested with the loop replaced.
 - `track.py` (50%): W&B runs and artifacts (`WANDB_MODE` is disabled in tests).
+
+**event-pipeline (96%)**
+- `runner.py` (91%): the `docker compose run` runner itself; the tick is tested with a fake runner, and the compose
+  steps were run by hand on the 2026-11-30 to 12-06 week (cache-only).
 
 Across services, also not covered by automated tests: calls to the real model services (Jev, Gemini, the tuned
 endpoint), live web pages, and cloud resources themselves (GKE, Cloud Run jobs, Vertex AI pipelines). The deployment

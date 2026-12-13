@@ -8,6 +8,7 @@ import { useApp, useAsync } from "../state";
 import { bringIntoView, opening } from "../motion";
 import { savedTrades } from "../trades";
 import type { ForecastQuestion, OfficialLink, Profile, Stories, Story, StoryMatch, StoryVerdict, UserMeasure } from "../types";
+import { EventArticles, EventStoryline, eventDeck, OtherNews } from "./Events";
 import { Head, Info } from "./Info";
 import { LiveStrip, useLive } from "./Live";
 import { exploreLink, MeasureDetail, measureKey, measureStanding, measureText, measureTone, middle, short, YourMeasures } from "./Measures";
@@ -871,7 +872,7 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
         </section>
       )}
 
-      <Fold brief={brief} title={<>{brief && !all ? "Reports, trade and business press first" : "Reports, newest first"}{sl.reports > listed.length ? ` (${listed.length} of ${sl.reports.toLocaleString()})` : ""}</>}>
+      {s.event ? <><EventArticles s={s} brief={brief} /><EventStoryline s={s} brief={brief} /></> : <Fold brief={brief} title={<>{brief && !all ? "Reports, trade and business press first" : "Reports, newest first"}{sl.reports > listed.length ? ` (${listed.length} of ${sl.reports.toLocaleString()})` : ""}</>}>
         <ul className="reports">
           {listed.map((r) => (
             <li key={r.id}>
@@ -885,7 +886,7 @@ function Detail({ s, profile, onHide, onAnswer, brief }: { s: Story; profile: Pr
             {all ? "Show fewer" : `Show ${reports.length === sl.reports ? `all ${reports.length}` : `the ${reports.length} newest of ${sl.reports.toLocaleString()} (we keep links to the newest only)`}`}
           </button>
         )}
-      </Fold>
+      </Fold>}
 
       <div className="upd-foot">
         <button type="button" className="btn-outline sm" onClick={copy}>{copied ? <span className="swap">Copied</span> : "Copy as text"}</button>
@@ -976,8 +977,8 @@ function Row({ s, profile, newest, onHide, onPick, picked, stated }: {
             {also.length > 0 && !allGoods(s) && <span className="upd-loose"> · also your {also.length > 2 ? `${also.slice(0, 2).join(", ")} and ${also.length - 2} more of your routes` : joinNames(also)}</span>}
             {loose && st.tier !== "loose" && <span className="upd-loose"> · your goods are not named</span>}
           </p>
-          {deck && <p className="upd-deck">{deck}</p>}
-          <span className="upd-open"><span className="closed">Details and reports</span><span className="opened">Close</span></span>
+          {(eventDeck(s) ?? deck) && <p className="upd-deck">{eventDeck(s) ?? deck}</p>}
+          <span className="upd-open"><span className="closed">{s.event ? "Explore event" : "Details and reports"}</span><span className="opened">Close</span></span>
         </div>
         <dl className="facts">
           <div><dt>Last report</dt><dd>{fmt(sl.last_seen.replace(" ", "T"))}</dd></div>
@@ -1531,6 +1532,8 @@ export function NewsForYou({ profile }: { profile: Profile }) {
           {tiers}
         </section>
       ) : tiers}
+      <OtherNews items={(data?.others ?? []).filter((s) => !isHidden(s))}
+        render={(s) => <Row s={s} profile={profile} newest={newest} onHide={() => hide(s.storyline.id)} />} />
       {data && data.items.length > 0 && lanes.length > 0 && (
         <section aria-label="Your lanes" id="your-lanes">
           <details className="folded" open={openLanes}>

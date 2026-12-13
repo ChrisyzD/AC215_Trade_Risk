@@ -1,0 +1,13 @@
+[Unit]
+Description=Trade Risk event pipeline tick (extraction, BGE clustering, grouping publication)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Settings: EVENTS_LIVE=1 to allow paid extraction, EVENTS_CADENCE_MIN=15 for the fast cadence, EVENTS_DAY_CAP_USD, ...
+EnvironmentFile=-/etc/default/events-tick
+# /usr/local/bin/events-tick is a symlink to <repo>/src/deployment/vm/events-tick.sh (src/event-pipeline/README.md)
+ExecStart=/usr/local/bin/events-tick tick
+# A tick holds a lock, so a slow one makes the next skip; this only bounds a hung one.
+TimeoutStartSec=3h

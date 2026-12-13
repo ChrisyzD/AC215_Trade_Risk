@@ -593,7 +593,63 @@ export interface Story {
   storyline: Storyline;
   /** What an experienced trader would check, for this user and this storyline. */
   consider?: string[];
-  similar: { id: string; title: string; source: string; url: string; crawl_time?: string }[];
+  similar: { id: string; title: string; source: string; url: string; crawl_time?: string; primary?: boolean }[];
+  /** On an event card (`Stories.unit` "event"): the BGE event the card is, its representative and supporting
+   *  articles. `storyline.id` is then the event's id (the card's identity) and `storyline.storyline_id` its storyline. */
+  event?: NewsEvent;
+}
+
+/** One event (a BGE cluster, or a story no event holds) as a card shows it. */
+export interface NewsEvent {
+  id: string;
+  scope: "policy" | "disruption";
+  /** "bge", or "unassigned" for a story without a mention (other news) */
+  source: "bge" | "unassigned";
+  /** What happened: the representative mention's description. */
+  description: string;
+  /** The article that stands for the event, the same for every reader. */
+  representative: { article_id: string; mention_id: string | null };
+  /** The article matched to this reader (the card's own `id`). */
+  best_match: string;
+  /** Articles whose main development it is, and those that mention it in passing. */
+  primary: number;
+  secondary: number;
+  /** Every article with a mention in it, each once; `similar` lists them, newest first. */
+  supporting_n: number;
+  /** Its title, from its description (the representative mention). */
+  title?: string;
+  /** The events linked to it most closely (at most five); `related_total` how many are linked in all. */
+  related: string[];
+  related_total?: number;
+  /** Events its reports mention only in passing (no article is mainly about them). */
+  also_mentioned: { event_id: string; description: string; reports: number; title: string; url: string | null }[];
+  /** The snapshot's cluster; `id` is the persistent event's when the grouping publishes one (event-store-v1). */
+  cluster_id?: string | null;
+  persistent?: boolean;
+  /** From the persistent event: active, dormant or closed; ongoing, resolved or unknown; since when it is tracked. */
+  status?: "active" | "dormant" | "closed" | null;
+  lifecycle?: "ongoing" | "resolved" | "unknown" | null;
+  first_seen?: string | null;
+  n_articles_total?: number | null;
+  /** Its reports from before the days served now, newest first. */
+  history_n?: number;
+  history?: { id: string; title: string; source: string; url: string; crawl_time: string }[];
+  store_related?: { event_id: string; type: string }[];
+}
+
+/** An event and its closest linked events told in a few sentences, each citing the events and reports it rests on. */
+export interface EventSummary {
+  event_id: string;
+  /** events it was written from: the event and its closest linked ones */
+  events: number;
+  /** events linked to it in all */
+  linked: number;
+  /** "llm": written by the model and cached; "timeline": built from the events, no model. */
+  method: "llm" | "timeline";
+  model: string | null;
+  cached: boolean;
+  generated_at?: string;
+  sentences: { text: string; cites: { kind: "event" | "article"; id: string; title: string; url: string | null; source?: string; date?: string }[] }[];
 }
 
 /** Reports of one development grouped into events, the events at different stages linked. */
@@ -603,7 +659,13 @@ export interface Storyline {
   first_seen: string;
   last_seen: string;
   sources: string[];
-  events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string }[];
+  events: { event_id: string; stage: string | null; first_seen: string; reports: number; title: string;
+    last_seen?: string; url?: string | null; description?: string; scope?: string; source?: string }[];
+  /** On an event card: the storyline the event belongs to (`id` is then the event's); `events` are then the event
+   *  and its closest linked events only, `events_total` the storyline's size; `kind` the layer-3 reading. */
+  storyline_id?: string;
+  events_total?: number;
+  kind?: string;
   /** How likely the next stage is within `days`, as a comparison with the usual for the stage; null when there is no
    *  ladder to climb. */
   /** How many sources in all; `sources` lists at most twelve. */
@@ -920,6 +982,12 @@ export interface Stories {
   note?: string | null;
   failed?: number;
   items: Story[];
+  /** "event": one card per event, and the stories no event holds in `others`; "storyline": one card per storyline. */
+  unit?: "event" | "storyline";
+  /** Other relevant news: stories without an event, judged and ranked the same way. */
+  others?: Story[];
+  others_checked?: number;
+  others_candidates?: number;
 }
 
 export type StoryVerdict = "useful" | "not_relevant" | "already_knew";

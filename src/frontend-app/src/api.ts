@@ -3,6 +3,7 @@ import type {
   Backtest,
   Brief,
   Country,
+  EventSummary,
   Explain,
   ListResult,
   Live,
@@ -112,6 +113,7 @@ export const api = {
         shown: { relevance: s.relevance, urgency: s.urgency, why: s.why } }),
     }),
   explain: (text: string) => post<Explain>("/v2/explain", { text }),
+  eventSummary: (id: string) => call<EventSummary>(`/v2/events/${encodeURIComponent(id)}/summary`),
   trackRecord: (asOf: string) => call<TrackRecord>(`/v2/track-record?as_of=${asOf}`),
   backtest: (q: { limit?: number; offset?: number } = {}) =>
     call<Backtest>(`/v2/track-record/backtest?limit=${q.limit ?? 8}&offset=${q.offset ?? 0}`),

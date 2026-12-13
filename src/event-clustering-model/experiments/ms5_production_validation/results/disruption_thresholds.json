@@ -1,0 +1,1553 @@
+{
+ "thresholds": [
+  0.75,
+  0.8,
+  0.81,
+  0.85
+ ],
+ "fixed": {
+  "k": 10,
+  "same_article": false,
+  "variant": "desc"
+ },
+ "validation": {
+  "per_day/0.75": {
+   "sizes": {
+    "clusters": 194,
+    "max": 47,
+    "p90": 4.0,
+    "mentions_in_top3": 119,
+    "by_size": {
+     "1-1": 135,
+     "2-4": 40,
+     "5-9": 7,
+     "10-19": 7,
+     "20-49": 5,
+     "50+": 0
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.9112,
+    "recall": 0.9637,
+    "f1": 0.9367
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9272,
+    "recall": 0.9867,
+    "f1": 0.9561
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 2428,
+    "precision": 0.6771,
+    "recall": 0.7395,
+    "f1": 0.7069
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 0.9398,
+    "recall": 0.9735,
+    "f1": 0.9564
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 0.9434,
+    "recall": 0.9718,
+    "f1": 0.9574
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 2539,
+    "precision": 0.8039,
+    "recall": 0.6386,
+    "f1": 0.7118
+   },
+   "cases": [
+    {
+     "cluster": "per_day-1-35",
+     "mentions": 47,
+     "articles": 38,
+     "days": [
+      "20261026"
+     ],
+     "top_terms": [
+      "saudi (46)",
+      "oil (40)",
+      "arabia (31)",
+      "houthis (30)",
+      "pumping (25)",
+      "stations (25)",
+      "airport (25)",
+      "east-west (24)",
+      "attacks (23)",
+      "crude (22)"
+     ],
+     "opus": {
+      "judged_same": 361,
+      "judged_different": 342,
+      "pair_precision": 0.514,
+      "different_by_relation": {
+       "RELATED_EVENT": 342
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 2
+     },
+     "grok": {
+      "judged_same": 640,
+      "judged_different": 185,
+      "pair_precision": 0.776,
+      "different_by_relation": {
+       "RELATED_EVENT": 169,
+       "SAME_TOPIC": 16
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "per_day-0-13",
+     "mentions": 45,
+     "articles": 43,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "strait (41)",
+      "hormuz (41)",
+      "iran (27)",
+      "attacks (22)",
+      "shipping (21)",
+      "near (19)",
+      "oil (16)",
+      "through (13)",
+      "vessels (11)",
+      "reported (9)"
+     ],
+     "opus": {
+      "judged_same": 274,
+      "judged_different": 137,
+      "pair_precision": 0.667,
+      "different_by_relation": {
+       "RELATED_EVENT": 119,
+       "SAME_TOPIC": 18
+      },
+      "reference_events_spanned": 4,
+      "eligible_members": 4
+     },
+     "grok": {
+      "judged_same": 286,
+      "judged_different": 96,
+      "pair_precision": 0.749,
+      "different_by_relation": {
+       "RELATED_EVENT": 74,
+       "SAME_TOPIC": 21,
+       "UNRELATED": 1
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 2
+     }
+    },
+    {
+     "cluster": "per_day-0-162",
+     "mentions": 27,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "hormuz (26)",
+      "strait (26)",
+      "tankers (19)",
+      "fire (19)",
+      "oil (17)",
+      "caught (15)",
+      "mines (13)",
+      "tanker (10)",
+      "iran (10)",
+      "reported (10)"
+     ],
+     "opus": {
+      "judged_same": 153,
+      "judged_different": 85,
+      "pair_precision": 0.643,
+      "different_by_relation": {
+       "RELATED_EVENT": 82,
+       "SAME_TOPIC": 3
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 220,
+      "judged_different": 61,
+      "pair_precision": 0.783,
+      "different_by_relation": {
+       "RELATED_EVENT": 59,
+       "SAME_TOPIC": 2
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    }
+   ]
+  },
+  "per_day/0.80": {
+   "sizes": {
+    "clusters": 264,
+    "max": 44,
+    "p90": 3.0,
+    "mentions_in_top3": 93,
+    "by_size": {
+     "1-1": 196,
+     "2-4": 52,
+     "5-9": 7,
+     "10-19": 5,
+     "20-49": 4,
+     "50+": 0
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.9735,
+    "recall": 0.9198,
+    "f1": 0.9459
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9722,
+    "recall": 0.955,
+    "f1": 0.9635
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 1892,
+    "precision": 0.7479,
+    "recall": 0.6365,
+    "f1": 0.6877
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 0.9829,
+    "recall": 0.9328,
+    "f1": 0.9572
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 0.9818,
+    "recall": 0.9351,
+    "f1": 0.9579
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 2019,
+    "precision": 0.8653,
+    "recall": 0.5466,
+    "f1": 0.67
+   },
+   "cases": [
+    {
+     "cluster": "per_day-1-35",
+     "mentions": 44,
+     "articles": 36,
+     "days": [
+      "20261026"
+     ],
+     "top_terms": [
+      "saudi (43)",
+      "oil (39)",
+      "arabia (31)",
+      "houthis (30)",
+      "pumping (25)",
+      "stations (25)",
+      "east-west (24)",
+      "airport (23)",
+      "crude (22)",
+      "attacks (20)"
+     ],
+     "opus": {
+      "judged_same": 341,
+      "judged_different": 303,
+      "pair_precision": 0.53,
+      "different_by_relation": {
+       "RELATED_EVENT": 303
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 2
+     },
+     "grok": {
+      "judged_same": 576,
+      "judged_different": 168,
+      "pair_precision": 0.774,
+      "different_by_relation": {
+       "RELATED_EVENT": 155,
+       "SAME_TOPIC": 13
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "per_day-0-162",
+     "mentions": 26,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "hormuz (26)",
+      "strait (26)",
+      "tankers (19)",
+      "fire (18)",
+      "oil (17)",
+      "caught (14)",
+      "mines (13)",
+      "iran (10)",
+      "reported (10)",
+      "tanker (9)"
+     ],
+     "opus": {
+      "judged_same": 153,
+      "judged_different": 82,
+      "pair_precision": 0.651,
+      "different_by_relation": {
+       "RELATED_EVENT": 80,
+       "SAME_TOPIC": 2
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 219,
+      "judged_different": 53,
+      "pair_precision": 0.805,
+      "different_by_relation": {
+       "RELATED_EVENT": 51,
+       "SAME_TOPIC": 2
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "per_day-0-101",
+     "mentions": 23,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "khor (23)",
+      "mor (23)",
+      "gas (23)",
+      "drone (22)",
+      "field (20)",
+      "iraq (19)",
+      "fire (18)",
+      "production (18)",
+      "attack (17)",
+      "power (15)"
+     ],
+     "opus": {
+      "judged_same": 231,
+      "judged_different": 22,
+      "pair_precision": 0.913,
+      "different_by_relation": {
+       "RELATED_EVENT": 22
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 23
+     },
+     "grok": {
+      "judged_same": 253,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 1,
+      "eligible_members": 23
+     }
+    }
+   ]
+  },
+  "per_day/0.81": {
+   "sizes": {
+    "clusters": 283,
+    "max": 33,
+    "p90": 3.0,
+    "mentions_in_top3": 81,
+    "by_size": {
+     "1-1": 213,
+     "2-4": 53,
+     "5-9": 8,
+     "10-19": 5,
+     "20-49": 4,
+     "50+": 0
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.9788,
+    "recall": 0.9198,
+    "f1": 0.9484
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9789,
+    "recall": 0.955,
+    "f1": 0.9668
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 1562,
+    "precision": 0.8041,
+    "recall": 0.565,
+    "f1": 0.6637
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 0.9891,
+    "recall": 0.9266,
+    "f1": 0.9568
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 0.9884,
+    "recall": 0.9351,
+    "f1": 0.961
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 1654,
+    "precision": 0.8857,
+    "recall": 0.4584,
+    "f1": 0.6041
+   },
+   "cases": [
+    {
+     "cluster": "per_day-1-230",
+     "mentions": 33,
+     "articles": 27,
+     "days": [
+      "20261026"
+     ],
+     "top_terms": [
+      "saudi (32)",
+      "oil (28)",
+      "houthis (25)",
+      "arabia (21)",
+      "airport (21)",
+      "pumping (16)",
+      "stations (16)",
+      "riyadh (15)",
+      "crude (15)",
+      "east-west (15)"
+     ],
+     "opus": {
+      "judged_same": 191,
+      "judged_different": 172,
+      "pair_precision": 0.526,
+      "different_by_relation": {
+       "RELATED_EVENT": 172
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 2
+     },
+     "grok": {
+      "judged_same": 304,
+      "judged_different": 110,
+      "pair_precision": 0.734,
+      "different_by_relation": {
+       "RELATED_EVENT": 103,
+       "SAME_TOPIC": 7
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "per_day-0-162",
+     "mentions": 25,
+     "articles": 21,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "hormuz (25)",
+      "strait (25)",
+      "tankers (18)",
+      "fire (18)",
+      "oil (17)",
+      "caught (14)",
+      "mines (12)",
+      "iran (10)",
+      "reported (10)",
+      "tanker (9)"
+     ],
+     "opus": {
+      "judged_same": 153,
+      "judged_different": 68,
+      "pair_precision": 0.692,
+      "different_by_relation": {
+       "RELATED_EVENT": 66,
+       "SAME_TOPIC": 2
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 205,
+      "judged_different": 51,
+      "pair_precision": 0.801,
+      "different_by_relation": {
+       "RELATED_EVENT": 49,
+       "SAME_TOPIC": 2
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "per_day-0-101",
+     "mentions": 23,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "khor (23)",
+      "mor (23)",
+      "gas (23)",
+      "drone (22)",
+      "field (20)",
+      "iraq (19)",
+      "fire (18)",
+      "production (18)",
+      "attack (17)",
+      "power (15)"
+     ],
+     "opus": {
+      "judged_same": 231,
+      "judged_different": 22,
+      "pair_precision": 0.913,
+      "different_by_relation": {
+       "RELATED_EVENT": 22
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 23
+     },
+     "grok": {
+      "judged_same": 253,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 1,
+      "eligible_members": 23
+     }
+    }
+   ]
+  },
+  "per_day/0.85": {
+   "sizes": {
+    "clusters": 344,
+    "max": 23,
+    "p90": 2.0,
+    "mentions_in_top3": 51,
+    "by_size": {
+     "1-1": 278,
+     "2-4": 51,
+     "5-9": 9,
+     "10-19": 5,
+     "20-49": 1,
+     "50+": 0
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.9923,
+    "recall": 0.8292,
+    "f1": 0.9035
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9905,
+    "recall": 0.8515,
+    "f1": 0.9157
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 847,
+    "precision": 0.9055,
+    "recall": 0.345,
+    "f1": 0.4997
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 1.0,
+    "recall": 0.8247,
+    "f1": 0.9039
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 1.0,
+    "recall": 0.8316,
+    "f1": 0.908
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 862,
+    "precision": 0.9687,
+    "recall": 0.2613,
+    "f1": 0.4115
+   },
+   "cases": [
+    {
+     "cluster": "per_day-0-101",
+     "mentions": 23,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "khor (23)",
+      "mor (23)",
+      "gas (23)",
+      "drone (22)",
+      "field (20)",
+      "iraq (19)",
+      "fire (18)",
+      "production (18)",
+      "attack (17)",
+      "power (15)"
+     ],
+     "opus": {
+      "judged_same": 231,
+      "judged_different": 22,
+      "pair_precision": 0.913,
+      "different_by_relation": {
+       "RELATED_EVENT": 22
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 23
+     },
+     "grok": {
+      "judged_same": 253,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 1,
+      "eligible_members": 23
+     }
+    },
+    {
+     "cluster": "per_day-0-5",
+     "mentions": 14,
+     "articles": 14,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "near (14)",
+      "strait (14)",
+      "hormuz (14)",
+      "iran (13)",
+      "shipping (12)",
+      "attacks (9)",
+      "reported (8)",
+      "hit (7)",
+      "oil (6)",
+      "amid (5)"
+     ],
+     "opus": {
+      "judged_same": 91,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 91,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "per_day-0-162",
+     "mentions": 14,
+     "articles": 14,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "hormuz (14)",
+      "strait (14)",
+      "fire (12)",
+      "caught (11)",
+      "oil (10)",
+      "mines (10)",
+      "tankers (10)",
+      "tanker (6)",
+      "iranian (6)",
+      "two (5)"
+     ],
+     "opus": {
+      "judged_same": 47,
+      "judged_different": 17,
+      "pair_precision": 0.734,
+      "different_by_relation": {
+       "RELATED_EVENT": 17
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 64,
+      "judged_different": 10,
+      "pair_precision": 0.865,
+      "different_by_relation": {
+       "RELATED_EVENT": 10
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    }
+   ]
+  },
+  "window/0.75": {
+   "sizes": {
+    "clusters": 173,
+    "max": 62,
+    "p90": 5.0,
+    "mentions_in_top3": 138,
+    "by_size": {
+     "1-1": 114,
+     "2-4": 39,
+     "5-9": 8,
+     "10-19": 6,
+     "20-49": 4,
+     "50+": 2
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.897,
+    "recall": 0.9745,
+    "f1": 0.9341
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9113,
+    "recall": 0.995,
+    "f1": 0.9513
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 2627,
+    "precision": 0.646,
+    "recall": 0.7634,
+    "f1": 0.6998
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 0.9248,
+    "recall": 0.9813,
+    "f1": 0.9522
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 0.9274,
+    "recall": 0.9801,
+    "f1": 0.953
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 2784,
+    "precision": 0.7608,
+    "recall": 0.6627,
+    "f1": 0.7084
+   },
+   "cases": [
+    {
+     "cluster": "window-0-243",
+     "mentions": 62,
+     "articles": 58,
+     "days": [
+      "20261026",
+      "20261109"
+     ],
+     "top_terms": [
+      "strait (52)",
+      "hormuz (51)",
+      "iran (33)",
+      "shipping (26)",
+      "attacks (26)",
+      "oil (20)",
+      "near (19)",
+      "through (19)",
+      "war (16)",
+      "iranian (13)"
+     ],
+     "opus": {
+      "judged_same": 358,
+      "judged_different": 221,
+      "pair_precision": 0.618,
+      "different_by_relation": {
+       "RELATED_EVENT": 182,
+       "SAME_TOPIC": 39
+      },
+      "reference_events_spanned": 5,
+      "eligible_members": 5
+     },
+     "grok": {
+      "judged_same": 376,
+      "judged_different": 184,
+      "pair_precision": 0.671,
+      "different_by_relation": {
+       "RELATED_EVENT": 132,
+       "SAME_TOPIC": 50,
+       "UNRELATED": 2
+      },
+      "reference_events_spanned": 3,
+      "eligible_members": 3
+     }
+    },
+    {
+     "cluster": "window-0-48",
+     "mentions": 50,
+     "articles": 41,
+     "days": [
+      "20261026",
+      "20261109"
+     ],
+     "top_terms": [
+      "saudi (48)",
+      "oil (41)",
+      "arabia (32)",
+      "houthis (30)",
+      "east-west (25)",
+      "pumping (25)",
+      "stations (25)",
+      "airport (25)",
+      "attacks (24)",
+      "crude (23)"
+     ],
+     "opus": {
+      "judged_same": 362,
+      "judged_different": 373,
+      "pair_precision": 0.493,
+      "different_by_relation": {
+       "RELATED_EVENT": 373
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 2
+     },
+     "grok": {
+      "judged_same": 656,
+      "judged_different": 220,
+      "pair_precision": 0.749,
+      "different_by_relation": {
+       "RELATED_EVENT": 204,
+       "SAME_TOPIC": 16
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "window-0-476",
+     "mentions": 26,
+     "articles": 23,
+     "days": [
+      "20261026",
+      "20261109"
+     ],
+     "top_terms": [
+      "black (21)",
+      "sea (21)",
+      "cargo (16)",
+      "attacks (11)",
+      "off (10)",
+      "struck (10)",
+      "drone (9)",
+      "ships (9)",
+      "ship (9)",
+      "romania (9)"
+     ],
+     "opus": {
+      "judged_same": 44,
+      "judged_different": 127,
+      "pair_precision": 0.257,
+      "different_by_relation": {
+       "RELATED_EVENT": 76,
+       "SAME_TOPIC": 51
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 3
+     },
+     "grok": {
+      "judged_same": 95,
+      "judged_different": 98,
+      "pair_precision": 0.492,
+      "different_by_relation": {
+       "RELATED_EVENT": 65,
+       "SAME_TOPIC": 32,
+       "UNRELATED": 1
+      },
+      "reference_events_spanned": 1,
+      "eligible_members": 1
+     }
+    }
+   ]
+  },
+  "window/0.80": {
+   "sizes": {
+    "clusters": 248,
+    "max": 47,
+    "p90": 4.0,
+    "mentions_in_top3": 92,
+    "by_size": {
+     "1-1": 176,
+     "2-4": 55,
+     "5-9": 7,
+     "10-19": 6,
+     "20-49": 4,
+     "50+": 0
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.9654,
+    "recall": 0.9306,
+    "f1": 0.9477
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9623,
+    "recall": 0.9633,
+    "f1": 0.9628
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 1886,
+    "precision": 0.7508,
+    "recall": 0.637,
+    "f1": 0.6892
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 0.9735,
+    "recall": 0.9406,
+    "f1": 0.9568
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 0.9718,
+    "recall": 0.9434,
+    "f1": 0.9574
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 2027,
+    "precision": 0.8594,
+    "recall": 0.5451,
+    "f1": 0.667
+   },
+   "cases": [
+    {
+     "cluster": "window-0-48",
+     "mentions": 47,
+     "articles": 39,
+     "days": [
+      "20261026",
+      "20261109"
+     ],
+     "top_terms": [
+      "saudi (45)",
+      "oil (40)",
+      "arabia (32)",
+      "houthis (30)",
+      "east-west (25)",
+      "pumping (25)",
+      "stations (25)",
+      "crude (23)",
+      "airport (23)",
+      "attacks (21)"
+     ],
+     "opus": {
+      "judged_same": 342,
+      "judged_different": 328,
+      "pair_precision": 0.51,
+      "different_by_relation": {
+       "RELATED_EVENT": 328
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 2
+     },
+     "grok": {
+      "judged_same": 592,
+      "judged_different": 197,
+      "pair_precision": 0.75,
+      "different_by_relation": {
+       "RELATED_EVENT": 184,
+       "SAME_TOPIC": 13
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "window-0-221",
+     "mentions": 23,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "khor (23)",
+      "mor (23)",
+      "gas (23)",
+      "drone (22)",
+      "field (20)",
+      "iraq (19)",
+      "fire (18)",
+      "production (18)",
+      "attack (17)",
+      "power (15)"
+     ],
+     "opus": {
+      "judged_same": 231,
+      "judged_different": 22,
+      "pair_precision": 0.913,
+      "different_by_relation": {
+       "RELATED_EVENT": 22
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 23
+     },
+     "grok": {
+      "judged_same": 253,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 1,
+      "eligible_members": 23
+     }
+    },
+    {
+     "cluster": "window-0-3",
+     "mentions": 22,
+     "articles": 22,
+     "days": [
+      "20261026",
+      "20261109"
+     ],
+     "top_terms": [
+      "strait (22)",
+      "hormuz (22)",
+      "near (18)",
+      "shipping (15)",
+      "iran (14)",
+      "attacks (12)",
+      "reported (9)",
+      "hit (8)",
+      "oil (7)",
+      "amid (6)"
+     ],
+     "opus": {
+      "judged_same": 190,
+      "judged_different": 8,
+      "pair_precision": 0.96,
+      "different_by_relation": {
+       "RELATED_EVENT": 7,
+       "SAME_TOPIC": 1
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 190,
+      "judged_different": 8,
+      "pair_precision": 0.96,
+      "different_by_relation": {
+       "RELATED_EVENT": 6,
+       "SAME_TOPIC": 2
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    }
+   ]
+  },
+  "window/0.81": {
+   "sizes": {
+    "clusters": 272,
+    "max": 34,
+    "p90": 3.0,
+    "mentions_in_top3": 79,
+    "by_size": {
+     "1-1": 200,
+     "2-4": 55,
+     "5-9": 7,
+     "10-19": 6,
+     "20-49": 4,
+     "50+": 0
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.9788,
+    "recall": 0.9306,
+    "f1": 0.9541
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9789,
+    "recall": 0.9633,
+    "f1": 0.971
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 1536,
+    "precision": 0.8158,
+    "recall": 0.5637,
+    "f1": 0.6667
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 0.9891,
+    "recall": 0.9344,
+    "f1": 0.9609
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 0.9884,
+    "recall": 0.9434,
+    "f1": 0.9654
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 1629,
+    "precision": 0.895,
+    "recall": 0.4562,
+    "f1": 0.6044
+   },
+   "cases": [
+    {
+     "cluster": "window-0-417",
+     "mentions": 34,
+     "articles": 28,
+     "days": [
+      "20261026",
+      "20261109"
+     ],
+     "top_terms": [
+      "saudi (32)",
+      "oil (29)",
+      "houthis (25)",
+      "arabia (21)",
+      "airport (21)",
+      "riyadh (16)",
+      "crude (16)",
+      "pumping (16)",
+      "stations (16)",
+      "attacks (15)"
+     ],
+     "opus": {
+      "judged_same": 191,
+      "judged_different": 176,
+      "pair_precision": 0.52,
+      "different_by_relation": {
+       "RELATED_EVENT": 176
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 2
+     },
+     "grok": {
+      "judged_same": 304,
+      "judged_different": 114,
+      "pair_precision": 0.727,
+      "different_by_relation": {
+       "RELATED_EVENT": 107,
+       "SAME_TOPIC": 7
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "window-0-221",
+     "mentions": 23,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "khor (23)",
+      "mor (23)",
+      "gas (23)",
+      "drone (22)",
+      "field (20)",
+      "iraq (19)",
+      "fire (18)",
+      "production (18)",
+      "attack (17)",
+      "power (15)"
+     ],
+     "opus": {
+      "judged_same": 231,
+      "judged_different": 22,
+      "pair_precision": 0.913,
+      "different_by_relation": {
+       "RELATED_EVENT": 22
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 23
+     },
+     "grok": {
+      "judged_same": 253,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 1,
+      "eligible_members": 23
+     }
+    },
+    {
+     "cluster": "window-0-3",
+     "mentions": 22,
+     "articles": 22,
+     "days": [
+      "20261026",
+      "20261109"
+     ],
+     "top_terms": [
+      "strait (22)",
+      "hormuz (22)",
+      "near (18)",
+      "shipping (15)",
+      "iran (14)",
+      "attacks (12)",
+      "reported (9)",
+      "hit (8)",
+      "oil (7)",
+      "amid (6)"
+     ],
+     "opus": {
+      "judged_same": 190,
+      "judged_different": 8,
+      "pair_precision": 0.96,
+      "different_by_relation": {
+       "RELATED_EVENT": 7,
+       "SAME_TOPIC": 1
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 190,
+      "judged_different": 8,
+      "pair_precision": 0.96,
+      "different_by_relation": {
+       "RELATED_EVENT": 6,
+       "SAME_TOPIC": 2
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    }
+   ]
+  },
+  "window/0.85": {
+   "sizes": {
+    "clusters": 338,
+    "max": 23,
+    "p90": 3.0,
+    "mentions_in_top3": 51,
+    "by_size": {
+     "1-1": 273,
+     "2-4": 49,
+     "5-9": 10,
+     "10-19": 5,
+     "20-49": 1,
+     "50+": 0
+    }
+   },
+   "b3_opus_elig_opus": {
+    "n": 248,
+    "precision": 0.9923,
+    "recall": 0.8333,
+    "f1": 0.9058
+   },
+   "b3_opus_elig_both": {
+    "n": 201,
+    "precision": 0.9905,
+    "recall": 0.8565,
+    "f1": 0.9186
+   },
+   "pairs_opus": {
+    "pairs": 7379,
+    "positives": 2223,
+    "pred_same": 861,
+    "precision": 0.9036,
+    "recall": 0.35,
+    "f1": 0.5045
+   },
+   "b3_grok_elig_grok": {
+    "n": 214,
+    "precision": 1.0,
+    "recall": 0.8294,
+    "f1": 0.9067
+   },
+   "b3_grok_elig_both": {
+    "n": 201,
+    "precision": 1.0,
+    "recall": 0.8366,
+    "f1": 0.911
+   },
+   "pairs_grok": {
+    "pairs": 8119,
+    "positives": 3196,
+    "pred_same": 875,
+    "precision": 0.9657,
+    "recall": 0.2644,
+    "f1": 0.4151
+   },
+   "cases": [
+    {
+     "cluster": "window-0-221",
+     "mentions": 23,
+     "articles": 22,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "khor (23)",
+      "mor (23)",
+      "gas (23)",
+      "drone (22)",
+      "field (20)",
+      "iraq (19)",
+      "fire (18)",
+      "production (18)",
+      "attack (17)",
+      "power (15)"
+     ],
+     "opus": {
+      "judged_same": 231,
+      "judged_different": 22,
+      "pair_precision": 0.913,
+      "different_by_relation": {
+       "RELATED_EVENT": 22
+      },
+      "reference_events_spanned": 2,
+      "eligible_members": 23
+     },
+     "grok": {
+      "judged_same": 253,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 1,
+      "eligible_members": 23
+     }
+    },
+    {
+     "cluster": "window-0-21",
+     "mentions": 14,
+     "articles": 14,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "near (14)",
+      "strait (14)",
+      "hormuz (14)",
+      "iran (13)",
+      "shipping (12)",
+      "attacks (9)",
+      "reported (8)",
+      "hit (7)",
+      "oil (6)",
+      "amid (5)"
+     ],
+     "opus": {
+      "judged_same": 91,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 91,
+      "judged_different": 0,
+      "pair_precision": 1.0,
+      "different_by_relation": {},
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    },
+    {
+     "cluster": "window-0-371",
+     "mentions": 14,
+     "articles": 14,
+     "days": [
+      "20261109"
+     ],
+     "top_terms": [
+      "hormuz (14)",
+      "strait (14)",
+      "fire (12)",
+      "caught (11)",
+      "oil (10)",
+      "mines (10)",
+      "tankers (10)",
+      "tanker (6)",
+      "iranian (6)",
+      "two (5)"
+     ],
+     "opus": {
+      "judged_same": 47,
+      "judged_different": 17,
+      "pair_precision": 0.734,
+      "different_by_relation": {
+       "RELATED_EVENT": 17
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     },
+     "grok": {
+      "judged_same": 64,
+      "judged_different": 10,
+      "pair_precision": 0.865,
+      "different_by_relation": {
+       "RELATED_EVENT": 10
+      },
+      "reference_events_spanned": 0,
+      "eligible_members": 0
+     }
+    }
+   ]
+  }
+ },
+ "production_20261012": {
+  "0.75": {
+   "sizes": {
+    "clusters": 120,
+    "max": 93,
+    "p90": 7.0,
+    "mentions_in_top3": 189,
+    "by_size": {
+     "1-1": 86,
+     "2-4": 19,
+     "5-9": 6,
+     "10-19": 3,
+     "20-49": 4,
+     "50+": 2
+    }
+   },
+   "largest_cluster_stories": 76,
+   "pairs_train": {
+    "pairs": 10080,
+    "positives": 4021,
+    "pred_same": 4125,
+    "precision": 0.6434,
+    "recall": 0.66,
+    "f1": 0.6516
+   }
+  },
+  "0.80": {
+   "sizes": {
+    "clusters": 184,
+    "max": 54,
+    "p90": 4.0,
+    "mentions_in_top3": 115,
+    "by_size": {
+     "1-1": 132,
+     "2-4": 36,
+     "5-9": 5,
+     "10-19": 6,
+     "20-49": 4,
+     "50+": 1
+    }
+   },
+   "largest_cluster_stories": 44,
+   "pairs_train": {
+    "pairs": 10080,
+    "positives": 4021,
+    "pred_same": 2481,
+    "precision": 0.711,
+    "recall": 0.4387,
+    "f1": 0.5426
+   }
+  },
+  "0.81": {
+   "sizes": {
+    "clusters": 202,
+    "max": 47,
+    "p90": 3.0,
+    "mentions_in_top3": 106,
+    "by_size": {
+     "1-1": 145,
+     "2-4": 41,
+     "5-9": 5,
+     "10-19": 6,
+     "20-49": 5,
+     "50+": 0
+    }
+   },
+   "largest_cluster_stories": 41,
+   "pairs_train": {
+    "pairs": 10080,
+    "positives": 4021,
+    "pred_same": 2161,
+    "precision": 0.7584,
+    "recall": 0.4076,
+    "f1": 0.5302
+   }
+  },
+  "0.85": {
+   "sizes": {
+    "clusters": 285,
+    "max": 32,
+    "p90": 2.0,
+    "mentions_in_top3": 69,
+    "by_size": {
+     "1-1": 227,
+     "2-4": 43,
+     "5-9": 8,
+     "10-19": 6,
+     "20-49": 1,
+     "50+": 0
+    }
+   },
+   "largest_cluster_stories": 32,
+   "pairs_train": {
+    "pairs": 10080,
+    "positives": 4021,
+    "pred_same": 1182,
+    "precision": 0.9264,
+    "recall": 0.2723,
+    "f1": 0.4209
+   }
+  }
+ }
+}

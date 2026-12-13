@@ -5,7 +5,8 @@ docs/official-verification/PLAN.md). Offline only: nothing the API serves calls 
 each day d of the stretch does what forecast.freeze does on the live news at the end of that day:
 
 - the feed is the stories of the last API_LIVE_DAYS days up to d, one per dedupe key (live.load);
-- storylines are grouped from it (storylines.build), and each one with a report about a US measure is asked the
+- storylines are grouped from it with the archived rule grouping (baselines/rules_v2.build: the grouping the
+  base rates were fitted on; per-day event-clustering membership does not exist for past days), and each one with a report about a US measure is asked the
   questions that apply at the end of d (forecast.questions, which links it to the record as it stood then);
 - each question is settled against the record (settle.settle), or left `not_due` when the record was built before it
   comes due; its features are news_model.features.
@@ -33,10 +34,11 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 from trade_risk_api import config
+from trade_risk_api.baselines import rules_v2
 from trade_risk_api.v2 import data as v2_data
-from trade_risk_api.v2 import forecast, link_store, news_model, odds, official, settle, storylines
+from trade_risk_api.v2 import forecast, link_store, news_model, odds, official, settle
 
-CODE = (forecast, settle, official, storylines, odds, news_model, v2_data)      # what a day's result is computed by
+CODE = (forecast, settle, official, rules_v2, odds, news_model, v2_data)      # what a day's result is computed by
 
 
 def code_version() -> str:
@@ -77,7 +79,7 @@ def feed(days: dict[date, list[dict]], d: date, n: int | None = None) -> list[di
 def one_day(rows: list[dict], data: dict, d: date) -> list[dict]:
     """The cases of one day: every storyline of the feed with a report about a US measure, its questions settled."""
     as_of, built = end_of(d), official.ts(data["as_of"])
-    lines = storylines.build(rows)
+    lines = rules_v2.build(rows)
     cases = []
     for evs in lines.lines:
         reps = sorted((m for i in evs for m in lines.events[i].members), key=lambda m: str(m["crawl_time"]))

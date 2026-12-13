@@ -524,6 +524,8 @@ services:
       - ${CLUSTERING_INPUT_DIR:-./data}:/data:ro
       - ${CLUSTERING_RESULTS_DIR:-./data/clustering-results}:/outputs
       - ${CLUSTERING_WORK_DIR:-./data/clustering-work}:/work
+      # `publish` writes the validated grouping here (<data>/grouping/CURRENT.json, read by the API); `rollback` too
+      - ${GROUPING_DIR:-./data/grouping}:/grouping
       - ${CLUSTERING_MODEL_CACHE:-./src/event-clustering-model/models/hf_cache}:/models:ro
     network_mode: none
     cpus: 2

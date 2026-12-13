@@ -220,6 +220,24 @@ def test_ask_retries_caches_and_fails_explicitly(tmp_path):
     assert llm.request_key(req) != llm.request_key(req | {"settings": {"model": "other"}})
 
 
+def test_a_request_timeout_is_set_on_the_client_and_a_timeout_is_retried_a_bounded_number_of_times(tmp_path):
+    import httpx
+
+    assert config.LLM["request_timeout_s"] > 0 and "request_timeout_s" not in extractrun.GEN_KEYS   # not in the cache key
+    g = llm.GeminiClient(api_key="k", timeout_s=7.5)
+    assert g.client._api_client._http_options.timeout == 7500                                       # milliseconds
+    assert llm.GeminiClient(api_key="k").client._api_client._http_options.timeout is None           # unchanged without it
+    assert llm.retryable(httpx.ReadTimeout("The read operation timed out")) and llm.retryable(httpx.ConnectTimeout("x"))
+    req = {"provider": "gemini", "settings": {}, "system": "s", "prompt": "title: T\n", "schema_sha256": "x"}
+    cache, sleeps = llm.Cache(tmp_path), []
+    rec, _ = llm.ask(FakeClient({"T": [httpx.ReadTimeout("t"), answer()]}), req, None, cache, config.LLM, sleeps.append)
+    assert rec["attempts"] == 2 and sleeps == [2.0]
+    hung = FakeClient({"T": [httpx.ReadTimeout("t")]})                                              # never answers
+    with pytest.raises(httpx.ReadTimeout):
+        llm.ask(hung, req | {"prompt": "title: T\nother"}, None, cache, config.LLM, sleeps.append)
+    assert len(hung.calls) == config.LLM["api_attempts"]                                            # bounded, then it fails
+
+
 # ---------------------------------------------------------------- runs
 
 
@@ -399,6 +417,24 @@ def test_budget_stops_requests_before_the_limit(runs_dirs, tmp_path, monkeypatch
     assert m["budget"]["spent_usd"] == pytest.approx(2 * per_call) and m["budget"]["spent_usd"] <= limit
     assert m["budget"]["requests_stopped"] == 2
     assert m["stats"]["cost_this_run_usd"] == pytest.approx(2 * per_call)
+
+
+def test_a_run_its_budget_stopped_is_completed_by_the_next_with_no_answer_paid_twice(runs_dirs, tmp_path):
+    ds, tx, A = runs_dirs
+    gs = ("g0001", "g0002", "g0005", "g0006")
+    by = {A.loc[g, "title"]: [answer(reason="none")] for g in gs}
+    data = extractrun.load(ds, tx)
+    p = llm.price(config.LLM["model"], runs.now()[:10], extractrun.prices())
+    worst = max(extractrun.Budget(1, p).worst(extractrun.request(a)) for a in extractrun.articles(data, ids(A, *gs)))
+    per_call = (1000 * p["input"] + 500 * p["output"]) / 1e6
+    first = go(runs_dirs, tmp_path, FakeClient(by), mode="ids", ids=ids(A, *gs), allow_live=True, allow_cost=True,
+               max_cost_usd=worst + 1.5 * per_call)                              # two requests fit, two are stopped
+    assert first["stats"]["status"] == {"no_events": 2, "budget_stopped": 2}
+    again = FakeClient(by)
+    m = go(runs_dirs, tmp_path, again, mode="ids", ids=ids(A, *gs), allow_live=True, allow_cost=True, max_cost_usd=1.0)
+    assert len(again.calls) == 2 and m["stats"]["cached_requests"] == 2          # only the stopped two are sent
+    assert m["stats"]["status"] == {"no_events": 4} and m["stats"]["cost_this_run_usd"] == pytest.approx(2 * per_call)
+    assert runs.current(tmp_path / "llm")[1]["run_id"] == m["run_id"] != first["run_id"]
 
 
 def test_full_text_run_from_another_dataset_run_is_refused(runs_dirs):

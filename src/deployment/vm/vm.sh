@@ -12,6 +12,8 @@
 #   logs      the live path's last lines
 #   publish   every 2 minutes, copy what the live path serves to the serving bucket, for the API on Kubernetes
 #             (publish.sh, as the systemd timer trade-risk-publish); `publish off` removes the timer
+#   events    set up the event pipeline (after deploy): build its images, install events-tick and its settings, show
+#             `events-tick plan`; `events on` starts its timer (every 15 minutes), `events off` stops it
 #   status    VM state and the containers on it
 #   stop      stop the VM (disk and data kept; no compute charges while stopped)
 #   start     start it again
@@ -121,6 +123,27 @@ publish() {
     && sudo systemctl start trade-risk-publish.service && sudo journalctl -u trade-risk-publish -n 5 --no-pager"
 }
 
+# The event pipeline (src/event-pipeline): events-tick groups the live path's news into events in data/grouping, which
+# publish copies to the serving bucket. Its settings are /etc/default/events-tick, installed from events-tick.defaults the
+# first time and then kept (nothing paid runs until EVENTS_LIVE=1 there). The BGE model is read from
+# data/models/hf_cache (deploy keeps data/); the clustering container has no network, so it is copied there by hand.
+events() {
+  case ${1:-} in
+    on) on_vm "sudo systemctl enable --now events-tick.timer && systemctl list-timers events-tick.timer --no-pager"
+      return ;;
+    off) on_vm "sudo systemctl disable --now events-tick.timer"; return ;;
+    '') ;;
+    *) die "usage: vm.sh events [on|off]" ;;
+  esac
+  on_vm "cd $REMOTE_DIR && v=src/deployment/vm \
+    && sudo env GIT_SHA=\$(cat .git-sha) docker compose --profile events build event-extractor event-clustering \
+    && sudo ln -sfn \$PWD/\$v/events-tick.sh /usr/local/bin/events-tick \
+    && sudo cp \$v/events-tick.service \$v/events-tick.timer /etc/systemd/system/ && sudo systemctl daemon-reload \
+    && { [ -f /etc/default/events-tick ] || sudo install -m 644 \$v/events-tick.defaults /etc/default/events-tick; } \
+    && { [ -d data/models/hf_cache/hub ] || echo 'no BGE model in data/models/hf_cache: copy it there before a tick'; } \
+    && sudo events-tick plan"
+}
+
 status() {
   gcloud compute instances describe "$VM" --project="$PROJECT" --zone="$ZONE" \
     --format='table(name,status,machineType.basename(),networkInterfaces[0].accessConfigs[0].natIP)'
@@ -137,6 +160,7 @@ case "${1:-}" in
   open) open_web ;;
   live) live ;;
   publish) publish "${2:-}" ;;
+  events) events "${2:-}" ;;
   logs) on_vm "sudo docker logs --tail ${LINES_N:-30} trade-risk-processor-live" ;;
   status) status ;;
   stop) run gcloud compute instances stop "$VM" --project="$PROJECT" --zone="$ZONE" ;;

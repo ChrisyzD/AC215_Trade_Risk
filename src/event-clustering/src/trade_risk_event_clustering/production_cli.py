@@ -22,7 +22,7 @@ from trade_risk_event_clustering.inference import make_judge, run_method
 def run_job(data: Path, day: str | None = None, config: Path | None = None, out: Path | None = None, *,
             as_of=None, start=None, end=None, window_days=None, allow_missing=False,
             method="bge-pretrained", scope="policy", checkpoint=None, model_version=None, vector_cache=None, cache=None, seed=None,
-            live=False, budget=0.0, accept_partial=False, dry_run=False) -> dict:
+            live=False, budget=0.0, accept_partial=False, dry_run=False, allow_regression=False) -> dict:
     started = time.monotonic()
     attempt = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}-{secrets.token_hex(3)}"
     judge = None
@@ -96,7 +96,7 @@ def run_job(data: Path, day: str | None = None, config: Path | None = None, out:
                         "basis": "judge token usage x configured list price; not cloud billing; extraction cost excluded",
                         "compute": {"usd": None, "status": "unavailable", "reason": "local execution without a measured rate"}},
                "source_sha256": io.source_sha256(), "git": io.git_state()}
-        run = snapshot.publish(Path(out), files, man, started=started)
+        run = snapshot.publish(Path(out), files, man, started=started, allow_regression=allow_regression)
         return {"run": str(run), "manifest_sha256": io.sha256(run / "manifest.json"),
                 **json.loads((run / "manifest.json").read_text())}
     except (Exception, SystemExit) as exc:
@@ -136,8 +136,50 @@ def main(argv=None):
     j.add_argument("--budget", type=float, default=0.0)
     j.add_argument("--accept-partial", action="store_true")
     j.add_argument("--dry-run", action="store_true")
+    j.add_argument("--allow-regression", action="store_true",
+                   help="select the run even if it is older or has more missing days than the selected one")
+    g = sub.add_parser("publish", help="validate the selected snapshots and publish them as <grouping-dir>/CURRENT.json")
+    g.add_argument("--grouping-dir", type=Path, required=True)
+    g.add_argument("--as-of", required=True, help="last UTC day of the window the snapshots must end on")
+    g.add_argument("--scope", action="append", default=[], choices=("policy", "disruption"), help="refreshed scope; repeat")
+    g.add_argument("--carry-scope", action="append", default=[], choices=("policy", "disruption"),
+                   help="scope copied from the current revision (its clustering failed this time)")
+    g.add_argument("--method", default="bge-pretrained")
+    g.add_argument("--covers-through-batch")
+    g.add_argument("--l3-run", action="append", default=[], metavar="DAY=RUN_ID", help="layer-3 run consumed, per day")
+    g.add_argument("--pipeline-start", help="first UTC day the pipeline runs; days before it may be missing")
+    g.add_argument("--partial-days", help="comma-separated days allowed to be partial (default: as-of and the day before)")
+    g.add_argument("--allow-empty", action="store_true")
+    g.add_argument("--allow-regression", action="store_true")
+    g.add_argument("--export", action="append", default=[], metavar="NAME=FILE",
+                   help="a file built elsewhere to include in the revision, hashed by its manifest")
+    g.add_argument("--export-rows", action="append", default=[], metavar="NAME=N", help="row count of an --export")
+    g.add_argument("--keep", type=int, default=8, help="revisions to keep")
+    r = sub.add_parser("rollback", help="point CURRENT.json at an earlier revision")
+    r.add_argument("--grouping-dir", type=Path, required=True)
+    r.add_argument("--revision")
     a = vars(p.parse_args(argv))
     command = a.pop("command")
+    if command in ("publish", "rollback"):
+        from trade_risk_event_clustering import grouping
+        try:
+            if command == "rollback":
+                print(json.dumps(grouping.rollback(a["grouping_dir"], a["revision"]), indent=2))
+                return
+            runs = dict(x.split("=", 1) for x in a["l3_run"])
+            print(json.dumps(grouping.publish(
+                a["data"], a["grouping_dir"],
+                Path(os.environ.get("CLUSTERING_OUTPUT_DIR", str(Path(a["data"]) / "events/clusters"))),
+                as_of=a["as_of"], scopes=a["scope"], carry=a["carry_scope"], method=a["method"],
+                covers_through_batch=a["covers_through_batch"], l3_runs=runs, pipeline_start=a["pipeline_start"],
+                partial_days=set(a["partial_days"].split(",")) if a["partial_days"] else None,
+                allow_empty=a["allow_empty"], allow_regression=a["allow_regression"], keep=a["keep"],
+                exports={k: {"path": Path(v), "rows": int(dict(x.split("=", 1) for x in a["export_rows"]).get(k, -1)) if
+                             a["export_rows"] and k in dict(x.split("=", 1) for x in a["export_rows"]) else None}
+                         for k, v in (x.split("=", 1) for x in a["export"])}), indent=2))
+        except grouping.Refused as e:
+            raise SystemExit(f"refused: {e}") from e
+        return
     if command == "methods":
         print(json.dumps(registry.catalog(), indent=2))
         return

@@ -90,6 +90,13 @@ def test_frozen_policy_mentions_and_reference_annotations_are_preserved(monkeypa
     assert {"title", "source_name", "crawl_time"} <= set(r["field_differences"])
     assert r["prompt_sha256"] == ["c96251d8abc252050afca78e79b6cfdd82b19e2fabf50c55173e076f6aff6676"]
     assert r["reference_files"] and all(v["not_in_frozen"] == 0 for v in r["reference_files"].values())
+    # the v3 exports mix Policy and Disruption; their Disruption ids are checked in test_frozen_datasets
+    assert any(v["other_scope_ids"] for v in r["reference_files"].values())
+
+
+def test_only_policy_ids_are_held_to_the_frozen_policy_table():
+    assert unified._is_policy_id("abc123:m00") and unified._is_policy_id("a:b:m12")
+    assert not any(map(unified._is_policy_id, ("abc123:d00", "abc123:m", "abc123:mx1", "abc123")))
 
 
 def test_policy_rows_can_be_limited_to_a_frozen_table(two_runs, tmp_path):

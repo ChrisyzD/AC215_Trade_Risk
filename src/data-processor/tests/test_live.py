@@ -368,3 +368,61 @@ def test_pull_copies_the_weeks_missing_batches_oldest_first(clean, monkeypatch, 
     assert (tmp_path / "pulled" / "20261130000000.parquet").read_bytes() == b"have"
     assert not list((tmp_path / "pulled").glob("*.part"))
     assert live.pull("", now, b) == [] and live.pull("gs://bucket/clean/gkg", now, b) == []
+
+
+def test_a_late_batch_of_a_closed_earlier_day_does_not_stall_the_live_path(clean):
+    """H1. Monday was closed with its noon batch missing and Tuesday went on. Monday's noon batch then arrives late.
+    Before the fix every run for Tuesday refused ("batches up to 20261019 were added or changed ...") and `watch`
+    retried forever. The run now processes the week again in order, pays only for the new articles, and publishes."""
+    _batch(clean, MON + AM, list(MORNING))
+    _batch(clean, TUE + AM, [(GRAIN, "d.com")])
+    f = Fakes()
+    first = f.run(allow_missing=True)                          # Monday whole with its noon batch missing, then Tuesday
+    assert first["batch"] == TUE + AM and steps.current(MON)[1]["missing"] == [MON + PM]
+    assert [r["title"] for r in stories.read(live.root() / "stories" / f"{MON}.jsonl")] == [TRADE]
+    calls = f.calls()
+
+    _batch(clean, MON + PM, list(NOON))                        # the late batch of the closed day
+    _batch(clean, TUE + PM, [(PORT.replace("port", "harbour"), "i.com")])
+    f.web.titles["i.com"] = PORT.replace("port", "harbour")
+    second = f.run(allow_missing=True)
+    assert second["batch"] == TUE + PM and live.done() == TUE + PM
+    assert steps.current(MON)[1]["missing"] == [] and not steps.week_problems(TUE)
+    assert [r["title"] for r in stories.read(live.root() / "stories" / f"{MON}.jsonl")] == [TRADE, PORT, GRAIN]
+    assert second["usd_catch_up"] > 0                          # Monday's late articles were judged on the way
+    assert f.calls()[0] == calls[0] + 2 and f.calls()[1] == calls[1] + 2     # port and harbour: the grain story was cached
+    assert f.jev.calls[TRADE] == 1 and f.gemini.calls[TRADE] == 1
+    again = f.run(allow_missing=True)                          # a third run finds nothing to redo
+    assert again["calls"] == {"jev": 0, "gemini": 0, "fetches": 0} and again["runs"] == second["runs"]
+
+
+def test_watch_recovers_from_a_late_batch_of_a_closed_day(clean):
+    """H1 through the loop that runs on the VM: the look after the late batch publishes, no manual rerun."""
+    _batch(clean, MON + AM, list(MORNING))
+    _batch(clean, TUE + AM, [(GRAIN, "d.com")])
+    f = Fakes()
+    f.run(allow_missing=True)
+    _batch(clean, MON + PM, list(NOON))
+    _batch(clean, TUE + PM, [(PORT.replace("port", "harbour"), "i.com")])
+    f.web.titles["i.com"] = PORT.replace("port", "harbour")
+    real = live.run
+    live.run = lambda b, allow_missing=False: real(b, allow_missing, jev=f.jev, gemini=f.gemini,
+                                                  transport=f.web.transport)
+    try:
+        live.watch(0, allow_missing=True, once=1)
+    finally:
+        live.run = real
+    assert live.done() == TUE + PM
+
+
+def test_inputs_changed_reads_content_not_names_only(clean):
+    _batch(clean, MON + AM, list(MORNING))
+    assert steps.inputs_changed(MON)                           # no run yet
+    steps.run_day(MON, allow_missing=True)
+    assert not steps.inputs_changed(MON)
+    _batch(clean, MON + PM, list(NOON))
+    assert steps.inputs_changed(MON)                           # a batch added
+    steps.run_day(MON, allow_missing=True)
+    assert not steps.inputs_changed(MON)
+    (clean / f"{MON + AM}.parquet").write_bytes((clean / f"{MON + PM}.parquet").read_bytes())
+    assert steps.inputs_changed(MON)                           # same name, other content
