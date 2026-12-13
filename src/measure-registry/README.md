@@ -930,5 +930,6 @@ names its destination is not marked as reaching every partner, whatever its text
 on Syria's country group quotes the regulations ("... for all countries except: Cuba, Iran, and North Korea"), was
 marked all partners for it, and so was shown to every US exporter. One document and one measure change
 (`export_control-rin-0694-ak55`); nothing dated before December 2026 does, so links on the backfilled weeks, base
-rates and the replay stand; the checks above are unchanged. Not served until the VM's registry image is rebuilt.
+rates and the replay stand; the checks above are unchanged. Served since 2026-12-13 20:39 UTC (the VM's registry
+image and `data/official` rebuilt with it; the dry run on the VM's own files is in KNOWN_ISSUES.md).
 Two export-control measures that name no country keep the same accidental mark (`-aj98`, `-aj46`).

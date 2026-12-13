@@ -495,9 +495,10 @@ measures" for every US exporter. One more rule (`documents.reach`): an export-co
 destination does not reach every partner. One document and one measure change; nothing dated before December 2026
 does, so the links on the backfilled weeks, the base rates and the replay stand, and the three record checks are
 unchanged. On a copy of the served record with that one mark off, a chips exporter to China and the UAE is shown
-15 measures instead of 16 and one wrong report link goes. Fixed in the rules, not served until the VM's registry
-image is rebuilt. No check counts how many matches shown to users are right (section 8), so this one was found by
-eye.
+15 measures instead of 16 and one wrong report link goes. Served since 20:39 UTC the same day, after a dry run on
+the VM's own documents showed that one change and no other; the site's public API then gave the chips exporter 15
+measures without the rule and an exporter to Syria the rule. No check counts how many matches shown to users are
+right (section 8), so this one was found by eye.
 
 ## 8. Not evaluated
 
