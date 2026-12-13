@@ -103,6 +103,19 @@ def test_unified_tables_are_the_frozen_policy_and_the_formal_disruption_mentions
     assert {s["run_id"] for s in dm["sources"]} == {formal[d][1]["run_id"] for d in DAYS}
 
 
+def test_mixed_reference_exports_name_only_frozen_mentions():
+    """The v3 reference exports mix both scopes: their policy ids are held to the frozen policy table (test_unified),
+    their disruption ids to the formal disruption-v1 mentions here."""
+    dd, _ = _pinned(*DISRUPTION)
+    D = set(pd.read_parquet(dd / "event_mentions.parquet")["mention_id"])
+    files = [p for p in sorted((E / "identity_v2/reference/v3").glob("**/*.parquet"))
+             if p.name in ("assignments.parquet", "pairs.parquet", "constraints.parquet")]
+    if not files:
+        pytest.skip("no v3 reference exports")
+    other = set().union(*({i for i in unified._ids_in(p) if not unified._is_policy_id(i)} for p in files))
+    assert other and other <= D
+
+
 def test_policy_and_disruption_read_the_same_layer3_output(formal):
     """Same layer-3 run (id and manifest hash) per day, and the same text and chunks for every frozen policy article."""
     fd, _ = _pinned(*POLICY)

@@ -33,32 +33,65 @@ def cache_key(identity: str, variant: str, M: list[dict], max_length: int = enco
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
+def store_path(cache: Path, identity: str, variant: str, max_length: int = encoder.MAX_LENGTH) -> Path:
+    """The per-mention vector store of one (spec version, encoder identity, variant, max length)."""
+    k = hashlib.sha256(json.dumps([SPEC_VERSION, identity, variant, max_length]).encode()).hexdigest()[:16]
+    return Path(cache) / f"mentions-{k}.npz"
+
+
+def _read_store(f: Path) -> dict:
+    """text hash -> vector. A missing, unreadable or inconsistent store is an empty one: the texts are embedded again."""
+    import numpy as np
+    if not f.exists():
+        return {}
+    try:
+        with np.load(f, allow_pickle=False) as z:
+            hashes, X = [str(h) for h in z["hashes"]], z["vectors"]
+        if X.ndim != 2 or len(hashes) != len(X) or len(set(hashes)) != len(hashes):
+            return {}
+        return dict(zip(hashes, X))
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
 def vectors(model, M: list[dict], variant: str, identity: str, cache: Path | None = None, batch: int = 64, load=None, info: dict | None = None):
-    """Normalised vectors for M. `identity` is `encoder.fingerprint(checkpoint)`; `model` may be None on a cache hit, or when `load` (a zero-argument model loader) is given."""
+    """Normalised vectors for M. `identity` is `encoder.fingerprint(checkpoint)`; `model` may be None when every vector is
+    cached, or when `load` (a zero-argument model loader) is given.
+
+    With a cache folder the vectors are kept per mention text (key: spec version, encoder identity, variant, max length,
+    SHA-256 of the text), not per window. A window that moved by an hour embeds only the mentions it did not hold
+    before; the whole-window key this replaces missed on every change and embedded every mention again. The store
+    keeps exactly the current window's texts, so it does not grow. `info` records `cache_hit` (nothing embedded),
+    `embedded` and `reused` counts, and the window `key` (provenance only)."""
     import numpy as np
     key = cache_key(identity, variant, M)
-    f = Path(cache) / f"{key}.npz" if cache else None
-    if f and f.exists():
-        z = np.load(f)
-        if list(z["ids"]) == [m["mention_id"] for m in M]:
-            if info is not None:
-                meta = json.loads(f.with_suffix(".json").read_text()) if f.with_suffix(".json").exists() else {}
-                info |= {"cache_hit": True, "seconds": 0.0, "key": key, "original_seconds": meta.get("embed_seconds")}
-            return z["vectors"]
-    if model is None and load is not None:
-        model = load()                                   # loaded only on a cache miss
-    if model is None:
-        raise LookupError(f"no cached vectors for key {key[:12]} and no model given")
-    t = time.time()
-    X = encoder.embed(model, M, variant, batch)
-    seconds = round(time.time() - t, 3)
+    texts = [text(m, variant) for m in M]
+    hashes = [text_sha256(t) for t in texts]
+    f = store_path(cache, identity, variant) if cache else None
+    have = _read_store(f) if f else {}
+    miss = [i for i, h in enumerate(hashes) if h not in have]
+    seconds = 0.0
+    if miss:
+        if model is None and load is not None:
+            model = load()                               # loaded only when something must be embedded
+        if model is None:
+            raise LookupError(f"no cached vectors for {len(miss)} of {len(M)} mentions (window key {key[:12]}) and no "
+                              "model given")
+        first = {}                                       # one embedding per distinct new text
+        for i in miss:
+            first.setdefault(hashes[i], i)
+        t = time.time()
+        Y = encoder.embed(model, [M[i] for i in first.values()], variant, batch).astype("float32")
+        seconds = round(time.time() - t, 3)
+        have = have | dict(zip(first, Y))
+    X = np.stack([have[h] for h in hashes]).astype("float32") if M else np.zeros((0, 0), dtype="float32")
     if info is not None:
-        info |= {"cache_hit": False, "seconds": seconds, "key": key, "original_seconds": seconds}
-    if f:
+        info |= {"cache_hit": not miss, "seconds": seconds, "key": key, "original_seconds": seconds,
+                 "embedded": len(miss), "reused": len(M) - len(miss), "store": str(f) if f else None}
+    if f and (miss or len(have) != len(set(hashes))):
+        keep = list(dict.fromkeys(hashes))               # exactly the current window's texts
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_name(f.name + ".tmp.npz")
-        np.savez(tmp, ids=np.array([m["mention_id"] for m in M]), vectors=X.astype("float32"))
+        np.savez(tmp, hashes=np.array(keep), vectors=np.stack([have[h] for h in keep]).astype("float32"))
         tmp.replace(f)
-        f.with_suffix(".json").write_text(json.dumps({"spec_version": SPEC_VERSION, "encoder": identity, "variant": variant,
-                                                      "rows": len(M), "key": key, "embed_seconds": seconds}, indent=1))
     return X

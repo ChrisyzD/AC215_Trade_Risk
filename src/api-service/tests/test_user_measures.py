@@ -7,11 +7,12 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from test_grouping_bge import mem
 from test_links import CARS, DAIRY, GRAHAM, PIPES, POLY, T0, dairy_report, doc, measure, record, report
 
 from trade_risk_api import config
 from trade_risk_api.api import create_app
-from trade_risk_api.v2 import forecast, matching, news_model, official, routes, stories, user_measures
+from trade_risk_api.v2 import forecast, matching, membership, news_model, official, routes, stories, user_measures
 from trade_risk_api.v2.matching import Good, Lane, Profile
 
 CHEESE = Good("cheese", ("0406",), "resale")
@@ -296,7 +297,7 @@ def test_a_measure_carries_its_rates_and_cbps_message_when_the_record_holds_them
     assert item["also"] == []
 
 
-def test_unconfirmed_news_is_the_users_reported_only_storylines_a_rate_or_a_formal_proposal_first():
+def test_unconfirmed_news_is_the_users_reported_only_storylines_a_rate_or_a_formal_proposal_first(tmp_path):
     """Stand-in weights: what is tested is that the list is ordered by the model and the two signals, not the fit."""
     model = news_model.Model(version="t", questions={"q1": {"intercept": -3.0, "coef": {
         "rate_stated": 1.0, "news_proposal": 0.7, "news_in_force": -0.5, "window_90": 0.3}}})
@@ -313,6 +314,8 @@ def test_unconfirmed_news_is_the_users_reported_only_storylines_a_rate_or_a_form
                   measure_name="gasoline export levy")
     abroad = diesel(6, "Russia bans petrol exports", implementers=["RU"], products="petrol")     # not a US measure
     st = feed(talk, claim, *bill, rate, abroad, dairy_report(7))
+    # storylines are grouped by event membership (v2/membership.py): the two reports of the bill are one event
+    membership.STORE.pin(mem(tmp_path, {"r3": ["ev-bill"], "r4": ["ev-bill"]}, st.rows))
     data = record(DAIRY)
     got = user_measures.unconfirmed(st, data, oil, T0, 60, model)
     titles = [u["latest"][0]["title"] for u in got]

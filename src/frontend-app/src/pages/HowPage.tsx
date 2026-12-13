@@ -48,7 +48,7 @@ export function HowPage() {
           </li>
           <li>
             <h2 className="h3">How reports are grouped</h2>
-            <p>Reports on the same thing (the same strait; the same pair of countries and kind of measure) are one item, with a count. A story reprinted by several sites counts once. For each line of your trade we read at least the three strongest groups, then the strongest of the rest; the results page says how many were read and how many were set aside.</p>
+            <p>Each item is one event: the reports that describe the same development, found by comparing what each report says happened (a text-embedding model). A report that covers several events is listed in each, and every report is counted once. Events at other stages of the same development (proposed, adopted, in force) are linked into a storyline, shown with a summary and a timeline when you open an item. Reports no event holds yet are under “Other relevant news”. For each line of your trade we read at least the three strongest events, then the strongest of the rest; the results page says how many were read and how many were set aside.</p>
           </li>
           <li>
             <h2 className="h3">What you see</h2>
@@ -90,7 +90,7 @@ export function HowPage() {
         <dl className="how-cards">
           <div className="how-card">
             <dt>How sources are weighed</dt>
-            <dd>They are counted, not ranked: a blog and a wire each count as one report. Reports from news wires, the business press and the shipping and trade press (a fixed list of well-known titles, not a judgement on the others) are tagged “wire, business or trade press”, and each update says how many of its newest reports carry that tag. We have not measured an error rate for the statuses; on a labelled sample, reports we grouped as one thing belonged together 99 times in 100, and about one in six that belonged together was missed.</dd>
+            <dd>They are counted, not ranked: a blog and a wire each count as one report. Reports from news wires, the business press and the shipping and trade press (a fixed list of well-known titles, not a judgement on the others) are tagged “wire, business or trade press”, and each update says how many of its newest reports carry that tag. We have not measured an error rate for the statuses, nor for how the reports are grouped into events on this feed.</dd>
           </div>
           <div className="how-card">
             <dt>Which official measures are yours</dt>
@@ -253,7 +253,7 @@ function Steps({ d }: { d: Explain }) {
       </Step>
 
       <Step n={6} title="What you are shown"
-        sub="None is dropped; direct before indirect, urgent first; one item per storyline.">
+        sub="None is dropped; direct before indirect, urgent first; one item per event.">
         {d.result.items.length ? (
           <ul className="how-list">
             {d.result.items.map((s) => (

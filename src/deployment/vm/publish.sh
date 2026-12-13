@@ -5,8 +5,12 @@
 #   live/        the live news feed (processor-live)
 #   official/    the official record: measures.json and manifest.json only (official-live; the raw documents stay)
 #   forecasts/   the forecast log (forecast-live)
-# The API reloads the feed when live/LATEST.json changes and the record when official/manifest.json changes, so those
-# go up last, after the files they point to. Unchanged files are not uploaded again.
+#   links/lines/ the stored links (forecast-live's linking step, docs/official-verification/PLAN_LINKS.md)
+#   grouping/    the event grouping (the event pipeline, events-tick): immutable revisions/<rev>/ folders (membership,
+#                persistent event store) and the pointer CURRENT.json
+# The API reloads the feed when live/LATEST.json changes, the record when official/manifest.json changes and the
+# grouping when grouping/CURRENT.json changes, so those go up last, after the files they point to. Unchanged files are
+# not uploaded again.
 #
 # Usage: publish.sh <bucket>
 
@@ -33,5 +37,21 @@ if [[ -d $data/official ]]; then
 fi
 if [[ -d $data/forecasts ]]; then
   sync --delete-unmatched-destination-objects "$data/forecasts" "gs://$BUCKET/forecasts"
+fi
+# stored links (forecast-live linking step, docs/official-verification/PLAN_LINKS.md): the answers only
+if [[ -d $data/links/lines ]]; then
+  sync "$data/links/lines" "gs://$BUCKET/links/lines"
+fi
+# The pointer is read once, first: the revisions are copied after that read, so the one it names is complete on the
+# bucket before the pointer goes up (a revision published meanwhile goes up with the next run). The copy keeps the
+# pointer's mtime, so an unchanged pointer is not uploaded again and the API does not reload. Revisions the pipeline
+# pruned are removed last, never the one the pointer names.
+if [[ -f $data/grouping/CURRENT.json ]]; then
+  ptr=$(mktemp -d)
+  cp -p "$data/grouping/CURRENT.json" "$ptr/CURRENT.json"
+  sync "$data/grouping/revisions" "gs://$BUCKET/grouping/revisions"
+  sync "$ptr" "gs://$BUCKET/grouping"
+  sync --delete-unmatched-destination-objects "$data/grouping/revisions" "gs://$BUCKET/grouping/revisions"
+  rm -rf "$ptr"
 fi
 echo "published $data to gs://$BUCKET"

@@ -95,10 +95,12 @@ def done() -> str | None:
 
 
 def _behind(day: str) -> bool:
-    """Whether an earlier day still needs a whole run: layer 1 has none or a partial one, or layer 3 has not read
-    layer 1's selected articles."""
+    """Whether an earlier day still needs a whole run: layer 1 has none or a partial one, a batch of the week up to the
+    day was added or changed since its run (a batch that came late), or layer 3 has not read layer 1's selected
+    articles. Without the batch check the next day's layer 1 refuses to run (steps._check_earlier_days) and the live
+    path stalls until someone processes the week by hand."""
     c1 = steps.current(day)
-    if c1 is None or c1[1].get("partial"):
+    if c1 is None or c1[1].get("partial") or steps.inputs_changed(day):
         return True
     c3 = steps_layer3.current(day)
     return c3 is None or c3[1]["layer1"]["articles_sha256"] != c1[1]["outputs"]["articles.parquet"]["sha256"]

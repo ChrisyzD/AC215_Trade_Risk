@@ -13,7 +13,9 @@ It has four parts:
   or Jev itself), and Gemini reading the full
   article (layer 3: who acts on whom, on which goods, at what stage). It runs one UTC day at a time, or after each
   batch (`make live`). After layer 3, `event-extractor` turns the policy and disruption articles into event mentions
-  and `event-clustering` groups them into events (compose profile `events`; the app does not read them yet).
+  and `event-clustering` groups them into events (compose profile `events`). `event-pipeline` runs both whenever
+  layer 3 has new output and publishes the grouping, with a stable id for each event; the app's news cards are those
+  events, each with its supporting articles and its storyline.
 - **An official record.** Every US trade measure from 2025 on, built by rules from six public sources (Federal
   Register, public inspection, White House, CBP CSMS, USITC HTS and investigations) and rebuilt every hour
   (`official-live`). The news is linked to it, the cards take their stage from it, and the forecasts issued each day
@@ -139,7 +141,9 @@ deployed automatically; `src/api-service/deploy/gcp.sh` still deploys it by hand
   and the news is the matched shortlist; the answer says which (`method`).
 - **Scope of the data.** The official record covers US measures from 2025 on; the duty cases end in 2024 (2025 on is
   sealed for evaluation). A live week is read from its Monday (UTC).
-- **Not built yet.** The app does not read `event-extractor` and `event-clustering`'s events.
+- **Events on the cluster.** The event pipeline runs on the VM (`vm.sh events`,
+  [src/event-pipeline/README.md](src/event-pipeline/README.md)) and its grouping reaches the pods through the serving
+  bucket; until a grouping is published there, the news cards are storylines.
 - **Untested code.** What the tests do not cover, per service: [docs/milestone5/testing.md](docs/milestone5/testing.md).
 - **Branch.** Deploys follow `milestone5`, the repository's default branch; there is no `main`.
 
@@ -279,6 +283,7 @@ Never commit `.env` or service account keys (both are gitignored).
     ├── event-extractor/      # Event mentions (policy and disruption) from layer 3's articles
     ├── event-clustering/     # Event mentions grouped into events (batch inference)
     ├── event-clustering-model/ # The clustering model: datasets, training, evaluation
+    ├── event-pipeline/       # Runs extraction and clustering on new layer-3 output and publishes the event grouping
     ├── deployment/           # GCP: Kubernetes (k8s/: manifests, k8s.sh) and the team VM (vm/: pipeline, live path)
     ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
     ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, official record, links, forecasts, track record (an earlier build on Cloud Run)

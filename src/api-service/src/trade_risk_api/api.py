@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from trade_risk_api import __version__, config, nl
@@ -48,6 +48,7 @@ from trade_risk_api.vocab import (
 )
 from trade_risk_api.actions import TEMPLATES
 from trade_risk_api.v2 import router as v2_router
+from trade_risk_api.v2 import routes as v2_routes
 
 HS_QUERY = r"^\d{2}(\d{2})?$"
 
@@ -121,6 +122,15 @@ def create_app(store: Store | None = None, profiles: ProfileStore | None = None)
             "llm_model_versions": dict(nl.MODEL_VERSIONS),
             "database": "unused",
         }
+
+    @app.get("/ready", tags=["meta"])
+    def ready(response: Response) -> dict:
+        """For the readiness probe: 200 once the live feed is read and grouped, 503 until then. The first call starts
+        that (v2/live.py, Feed.warm). /health stays the liveness probe: it answers while the feed is being grouped."""
+        if v2_routes.feed.warm():
+            return {"status": "ready"}
+        response.status_code = 503
+        return {"status": "warming"}
 
     @app.get("/meta/vocab", tags=["meta"])
     def vocab() -> dict:
