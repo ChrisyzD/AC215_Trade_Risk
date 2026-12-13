@@ -66,7 +66,7 @@ matches its tag, and reuses an image that is already pushed.
 
 ```bash
 src/deployment/k8s/k8s.sh scale api-service 5    # kubectl scale deployment/api-service --replicas=5, then waits
-src/deployment/k8s/k8s.sh status                 # 5 api-service pods Running, spread over the nodes
+src/deployment/k8s/k8s.sh status                 # 5 api-service pods Running; the NODE column shows where
 src/deployment/k8s/k8s.sh scale api-service 2    # back down; the extra pods terminate
 ```
 

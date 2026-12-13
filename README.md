@@ -139,7 +139,7 @@ deployed automatically; `src/api-service/deploy/gcp.sh` still deploys it by hand
   and the news is the matched shortlist; the answer says which (`method`).
 - **Scope of the data.** The official record covers US measures from 2025 on; the duty cases end in 2024 (2025 on is
   sealed for evaluation). A live week is read from its Monday (UTC).
-- **Not built yet.** `mcp-service` has no code; the app does not read `event-extractor` and `event-clustering`'s events.
+- **Not built yet.** The app does not read `event-extractor` and `event-clustering`'s events.
 - **Untested code.** What the tests do not cover, per service: [docs/milestone5/testing.md](docs/milestone5/testing.md).
 - **Branch.** Deploys follow `milestone5`, the repository's default branch; there is no `main`.
 
@@ -282,7 +282,6 @@ Never commit `.env` or service account keys (both are gitignored).
     ├── deployment/           # GCP: Kubernetes (k8s/: manifests, k8s.sh) and the team VM (vm/: pipeline, live path)
     ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
     ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, official record, links, forecasts, track record (an earlier build on Cloud Run)
-    ├── mcp-service/          # MCP server (not built yet)
     ├── frontend-app/         # React web app (Vite + TypeScript); component tests and browser tests (e2e/)
     ├── relevance-tuner/      # The fine-tuned relevance judge: data, teacher labels, Vertex AI tuning, evaluation
     ├── measure-registry/     # The registry behind the measure pages, and the official record of US measures from 2025 on
@@ -292,4 +291,4 @@ Never commit `.env` or service account keys (both are gitignored).
     └── ml-workflow/          # The Jev student's Vertex AI pipelines: build snapshot, train, evaluate, register past a gate
 ```
 
-Each service follows the same layout: `Dockerfile`, `pyproject.toml` + `uv.lock`, `README.md`, source code, `tests/`. `api-service` and `frontend-app` are in compose under the `app` profile, so they do not block `docker compose up`. Start the app with `make app`, which is `docker compose --profile app up --build api-service frontend-app`: name the two services, since a bare `up` also starts the pipeline. The live path, the official record and the forecasts are under the `live` profile (`make live`), the event steps under `events`. `mcp-server` has its own `mcp` profile because it has no Dockerfile yet. The frontend follows the same idea with `package.json` + `package-lock.json` in place of `pyproject.toml` + `uv.lock`.
+Each service follows the same layout: `Dockerfile`, `pyproject.toml` + `uv.lock`, `README.md`, source code, `tests/`. `api-service` and `frontend-app` are in compose under the `app` profile, so they do not block `docker compose up`. Start the app with `make app`, which is `docker compose --profile app up --build api-service frontend-app`: name the two services, since a bare `up` also starts the pipeline. The live path, the official record and the forecasts are under the `live` profile (`make live`), the event steps under `events`. The frontend follows the same idea with `package.json` + `package-lock.json` in place of `pyproject.toml` + `uv.lock`.

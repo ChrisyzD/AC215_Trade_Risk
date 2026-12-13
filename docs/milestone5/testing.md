@@ -14,7 +14,7 @@ Measured locally on 2026-12-10 with the CI command (below), on branch `test/cove
 
 | Service | Tests passed (skipped) | Line coverage | Before |
 |---|---|---|---|
-| api-service | 404 (2) | **94%** | 94% |
+| api-service | 406 (17) | **94%** | 94% |
 | data-collector | 100 | **96%** | 96% |
 | data-processor | 345 | **72%** | 72% |
 | rag-baseline | 158 | **76%** | 71% |

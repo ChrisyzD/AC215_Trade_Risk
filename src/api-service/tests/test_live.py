@@ -3,6 +3,8 @@
 user's lanes). The files here have the processor's format (src/data-processor, live.py and stories.py)."""
 
 import json
+import threading
+import time
 from datetime import UTC, datetime
 
 import pytest
@@ -101,6 +103,44 @@ def test_a_new_batch_is_served_without_a_restart(api, folder):
     folder.batch(DAY + "001500", [strike(DAY + "001500", 0)])
     d = api.post("/v2/stories", json={"profile": PROFILE, "text": TEXT}).json()
     assert d["stories"] == 2 and d["as_of"] == "2026-11-23T00:15:00+00:00"
+
+
+def test_a_new_batch_does_not_hold_requests_up(api, folder, monkeypatch):
+    """2026-12-08: a week of news took the better part of a minute to group into storylines, on the request that
+    noticed the batch and with every other request waiting behind it. The page's calls timed out after each batch."""
+    folder.batch(DAY + "000000", [steel(DAY + "000000", 0, "proposal", "proposes")])
+    assert len(routes.story_store().rows) == 1
+    go, read = threading.Event(), live.load
+
+    def slow(seed):
+        go.wait(10)
+        return read(seed)
+    monkeypatch.setattr(live, "load", slow)
+    monkeypatch.setattr(config, "LIVE_SWAP_WAIT_S", 0.05)
+    folder.batch(DAY + "001500", [strike(DAY + "001500", 0)])
+    t = time.monotonic()
+    assert len(routes.story_store().rows) == 1 and api.get("/v2/live").json()["stories"] == 1    # the stories before
+    assert time.monotonic() - t < 5
+    build = routes.feed._build
+    go.set()
+    build.join(10)
+    st = routes.story_store()
+    assert len(st.rows) == 2 and st._lines is not None       # served once ready, storylines already grouped
+
+
+def test_a_feed_that_cannot_be_read_keeps_what_is_served_and_is_read_again(api, folder):
+    folder.batch(DAY + "000000", [steel(DAY + "000000", 0, "proposal", "proposes")])
+    assert len(routes.story_store().rows) == 1
+    (folder.root / "stories" / f"{DAY}.jsonl").write_text("{not json")
+    (folder.root / "LATEST.json").write_text("{}")
+    routes.story_store()
+    routes.feed._build.join(10)
+    assert len(routes.story_store().rows) == 1               # what was served stays
+    routes.feed._build.join(10)
+    folder.batch(DAY + "001500", [strike(DAY + "001500", 0)])        # the processor's next run writes the day whole
+    routes.story_store()
+    routes.feed._build.join(10)
+    assert len(routes.story_store().rows) == 2
 
 
 def test_the_folder_is_looked_at_every_few_seconds_not_per_request(api, folder, monkeypatch):

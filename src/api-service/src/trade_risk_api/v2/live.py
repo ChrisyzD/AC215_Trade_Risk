@@ -8,7 +8,8 @@ The processor (`processor live`, src/data-processor) writes, under API_LIVE_DIR:
     LATEST.json           the last line
 
 Feed serves the last LIVE_DAYS days of stories and looks at LATEST.json at most every LIVE_CHECK_S seconds: when it
-has changed, the stories are read again, so a new batch reaches /v2/stories without a restart. Without API_LIVE_DIR,
+has changed, the stories are read again, so a new batch reaches /v2/stories without a restart. They are read and
+grouped into storylines by a thread of its own and served once ready, so requests are answered meanwhile. Without API_LIVE_DIR,
 or before the first batch, the committed export (seed/stories.jsonl.gz) is served and `source` says "seed".
 
 status() is the page's "what just changed": per batch, the storylines its new reports started or joined, with the
@@ -26,6 +27,7 @@ docs/official-verification/PLAN.md).
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -33,6 +35,8 @@ from pathlib import Path
 
 from trade_risk_api import config
 from trade_risk_api.v2 import matching, odds, official, stories
+
+log = logging.getLogger(__name__)
 
 STAGES = {v: k for k, v in odds.LADDER.items() if k != "threatened"}
 
@@ -66,7 +70,11 @@ def load(seed: stories.Stories) -> stories.Stories | None:
 
 
 class Feed:
-    """The stories being served. Thread-safe; reloads when LATEST.json changes."""
+    """The stories being served. Thread-safe; reloads when LATEST.json changes.
+
+    The first load is read by the request that asks, and its storylines grouped by a thread started then. After that a changed LATEST.json is read by a thread of its own,
+    storylines included (grouping a week of news takes seconds), and the stories served are replaced when it is done:
+    until then every request gets the stories before, so a new batch never holds the API up."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -74,6 +82,8 @@ class Feed:
         self._stories: stories.Stories | None = None
         self._sig: tuple | None = None
         self._checked = float("-inf")
+        self._build: threading.Thread | None = None
+        self._gen = 0                        # reset() makes a build under way stale
 
     def _signature(self) -> tuple | None:
         r = root()
@@ -83,23 +93,53 @@ class Feed:
         st = p.stat()
         return (str(p), st.st_mtime_ns, st.st_size)
 
+    def _read(self, sig: tuple | None, seed: stories.Stories) -> stories.Stories:
+        return (load(seed) if sig else None) or seed
+
+    def _rebuild(self, sig: tuple | None, seed: stories.Stories, gen: int) -> None:
+        try:
+            st = self._read(sig, seed)
+            st.lines                         # grouped here, not by the first request that needs them
+        except Exception:                    # a file half written, say: keep what is served, look again next time
+            log.exception("reading the live feed")
+            with self._lock:
+                if gen == self._gen:
+                    self._sig = None
+            return
+        with self._lock:
+            if gen == self._gen:
+                self._stories = st
+
     def get(self) -> stories.Stories:
+        started = None
         with self._lock:
             if self._seed is None:
                 self._seed = stories.Stories.load()
             now = time.monotonic()
-            if self._stories is None or now - self._checked >= config.LIVE_CHECK_S:
+            if self._stories is None:
+                self._checked = now
+                self._sig = self._signature()
+                self._stories = self._read(self._sig, self._seed)
+                # grouped ahead of the first request that needs storylines, which waits for this one grouping
+                threading.Thread(target=lambda st=self._stories: st.lines, daemon=True, name="live-feed").start()
+            elif now - self._checked >= config.LIVE_CHECK_S and not (self._build and self._build.is_alive()):
                 self._checked = now
                 sig = self._signature()
-                if self._stories is None or sig != self._sig:
+                if sig != self._sig:
                     self._sig = sig
-                    self._stories = (load(self._seed) if sig else None) or self._seed
+                    started = self._build = threading.Thread(
+                        target=self._rebuild, args=(sig, self._seed, self._gen), daemon=True, name="live-feed")
+                    started.start()
+        if started is not None:
+            started.join(config.LIVE_SWAP_WAIT_S)
+        with self._lock:
             return self._stories
 
     def reset(self) -> None:
         with self._lock:
-            self._seed = self._stories = self._sig = None
+            self._seed = self._stories = self._sig = self._build = None
             self._checked = float("-inf")
+            self._gen += 1
 
 
 def batches(n: int) -> list[dict]:
