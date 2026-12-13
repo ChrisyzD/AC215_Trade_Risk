@@ -290,7 +290,8 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
   entry also says what that document names: `countries`, `all_partners`, `hs4` (the HS headings it put on the list,
   or for a shared document the headings it lists), `hs4_own` (a shared document's headings listed under this
   measure's own chapter 99 heading), `hs4_removed` (headings that left the list with it), `rates` (the duty
-  rates a decision or an implementation notice sets), `starts` (the start times a decided document sets) and
+  rates a decision or an implementation notice sets, by [the rate rule](#the-rules-1); none on an AD/CVD case),
+  `starts` (the start times a decided document sets) and
   `shared` (it sits on other measures too), and the measure's `schedule` lists its start as known over time
   (`known_at`, `effective_at`), so a reader can see the measure as it stood at any time (the API's linker and
   forecasts, steps 2 and 3 of the plan). A CBP message that cites an in-scope presidential action, by number or by
@@ -357,6 +358,29 @@ re-sets it (a suspension, a pause). A start CBP states within a week of that win
 `in_force` once the start has passed; `in_force_evidence` is `cbp` when CBP's own records (CSMS, or a CBP notice in
 the FR) exist for it, else `text`. AD/CVD: in force from Commerce's order. Export controls: from the rule's effective
 date. Eastern time is converted to UTC with the US daylight-saving rules (no tz database needed).
+
+**Duty rates** (`text.rates`; this form since 2026-12-12): a percentage counts only when the words of its own
+clause make it a duty rate the text sets or proposes.
+
+- **Counted.**
+  - A number with a duty word attached: "25 percent ad valorem", "a 10 percent additional tariff", "a duty of 50
+    percent", "the rate of duty ... shall be 15 percent".
+  - The later rates of the same clause: "to 10 percent on January 1, 2027, and to 15 percent on January 1, 2028".
+  - A table of "name N%" entries under a heading with a duty word (the reciprocal order's annex of countries).
+- **Not counted.**
+  - "percentage points", a share ("50 percent of", "by weight"), and a number that market words (share, capacity,
+    penetration, production, price) separate from its duty word.
+  - A recommendation, an example, a ceiling ("up to", "not to exceed"), a commenter's figure.
+  - A foreign country's own tariff, an average or a range.
+  - The rate another replaces ("from 25 percent", "in lieu of 10 percent").
+- **AD/CVD notices give no rate** (`documents.no_case_rates`). Their margins sit in tables, and what a pattern finds
+  in them is scope text and footnotes. A case's margins are the model's (`read`,
+  [below](#the-models-readings-in-the-record-step-5-built-2026-12-09-in-dataofficial-since-2026-12-10)).
+- **Still read:** the rate of an earlier action that a recital repeats. Nothing in its words tells it from the rate
+  set here.
+- At most twelve values a document, highest first.
+
+How the rule was checked: [the rates the rules read](#the-duty-rates-the-rules-read-checked-2026-12-12).
 
 **Point in time**: `--as-of` keeps only documents with `available_at` by then (and USITC steps dated by then).
 
@@ -494,10 +518,14 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
 
 - **The CSMS archive starts on 2026-09-15.** Measures that started earlier have `in_force_evidence: cbp` only when CBP
   also put a notice in the Federal Register (it did for the 2025 IEEPA duties); otherwise `text`.
-- **Rates, HS codes and countries are what the texts name.** HS codes are read as [goods](#goods) say: a list the
-  text calls exempt or removed is not goods. An exemption list that does not say so stays covered. A rate mentioned
-  as background is listed. Countries come from the title, else from the countries the text keeps returning to after
-  "articles of".
+- **HS codes and countries are what the texts name.** HS codes are read as [goods](#goods) say: a list the
+  text calls exempt or removed is not goods. An exemption list that does not say so stays covered. Countries come
+  from the title, else from the countries the text keeps returning to after "articles of".
+- **Rates are every rate a measure's own documents set, not its current rate.** An earlier action's rate that a
+  recital repeats is listed (steel shows 10%, the rate on aluminum derivatives). A rate set only in an annex file
+  or in a document shared with other measures is missing (steel shows 50% because a recital repeats Turkey's rate
+  of 2018; the proclamations that set 50% in June 2025 are shared with aluminum). AD/CVD cases have no rule-read
+  rate.
 - **Annexes printed only in the Federal Register are not read.** The FR prints them as images, and no White House
   post links them. "Adjusting Imports of Automobiles and Automobile Parts" (Proclamation 10908, Annex I) therefore
   has no goods of its own. It is flagged `goods_only_in_shared_documents` and matched on country and legal basis.
@@ -667,8 +695,10 @@ uv run registry official-build                                              # me
   many are read. Per field (`rates`, `countries`, `dates`):
   - `added`: the values the page shows beside the rules', each with `read_by: "model"`, its document and its words;
   - `agrees`: the values the rules hold too;
-  - `held`: the model's values in a document where the rules read others (the rules' stand, `review` lists the
-    document);
+  - `held`: the model's countries and dates in a document where the rules read others (the rules' stand, `review`
+    lists the document). A rate is never held: it is `added` wherever the rules do not hold it, and `review` still
+    lists the document (until 2026-12-12 the rules' rates took scope text and background figures, which held
+    back 326 of the model's rates: `docs/official-verification/KNOWN_ISSUES.md`);
   - `elsewhere`: values from documents the field does not draw on.
 - **Which documents a field draws on.** The same as the rules' fields: rates from the own documents of decided acts,
   countries from the root act (an AD/CVD case keeps its case number's country, or takes the model's when the rules
@@ -708,3 +738,50 @@ uv run registry official-build                                              # me
   ITC's schedule and Commerce's initiation dates hold for every case of a joint investigation. A shared notice's
   date whose words name no case stays on all of them, even when it is one case's. The model's values
   are per document: a later document's rate is listed beside an earlier one's, with its date.
+
+### The duty rates the rules read, checked 2026-12-12
+
+The rule before this (every percentage within 160 characters of a duty word) put 98 wrong values among the 161 the
+record showed, and a wrong value on all 40 AD/CVD cases with a rate
+([issue 1](../../docs/official-verification/KNOWN_ISSUES.md)). [The rule](#the-rules-1) was rewritten on 2026-12-12.
+
+```bash
+cd src/measure-registry
+uv run python scripts/rates_check.py --record <official folder or its as-of-<time>/> [--show]
+```
+
+- **The check** (`scripts/rates_check.py`, no model call, exit 1 if a bar is missed). Every rate a measure shows
+  from its own documents is:
+  - right, when the model's cached reading of one of its documents reads it as set, proposed or conditional;
+  - else the hand verdict in `tests/eval/rates/verdicts.jsonl` (the 161 values read on 2026-12-10, two more since);
+  - else unchecked: printed with its words, to be read by hand and added to that file.
+
+  The reading is the check and never an input: no rule reads a model value.
+- **The bars**, fixed before the rule was tuned, on the record of 2026-12-10 built again with the new rule (same raw
+  files, same time):
+
+  | Bar | Before | After |
+  |---|---|---|
+  | 1. No AD/CVD case shows a rule-read rate | 40 cases | 0 |
+  | 2. None of the 53 values that are not rates remains | 53 | 0 |
+  | 3. Wrong values at most 10% of the values shown | 98 of 161 (61%) | 3 of 61 (4.9%) |
+  | 4. At least 54 of the 60 right values on other measures stay | 60 | 56 |
+
+- **Still wrong (3).** Recitals of earlier proclamations, in words that read like a rate set: steel's 10% (the
+  rate on aluminum derivatives) and 50% (Turkey's rate of 2018), and aluminum's 10% (its own rate of 2018, which
+  the proclamation raises to 25%).
+- **Right values lost (4).** The April 2025 reciprocal order's 17%, 31% and 50%: the old rule took them from other
+  countries' tariffs in the recitals; the annex that sets them is not in the body text. `s301-fr-2025-01540`'s
+  100%: USTR proposed "additional duties of up to 100 percent" on Chinese ship-to-shore cranes, which the rule
+  reads as a ceiling.
+- **Against the reading labels** (120 development documents, the rule's own tuning set; no held-out figure is
+  claimed): documents other than AD/CVD, precision 0.80 and recall 0.44 (0.53 and 0.55 before). 8 of the 10 wrong
+  values are the measure's own rate repeated in a later notice. Most of what is missed sits in annex files and
+  tables.
+- **The record.** `data/official` was rebuilt with the rule on 2026-12-12, from the same raw files (the record
+  before it: `data/official_staging/record-before-rates-fix/`). Its measures are the staging build's, value for
+  value. Documents with a rate 274 to 140, values 580 to 256. Every other rules-built field is identical.
+  The merge no longer holds a model's rate back: 440 rates added on 173 measures (327 on 133 before), none held (326
+  on 40 before).
+- **Tuned on** the development labels, the audit's verdicts and the model's cached readings. The 80 test documents
+  of the reading round and their twins were kept out.

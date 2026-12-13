@@ -20,16 +20,21 @@ The API sets `meta.demo_data: true` on any response that contains a synthetic pa
 
 The probabilities of the three forecast questions (step 3 of `docs/official-verification/PLAN.md`). Step 6's news
 model was to replace them where it did better on its sealed test; none does (2026-12-09), so they price every
-question. Written by `scripts/base_rates.py`; the committed file (`20261209-c622ba56`) was counted on 2026-12-09 on
-that day's record and all 16 backfilled weeks (the export `forecast_step6.sh` writes):
+question. Written by `scripts/base_rates.py`; the committed file (`20261213-e4dae012`) was counted on 2026-12-12 on
+that day's record (built 2026-12-13 01:48 UTC, the first with the rate rule of 2026-12-12) and all 16 backfilled
+weeks (the export `forecast_step6.sh` writes):
 
 ```
 uv run python scripts/base_rates.py --record <repo>/data/official --workers 10 \
     --stories $COLLECTOR_DATA_DIR/forecast-history/step6/stories_20260518_20260906.jsonl
 ```
 
-The file before it (`20261202-2726d34e`) was counted on the two backfilled weeks finished then (24 August to 6
-September), 21 September and 26-27 September; the last two stretches are outside the backfill and no longer counted.
+The file before it (`20261209-c622ba56`) was counted on 2026-12-09 on the same weeks and the record with the old
+rate rule. The new rule changes which reports link to which measures
+(`docs/official-verification/KNOWN_ISSUES.md`, issue 1), so 13 Q1 and Q3 cells moved a little (Q1, all kinds, 90
+days: 58 of 1,033 to 57 of 1,039; Q3 rate: 90 of 142 to 93 of 145); the 48 Q2 cells are the same. The one before
+that (`20261202-2726d34e`) was counted on the two backfilled weeks finished then (24 August to 6 September), 21
+September and 26-27 September; the last two stretches are outside the backfill and no longer counted.
 
 Each cell counts past cases (`k` came true of `n`, from `measures` distinct measures or storylines), replayed through the
 same code the live forecasts run: Q2 from the official record's history (every measure, every week from 2025 on), Q1 and

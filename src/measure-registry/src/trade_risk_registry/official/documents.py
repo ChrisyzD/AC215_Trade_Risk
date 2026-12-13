@@ -92,18 +92,30 @@ def extract(body: str, title: str, abstract: str = "", attached: list[str] | tup
     goods = goods_of(full, attached)
     targets, general = tx.target_countries(body) if body else ([], False)
     investigated = tx.investigated(body)
+    stated = tx.rates(full)
     return {
         "investigated": investigated["product"] if investigated else None,
         "effective_times": [{"at": iso(s["at"]), "precision": s["precision"], "span": s["span"]} for s in starts],
         "in_transit_until": iso(transit["at"]) if transit else None,
         "in_transit_span": transit["span"] if transit else None,
         "expires_at": iso(ends["at"]) if ends else None, "expires_span": ends["span"] if ends else None,
-        "rates": [r["rate"] for r in tx.rates(full)],
-        "rate_spans": [r["span"] for r in tx.rates(full)[:3]],
+        "rates": [r["rate"] for r in stated],
+        "rate_spans": [r["span"] for r in stated[:3]],
         **goods,
         "cites": sorted(tx.citations(full)),
         "target_countries": targets, "all_partners": general,
     }
+
+
+def no_case_rates(ext: dict, instrument: str | None) -> dict:
+    """An antidumping or countervailing document gives no rate by rule. Its margins sit in tables, with no 'percent'
+    after each number; the percentages its text does carry are the product's make-up in the scope ('less than 99.99
+    percent silicon') and export-subsidy offsets in footnotes: on the record of 2026-12-10 all 40 cases with a
+    rule-read rate showed a wrong one (docs/official-verification/KNOWN_ISSUES.md, issue 1). The margins shown are the
+    ones a model read (readings)."""
+    if instrument == "adcvd":
+        ext["rates"], ext["rate_spans"] = [], []
+    return ext
 
 
 # ---------------------------------------------------------------- Federal Register and public inspection
@@ -193,7 +205,7 @@ def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
     available = min(x for x in [pi_at, noon(published) if published else None] if x)
     cls = classify.fr(doc, source, body)
     head = " ".join(filter(None, [abstract, doc.get("dates") or ""]))
-    ext = extract(body, title, head)
+    ext = no_case_rates(extract(body, title, head), cls.get("instrument"))
     keys = _fr_keys(doc, source, body)
     if source == "cbp":   # CBP's notices list every proclamation they touch in passing; what they implement is up front
         ext["cites"] = sorted(tx.citations(" ".join([title, head])))
@@ -295,7 +307,7 @@ def wh_rows(raw: Path, attached: dict[str, list[dict]] | None = None) -> list[di
         subtype = next((_SUBTYPE[c] for c in it.get("categories") or [] if c in _SUBTYPE), None) or infer_subtype(body)
         cls = classify.presidential(subtype, title, body)
         files = attached.get(f"wh:{p.stem}", [])
-        ext = extract(body, title, attached=[f["text"] for f in files])
+        ext = no_case_rates(extract(body, title, attached=[f["text"] for f in files]), cls.get("instrument"))
         key = f"WH:{p.stem}"
         rows.append({
             "doc_id": f"wh:{p.stem}", "source": "white_house", "agency": sources.PRESIDENT, "number": p.stem,
@@ -325,7 +337,7 @@ def csms_rows(raw: Path, attached: dict[str, list[dict]] | None = None) -> list[
         body = tx.clean(it.get("html") or "")
         cls = classify.csms(title, body)
         files = attached.get(f"csms:{it['number']}", [])
-        ext = extract(body, title, attached=[f["text"] for f in files])
+        ext = no_case_rates(extract(body, title, attached=[f["text"] for f in files]), cls.get("instrument"))
         key = f"CSMS:{it['number']}"
         short = re.sub(r"^CSMS\s*#\s*\d+\s*-\s*", "", title)
         rows.append({

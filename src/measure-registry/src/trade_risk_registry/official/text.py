@@ -273,22 +273,93 @@ def in_transit_until(text: str) -> dict | None:
 
 # ---------------------------------------------------------------- rates
 
-_RATE = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{1,2})?)\s*(?:percent|per\s+cent|%)"
-                   r"(?!\s*(?:of\b|or\s+(?:less|more)|by\s+(?:weight|volume)))", re.I)
-_DUTY = re.compile(r"ad\s+valorem|rate\s+of\s+duty|dut(?:y|ies)|tariff|surcharge", re.I)
+# A duty rate is a percentage with a duty word attached to it in its own clause. Until 2026-12-12 any percentage within
+# 160 characters of a duty word counted, which took import shares, capacity utilization, a product's make-up and other
+# countries' tariffs (docs/official-verification/KNOWN_ISSUES.md, issue 1).
+_NUM = r"(?<![\d.,$<>])(\d{1,3}(?:\.\d{1,2})?)"
+_PCT = r"\s*(?:percent\b|per\s+cent\b|%)"                 # a whole word: "2.5 percentage points" is no rate
+_NOT_A_SHARE = r"(?!\s*(?:of\b|or\s+(?:less|more)|by\s+(?:weight|volume)))"
+_DUTY_WORD = r"(?:ad\s+valorem|rates?\s+of\s+duty|dut(?:y|ies)|tariffs?|surcharges?|lev(?:y|ies))"
+# '25 percent ad valorem', 'a 25 percent tariff', 'a 10 percent import duty', 'the 50 percent Section 232 duties'
+_RATE_DUTY = re.compile(_NUM + _PCT + r"\s+(?:(?:additional|import|global|universal|reciprocal|temporary|baseline|"
+                        r"section\s+\d+|IEEPA)\s+){0,2}" + _DUTY_WORD, re.I)
+# 'a rate of duty of 10 percent', 'an additional ad valorem duty of 50 percent', 'tariffs on such goods of 25 percent'
+_DUTY_OF = re.compile(_DUTY_WORD + r"(?:\s+rates?)?(?:\s+on\s+[^.;:(),]{1,60}?)?\s+(?:of|at)\s+(?:up\s+to\s+)?"
+                      + _NUM + _PCT + _NOT_A_SHARE, re.I)
+# 'the tariff rate on ... shall be 10 percent', 'the duty rate in clause 2 shall increase to 30 percent', 'the ad
+# valorem duty rate be 20 percent', 'the tariff rate that applies to ... shall not exceed 15 percent'. The words
+# between name no other quantity: 'the tariffs, the capacity utilization rate rose to 80 percent' is no rate
+_BETWEEN = (r"(?:(?!\b(?:shares?|levels?|penetration|utilization|capacity|volumes?|production|demand|consumption|"
+            r"margins?|content|growth|deficit|prices?)\b)(?:[^.;:]|\.(?=\d))){0,160}?")
+_DUTY_IS = re.compile(_DUTY_WORD + r"(?:\s+rates?)?\b" + _BETWEEN +
+                      r"\b(?:(?:shall|will|would|may|must)\s+(?:not\s+)?(?:be\s+)?|is\s+|are\s+|be\s+|to\s+)"
+                      r"(?:(?:increased?|reduced?|raised?|lowered?|set|fixed|equal)\s+)?(?:to\s+|at\s+|by\s+)?"
+                      r"(?:no\s+higher\s+than\s+|exceed\s+)?" + _NUM + _PCT + _NOT_A_SHARE, re.I)
+# the later rates of one clause: 'will increase to 10 percent on January 1, 2027, and to 15 percent on January 1, 2028'
+_AND_TO = re.compile(r"(?:[^.;:()]|\.(?=\d)){0,80}?(?:\band|,)\s+(?:then\s+)?(?:to|at)\s+" + _NUM + _PCT + _NOT_A_SHARE,
+                     re.I)
+# What the clause's own words say is no rate set here: a recommendation, an example, a possibility, a statute's ceiling,
+# a commenter's figure, an action already in place, an average or a range, and a foreign country's own tariff
+_NOT_SET = re.compile(
+    r"\brecommend|\bfor\s+example\b|\be\.g\.|\bwhether\s+(?:to\s+)?impos|\bup\s+to\b|\bnot\s+to\s+exceed\b|\bnot\s+exceeding\b|"
+    r"\bas\s+high\s+as\b|\bcommenters?\b|\bcomments?\s+(?:argued|suggested|stated|asserted|contended|claimed|noted|urged|"
+    r"requested|proposed)\b|\bexisting\b|\bmaintain(?:s|ed)\b|\blev(?:ies|ied)\b|\bappl(?:ies|ied)\s+an?\b|"
+    r"\bits\s+(?:own\s+)?(?:\d[\d.]*\s*(?:percent|%)\s+)?tariffs?\b|\bMFN\b|\bmost[- ]favou?red\b|\bbound\s+rates?\b|"
+    r"\baverage\b|\branges?\s+from\b|\bimposes?\s+(?:a\s+|much\s+)*higher\b", re.I)
+_OLD_RATE = re.compile(r"\b(?:from|in\s+lieu\s+of|instead\s+of|rather\s+than)\s+(?:the\s+)?$", re.I)    # the rate replaced
+_SENTENCE = re.compile(r"(?<!U\.S)(?<!\b[A-Z])(?<!\bNo)(?<!\bSec)[.;]\s+(?=[A-Z0-9(“\"])")
+# a table of rates: at least five 'Name N%' entries in a row, under words that name a duty ('ANNEX I Countries and
+# Territories Reciprocal Tariff, Adjusted Afghanistan 15% Algeria 30% ...')
+_NAME = r"[A-ZÀ-Ý][\w'’`.\-]*(?:\s+(?:[A-ZÀ-Ý][\w'’`.\-]*|and|of|the|d[`'’]\w+))*"
+_ENTRY = _NAME + r"\s+\d{1,3}(?:\.\d{1,2})?%"
+_TABLE = re.compile(r"(?:" + _ENTRY + r"\s+){4,}" + _ENTRY)
+_TABLE_RATE = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,2})?)%")
+_TABLE_HEAD = re.compile(_DUTY_WORD, re.I)
+TABLE_HEAD_CHARS = 300
+
+
+def _clause_before(text: str, i: int, reach: int = 400) -> str:
+    """The words of the sentence up to position i."""
+    seg = text[max(0, i - reach):i]
+    ends = [m.end() for m in _SENTENCE.finditer(seg)]
+    return seg[ends[-1]:] if ends else seg
 
 
 def rates(text: str, limit: int = 12) -> list[dict]:
-    """Duty rates the text states: a percentage within 160 characters of duty words. Distinct values, highest first.
-    A rate mentioned only as background (an earlier action's rate) is included too: the column is 'rates stated'."""
+    """The duty rates the text sets or proposes, as far as its words show: a percentage with a duty word attached to
+    it in its own clause ('25 percent ad valorem', 'a duty of 50 percent', 'the tariff rate shall be 10 percent'), the
+    later rates of the same clause ('and to 15 percent on January 1, 2028') and the entries of a table of rates.
+    Distinct values, highest first. Left out by the clause's own words: a recommendation, an example, a ceiling ('up
+    to', 'not to exceed'), a commenter's figure, a foreign country's own tariff, and the rate another replaces ('from
+    10 percent', 'in lieu of 25 percent'). The rate of an earlier action that a recital repeats is still read: nothing
+    in its words tells it from the rate set here."""
     found: dict[float, str] = {}
-    for m in _RATE.finditer(text):
-        v = float(m.group(1))
-        if not 0 < v <= 1000 or v in found:
-            continue
-        ctx = text[max(0, m.start() - 160):m.end() + 160]
-        if _DUTY.search(ctx):
-            found[v] = window(text, m.start(), m.end(), 100)
+
+    def take(m: re.Match, group: int = 1) -> bool:
+        v = float(m.group(group))
+        if not 0 < v <= 1000:
+            return False
+        before = _clause_before(text, m.start(group))
+        if _OLD_RATE.search(before) or _NOT_SET.search(before + text[m.start(group):m.end()]):
+            return False
+        found.setdefault(v, window(text, m.start(group), m.end(group), 100))
+        return True
+
+    for rx in (_RATE_DUTY, _DUTY_OF, _DUTY_IS):
+        for m in rx.finditer(text):
+            pos = m.end() if take(m) else None
+            while pos is not None:                      # ... and the later rates of its clause
+                nxt = _AND_TO.match(text, pos)
+                pos = nxt.end() if nxt and take(nxt) else None
+    last = None                                         # the end of the last table taken: a table can go on after a gap
+    for m in _TABLE.finditer(text):
+        head = text[max(0, m.start() - TABLE_HEAD_CHARS):m.start()]
+        if _TABLE_HEAD.search(head) or (last is not None and m.start() - last <= TABLE_HEAD_CHARS):
+            last = m.end()
+            for r in _TABLE_RATE.finditer(m.group(0)):
+                v = float(r.group(1))
+                if 0 < v <= 1000:
+                    found.setdefault(v, window(text, m.start() + r.start(), m.start() + r.end(), 100))
     return [{"rate": v, "span": found[v]} for v in sorted(found, reverse=True)[:limit]]
 
 

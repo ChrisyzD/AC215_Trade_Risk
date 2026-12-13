@@ -41,7 +41,28 @@ def test_a_storyline_falls_in_the_stratum_of_its_weakest_link():
     named, by_word, weak = H(x={"basis_named": 1.0}), H(x={"country": 1.0, "words_own": 1.2}), H(x={"country": 1.0, "rate": 0.5})
     assert E.stratum([]) == "unlinked" and E.stratum([named, H(x={"law": 1.0})]) == "named"
     assert E.stratum([named, by_word]) == "supported" and E.stratum([named, by_word, weak]) == "weak"
-    assert sum(E.DRAW["test2"].values()) == 60 and set(E.RECORDS) == set(E.DRAW)
+    assert sum(E.DRAW["test2"].values()) == 60 and set(E.RECORDS) == set(E.DRAW) | set(E.BEFORE)
+
+
+def test_the_third_round_scores_one_build_before_and_after_the_rates_changed():
+    """test3 is no draw: every report whose link changed when the rules' duty rates did, scored under both records.
+    The two are one build, and only what the rules read as rates (and the model's rates merged beside them) differs."""
+    import gzip
+    import json
+
+    def rest(m):
+        m = {k: v for k, v in m.items() if k not in ("rates", "rates_shared")}
+        m["timeline"] = [{k: v for k, v in e.items() if k != "rates"} for e in m["timeline"]]
+        if m.get("read"):
+            m["read"] = {k: [x for x in v if x["field"] != "rates"] if k == "review" else v
+                         for k, v in m["read"].items() if k != "rates"}
+        return m
+
+    before, after = (json.loads(gzip.open(E.EVAL / name).read()) for name in (E.BEFORE["test3"], E.RECORDS["test3"]))
+    assert before["as_of"] == after["as_of"] and len(before["measures"]) == len(after["measures"])
+    assert [rest(m) for m in before["measures"]] == [rest(m) for m in after["measures"]]
+    assert not any(m["rates"] for m in after["measures"] if m["instrument"] == "adcvd")
+    assert any(m["rates"] for m in before["measures"] if m["instrument"] == "adcvd")
 
 
 @pytest.mark.skipif(not (E.EVAL / "labels.jsonl").exists(), reason="no frozen labels")

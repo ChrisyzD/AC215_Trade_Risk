@@ -167,14 +167,14 @@ describe("a measure's official dates and what a model read, on Explore", () => {
     const read = within(fence).getByRole("group", { name: "Read by a model from its documents" });
     // how good a reading is, and what a model read otherwise than the record, wait behind the mark beside the open values
     expect(within(fence).getByRole("button", { name: "How good a model's reading is" })).toHaveAccessibleDescription(
-      /^A model read these where our rules read none; .* On 80 test documents, all of its rates, 96% of its countries and 89\.7% of its dates were right\. .* A model read other dates in one of its documents; the record's are shown\.$/);
+      /^A model read these where our rules hold no such value; .* On 80 test documents, all of its rates, 96% of its countries and 89\.7% of its dates were right\. .* A model read other dates in one of its documents; the record's are shown\.$/);
     expect(read.querySelector("h4")).toBeNull();                              // the opener is its heading
     expect(read).toHaveTextContent("Rates");
     expect(within(read).getByRole("button", { name: "Show all 4" })).toBeInTheDocument();
     expect(read).toHaveTextContent("Starts");
     expect(read).toHaveTextContent("Ends");
     expect(read).toHaveTextContent("And 24 more dates read from its documents: past deadlines, hearings and USITC steps.");
-    expect(read).not.toHaveTextContent("A model read these where our rules read none");      // not a paragraph under the values
+    expect(read).not.toHaveTextContent("A model read these where our rules hold no such value");      // not a paragraph under the values
     // countries, after the record's own
     const ec = screen.getByRole("article", { name: "Additions to the Entity List" });
     await userEvent.click(within(ec).getByText("Read by a model from its documents: 3 countries"));

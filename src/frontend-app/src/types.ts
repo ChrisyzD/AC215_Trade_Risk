@@ -396,7 +396,7 @@ export interface ReadDate extends ReadSource {
   /** the model's words for what happens that day: always shown */
   what: string;
 }
-/** Rates, countries and dates a model read from a measure's documents where the registry's rules read none
+/** Rates a model read from a measure's documents, and the countries and dates it read where the registry's rules read none
  *  (docs/official-verification/HANDOVER_READING.md). Display only: the page never filters, sorts, matches or counts
  *  measures by them. Null when the record holds no reading for the measure. */
 export interface ModelRead {

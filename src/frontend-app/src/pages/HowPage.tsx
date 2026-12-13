@@ -115,8 +115,9 @@ export function HowPage() {
           <div className="how-card">
             <dt>“Read by a model”</dt>
             <dd>
-              Our rules read each official document for a measure's rates, the countries it falls on and its dates. Where they read none in a document, a
-              model (Google Gemini) read it, once, and every value it found is checked to be in the document's words. These values are shown apart from the
+              Our rules read each official document for a measure's rates, the countries it falls on and its dates. A model (Google Gemini) read each
+              document too, once, and every value it found is checked to be in the document's words. Its rates are shown where our rules do not hold them, its
+              countries and dates where our rules read none in that document. These values are shown apart from the
               record's own, marked “read by a model”, and each opens to the words it was read from and a link to the document. They are only shown: they
               never decide which measures are yours, raise an alert, set a measure's next date or enter a forecast. On 80 test documents, scored once:
               <b> all of the rates</b> it read were right (it found 97% of them), <b>96% of the countries</b> (it found all of them) and <b>89.7% of the

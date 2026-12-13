@@ -1,6 +1,6 @@
 # Known issues
 
-Problems that were found and recorded but not fixed yet. Each entry covers four things:
+Problems that were found and recorded. Each entry gives its status and covers four things:
 
 - what is wrong;
 - how it was checked;
@@ -9,12 +9,113 @@ Problems that were found and recorded but not fixed yet. Each entry covers four 
 
 ## 1. The duty rates the rules read (found 2026-12-10)
 
-**Status.** Recorded, not fixed. A fix changes the news linker, and the user has stopped work on the linker (see
-"Before fixing").
+**Status.** Fixed in the rules on 2026-12-12 (branch `fix/official-rates`) and measured. The local `data/official`
+was rebuilt with the new rule the same day (from the same raw files; the record before it is kept in
+`data/official_staging/record-before-rates-fix/`), and `seed/base_rates.json` was rebuilt on it. Not on the VM yet:
+it holds the record built with the old rule until its registry image is rebuilt. Two parts stay open: three rates
+the rule still takes from other actions, and what a rate should mean on the page ("What is left").
+
+### The fix (2026-12-12)
+
+The rest of this entry describes the record as it was on 2026-12-10. This section is what changed.
+
+**What changed.**
+
+- **The rule** (`text.rates`; fix 1 below). A percentage counts only when the words of its own clause make it a duty
+  rate the text sets or proposes: a duty word attached to the number, the later rates of the same clause, or a
+  table of rates under a duty heading. A recommendation, an example, a ceiling, a commenter's figure, a foreign
+  country's own tariff and the rate another replaces are left out. The registry README has the full rule.
+- **AD/CVD notices give no rate by rule** (`documents.no_case_rates`). A case's margins are the model's (`read`).
+- **The merge** (`readings.block`; fix 3 below). A model's rate is added wherever the rules do not hold it. Display
+  only, as before.
+- **Not changed:** the linker's code. No rule reads a model value: the model's readings were the check, never an
+  input.
+
+**The rates, checked on the same record built again with the new rule**
+(`src/measure-registry/scripts/rates_check.py`, with the hand verdicts of 2026-12-10 in
+`tests/eval/rates/verdicts.jsonl`). The four bars were fixed before the rule was tuned:
+
+| Bar | 2026-12-10 | New rule | |
+|---|---|---|---|
+| 1. No AD/CVD case shows a rule-read rate | 40 cases | 0 | met |
+| 2. None of the 53 values that are not rates remains | 53 | 0 | met |
+| 3. Wrong values at most 10% of the values shown | 98 of 161 (61%) | 3 of 61 (4.9%) | met |
+| 4. At least 54 of the 60 right values on other measures stay | 60 | 56 | met |
+
+- Every other rules-built field of the record is identical.
+- The model's rates: 440 shown on 173 measures (327 on 133 before), none held back (326 on 40 before).
+- No held-out figure is claimed for the rule. The audit read every document that gives a measure a rate, so the
+  check is the whole record.
+
+**The links, measured on new labels** (`src/api-service/tests/eval/links/README.md`, third round).
+
+- **The change.** Over the 30,700 backfilled reports, each linked as of the end of its own day
+  (`scripts/links_diff.py`): 227 links go and 44 come, close to the 234 and 37 estimated below.
+- **The labels.** Every report with a changed link that no earlier set holds, 267 of them, labelled by four blind
+  subagents under guideline version 2.
+- **The rule, fixed before the labels were read:** serve the new rates if right links added plus wrong links removed
+  exceed right links removed plus wrong links added, and precision does not fall. Scored once.
+
+| On the 267 reports | Links | Right | Wrong | Precision | Recall |
+|---|---|---|---|---|---|
+| Old rates | 470 | 238 | 232 | 0.51 | 0.66 |
+| New rates | 288 | 261 | 27 | 0.91 | 0.72 |
+
+- **Result: 249 better, 21 worse; both parts met.** 212 of the 226 links that go were wrong, and 37 of the 44 that
+  come are right.
+- **Without the vehicles measure** (197 of the links that go): 53 better, 20 worse.
+- **Three limits.**
+  - These figures hold on the reports the change touches, not on the linker as a whole. The earlier sets give
+    their old numbers unchanged.
+  - The labellers marked 186 of the 270 changed links unsure, most of them the vehicles links. On the links marked
+    sure it is 80 better and 4 worse. Had every unsure link been read against the change, it would be 80 against
+    190.
+  - The labellers saw the record with the new rates, where the vehicles measure shows 10% and 25%, not 50%.
+- **Unit.** The plan asked for whole storylines of at most 100 reports. Nearly all changed links sit in weekly
+  storylines of hundreds of reports, so single reports were labelled instead, in parts of at most 30.
+
+**What rests on links and rates, run again with nothing re-tuned.**
+
+- **Base rates** (`scripts/base_rates.py` on both records, the same 16 weeks). Q2: all 48 cells unchanged. Q1 and
+  Q3 move a little: six more storylines are reported only, and one that was linked to the Section 338 duties no
+  longer is.
+
+  | Cell | Old rates | New rates |
+  |---|---|---|
+  | Q1, all kinds, 90 days | 58 of 1,033 | 57 of 1,039 |
+  | Q1, import barriers, 90 days | 51 of 618 | 50 of 623 |
+  | Q3 rate | 90 of 142 | 93 of 145 |
+  | Q3 date | 15 of 24 | 16 of 25 |
+
+  No case that existed before settles differently in Q3. `seed/base_rates.json` was rebuilt on the rebuilt record
+  (`20261213-e4dae012`); its cells are the ones counted on the staging record.
+- **The news model** is not refitted: its test period is used.
+- **Q3's rate question** is asked as before: no proposal showed a rate, before or after.
+- **Announced against decided** (`official.landings`): the decided rates change on several measures; no line that is
+  served changes.
+- **Check a report.** A report of 50% on Canadian trucks, checked against the vehicles measure, now differs instead
+  of agreeing (the measure shows 10% and 25%). Steel's list is 10%, 25%, 50%. The Section 338 duties show 50%, so a
+  report's 25% no longer agrees with Canada's own tariff.
+
+**What is left.**
+
+- **Three values from other actions,** recitals of earlier proclamations in words that read like a rate set:
+  steel's 10% (the rate on aluminum derivatives) and 50% (Turkey's rate of 2018), and aluminum's 10% (its own rate
+  of 2018, which the proclamation raises to 25%).
+- **Four right values lost:** the April 2025 reciprocal order's 17%, 31% and 50% (set in an annex that is not in
+  the body text; the old rule had them from other countries' tariffs in the recitals) and the 100% USTR proposed
+  on Chinese ship-to-shore cranes (`s301-fr-2025-01540`: "additional duties of up to 100 percent", which the rule
+  reads as a ceiling).
+- **Recall is low.** Against the reading labels' development documents other than AD/CVD: precision 0.80, recall
+  0.44 (0.53 and 0.55 before). Rates in annex files and tables are mostly missed. The model's rates beside them
+  cover this on the page, not in the linker.
+- **14 right links are lost,** four of them reports of copper's recommended 30%, which the record no longer shows.
+- **What a rate means on the page** (fix 4) is not decided: steel still shows 50% for the wrong reason.
+- **The linker reading the model's rates** (fix 2) was not needed and stays ruled out.
 
 ### What is wrong
 
-`text.rates` reads a document's duty rates
+As found on 2026-12-10, before the fix. `text.rates` reads a document's duty rates
 (`src/measure-registry/src/trade_risk_registry/official/text.py`).
 
 - **What it takes.** Every percentage within 160 characters of a duty word ("ad valorem", "rate of duty", "duty",
@@ -200,6 +301,8 @@ rates. The user decided this.
 
 ### How it could be fixed
 
+Fixes 1 and 3 were made on 2026-12-12 ("The fix" above); 2 and 4 were not.
+
 1. **Tighten the rule.** This uses rules only, so model readings stay display only. Possible changes:
    - count "percent" only as a whole word, never as part of "percentage";
    - require the duty word to be attached to the number: "N percent ad valorem", "a rate of duty of N percent", "an
@@ -219,6 +322,9 @@ rates. The user decided this.
 
 ### Before fixing
 
+Written on 2026-12-10. The fix met these conditions with a third round of labels, drawn from the weeks of step 6's
+test period now that it is opened, and with the linker's code untouched.
+
 Fixes 1 and 2 change which reports link to which measures. Three things stand in the way:
 
 - the user has stopped work on the linker;
@@ -227,8 +333,9 @@ Fixes 1 and 2 change which reports link to which measures. Three things stand in
 
 So a change needs newly labelled storylines to show that it does better.
 
-The checks were one-off scripts. They are kept, with their outputs, outside git in
-`data/official_staging/rates-audit-20261210/`:
+The checks of 2026-12-10 were one-off scripts. They are kept, with their outputs, outside git in
+`data/official_staging/rates-audit-20261210/`. Their repeatable forms are `src/measure-registry/scripts/rates_check.py`
+and `src/api-service/scripts/links_diff.py`; the fix's outputs are in `data/official_staging/rates-fix/`.
 
 | Script | Environment | What it does |
 |---|---|---|

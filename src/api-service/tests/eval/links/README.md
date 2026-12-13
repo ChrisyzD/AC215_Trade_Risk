@@ -2,13 +2,16 @@
 
 The frozen set `scripts/links_eval.py` scores the linker (`trade_risk_api.v2.official.link`) on. The first round is
 step 2 of `docs/official-verification/PLAN.md`; the second (2026-12-05) is step 6 of `PLAN_V2.md`, for the rule on
-links that name no law and no legal basis.
+links that name no law and no legal basis; the third (2026-12-12) measures a change of the record the linker reads
+(the duty rates its rules read, `docs/official-verification/KNOWN_ISSUES.md`), with the linker itself untouched.
 
 | File | What |
 |---|---|
-| `storylines.jsonl` | 227 storylines, each with every report in it (layer 3's fields, no full text): 147 of the first round, 80 of the second |
+| `storylines.jsonl` | 227 storylines, each with every report in it (layer 3's fields, no full text): 147 of the first round, 80 of the second. Then the third round's 25 rows: parts of weekly storylines, 267 reports |
 | `measures.json.gz` | the official record the first round's labellers saw: `registry official-build` as of 2026-12-02 02:49 UTC, 359 measures |
 | `measures_20261205.json.gz` | the record the second round's labellers saw: the build of 2026-12-05 22:33 UTC, 357 measures (a measure now starts at its first official step, so ids differ from the first build's) |
+| `measures_20261210_rates.json.gz` | the record the third round's labellers saw: the build as of 2026-12-10 19:58 UTC with the rate rule of 2026-12-12, 357 measures |
+| `measures_20261210.json.gz` | the same build with the rate rule before it (`data/official` as it stood): the "before" of the third round (`BEFORE` in the script) |
 | `GUIDELINE.md` | the labelling guideline, version 2 |
 | `labels.jsonl` | per storyline, per report, the measure ids it is about (blind Claude Code subagents), under version 2 |
 | `labels_v1.jsonl` | the first 87 storylines' labels under version 1 of the guideline, kept for the record |
@@ -56,6 +59,27 @@ linker fixed. It is read now too, so all three are development data.
 
 Both are read now: the next change to the rules needs new storylines again.
 
+### The third round: test3
+
+It measures one change: the official record built with the rate rule of 2026-12-12 instead of the one before it
+(`KNOWN_ISSUES.md`, issue 1). The linker's code is the same on both sides.
+
+- **The diff.** `scripts/links_diff.py` linked each of the 30,700 backfilled reports (2026-05-18 to 09-06) against
+  both records, as of the end of its own day: 227 links go and 44 come, on 268 reports. 212 of the 227 fall in
+  2026-08-03 to 09-06. Those weeks were the news model's sealed test period, opened on 2026-12-09, so they are drawn
+  from here (`UNTIL3`); the earlier rounds stop at 08-02.
+- **The set is a census, not a draw.** `scripts/links_eval.py sample3` took every report with a changed link that no
+  earlier set holds: 267 (one is in an earlier set and left out). No seed, no weights.
+- **The unit is the report.** The plan asked for whole storylines of at most 100 reports. That would have covered
+  about 12 of the 271 changed links: 259 sit in weekly storylines of 192 to 2,320 reports, most of them the Canada
+  trade-war storyline of late August. A labeller therefore reads a weekly storyline's changed reports only, in time
+  order, in parts of at most 30 (`<storyline id>~<k>`; `of` and `of_reports` name the whole). 25 parts of 19 weekly
+  storylines.
+- **What that costs.** The set says nothing about the reports whose links did not change, so its precision and
+  recall are not the linker's: they are the linker's on the reports the change touches.
+
+Read now, like the others.
+
 ## The labels
 
 `scripts/links_eval.py prepare WORKDIR` writes what a labeller sees: the labellers' part of `GUIDELINE.md`, the
@@ -85,6 +109,17 @@ Two rounds, both on 2026-12-02:
    measure; and a threatened change to a measure already in force (the generic-drug tariffs) with no document for
    that step within 90 days. They listed such measures and marked them unsure (41 of the 80 storylines carry an
    unsure mark).
+
+4. **The third round** (2026-12-12), 267 reports in four batches, under version 2 as it stands. The labellers saw
+   the record with the new rates and nothing of what the linker did under either record. All 25 answers passed the
+   checks at the first try. About 580,000 subagent tokens. The labels hold 363 report links; 11 reports have none;
+   21 of the 25 parts carry an unsure mark. What the labellers found hard, in their own reports:
+   - **The threat of 2026-08-24** (50% on Canadian cars, trucks, parts and steel from 2027-01-01, no legal basis
+     named) is most of the set. All four linked it to the Section 338 duties on Canadian motor vehicles, by country,
+     goods and rate, and left the Section 232 measures on vehicles and steel out, each marking that call unsure.
+   - **Totals of several measures**: Brazil's "combined 37.5%" (two batches linked both Section 301 actions, one
+     linked neither).
+   - **Reports where the tariffs are background**: retaliation, market round-ups, opinion pieces.
 
 The labels are one annotator's reading, not human-verified. The user waived the hand check of 20 labels on
 2026-12-02 (`scripts/links_eval.py check` still writes the sheet for one).
@@ -209,6 +244,51 @@ basis and reporting something still ahead, the rate most of them state, and the 
 agrees on (the Brazil notice also carries a commenter's 37.5%). Of the 11 measures decided in the fitting weeks, two
 get a line, and both are right against the documents: "Announced 25%; decided 25%." (Brazil, 40 reports) and
 "Announced 12.5% from 24 July 2026; decided 10% and 12.5% from 24 July 2026." (forced labour, 342 reports).
+
+## Results of the third round (2026-12-12): the duty rates the rules read
+
+`scripts/links_eval.py change [--errors]`: each of the 267 reports linked under the record before the change and
+after it, as of the end of the report's own day, against its label. Over (report, measure) links.
+
+**The rule**, fixed before the labels were read: the new rates are served if (1) right links added plus wrong links
+removed exceed right links removed plus wrong links added, and (2) precision does not fall. Scored once.
+
+| | Links | Right | Wrong | Missed | Precision | Recall |
+|---|---|---|---|---|---|---|
+| Before (the rates as they were) | 470 | 238 | 232 | 125 | 0.51 | 0.66 |
+| After (the new rate rule) | 288 | 261 | 27 | 102 | 0.91 | 0.72 |
+
+| Links that changed | Right by the label | Wrong by the label |
+|---|---|---|
+| 226 gone | 14 | 212 |
+| 44 come | 37 | 7 |
+
+Better 249, worse 21: **both parts of the rule are met.** 94% of the links that go were wrong.
+
+- **One measure carries most of it.** 197 of the links that go tied reports of the 50% threat to the Section 232
+  measure on medium- and heavy-duty vehicles, through "50 percent import penetration" in its proclamation. 196 are
+  wrong by the label. Without that measure the count is 53 better (37 right added, 16 wrong removed) against 20
+  worse (13 right removed, 7 wrong added), so the rule is met without it too.
+- **Right links lost (14).** Each rested on a rate the record no longer shows:
+  - four on copper's 30%, the Secretary's recommended rate for refined copper, which is what those reports were
+    about: here a value the audit read as not set did useful work;
+  - three on the 37.5% a commenter gave in the Brazil Section 301 notice, three on Canada's own 25% in the Section
+    338 duties, one on the vehicles measure's 50%;
+  - three on values from documents shared with other measures, which the audit did not read by hand (10% for
+    copper twice, 25% for the fentanyl duties on China).
+- **Wrong links added (7).** Four tie Canada commentary to the Section 338 duties and two tie reports on Canada to
+  steel, by 50%, which fits fewer measures now (`OPT["unique"]`). One ties an auto-parts report to the vehicles
+  measure by 25%.
+- **The labellers' doubt.** 186 of the 270 changed links carry an unsure mark, 135 of them the vehicles links. On
+  the links marked sure: 80 better, 4 worse. Were every unsure link read against the change, it would be 80 better,
+  190 worse. So the result rests on one reading, which all four labellers made on their own: a threat of 50% on
+  Canadian vehicles is not about a Section 232 measure that sets 10% and 25%.
+- **Not independent of the change.** The labellers saw the new record, where the vehicles measure shows 10% and
+  25%. Shown the old one (10%, 25%, 50%) they might have linked the threat to it. The audit of 2026-12-10 read that
+  50% in the proclamation's own words (import penetration), so the new record is the true one; the caveat stands
+  all the same.
+- **Guard.** The earlier sets, scored against their own frozen records, give the numbers above unchanged, as they
+  must: the linker's code did not move.
 
 ## What was tried (`scripts/links_explore.py`)
 

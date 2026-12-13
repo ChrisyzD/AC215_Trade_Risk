@@ -669,7 +669,8 @@ def _entries(m: Measure, shared: frozenset[int] = frozenset(), per_doc: dict[str
     for a in m.acts:
         sh = m.instrument in TARIFF and id(a) in shared
         for d in a.docs:
-            says = _says(d, sh, a.stage in ("passed", "in_force"), _doc_starts(m.instrument, a, d),
+            # an AD/CVD case states no rate by rule, whatever document it holds (documents.no_case_rates)
+            says = _says(d, sh, a.stage in ("passed", "in_force") and m.instrument != "adcvd", _doc_starts(m.instrument, a, d),
                          (per_doc or {}).get(d["doc_id"]))
             if d["source"] == "usitc":
                 for e in d.get("events") or []:
@@ -1051,7 +1052,7 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     split = m.instrument in TARIFF
     own = [a for a in acts if not (split and id(a) in shared)]
     others = [a for a in acts if split and id(a) in shared]
-    rates = sorted(_rates_of(own), reverse=True)
+    rates = [] if m.instrument == "adcvd" else sorted(_rates_of(own), reverse=True)     # no rule reads a case's margins
     per_doc, hs, hs_shared, hs_removed, _ = goods(m, shared, mine, anyone, theirs)
     ch99 = sorted(_codes_of(own, "ch99"))
     rates_shared = sorted(_rates_of(others) - set(rates), reverse=True)

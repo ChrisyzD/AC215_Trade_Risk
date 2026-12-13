@@ -376,15 +376,17 @@ def read_shown(views: View | list[View] | None) -> dict | None:
     count. Several views (the cases on one product, the measures of one alert) give one block, each value naming its
     measure. None when the record holds no reading for any of them.
 
-    - `rates`, `countries`: what the model added where the rules read nothing in that document, each with its
-      measure, its document and the words it was read from, marked `read_by: "model"`. A country is given once.
+    - `rates`, `countries`: what the model added, each with its measure, its document and the words it was read
+      from, marked `read_by: "model"`: a country where the rules read none in that document, a rate wherever the
+      rules do not hold it (docs/official-verification/KNOWN_ISSUES.md, issue 1). A country is given once.
     - `dates`: what a reader plans by, not the whole list (an antidumping case carries about 14). `ahead`: every
       date on or after the view's day, soonest first, none for a measure that has ended. `starts` (kinds effective
       and in_transit_cutoff) and `ends` (kind end): those before that day, newest first. `more`: how many of its
       other dates are left out (past comment deadlines, hearings and the ITC's steps). A date is what its document
       said: a later notice may have moved it, which the record's `next_date` follows and these do not.
     - `review`: the fields where the model read other values than the rules in a document the field draws on; the
-      values shown for them are the rules'."""
+      values shown for them are the rules'. Never rates: the model's are shown, and the registry keeps the
+      difference (`read.review`)."""
     vs = [v for v in (views if isinstance(views, list) else [views]) if v is not None and v.m.get("read")]
     if not vs:
         return None
@@ -415,7 +417,7 @@ def read_shown(views: View | list[View] | None) -> dict | None:
                 dates[to].append(_read_value(v, docs[x["doc_id"]], x))
             else:
                 dates["more"] += 1
-        review |= {x["field"] for x in r.get("review") or [] if x["doc_id"] in docs}
+        review |= {x["field"] for x in r.get("review") or [] if x["doc_id"] in docs and x["field"] != "rates"}
     dates["ahead"].sort(key=lambda x: (x["date"], x.get("time") or "", x["kind"]))
     for k in ("starts", "ends"):
         dates[k].sort(key=lambda x: x["date"], reverse=True)

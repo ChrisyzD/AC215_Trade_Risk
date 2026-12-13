@@ -28,6 +28,10 @@ What is shown ("If a field is adopted" in the plan) is decided per document and 
 - Where the rules read values and the model's differ, the rules' values stand, the model's are kept (`held`), and
   the measure is marked for review (`review`).
 - A value the rules hold too agrees (`agrees`).
+- Rates are the exception (docs/official-verification/KNOWN_ISSUES.md, issue 1): a rate the model reads that the
+  rules do not hold is added whatever the rules read in that document, and the difference is still marked for
+  review. The rules' rates took scope text and background figures, which held back 326 rates the model had read
+  right (its rates had precision 1.00 on the sealed test). Still display only: nothing reads `read`.
 
 A measure's field draws on the documents its rules draw on:
 
@@ -343,8 +347,8 @@ def block(docs: list[dict], drawn: dict[str, set[str]], rules: dict[str, set], r
                     elsewhere.append(item)  # another case's date on a notice it shares with this one
                 elif f == "countries" and every_partner:
                     held.append(item)       # the partners a document names, or exempts, are not the measure's reach
-                elif not theirs:
-                    added.setdefault(k, item)
+                elif not theirs or f == "rates":
+                    added.setdefault(k, item)      # a rate: added whatever the rules read there (module docstring)
                 else:
                     held.append(item)
         if f == "countries" and one_country and len(added) != 1:

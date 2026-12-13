@@ -520,6 +520,13 @@ to every measure one of its reports links to, with how many support it.
   over pairs, weighted to all storylines 0.60 and 0.69; 0.82 and 0.76 over report links; verdict right 87%. The rule
   changed none of its links. `scripts/links_explore.py` measures one rule at a time on the development sets. Tests:
   `tests/test_links.py`, `tests/test_links_eval.py` (the development scores held as a floor).
+- **A change of the record, not of the linker** (2026-12-12, the duty rates the registry's rules read):
+  `scripts/links_diff.py --before DIR --after DIR --stories FILE --out DIR` links every report against two builds
+  of the record and lists the links that go and come; `scripts/links_eval.py change [--errors]` scores them on the
+  third label round (`test3`, every report with a changed link). 227 links go and 44 come over the 16 backfilled
+  weeks; on the 267 labelled reports precision goes from 0.51 to 0.91 and recall from 0.66 to 0.72 (249 links
+  better, 21 worse; scored once). Those figures hold on the reports the change touches, not on the linker as a
+  whole.
 
 ### Announced against decided
 

@@ -136,8 +136,11 @@ def archive(tmp_path) -> Path:
                         source="ita", type="Notice", subtype=None, docket_ids=["A-570-198"]))
     a.fr_doc("ita", _fr("2025-08002", f"{fence}: Initiation of Countervailing Duty Investigation", "2025-05-01",
                         type="Notice", subtype=None, docket_ids=["C-570-199"]))
+    # the scope's make-up and a footnote's offset read like duty rates; no rule takes a case's rates
     a.fr_doc("ita", _fr("2026-05001", f"{fence}: Final Affirmative Determination of Sales at Less Than Fair Value",
-                        "2026-03-20", type="Notice", subtype=None, docket_ids=["A-570-198"]))
+                        "2026-03-20", type="Notice", subtype=None, docket_ids=["A-570-198"]),
+             "Scope of the antidumping duty investigation: panels with a 38 percent ad valorem equivalent zinc "
+             "coating. The cash deposit rate is offset by an export subsidy rate of duty of 10.54 percent.")
     a.fr_doc("ita", _fr("2026-09001", f"{fence}: Antidumping Duty Order and Countervailing Duty Order", "2026-05-13",
                         type="Notice", subtype=None, docket_ids=["A-570-198, C-570-199"]))
     a.fr_doc("itc", _fr("2026-07001", "Temporary Steel Fencing From China; Determinations", "2026-04-15", type="Notice",
@@ -387,6 +390,12 @@ def test_adcvd_cases(archive):
     titles = [e["title"] for e in ad["timeline"]]
     assert "ITC final vote: affirmative" in titles and "Temporary Steel Fencing From China; Determinations" in titles
     assert "adcvd-a-570-909" not in ms                                       # reviews are not investigations
+    # no rate by rule on a case, whatever its notices' words (KNOWN_ISSUES.md, issue 1): the margins are a model's
+    for m in (ad, cvd):
+        assert m["rates"] == [] and m["rates_shared"] == [] and not any(e.get("rates") for e in m["timeline"])
+    docs = pd.read_parquet(archive / f"as-of-{DEC1:%Y%m%dT%H%M}" / "documents.parquet").set_index("doc_id")
+    assert docs.loc["fr:2026-05001", "instrument"] == "adcvd" and docs.loc["fr:2026-05001", "rates"].tolist() == []
+    assert documents.no_case_rates({"rates": [25.0], "rate_spans": ["a 25 percent tariff"]}, "s232")["rates"] == [25.0]
 
 
 def test_out_dir_refuses_the_sealed_folder(tmp_path, monkeypatch):
