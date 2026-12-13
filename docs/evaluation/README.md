@@ -487,6 +487,17 @@ job asks again every report whose shortlist gained a measure (473 on the first r
 new reports), inside its USD 3 a day; the cap was raised to USD 10 a day at 19:10 UTC so they are answered that
 evening, not over two days.
 
+**One measure shown to users it does not concern** (`KNOWN_ISSUES.md`, issue 4; found on a preview of the pages
+the same evening). The rule on Syria's export-control country group was marked as reaching every partner, because
+it quotes the regulations' "for all countries except: Cuba, Iran, and North Korea", and so stood under "Your
+measures" for every US exporter. One more rule (`documents.reach`): an export-control rule that names its
+destination does not reach every partner. One document and one measure change; nothing dated before December 2026
+does, so the links on the backfilled weeks, the base rates and the replay stand, and the three record checks are
+unchanged. On a copy of the served record with that one mark off, a chips exporter to China and the UAE is shown
+15 measures instead of 16 and one wrong report link goes. Fixed in the rules, not served until the VM's registry
+image is rebuilt. No check counts how many matches shown to users are right (section 8), so this one was found by
+eye.
+
 ## 8. Not evaluated
 
 - Whether a measure is matched to the right users (a user's goods and lanes against a measure's goods). Section 7 counts

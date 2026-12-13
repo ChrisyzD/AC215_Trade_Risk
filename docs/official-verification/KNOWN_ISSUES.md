@@ -463,7 +463,8 @@ the rules read, checked 2026-12-13"); each has a test that fails on the rule bef
 
 ## 4. One export-control rule on one country is shown to every exporter (found 2026-12-13)
 
-**Status.** Open. Recorded, not fixed.
+**Status.** Fixed in the rules 2026-12-13 (`documents.reach`). Not served yet: the site shows it once the VM's
+registry image is rebuilt with the rule.
 
 ### What is wrong
 
@@ -473,21 +474,50 @@ partners (`all_partners`). A measure that reaches all partners meets every lane 
 rule is listed under "Your measures", and raises an alert, for any US exporter: a chips exporter to China and the
 UAE sees it.
 
+### The cause
+
+The rule quotes the regulations it amends: "General Prohibitions One (Exports and Reexports), Two (Parts and
+Components Reexports), and Three (Foreign-Produced Direct Product Reexports) for all countries except: Cuba, Iran,
+and North Korea". The reader of countries (`text.target_countries`) takes "all countries" as the document's reach.
+That reading is right for a proclamation or a Section 232 notice. In an export-control rule the words describe the
+regulations, not whom this rule falls on.
+
+### The fix
+
+`documents.reach`: an export-control rule of BIS that names its destination (in its title, or in its summary by
+`documents.destinations`) is not marked as reaching every partner, whatever its text says of all countries. Every
+other document keeps the reading of its text. The linker's code and the reader of countries are unchanged.
+
 ### How it was checked
 
-Seen on the first page and the alerts page run against the record of 2026-12-13 18:44 UTC. Of the record's 33
-export-control measures, 3 are marked all partners and this is the only one that names a country as well. The
-mark was there before the rule fixes of 2026-12-13 (the record built at 16:20 UTC with the old rules has it), so
-it is not one of theirs.
+- **Found** on the first page and the alerts page run against the record of 2026-12-13 18:44 UTC. Of the record's
+  33 export-control measures, 3 are marked all partners and this is the only one that names a country as well. The
+  mark was there before the rule fixes of 2026-12-13 (the record built at 16:20 UTC with the old rules has it), so
+  it is not one of theirs.
+- **The document.** The VM's published copy of `fr:2026-25027`, read with the new rule: export control, Syria, not
+  all partners. Its words alone still read as every partner. Of the VM's 5,632 documents (16:38 UTC), it is the
+  only export-control rule of BIS that is marked all partners and names a country, so no other document changes.
+- **The record built again** from the local raw files (same time, no pull, no model call:
+  `data/official_staging/syria-reach/`), against `data/official`: 5,592 documents and 356 measures, the same ids;
+  one document's mark and one timeline entry differ, both this rule's. Nothing dated before December 2026 differs,
+  so no backfilled link, base rate or replayed forecast can move, and both seeds stand. (The local raw files hold
+  the rule only as its public-inspection copy, which sits in another measure, so the local build does not show the
+  measure itself.)
+- **Unchanged on that build**: `scripts/countries_check.py` (14 measures no lane can meet; 143 countries the rules
+  and the model both give), `scripts/orders_check.py --strict` (162 of 162), `scripts/outside_check.py`.
+- **The pages**, on a copy of the served record of 18:44 UTC with only this measure's mark taken off (a simulation
+  of the rebuilt record, not the build): a chips exporter to China and the UAE goes from 16 measures to 15 and a
+  soybean exporter to Japan from 3 to 2, the Syria rule gone from both; an exporter of aircraft parts to Syria
+  keeps it. Of the feed's report links, one goes and none comes, with the stored links and on the rules alone: a
+  report on a Chinese CEO charged with smuggling Nvidia chips, which linked to the Syria rule only because the
+  rule stood for every destination. One link is too few for a label round; none was drawn.
 
-### What it affects
+### What is left
 
-One measure, shown to users it does not concern, with the news linked to it. Forecasts are not affected: it is in
-force.
-
-### How it could be fixed
-
-Find which of its document's words the rules read as every partner (`official/text.py`, the reader of countries)
-and leave the mark off where the same document names its destination. Check with
-`src/measure-registry/scripts/countries_check.py`, as issue 3 was.
-
+- Two other export-control measures carry the mark by the same accident and name no country:
+  `export_control-rin-0694-aj98` ("reexports from all countries") and `export_control-rin-0694-aj46` ("Not all
+  countries require an import certificate"). They are left as they are: with no country and no mark they would be
+  shown to nobody (issue 3), and which is worse was not measured.
+- The rule looks only at export-control rules of BIS. Another kind of document that names one country and quotes
+  "all countries" in passing would still be marked. None is in the record today: of the 24 measures marked all
+  partners in the record of 18:44 UTC, the Syria rule was the only one that also names a country.

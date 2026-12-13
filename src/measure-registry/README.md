@@ -924,3 +924,11 @@ links (`src/api-service/tests/eval/links/README.md`) found one such story, and a
 
 **Still open.** One measure for an investigation of 16 or 60 economies cannot say which economy's action is in
 force or ended; a country on a long list is weak evidence for the linker, which weighs it as any other.
+
+**One more rule, the same day** (`documents.reach`; KNOWN_ISSUES.md, issue 4). An export-control rule of BIS that
+names its destination is not marked as reaching every partner, whatever its text says of "all countries". The rule
+on Syria's country group quotes the regulations ("... for all countries except: Cuba, Iran, and North Korea"), was
+marked all partners for it, and so was shown to every US exporter. One document and one measure change
+(`export_control-rin-0694-ak55`); nothing dated before December 2026 does, so links on the backfilled weeks, base
+rates and the replay stand; the checks above are unchanged. Not served until the VM's registry image is rebuilt.
+Two export-control measures that name no country keep the same accidental mark (`-aj98`, `-aj46`).

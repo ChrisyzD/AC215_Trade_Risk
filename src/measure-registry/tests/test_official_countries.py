@@ -71,6 +71,28 @@ def test_an_export_control_rule_takes_the_destinations_its_summary_names():
                                 instrument="export_control") == ["SY"]
 
 
+SYRIA = ("Supplement No. 1 to Part 732 * * * These steps refer to General Prohibitions One (Exports and Reexports), Two "
+         "(Parts and Components Reexports), and Three (Foreign-Produced Direct Product Reexports) for all countries "
+         "except: Cuba, Iran, and North Korea.")
+
+
+def test_an_export_control_rule_that_names_its_destination_does_not_reach_every_partner():
+    """Issue 4: the rule on Syria's country group quotes the regulations' 'for all countries except', and was shown to
+    every exporter."""
+    doc = _notice("2026-25027", "Revisions to Syria's Country Group Status Under the Export Administration Regulations",
+                  "2026-12-10") | {"type": "Rule", "abstract": "In this final rule, BIS revises the Country Group "
+                                   "status of Syria under the Export Administration Regulations (EAR)."}
+    row = documents.fr_row("bis", doc, SYRIA, None)
+    assert documents.extract(SYRIA, "", "")["all_partners"] is True                # what the words alone say
+    assert row["instrument"] == "export_control" and row["countries"] == ["SY"] and row["all_partners"] is False
+    assert documents.reach("bis", "export_control", ["SY"], True) is False
+    # a rule that names no destination keeps what its text says, and so does any other kind of document
+    assert documents.reach("bis", "export_control", [], True) is True
+    assert documents.reach("bis", "s232", ["CN"], True) is True
+    assert documents.reach(documents.sources.PRESIDENT, "ieepa", ["BR"], True) is True
+    assert documents.reach("bis", "export_control", ["SY"], False) is False
+
+
 def test_a_section_232_notice_of_the_same_agency_names_no_country_from_its_summary():
     summary = "The Secretary initiated an investigation of imports of robotics, including from China and Japan."
     assert documents._countries("bis", "Notice of Request for Public Comments on Section 232 Investigation of Imports "

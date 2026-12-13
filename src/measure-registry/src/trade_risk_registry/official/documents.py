@@ -207,6 +207,15 @@ def _countries(source: str, title: str, abstract: str, ext: dict, body: str = ""
     return named
 
 
+def reach(source: str, instrument: str | None, named: list[str], general: bool) -> bool:
+    """Whether a document reaches every partner, given what its text says (`general`: text.target_countries) and the
+    countries it names. An export-control rule that names its destination does not, whatever its text says of 'all
+    countries': the regulations it amends speak of them throughout ('General Prohibitions One, Two and Three for all
+    countries except: Cuba, Iran, and North Korea', in the rule on Syria's country group, which was shown to every
+    exporter for it: docs/official-verification/KNOWN_ISSUES.md, issue 4)."""
+    return general and not (source == "bis" and instrument == "export_control" and bool(named))
+
+
 def _product(source: str, title: str, instrument: str | None = None) -> str:
     if source in ("ita", "itc") and " from " in title.lower():
         return re.split(r"\s+from\s+", title, maxsplit=1, flags=re.I)[0].strip()
@@ -260,6 +269,8 @@ def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
     m = re.match(r"^C\d+-(.+)$", dn)               # a correction cites the document it corrects
     if m:
         cites.append(f"FRDOC:{m.group(1)}")
+    named = _countries(source, title, abstract, ext, body, cls.get("instrument"))
+    ext["all_partners"] = reach(source, cls.get("instrument"), named, ext["all_partners"])
     return {
         "doc_id": f"fr:{dn}", "source": "federal_register" if published else "public_inspection", "agency": source,
         "number": dn, "citation": doc.get("citation"), "type": doc.get("type"), "subtype": doc.get("subtype"),
@@ -271,7 +282,7 @@ def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
         ([cls["instrument"]] if cls.get("instrument") else []), "stage": cls.get("stage"), "role": cls.get("role"),
         "rule": cls.get("rule"), "stage_rule": cls.get("stage_rule"),
         "product": _product(source, title, cls.get("instrument")),
-        "countries": _countries(source, title, abstract, ext, body, cls.get("instrument")),
+        "countries": named,
         "keys": keys, "cites": sorted(set(cites)), "text_chars": len(body), **ext,
         "deadlines": deadlines(source, doc, body, cls),
         "renumbers": tx.case_renumbers(body) if source == "ita" and "Correction" in title else [],
