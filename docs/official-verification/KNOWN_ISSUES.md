@@ -460,3 +460,34 @@ the rules read, checked 2026-12-13"); each has a test that fails on the rule bef
 - One measure for an investigation of 16 or 60 economies cannot say which economy's action is in force or ended.
 - The linker weighs a country on a list of 60 as it weighs the one country of a duty case. That is the linker's
   rule, not the record's, and a change to it needs new labels.
+
+## 4. One export-control rule on one country is shown to every exporter (found 2026-12-13)
+
+**Status.** Open. Recorded, not fixed.
+
+### What is wrong
+
+The record gives `export_control-rin-0694-ak55` ("Revisions to Syria's Country Group Status Under the Export
+Administration Regulations", in force since 2026-12-08) the country Syria and also marks it as reaching all
+partners (`all_partners`). A measure that reaches all partners meets every lane on its side of the border, so the
+rule is listed under "Your measures", and raises an alert, for any US exporter: a chips exporter to China and the
+UAE sees it.
+
+### How it was checked
+
+Seen on the first page and the alerts page run against the record of 2026-12-13 18:44 UTC. Of the record's 33
+export-control measures, 3 are marked all partners and this is the only one that names a country as well. The
+mark was there before the rule fixes of 2026-12-13 (the record built at 16:20 UTC with the old rules has it), so
+it is not one of theirs.
+
+### What it affects
+
+One measure, shown to users it does not concern, with the news linked to it. Forecasts are not affected: it is in
+force.
+
+### How it could be fixed
+
+Find which of its document's words the rules read as every partner (`official/text.py`, the reader of countries)
+and leave the mark off where the same document names its destination. Check with
+`src/measure-registry/scripts/countries_check.py`, as issue 3 was.
+

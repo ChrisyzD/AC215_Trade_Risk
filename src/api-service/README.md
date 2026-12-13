@@ -573,8 +573,9 @@ against the rules' 0.67 to 0.71 and 0.69 to 0.77).
   arrival. The job replayed over test and test2 from that cache, then read through `official.link`: 0.90 / 0.84
   and 0.87 / 0.77, the experiment's "then" row. The re-links (162 reports of the two sets) were not in the cache:
   they were paid for on 2026-12-13 (231 calls, USD 1.69) and the rule holds with them (`tests/eval/links/README.md`).
-- **Running on the VM since 2026-12-13 05:20 UTC** (`forecast-live`, USD 3 a day at most; the plan's "Built"
-  section has the first run). The API on Kubernetes reads the stored links once this code is merged into
+- **Running on the VM since 2026-12-13 05:20 UTC** (`forecast-live`, USD 3 a day at most, USD 10 since 19:10 UTC
+  that day so the reports waiting after the record's rule change are answered; the plan's "Built" section has the
+  first run). The API on Kubernetes reads the stored links once this code is merged into
   `milestone5`.
 - **Not done.** The backfill is not linked, so Q1's base rates and the news model's order still rest on rule links
   (step 6 of the plan, USD 100 to 155). On today's record the linker has one measurement, a model's: the job's first day of answers read again blind

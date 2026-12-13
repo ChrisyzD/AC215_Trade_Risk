@@ -484,7 +484,8 @@ an alias, two ended glass-wine-bottle investigations come); each duty case again
 162; the two trackers' start days 22 of 22, end days 7 of 8, rates 22 of 23; 15 measures no lane can meet (11 in
 force). The record's fields are the same, so the API in service reads it unchanged. One cost follows: the linking
 job asks again every report whose shortlist gained a measure (473 on the first run after the switch, beside 371
-new reports), inside its USD 3 a day.
+new reports), inside its USD 3 a day; the cap was raised to USD 10 a day at 19:10 UTC so they are answered that
+evening, not over two days.
 
 ## 8. Not evaluated
 

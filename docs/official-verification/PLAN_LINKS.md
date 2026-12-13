@@ -85,7 +85,9 @@ is asked, nothing is spent and every report is linked by the rules as before.
   reported-only list were counted on rule links. Since the plan was written the news model's test period was opened
   (2026-12-09): base rates can be counted again on stored links, the model cannot be tested again without new weeks.
 - **Step 7, on the VM since 2026-12-13 05:20 UTC.** `forecast-live` runs the image built from `fe9d393` with
-  `API_LINKS_JOB=1`, `API_ASSUME_ADC=1`, USD 3 a day and 300 calls a run, through a
+  `API_LINKS_JOB=1`, `API_ASSUME_ADC=1`, USD 3 a day and 300 calls a run (USD 10 and 1,000 since 19:10 UTC the same
+  day, on the user's word: after the record's rules changed, 854 reports were waiting, 473 of them to be asked
+  again, about USD 5.60; the steady flow is about USD 1 a day), through a
   `docker-compose.override.yml` beside the VM's compose file (so the repository's default stays off); the VM's
   publish script copies `links/lines/` to the serving bucket. The first run (05:20 to 05:37 UTC): 1,001 US-policy
   reports in the feed, 209 with no candidate (no call), 300 asked (the run's cap) for USD 1.93, of which 50 linked
