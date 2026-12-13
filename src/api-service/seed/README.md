@@ -20,16 +20,22 @@ The API sets `meta.demo_data: true` on any response that contains a synthetic pa
 
 The probabilities of the three forecast questions (step 3 of `docs/official-verification/PLAN.md`). Step 6's news
 model was to replace them where it did better on its sealed test; none does (2026-12-09), so they price every
-question. Written by `scripts/base_rates.py`; the committed file (`20261209-c622ba56`) was counted on 2026-12-09 on
-that day's record and all 16 backfilled weeks (the export `forecast_step6.sh` writes):
+question. Written by `scripts/base_rates.py`; the committed file (`20261213-232fd837`) was counted on 2026-12-13 on
+the record of 2026-12-13 01:48 UTC built again with that day's rule fixes (`docs/evaluation/README.md`, section 7;
+the build is `data/official_staging/final/as-of-20261213T0148`, code `f165ae7`, 356 measures) and all 16 backfilled
+weeks (the export `forecast_step6.sh` writes):
 
 ```
-uv run python scripts/base_rates.py --record <repo>/data/official --workers 10 \
+uv run python scripts/base_rates.py --record <the record's folder> --workers 10 \
     --stories $COLLECTOR_DATA_DIR/forecast-history/step6/stories_20260518_20260906.jsonl
 ```
 
-The file before it (`20261202-2726d34e`) was counted on the two backfilled weeks finished then (24 August to 6
-September), 21 September and 26-27 September; the last two stretches are outside the backfill and no longer counted.
+The file before it (`20261209-c622ba56`) was counted on 2026-12-09 on the same weeks and the record with the old
+rate rule. The new rule changes which reports link to which measures
+(`docs/official-verification/KNOWN_ISSUES.md`, issue 1), so 13 Q1 and Q3 cells moved a little (Q1, all kinds, 90
+days: 58 of 1,033 to 57 of 1,039; Q3 rate: 90 of 142 to 93 of 145); the 48 Q2 cells are the same. The one before
+that (`20261202-2726d34e`) was counted on the two backfilled weeks finished then (24 August to 6 September), 21
+September and 26-27 September; the last two stretches are outside the backfill and no longer counted.
 
 Each cell counts past cases (`k` came true of `n`, from `measures` distinct measures or storylines), replayed through the
 same code the live forecasts run: Q2 from the official record's history (every measure, every week from 2025 on), Q1 and
@@ -39,6 +45,19 @@ which news it was counted on (`record_as_of`, `sources`). Rebuild it when the re
 The news is replayed day by day with the live feed's window (`v2/replay.py`), and a storyline is counted once, on the
 day it first appears. `--until TIME` counts only the cases issued before a time: step 6 fits its baseline that way
 (`scripts/forecast_train.py`).
+
+## `backtest.json`
+
+The rates on the measures page, replayed over the official record (`docs/evaluation/README.md`, section 1), which
+`GET /v2/track-record/backtest` serves. Written by `scripts/backtest.py`; the committed file
+(`20261213-3bd5ac5b`) was built on the same build of the record as `base_rates.json` (a test holds the two to
+the same record):
+
+```
+uv run python scripts/backtest.py --record <the record's folder>
+```
+
+It counts nothing from news, so it needs only the record. Rebuild it whenever `base_rates.json` is rebuilt.
 
 ## `news_model.json`
 

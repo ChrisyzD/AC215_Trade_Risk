@@ -9,8 +9,10 @@ registry's rules read none. The page does not show them yet. Nothing is deployed
 
 - **The reader.** A model (gemini-3.8-flash, prompt `reading-v4`) read each official document once. Every value comes
   with the words it was read from, and a code check confirmed that the text contains the value.
-- **What is added.** Where the rules read no rate, country or date in a document, the model's values are added to
-  the measure. Where the rules read different values, the rules' values are the ones served.
+- **What is added.** Where the rules read no country or date in a document, the model's values are added to the
+  measure. Where the rules read different values, the rules' values are the ones served. A rate is added wherever
+  the rules do not hold it, whatever they read in that document (since 2026-12-12: the rules' rates took scope text
+  and background figures, [KNOWN_ISSUES.md](KNOWN_ISSUES.md)), and `review` never names rates.
 - **Display only.** These values are shown beside the record's own and marked "read by a model". Matching to a
   user's lanes, alerts, `next_date`, the news linker, forecasts and their settlement all ignore them, and the page
   must not use them to filter, sort, match or count either.

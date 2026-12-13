@@ -26,6 +26,7 @@ the bucket `dulcet-record-511903-t2-serving`:
 | `live/` | `processor-live`, after each 15-minute GDELT batch | `/v2/live`, `/v2/stories` |
 | `official/` (`measures.json`, `manifest.json`) | `official-live`, hourly | `/v2/official`, `/v2/measures` |
 | `forecasts/` | `forecast-live` | `/v2/track-record/news` |
+| `links/lines/` | `forecast-live`'s linking step, only where `API_LINKS_JOB=1` (off by default; `docs/official-verification/PLAN_LINKS.md`) | wherever a storyline is linked to a measure; absent or empty: the rule linker links |
 | `grouping/` (`CURRENT.json`, `revisions/`) | `events-tick`, the event pipeline (`vm.sh events`), hourly | the event cards of `/v2/stories`, `/v2/events/{id}/summary`, `/v2/live` (`grouping`) |
 
 Each API pod mounts the bucket read-only at `/serving` (Cloud Storage FUSE, metadata cached 10 s) and reloads the

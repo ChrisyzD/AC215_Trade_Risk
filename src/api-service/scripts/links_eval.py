@@ -3,6 +3,8 @@ measures each storyline about a US measure is about (step 2 of docs/official-ver
 
     uv run python scripts/links_eval.py [--set tune,dev|test|test2|all] [--threshold X] [--sweep] [--errors] [--strata]
     uv run python scripts/links_eval.py sample STORIES RECORD      # draw the second round's storylines (done once)
+    uv run python scripts/links_eval.py sample3 STORIES BEFORE AFTER DIFF    # the third round's reports (done once)
+    uv run python scripts/links_eval.py change                     # the third round: links before and after, once
     uv run python scripts/links_eval.py prepare WORKDIR            # a labelling round: the storylines not yet labelled
     uv run python scripts/links_eval.py prepare WORKDIR --revise   # ... or the labelled ones a new guideline may change
     uv run python scripts/links_eval.py ingest WORKDIR             # check the answers and write them to labels.jsonl
@@ -15,7 +17,10 @@ Claude Code subagents under GUIDELINE.md. A storyline's label is the union of it
 test are the first round, all read by now and so development data; dev2 and test2 are the second round (`sample`),
 drawn from the backfill's fitting weeks by what the linker did with each storyline, for the rule on links that name
 no law and no legal basis (PLAN_V2.md step 6). test2 is scored once the rule is fixed; its storylines carry the
-weight of their stratum, and the weighted figures estimate the whole pool.
+weight of their stratum, and the weighted figures estimate the whole pool. test3 is the third round (`sample3`,
+2026-12-12): every report whose links change when the record's duty rates are read by the tightened rule
+(docs/official-verification/KNOWN_ISSUES.md, issue 1), labelled against the record built with that rule and scored
+once over report links, before and after (`change`).
 
 Two readings, both at the storyline level, over (storyline, measure) pairs:
 - later: the linker run as of the storyline's last report plus 90 days (capped at the record's build time), against
@@ -36,10 +41,17 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from trade_risk_api import config
 from trade_risk_api.v2 import official
 
+# This script, and those that load it (links_explore, links_llm, verify_eval), measure the rule linker: official.link
+# must not read a store of answers a developer's .env points to (v2/link_store.py)
+config.LINKS_DIR = None
+
 EVAL = Path(__file__).resolve().parents[1] / "tests" / "eval" / "links"
-RECORDS = {"dev2": "measures_20261205.json.gz", "test2": "measures_20261205.json.gz"}     # others: measures.json.gz
+RECORDS = {"dev2": "measures_20261205.json.gz", "test2": "measures_20261205.json.gz",     # others: measures.json.gz
+           "test3": "measures_20261210_rates.json.gz"}
+BEFORE = {"test3": "measures_20261210.json.gz"}       # the same build before the change the third round measures
 NONE_REASONS = ("not_in_record", "not_yet_official", "no_specific_measure")
 BATCH_REPORTS = 90        # reports per labelling batch; a larger storyline is a batch of its own
 
@@ -473,7 +485,128 @@ def sample(stories: Path, record_path: Path) -> None:
         print(f"{set_}: {len(got)} storylines, {sum(len(s['reports']) for s in got)} reports")
 
 
+# --- the third round: what a change of the record does to the links (KNOWN_ISSUES.md, issue 1) -------------------------
+
+UNTIL3 = "2026-09-06"      # the backfill's last day. Step 6's test period (from 2026-08-03) was opened on 2026-12-09
+PART3 = 30                 # reports in one part of a storyline, as a labeller reads it
+
+
+def sample3(stories: Path, before: Path, after: Path, diff_dir: Path) -> None:
+    """Draw the third round's reports and add them to storylines.jsonl, with the two records they are scored against.
+
+    The change: the same build of the official record before and after a change of what its rules read (the duty
+    rates), the linker untouched. `scripts/links_diff.py` linked every backfilled report against both, each as of the
+    end of its own day, and wrote the links that go and come to `diff_dir`. The set is every report with a changed
+    link that no earlier set holds: a census, with no draw and no weights. The plan asked for whole storylines of at
+    most 100 reports; 259 of the 271 changed links sit in weekly storylines of 192 to 2,320 reports, so the unit is
+    the report. A labeller reads them in parts of at most PART3 reports of one weekly storyline (grouped as the
+    product groups its feed at the end of that Sunday), in time order, and is told nothing of what the linker did.
+    Run once, on 2026-12-12; the rows it wrote are the set."""
+    from datetime import date
+
+    from trade_risk_api.v2 import forecast, replay, storylines
+
+    changed = {x["report"] for name in ("links_gone.jsonl", "links_come.jsonl") for x in read(diff_dir / name)}
+    until = date.fromisoformat(UNTIL3)
+    rows = [r for r in forecast._jsonl(stories) if "meta" not in r and replay.day_of(r) <= until]
+    days = replay.by_day(rows)
+    have = read(EVAL / "storylines.jsonl")
+    if any(s["set"] == "test3" for s in have):
+        sys.exit("the third round's reports are already in storylines.jsonl")
+    labelled = {r["id"] for s in have for r in s["reports"]}
+    raw = {}
+    for name, path in ((BEFORE["test3"], before), (RECORDS["test3"], after)):
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rb") as fh:
+            raw[name] = fh.read()
+    a, b = (json.loads(x) for x in raw.values())
+    if [m["measure_id"] for m in a["measures"]] != [m["measure_id"] for m in b["measures"]] or a["as_of"] != b["as_of"]:
+        sys.exit("the two records are not the same build: other measures, or as of another time")
+    out, seen = [], set()
+    sunday = min(days) + timedelta(days=6 - min(days).weekday())
+    while sunday <= until:
+        lines = storylines.build(replay.feed(days, sunday, 7))
+        for i, evs in enumerate(lines.lines):
+            reps = sorted((m for j in evs for m in lines.events[j].members), key=lambda m: (str(m["crawl_time"]), m["id"]))
+            mine = [r for r in reps if r["id"] in changed and r["id"] not in labelled and r["id"] not in seen]
+            seen |= {r["id"] for r in mine}
+            sid = lines.summary(i)["id"]
+            for k in range(0, len(mine), PART3):
+                out.append({"storyline": f"{sid}~{k // PART3 + 1}", "dataset": f"backfill-week-{sunday:%Y%m%d}",
+                            "set": "test3", "of": sid, "of_reports": len(reps),
+                            "reports": [{f: r.get(f) for f in REPORT_FIELDS} for r in mine[k:k + PART3]]})
+        sunday += timedelta(days=7)
+    with (EVAL / "storylines.jsonl").open("a", encoding="utf-8") as fh:
+        for s in out:
+            fh.write(json.dumps(s, ensure_ascii=False, default=str) + "\n")
+    for name, data in raw.items():
+        with gzip.GzipFile(EVAL / name, "wb", mtime=0) as fh:        # the records as built, byte for byte
+            fh.write(data)
+    print(f"test3: {len(seen)} reports with a changed link in {len(out)} parts of {len({s['of'] for s in out})} weekly "
+          f"storylines; {len(changed & labelled)} more are in an earlier set and left out; "
+          f"{len(changed - labelled - seen)} not found in the stories")
+
+
+def change(set_: str = "test3", errors: bool = False) -> dict:
+    """The third round's score: the links of each labelled report under the record before the change and after it,
+    each as of the end of the report's own day (as links_diff.py counted them), against its label.
+
+    Over report links, before and after: right, wrong, missed, precision and recall. The links that changed: those
+    gone that the label does not hold (wrong ones removed) and that it holds (right ones removed), and the same for
+    those that came. The rule, fixed on 2026-12-12 before the labels were read: the change is served if right links
+    added plus wrong links removed exceed right links removed plus wrong links added, and precision does not fall."""
+    rows = [s for s in read(EVAL / "storylines.jsonl") if s["set"] == set_]
+    labelled = labels()
+    after, before = record(set_=set_), record(EVAL / BEFORE[set_])
+    n = Counter()
+    listed = []
+    for s in rows:
+        a = labelled.get(s["storyline"])
+        if a is None:
+            continue
+        unsure = set(a.get("unsure") or [])
+        for r in s["reports"]:
+            t = _t(r)
+            as_of = datetime(t.year, t.month, t.day, 23, 59, 59, tzinfo=t.tzinfo)
+            want = {m for m in a["reports"].get(r["id"]) or [] if visible(after, m, as_of)}
+            got = {name: {h.view.id for h in official.link_report(r, data, as_of)}
+                   for name, data in (("before", before), ("after", after))}
+            n["reports"] += 1
+            for name, g in got.items():
+                n[name, "tp"] += len(g & want)
+                n[name, "fp"] += len(g - want)
+                n[name, "fn"] += len(want - g)
+            for what, ms in (("gone", got["before"] - got["after"]), ("come", got["after"] - got["before"])):
+                for m in sorted(ms):
+                    right = m in want
+                    n[what, "right" if right else "wrong"] += 1
+                    n[what, "unsure"] += m in unsure
+                    listed.append({"report": r["id"], "title": r.get("title"), "measure": m, "link": what,
+                                   "label": "right" if right else "wrong", "unsure": m in unsure})
+    better = n["come", "right"] + n["gone", "wrong"]
+    worse = n["gone", "right"] + n["come", "wrong"]
+    out = {"set": set_, "reports": n["reports"],
+           **{name: {"links": n[name, "tp"] + n[name, "fp"], "right": n[name, "tp"], "wrong": n[name, "fp"],
+                     "missed": n[name, "fn"], **_prf(n[name, "tp"], n[name, "fp"], n[name, "fn"])}
+              for name in ("before", "after")},
+           "gone": {"wrong_removed": n["gone", "wrong"], "right_removed": n["gone", "right"], "unsure": n["gone", "unsure"]},
+           "come": {"right_added": n["come", "right"], "wrong_added": n["come", "wrong"], "unsure": n["come", "unsure"]},
+           "better": better, "worse": worse}
+    out["rule"] = {"1. right added plus wrong removed exceed right removed plus wrong added": better > worse,
+                   "2. precision does not fall": out["after"]["precision"] >= out["before"]["precision"]}
+    out["served"] = all(out["rule"].values())
+    if errors:
+        out["links"] = listed
+    return out
+
+
 def main() -> None:
+    if len(sys.argv) > 5 and sys.argv[1] == "sample3":
+        sample3(*(Path(x) for x in sys.argv[2:6]))
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "change":
+        print(json.dumps(change(errors="--errors" in sys.argv[2:]), indent=1, ensure_ascii=False))
+        return
     if len(sys.argv) > 2 and sys.argv[1] == "prepare":
         prepare(Path(sys.argv[2]), revise="--revise" in sys.argv[3:])
         return
@@ -487,7 +620,8 @@ def main() -> None:
         check_sheet()
         return
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--set", default="tune,dev", help="tune, dev, test, dev2, test2, several with commas, or all")
+    ap.add_argument("--set", default="tune,dev", help="tune, dev, test, dev2, test2, test3, several with commas, or "
+                    "all (test3 is scored by `change`; here it is read as storylines, against the record after)")
     ap.add_argument("--threshold", type=float, default=None, help="default: official.THRESHOLD")
     ap.add_argument("--sweep", action="store_true", help="precision, recall and F1 over thresholds 2 to 9")
     ap.add_argument("--errors", action="store_true")

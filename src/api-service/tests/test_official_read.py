@@ -132,6 +132,15 @@ def test_the_values_the_rules_did_not_read_are_shown_with_their_document_and_wor
     assert 98.9 not in {x["rate"] for x in r["rates"]} and r["review"] == ["dates"]
 
 
+def test_a_rate_the_model_read_is_shown_whatever_the_rules_read_and_is_never_marked_for_review():
+    # the registry adds a model's rate wherever the rules do not hold it, and keeps the difference in its own review
+    # list: the page's note ("the record's are shown") is true of countries and dates only
+    m = {**FENCE_AD, "read": {**FENCE_AD["read"], "review": FENCE_AD["read"]["review"] + [
+        {"field": "rates", "doc_id": FINAL["doc_id"], "rules": [99.99], "model": [129.7, 184.27]}]}}
+    r = shown(m)
+    assert [x["rate"] for x in r["rates"]] == [129.7, 184.27] and r["review"] == ["dates"]
+
+
 def test_the_dates_are_what_a_reader_plans_by_not_the_whole_list():
     dates = shown(FENCE_AD)["dates"]
     # still ahead (today's included), soonest first

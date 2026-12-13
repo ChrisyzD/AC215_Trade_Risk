@@ -2,3 +2,6 @@
 {"variant": "v1", "sets": ["test"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "at": "2026-12-06T04:47:03+00:00"}
 {"variant": "v1", "sets": ["test2"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "at": "2026-12-06T04:47:09+00:00"}
 {"variant": "v1", "sets": ["test2"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "at": "2026-12-06T04:51:25+00:00"}
+{"variant": "v1", "sets": ["test", "test2"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "what": "store replay of trade_risk_api.v2.links, paid: 130 calls (USD 0.91), runs at the reports' times only", "at": "2026-12-13T05:09:22+00:00"}
+{"variant": "v1", "sets": ["test", "test2"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "what": "store replay of trade_risk_api.v2.links, paid: 101 calls more (USD 0.77), a run also each time the record gains a measure", "at": "2026-12-13T05:15:34+00:00"}
+{"variant": "v1", "sets": ["test", "test2"], "model": "gemini-3.8-flash", "floor": 0.0, "top_k": 12, "what": "store replay of trade_risk_api.v2.links, from the cache (no call): the same figures", "at": "2026-12-13T05:16:16+00:00"}

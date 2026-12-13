@@ -136,8 +136,11 @@ def archive(tmp_path) -> Path:
                         source="ita", type="Notice", subtype=None, docket_ids=["A-570-198"]))
     a.fr_doc("ita", _fr("2025-08002", f"{fence}: Initiation of Countervailing Duty Investigation", "2025-05-01",
                         type="Notice", subtype=None, docket_ids=["C-570-199"]))
+    # the scope's make-up and a footnote's offset read like duty rates; no rule takes a case's rates
     a.fr_doc("ita", _fr("2026-05001", f"{fence}: Final Affirmative Determination of Sales at Less Than Fair Value",
-                        "2026-03-20", type="Notice", subtype=None, docket_ids=["A-570-198"]))
+                        "2026-03-20", type="Notice", subtype=None, docket_ids=["A-570-198"]),
+             "Scope of the antidumping duty investigation: panels with a 38 percent ad valorem equivalent zinc "
+             "coating. The cash deposit rate is offset by an export subsidy rate of duty of 10.54 percent.")
     a.fr_doc("ita", _fr("2026-09001", f"{fence}: Antidumping Duty Order and Countervailing Duty Order", "2026-05-13",
                         type="Notice", subtype=None, docket_ids=["A-570-198, C-570-199"]))
     a.fr_doc("itc", _fr("2026-07001", "Temporary Steel Fencing From China; Determinations", "2026-04-15", type="Notice",
@@ -387,6 +390,12 @@ def test_adcvd_cases(archive):
     titles = [e["title"] for e in ad["timeline"]]
     assert "ITC final vote: affirmative" in titles and "Temporary Steel Fencing From China; Determinations" in titles
     assert "adcvd-a-570-909" not in ms                                       # reviews are not investigations
+    # no rate by rule on a case, whatever its notices' words (KNOWN_ISSUES.md, issue 1): the margins are a model's
+    for m in (ad, cvd):
+        assert m["rates"] == [] and m["rates_shared"] == [] and not any(e.get("rates") for e in m["timeline"])
+    docs = pd.read_parquet(archive / f"as-of-{DEC1:%Y%m%dT%H%M}" / "documents.parquet").set_index("doc_id")
+    assert docs.loc["fr:2026-05001", "instrument"] == "adcvd" and docs.loc["fr:2026-05001", "rates"].tolist() == []
+    assert documents.no_case_rates({"rates": [25.0], "rate_spans": ["a 25 percent tariff"]}, "s232")["rates"] == [25.0]
 
 
 def test_out_dir_refuses_the_sealed_folder(tmp_path, monkeypatch):
@@ -608,3 +617,168 @@ def test_an_alias_names_one_measure_only(tmp_path, releases):
     ids = set(ms)
     aliases = [a for m in ms.values() for a in m["aliases"]]
     assert len(aliases) == len(set(aliases)) and not ids & set(aliases)
+
+
+# ---------------------------------------------------------------- one investigation, several countries' cases
+
+GADGETS = "Gadgets"
+
+
+def _gadgets(tmp_path) -> Path:
+    """One USITC investigation of four cases that end four ways (as silicon metal did in 2026): an order on Laos in
+    April, on Australia in August, Thailand's imports negligible, Norway ended by Commerce's negative final. And a
+    case of its own (Canada) between Commerce's final and the Commission's vote."""
+    a = Archive(tmp_path)
+
+    def ita(dn, country, action, day, case):
+        a.fr_doc("ita", _notice(dn, f"{GADGETS} From {country}: {action}", day, docket_ids=[case]))
+
+    fair = "Determination of Sales at Less Than Fair Value"
+    for i, (country, case) in enumerate((("Laos", "A-553-900"), ("Australia", "A-602-900"), ("Norway", "A-403-900"))):
+        ita(f"2025-0900{i}", country, "Initiation of Less-Than-Fair-Value Investigation", "2025-05-21", case)
+    ita("2025-09003", "Thailand", "Initiation of Countervailing Duty Investigation", "2025-05-21", "C-549-900")
+    ita("2026-02000", "Laos", f"Final Affirmative {fair}", "2026-02-10", "A-553-900")
+    ita("2026-04000", "Laos", "Antidumping Duty Order", "2026-04-16", "A-553-900")
+    ita("2026-06000", "Australia", f"Final Affirmative {fair} and Final Negative Determination of Critical Circumstances",
+        "2026-06-22", "A-602-900")
+    ita("2026-06001", "Thailand", "Final Affirmative Countervailing Duty Determination", "2026-06-22", "C-549-900")
+    ita("2026-06002", "Norway", f"Final Negative {fair}", "2026-06-22", "A-403-900")
+    ita("2026-08000", "Australia", "Antidumping Duty Order", "2026-08-21", "A-602-900")
+    a.fr_doc("itc", _notice("2026-07000", f"{GADGETS} From Norway; Termination of Investigation", "2026-07-06"),
+             "Investigation No. 731-TA-1903 (Final)] Gadgets From Norway; Termination of Investigation ... Accordingly, "
+             "the antidumping duty investigation concerning gadgets from Norway (Investigation No. 731-TA-1903 (Final)) "
+             "is terminated.")
+    # the Commission's joint notice, printed after its determination: affirmative for one country, negligible for another
+    a.fr_doc("itc", _notice("2026-08100", f"{GADGETS} From Australia and Thailand", "2026-08-19"),
+             "[Investigation Nos. 701-TA-900 and 731-TA-1901 (Final)] Gadgets From Australia and Thailand Determinations "
+             "On the basis of the record developed in the subject investigations, the Commission determines that an "
+             "industry in the United States is materially injured by reason of imports of gadgets from Australia. The "
+             "Commission further finds that imports of gadgets from Thailand are negligible. Background ...")
+    subs = [("731-1900", "Laos", "AD", ["Affirmative"]), ("731-1901", "Australia", "AD", ["Affirmative"]),
+            ("701-900", "Thailand", "CVD", ["Negligible"]), ("731-1903", "Norway", "AD", [])]
+
+    def sub(phase, final=True):
+        return [{"number": n, "country": c, "category": k, "phase": phase,
+                 "determinations": d if final else ["Affirmative"], "votes": d if final else ["Affirmative"]}
+                for n, c, k, d in subs]
+
+    base = {"case_id": 9200, "number": "701-TA-900", "type": "Import Injury", "categories": ["AD", "CVD"],
+            "countries": ["Australia", "Laos", "Norway", "Thailand"], "topic": GADGETS, "hts": []}
+    doohickeys = {"case_id": 9300, "number": "731-TA-1950", "type": "Import Injury", "categories": ["AD"],
+                  "countries": ["Canada"], "topic": "Doohickeys", "hts": [], "orders": [], "investigation_id": 9301,
+                  "phase": "Final", "status": "Active", "title": "Doohickeys from Canada (Final)",
+                  "subs": [{"number": "731-1950", "country": "Canada", "category": "AD", "phase": "Final",
+                            "determinations": [], "votes": []}],
+                  "dates": {"Start Date": "2026-05-18", "Commerce Preliminary AD Determination Date": "2026-05-18",
+                            "Commerce Final AD Determination Date": "2026-11-16", "Vote Date": "2026-12-18"}}
+    a.usitc([{**base, "investigation_id": 9201, "phase": "Preliminary", "status": "Completed", "orders": [],
+              "title": "Gadgets (Preliminary)", "subs": sub("Preliminary", final=False),
+              "dates": {"Start Date": "2025-04-24", "Vote Date": "2025-06-06"}},
+             # no vote date in the file, as in most finished final-phase records of 2026; USITC's dashes in a case number
+             {**base, "investigation_id": 9202, "phase": "Final", "status": "Completed", "title": "Gadgets (Final)",
+              "subs": sub("Final"), "dates": {"Start Date": "2025-09-25", "Investigation End Date": "2026-08-14"},
+              "orders": [{"case": "A-553-900", "number": "731-1900", "order_date": "2026-04-16"},
+                         {"case": "A–602– 900", "number": "731-1901", "order_date": "2026-08-21"}]},
+             doohickeys])
+    a.fr_doc("ita", _notice("2026-11500", "Doohickeys From Canada: Initiation of Less-Than-Fair-Value Investigation",
+                            "2026-01-05", docket_ids=["A-122-900"]))
+    a.fr_doc("ita", _notice("2026-22500", f"Doohickeys From Canada: Final Affirmative {fair}", "2026-11-20",
+                            docket_ids=["A-122-900"]))
+    a.save()
+    return tmp_path
+
+
+def test_each_case_of_an_investigation_reads_its_own_order_and_outcome(tmp_path):
+    ms = _built(_gadgets(tmp_path))
+    laos, australia = ms["adcvd-a-553-900"], ms["adcvd-a-602-900"]
+    thailand, norway = ms["adcvd-c-549-900"], ms["adcvd-a-403-900"]
+    # an order is one case's: Australia's duties start in August, not with the order on Laos four months earlier
+    assert (laos["stage"], laos["effective_at"][:10]) == ("in_force", "2026-04-16")
+    assert (australia["stage"], australia["effective_at"][:10]) == ("in_force", "2026-08-21")
+    assert [x["effective_at"][:10] for x in australia["schedule"] if x["effective_at"]] == ["2026-08-21"]
+    orders = [e["title"] for e in australia["timeline"] if e["source"] == "usitc" and e["stage"] == "in_force"]
+    assert orders == ["Commerce order A-602-900"]                    # read through USITC's dashes ('A–602– 900')
+    # 'Final Negative Determination of Critical Circumstances' did not end it on the way
+    assert (australia["status"], australia["passed_at"][:10]) == ("active", "2026-06-22")
+    # negligible imports end one country's case, on the day the investigation ended: the Commission's joint notice,
+    # printed after it and affirmative for Australia, does not bring it back
+    assert (thailand["stage"], thailand["status"], thailand["effective_at"]) == ("passed", "ended", None)
+    assert thailand["ended_at"][:10] == "2026-08-14"
+    assert "ITC final determination: negligible" in [e["title"] for e in thailand["timeline"]]
+    assert "ITC final determination: negligible" not in [e["title"] for e in australia["timeline"]]
+    assert "fr:2026-08100" in thailand["doc_ids"]
+    # a case ends at its first ending: Commerce's negative final, not the Commission's termination two weeks later
+    assert (norway["stage"], norway["status"], norway["ended_at"][:10]) == ("proposal", "ended", "2026-06-22")
+    assert "fr:2026-07000" in norway["doc_ids"]                      # found by a header printed without its bracket
+
+
+def test_each_case_point_in_time(tmp_path):
+    arch = _gadgets(tmp_path)
+    may = _built(arch, datetime(2026, 5, 15, tzinfo=UTC))
+    assert may["adcvd-a-553-900"]["stage"] == "in_force"
+    assert (may["adcvd-a-602-900"]["stage"], may["adcvd-a-602-900"]["effective_at"]) == ("proposal", None)
+    july = _built(arch, datetime(2026, 7, 1, tzinfo=UTC))
+    assert (july["adcvd-a-602-900"]["stage"], july["adcvd-a-602-900"]["effective_at"]) == ("passed", None)
+    assert (july["adcvd-c-549-900"]["stage"], july["adcvd-c-549-900"]["status"]) == ("passed", "active")
+    assert july["adcvd-a-403-900"]["status"] == "ended"
+
+
+def test_a_usitc_record_is_dated_by_its_steps_not_by_its_first_one(tmp_path):
+    """Fresh mushrooms from Canada, December 2026: the final-phase record opens with Commerce's preliminary
+    determination in May, and the case was shown as decided since May."""
+    canada = _built(_gadgets(tmp_path))["adcvd-a-122-900"]
+    assert (canada["stage"], canada["passed_at"][:10]) == ("passed", "2026-11-16")
+    assert (canada["next_date"][:10], canada["next_date_kind"]) == ("2026-12-18", "itc_vote")
+
+
+def test_usitc_steps_say_whose_they_are():
+    rec = {"phase": "Final", "status": "Completed", "dates": {"Vote Date": "2026-03-23"},
+           "subs": [{"number": "701-748", "determinations": ["Affirmative"], "votes": ["Affirmative"]},
+                    {"number": "731-1727", "determinations": ["Negligible"], "votes": ["Negligible"]},
+                    {"number": "731-1728", "determinations": [], "votes": []}],
+           "orders": [{"case": "[C-570-189", "number": "701-748", "order_date": "2026-04-06"}]}
+    assert documents.ids_events(rec) == [
+        {"date": "2026-03-23", "stage": "passed", "what": "ITC final vote: affirmative", "inv": "701-TA-748"},
+        {"date": "2026-03-23", "stage": "ended", "what": "ITC final vote: negligible", "inv": "731-TA-1727"},
+        {"date": "2026-04-06", "stage": "in_force", "what": "Commerce order C-570-189", "case": "C-570-189",
+         "inv": "701-TA-748"}]
+    # one outcome for all: the whole record's step, as before; a split vote with an affirmative finding is not an ending
+    same = {**rec, "orders": [], "subs": [{"number": "701-764", "determinations": ["Affirmative", "Negligible"],
+                                           "votes": ["Split"]}] * 2}
+    assert documents.ids_events(same) == [
+        {"date": "2026-03-23", "stage": "passed", "what": "ITC final vote: affirmative, negligible"}]
+    # no vote date in a finished record: a negative outcome is dated by the determination, else by the record's end
+    done = {"phase": "Final", "status": "Completed", "orders": [], "dates": {"Investigation End Date": "2025-02-18"},
+            "subs": [{"number": "701-703", "determinations": ["Negative"], "votes": ["Negative"]},
+                     {"number": "731-1662", "determinations": [], "votes": ["Negative"]}]}
+    assert documents.ids_events(done) == [
+        {"date": "2025-02-18", "stage": "ended", "what": "ITC final determination: negative"}]
+    assert documents.ids_events({**done, "status": "Active"}) == []
+    assert documents.order_case("A–475– 845") == "A-475-845" and documents.order_case(None) is None
+
+
+def test_a_start_counted_from_the_signing_through_the_build(tmp_path):
+    """The duties on Brazil (signed July 30, 2025, in force August 6): '7 days after the date of this order'. The
+    White House post is counted from the day its text closes with, else from the day in Washington it went up; the
+    Federal Register copy from its signing date."""
+    a = Archive(tmp_path)
+    order = ("By the authority vested in me by the Constitution and the laws of the United States of America, including "
+             "the International Emergency Economic Powers Act (50 U.S.C. 1701 et seq.), it is hereby ordered: articles "
+             "of Brazil shall be subject to an additional 40 percent ad valorem rate of duty. This rate of duty shall be "
+             "effective with respect to goods entered for consumption on or after 12:01 a.m. eastern daylight time 7 "
+             "days after the date of this order.")
+    title = "Addressing Threats to the United States by the Government of Brazil"
+    a.white_house("addressing-threats-brazil", title, "2025-07-31T01:10:00+00:00", order, category="Executive Orders")
+    a.fr_doc("president", _fr("2025-14896", title, "2025-08-05", subtype="Executive Order", signing_date="2025-07-30",
+                              executive_order_number="14323"), order)
+    a.save()
+    posted = documents.wh_rows(a.raw)[0]
+    assert [(e["at"], e["counted_from"]) for e in posted["effective_times"]] == [("2025-08-06T04:01:00+00:00", "2025-07-30")]
+    printed = next(r for r in documents.fr_rows(a.raw) if r["number"] == "2025-14896")
+    assert [(e["at"], e["counted_from"]) for e in printed["effective_times"]] == [("2025-08-06T04:01:00+00:00", "2025-07-30")]
+    m, = _built(tmp_path).values()
+    assert (m["instrument"], m["stage"], m["effective_at"]) == ("ieepa", "in_force", "2025-08-06T04:01:00+00:00")
+    assert documents.posted_day("2025-12-02T03:30:00+00:00").isoformat() == "2025-12-01"      # 10:30 p.m. EST
+    # an agency's notice is not counted from anything: only a signed presidential document says 'this order'
+    notice = documents.fr_row("ustr", _notice("2025-20000", "Notice of Action", "2025-08-05"), order, None)
+    assert notice["effective_times"] == []

@@ -4,15 +4,22 @@ import { Link, useLocation } from "react-router-dom";
 import { api } from "../api";
 import { CalibrationPlot, CalibrationTable, useTableToggle } from "../components/charts";
 import { Info } from "../components/Info";
+import { RatesBacktest } from "../components/RatesBacktest";
 import { Loading, Problem } from "../components/Shell";
 import { fmt, pct } from "../format";
 import { useApp, useAsync } from "../state";
 import type { Calibration } from "../types";
 
-/** The duty cases' backtest. The forecasts on the news had their record above it until PLAN_V2's step 1; that section
- *  is kept, unmounted, in components/NewsTrackRecord.tsx. */
+/** The rates on the measures page, replayed over the official record (components/RatesBacktest.tsx), then the duty
+ *  cases' backtest. The forecasts on the news had their record here until PLAN_V2's step 1; that section is kept,
+ *  unmounted, in components/NewsTrackRecord.tsx. */
 export function TrackRecordPage() {
-  return <DutyTrackRecord />;
+  return (
+    <>
+      <RatesBacktest />
+      <DutyTrackRecord />
+    </>
+  );
 }
 
 /** Where a skeptical manager lands: settled warnings, calibration, a baseline, honest notes. */
@@ -27,13 +34,13 @@ function DutyTrackRecord() {
   const head = (
     <div className="stack" style={{ gap: 8, paddingTop: 16 }}>
       <div className="eyebrow">Track record · duty cases, backtest · as of {fmt(asOf)}</div>
-      <h1 className="h1">US anti-dumping and countervailing duty cases, 2020 to 2024.</h1>
+      <h2 className="h1">US anti-dumping and countervailing duty cases, 2020 to 2024.</h2>
       <p className="lede">
         Every forecast below was made for a Monday by a model that had not seen that year, and counts once its 8 weeks
         have passed.
         <Info label="What this record does not cover">
           The rates on your measures page do not come from this model: they are counts of past measures in the official
-          record since 2025, and how they turn out is not shown here yet.
+          record since 2025, and how they turned out is the replay above.
         </Info>
       </p>
     </div>

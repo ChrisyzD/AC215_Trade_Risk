@@ -1,5 +1,5 @@
 """Your measures (step 2 of docs/official-verification/PLAN_V2.md): the official US measures that concern a user's
-goods, whether or not any news is about them, each with the storylines linked to it; and the user's news that no
+goods, whether or not any news is about them, each with the news linked to it; and the user's news that no
 official document stands behind. `POST /v2/official` serves it; the first page starts from it.
 
 **Which measures.** A measure of the official record (official.py) concerns a user when one of their lanes meets it
@@ -27,12 +27,19 @@ next date leads it, and the row carries every case's countries, documents, lanes
 **Two groups.** In process (proposed or decided, not in force): the nearest next official date first, then the most
 recently changed. In force: the most recently changed first. "Changed" is the time of the measure's newest document.
 
-**The news under a measure.** Every storyline in the feed that official.link ties to it (the same linker the cards
-use, over the storyline's reports), the most reported first, each with its newest reports.
+**The news under a measure.** The news is in the unit the news page's cards are in (`unit`): an event of the event
+pipeline (v2/storylines.py; what a card reads of it, its primary members), or a storyline while no event grouping is
+served. A row under a measure is one such group with a report that official.link ties to the measure (the linker
+the cards use), and it is told by those reports alone: how many of the group's reports link, from how many sources,
+the newest of them. The group's other reports are counted beside (`group_reports`) and never listed here: a group is
+about what its reports share, which is not always the measure (on 2026-12-13 one storyline of 1,475 reports held a
+report on each of 26 measures; tests/eval/links/README.md, the last section). The row's `storyline` is the card's id,
+so the page hangs the card under the measure. Rows with the most linked reports first.
 
-**Unconfirmed news.** The user's storylines about a US measure (stories.shortlist, as the news page reads them) that
-link to no measure, on the thread the card shows. Their order is the news model's (news_model.py, Q1's weights at the
-90-day window, fitted on the weeks before the sealed test period): a storyline whose reports state a duty rate or
+**Unconfirmed news.** The user's news about a US measure (stories.shortlist, as the news page reads it: the same
+cards) that links to no measure; for a storyline, on the thread the card shows. Their order is the news model's
+(news_model.py, Q1's weights at the
+90-day window, fitted on the weeks before the sealed test period): one whose reports state a duty rate or
 have reached a formal proposal comes first, then the higher score. The score orders the list and is never returned.
 Without a model file (`API_NEWS_MODEL`, seed/news_model.json) the two signals and the newest report order it.
 
@@ -58,13 +65,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from trade_risk_api import config
-from trade_risk_api.v2 import forecast, landed, matching, news_model, official, stories
+from trade_risk_api.v2 import forecast, landed, link_store, matching, news_model, official, stories
 
 GOODS_RANK = {"hs4": 0, "hs4_shared": 1, "words": 2, "unstated": 3}
 WORD_BASES = official.NAMED_GOODS        # s232, s201, adcvd: the legal bases whose product may be matched in words
 DOCS = 6                 # documents listed on a row of several cases, as View.public lists them for one
-LATEST = 3               # reports listed under a storyline
-LINES = 5                # storylines listed under a measure; the rest are counted
+LATEST = 3               # reports listed in a row of news under a measure
+LINES = 5                # rows of news listed under a measure; the rest are counted
 HEADINGS = 12            # HS headings of a measure's own list that are returned; the rest are counted
 SCORE_WINDOW = 90        # days: the window of Q1 the reported-only list is ordered at
 
@@ -156,28 +163,64 @@ def _report(r: dict) -> dict:
             "crawl_time": str(r["crawl_time"])}
 
 
-def _reports(st: stories.Stories, li: int) -> list[dict]:
+def _by_time(reps: Iterable[dict]) -> list[dict]:
+    return sorted(reps, key=lambda m: str(m["crawl_time"]))
+
+
+def unit(st: stories.Stories) -> str:
+    """What a card of the news page is for this feed (stories.for_user decides the same way): an event, or a storyline
+    while no event grouping is served."""
+    return "storyline" if stories.UNIT == "event" and st.lines.grouping.get("method") == "none" else stories.UNIT
+
+
+@dataclass(frozen=True)
+class Group:
+    """What a card is about: an event (its primary members: the reports whose main development it is, which is what
+    the card reads its facts and its official links from) or a storyline."""
+
+    id: str                  # the card's id
+    reports: tuple[dict, ...]      # in the order they were seen
+    size: int                # every report of the event or storyline
+
+    def __hash__(self) -> int:
+        return hash(self.id)
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, Group) and other.id == self.id
+
+
+def groups(st: stories.Stories) -> list[Group]:
+    """The feed in the cards' unit, each report in one group."""
     L = st.lines
-    return sorted((m for e in L.lines[li] for m in L.events[e].members), key=lambda m: str(m["crawl_time"]))
+    if unit(st) == "event":      # an event no report is mainly about has no card of its own
+        return [Group(e.id, tuple(_by_time(e.primary)), len(e.all_members)) for e in L.events if e.primary_ids]
+    out = []
+    for li, evs in enumerate(L.lines):
+        reps = _by_time(m for e in evs for m in L.events[e].members)
+        out.append(Group(L.summary(li)["id"], tuple(reps), len(reps)))
+    return out
 
 
-_ABOUT: dict[tuple, dict[str, list[int]]] = {}
+Linked = list[tuple[Group, list[dict]]]      # a measure's news: each group with the reports of it that link, oldest first
+_ABOUT: dict[tuple, dict[str, Linked]] = {}
 _LOCK = threading.Lock()
 
 
-def about(st: stories.Stories, data: dict, as_of: datetime) -> dict[str, list[int]]:
-    """Measure id -> the storylines in the feed linked to it (official.link over each storyline's reports), kept for
-    the feed and the record it was computed on: every user's page asks for the same map."""
-    key = (id(st), len(st.rows), data.get("built_at"), as_of.isoformat())
+def about(st: stories.Stories, data: dict, as_of: datetime) -> dict[str, Linked]:
+    """Measure id -> the groups in the feed with a report linked to it, each with those reports (official.link over
+    the group's reports); kept for the feed and the record it was computed on: every user's page asks for the same
+    map."""
+    key = (id(st), len(st.rows), id(st.lines), unit(st), data.get("built_at"), as_of.isoformat(),
+           link_store.STORE.signature())
     with _LOCK:
         if key in _ABOUT:
             return _ABOUT[key]
-    out: dict[str, list[int]] = {}
-    for li in range(len(st.lines.lines)):
-        reps = _reports(st, li)
-        if any(official.about_us(r) for r in reps):
-            for k in official.link(reps, data, as_of):
-                out.setdefault(k.measure_id, []).append(li)
+    out: dict[str, Linked] = {}
+    for g in groups(st):
+        if any(official.about_us(r) for r in g.reports):
+            for k in official.link(list(g.reports), data, as_of):
+                ids = set(k.reports)
+                out.setdefault(k.measure_id, []).append((g, [r for r in g.reports if r["id"] in ids]))
     with _LOCK:
         if len(_ABOUT) >= 4:
             _ABOUT.clear()
@@ -185,14 +228,25 @@ def about(st: stories.Stories, data: dict, as_of: datetime) -> dict[str, list[in
     return out
 
 
-def _line(st: stories.Stories, li: int) -> dict:
-    """A storyline under a measure: what it is called, how much is written, and its newest reports."""
-    reps = _reports(st, li)
+def _line(g: Group, reps: list[dict]) -> dict:
+    """A row of news under a measure: the reports of one group that link to it (what they are about, how many, the
+    newest), and how many reports the group holds in all."""
     us = [r for r in reps if official.about_us(r)] or reps
-    return {"storyline": st.lines.summary(li)["id"], "title": stories.topic(us) or reps[-1].get("title"),
-            "reports": len(reps), "sources_n": len({r.get("source") for r in reps}),
+    return {"storyline": g.id, "title": stories.topic(us) or reps[-1].get("title"),
+            "reports": len(reps), "sources_n": len({r.get("source") for r in reps}), "group_reports": g.size,
             "first_seen": str(reps[0]["crawl_time"]), "last_seen": str(reps[-1]["crawl_time"]),
             "latest": [_report(r) for r in reversed(reps[-LATEST:])]}
+
+
+def news_under(linked: dict[str, Linked], ids: Iterable[str]) -> list[dict]:
+    """The rows of news under the measures `ids` (one measure, or the cases of a row): a group linked to several of
+    them is one row with every report that links to any; the most linked reports first."""
+    by: dict[Group, dict[str, dict]] = {}
+    for mid in ids:
+        for g, reps in linked.get(mid, []):
+            by.setdefault(g, {}).update((r["id"], r) for r in reps)
+    return sorted((_line(g, _by_time(reps.values())) for g, reps in by.items()),
+                  key=lambda x: (-x["reports"], x["storyline"]))
 
 
 def measure_item(v: official.View, ms: list[Match], lines: list[dict]) -> dict:
@@ -246,13 +300,12 @@ def rows(found: list[Found]) -> list[list[Found]]:
 def row_item(row: list[Found], lines_of) -> dict:
     """A row of the page: one measure (measure_item), or the cases on one product as one item. The first case leads:
     the item is that case's, with every case's countries, lanes, documents, headings, rates and news, and `cases`
-    saying where each stands. `lines_of(view)` gives a measure's storylines."""
+    saying where each stands. `lines_of(views)` gives the rows of news under those measures."""
     lead, ms0 = row[0]
     if len(row) == 1:
-        return {**measure_item(lead, ms0, lines_of(lead)), "cases": None}
+        return {**measure_item(lead, ms0, lines_of([lead])), "cases": None}
     ms = closest(m for _, found in row for m in found)
-    lines = {x["storyline"]: x for v, _ in row for x in lines_of(v)}
-    item = measure_item(lead, ms, sorted(lines.values(), key=lambda x: (-x["reports"], x["storyline"])))
+    item = measure_item(lead, ms, lines_of([v for v, _ in row]))
     docs: dict = {}
     for v, _ in row:
         for t, d in zip(v.times, v.docs, strict=True):
@@ -317,16 +370,24 @@ def signals(us: list[dict], as_of: datetime, model: news_model.Model | None) -> 
 
 def unconfirmed(st: stories.Stories, data: dict, p: matching.Profile, as_of: datetime, k: int,
                 model: news_model.Model | None) -> list[dict]:
-    """The user's storylines about a US measure that no official measure is linked to, in the order the page lists
-    them (module docstring)."""
-    out = []
-    for s, h, li in stories.shortlist(p, st, k):
-        reps = sorted(stories.thread_of(st, li, s["id"]), key=lambda m: str(m["crawl_time"]))
+    """The user's news about a US measure that no official measure is linked to, in the order the page lists it
+    (module docstring). In the cards' unit and from the cards' own shortlists, so each row is a card of the page: by
+    event, the events and the stories no event holds (the page's "other relevant news")."""
+    L, out = st.lines, []
+    if unit(st) == "event":
+        cands = [(s, h, L.events[ei].id, L.events[ei].primary or L.events[ei].all_members)
+                 for pool, n in (("events", k), ("other", max(1, k // stories.OTHER_SHARE)))
+                 for s, h, ei in stories.shortlist(p, st, n, "event", pool)]
+    else:
+        cands = [(s, h, L.summary(li)["id"], stories.thread_of(st, li, s["id"]))
+                 for s, h, li in stories.shortlist(p, st, k)]
+    for _, h, gid, members in cands:
+        reps = _by_time(members)
         us = [r for r in reps if official.about_us(r) and official.ts(r["crawl_time"]) <= as_of]
         if not us or official.link(reps, data, as_of):
             continue
         flags, score = signals(us, as_of, model)
-        out.append(({"storyline": st.lines.summary(li)["id"], "title": stories.topic(us) or reps[-1].get("title"),
+        out.append(({"storyline": gid, "title": stories.topic(us) or reps[-1].get("title"),
                      "reports": len(reps), "sources_n": len({r.get("source") for r in reps}),
                      "first_seen": str(reps[0]["crawl_time"]), "last_seen": str(reps[-1]["crawl_time"]),
                      "signals": flags, "match": h.public(), "latest": [_report(r) for r in reversed(reps[-LATEST:])]},
@@ -367,8 +428,8 @@ def for_user(st: stories.Stories, data: dict | None, p: matching.Profile, limit:
     linked = about(st, data, now) if st.rows else {}
     process, force = listed(data, p, now)
 
-    def lines_of(v: official.View) -> list[dict]:
-        return sorted((_line(st, li) for li in linked.get(v.id, [])), key=lambda x: (-x["reports"], x["storyline"]))
+    def lines_of(views: list[official.View]) -> list[dict]:
+        return news_under(linked, [v.id for v in views])
 
     def group(found: list[Found]) -> dict:
         # a row stands where its first case does: the measures are in the group's order already

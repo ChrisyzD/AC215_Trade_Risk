@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { country, fmt, joinNames, plural, stamp, topicText } from "../format";
+import { country, fmt, joinNames, plural, someNames, stamp, topicText } from "../format";
 import type { MeasureCase, MeasureMatch, MeasureStoryline, UserMeasure, UserMeasures } from "../types";
 import { Head, Info } from "./Info";
 import { dueText, dueWord, firstRated, LandedFull, ModelValues, NextQuestions, nextText, nextWord, passedText, passedWord, q2Text } from "./record";
@@ -99,9 +99,13 @@ function rowStanding(m: UserMeasure): string {
   return cs.every((c) => c.passed_at === cs[0].passed_at && c.effective_at === cs[0].effective_at) ? brief({ ...cs[0], next_date: m.next_date }) : STEP[steps[0]];
 }
 
-function where(m: UserMeasure): string {
+/** On whom a measure falls. A long list (an investigation of 60 economies) leads with the countries of the reader's
+ *  own lanes and counts the rest. */
+export function where(m: Pick<UserMeasure, "countries" | "all_partners" | "match" | "also">, most = 6): string {
   if (m.all_partners) return "All trading partners";
-  return joinNames(m.countries.map(country)) || "Countries not stated";
+  const yours = new Set([m.match, ...m.also].flatMap((x) => [x.lane.origin, x.lane.dest]));
+  const lead = m.countries.filter((c) => yours.has(c));
+  return someNames([...lead, ...m.countries.filter((c) => !yours.has(c))].map(country), most) || "Countries not stated";
 }
 
 /** `how` is the whole account of the match, for the measure's own view; `caveat` the few words a row keeps when the
@@ -245,7 +249,7 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
         <Head label="How we know it is in force" info={evidence}>Where it stands, from its documents</Head>
         <dl className="kv">
           <dt>Legal basis</dt><dd>{m.instrument_label}</dd>
-          <dt>Applies to</dt><dd>{where(m)}</dd>
+          <dt>Applies to</dt><dd title={m.countries.length > 6 ? joinNames(m.countries.map(country)) : undefined}>{where(m)}</dd>
           {next && <><dt>Next official date</dt><dd>{next}</dd></>}
           {due && <><dt>Notice awaited</dt><dd>{due}</dd></>}
           {gone && <><dt>Date passed</dt><dd>{gone}</dd></>}
@@ -289,7 +293,7 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
       </section>
       <section role="group" aria-label="News about it">
         <Head label="How reports are linked to a measure" info={m.storylines.length > 0
-          ? "Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Check the documents before you act." : undefined}>
+          ? "Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Only the reports that are linked are counted and listed. Check the documents before you act." : undefined}>
           News about it
         </Head>
         {m.storylines.length === 0 && <p className="muted">No report we hold is about this measure.</p>}
@@ -297,7 +301,9 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
           <div key={sl.storyline} className="m-story">
             <p>
               <span className="semibold">{topicText(sl.title)}</span>{" "}
-              <span className="muted">· {sl.reports.toLocaleString()} {plural(sl.reports, "report")} from {sl.sources_n} {plural(sl.sources_n, "source")}, latest {fmt(sl.last_seen.replace(" ", "T"))}</span>
+              <span className="muted">· {sl.reports.toLocaleString()} {plural(sl.reports, "report")} from {sl.sources_n} {plural(sl.sources_n, "source")}, latest {fmt(sl.last_seen.replace(" ", "T"))}
+                {/* the event (or storyline) they belong to holds more than the reports that link to this measure */}
+                {(sl.group_reports ?? 0) > sl.reports && ` · part of a story of ${sl.group_reports!.toLocaleString()} reports`}</span>
             </p>
             <ul className="reports">
               {sl.latest.map((r) => (

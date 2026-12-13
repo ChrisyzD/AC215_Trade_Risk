@@ -112,6 +112,11 @@ export function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+/** The first few names, then a count of the rest: "Canada, Mexico, China, Japan, South Korea and 2 more". */
+export function someNames(names: string[], most = 5): string {
+  return names.length <= most ? joinNames(names) : `${names.slice(0, most).join(", ")} and ${names.length - most} more`;
+}
+
 const REGION = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 const COUNTRY: Record<string, string> = { US: "the US", EU: "the EU", GB: "the UK", AE: "the UAE", KR: "South Korea", RU: "Russia", IR: "Iran" };
 

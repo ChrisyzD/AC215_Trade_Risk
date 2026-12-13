@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { measureStanding, meets, middle } from "../src/components/Measures";
+import { measureStanding, meets, middle, where } from "../src/components/Measures";
 import type { MatchingProfile, Profile, UserMeasure } from "../src/types";
 import brief from "./fixtures/brief-2023-09-04.json";
 import user0927 from "./fixtures/official-user-2026-09-27.json";
@@ -39,7 +39,7 @@ const DECIDED: UserMeasure = {
   n_documents: 2, as_of: "2026-09-27T23:45:00+00:00", product: "", rates: [50], headings: ["8703", "8708"], n_headings: 2, n_headings_shared: 0,
   changed_at: "2026-09-11T15:15:11+00:00", cbp: null, match: { goods: "hs4", headings: ["8708"], lane: lane("CA") }, also: [], cases: null,
   storylines: [{
-    storyline: "sl-o1", title: "Section 338 tariffs and import restrictions ({US})", reports: 16, sources_n: 12,
+    storyline: "sl-o1", title: "Section 338 tariffs and import restrictions ({US})", reports: 16, sources_n: 12, group_reports: 82,
     first_seen: "2026-09-26 00:15:00+00:00", last_seen: "2026-09-27 17:15:00+00:00",
     latest: [{ id: "r1", title: "New U.S. bans to take effect Tuesday", source: "globalnews.ca", url: "https://example.com/r1", crawl_time: "2026-09-27 17:15:00+00:00" }],
   }],
@@ -179,7 +179,8 @@ describe("Your measures", () => {
     const docs = within(decided).getByRole("group", { name: "Official documents" });
     expect(within(docs).getByRole("link", { name: "Excluding Certain Canadian Products From Importation" })).toHaveAttribute("href", "https://www.federalregister.gov/d/2026-18100");
     const news = within(decided).getByRole("group", { name: "News about it" });
-    expect(news).toHaveTextContent("Section 338 tariffs and import restrictions (the US) · 16 reports from 12 sources, latest 27 Sep 2026");
+    // the reports that link to the measure are counted; the event they belong to is larger
+    expect(news).toHaveTextContent("Section 338 tariffs and import restrictions (the US) · 16 reports from 12 sources, latest 27 Sep 2026 · part of a story of 82 reports");
     expect(within(news).getByRole("link", { name: "New U.S. bans to take effect Tuesday" })).toHaveAttribute("href", "https://example.com/r1");
     const under = cards(news);
     expect(under).toHaveLength(1);                         // what it means for this reader: the card, under its measure
@@ -382,6 +383,14 @@ describe("how a measure meets a lane, in words", () => {
     expect(measureStanding({ ...TRAILERS, cases: [at("in_force", "2025-06-02T12:00:00+00:00"), at("in_force", "2025-06-02T12:00:00+00:00")] })).toBe("In force since 2 Jun 2025");
     expect(measureStanding({ ...TRAILERS, cases: [at("in_force", "2025-06-02T12:00:00+00:00"), at("in_force", "2026-01-05T12:00:00+00:00")] })).toBe("In force");
     expect(measureStanding(DECIDED)).toBe("Decided 8 Sep 2026; starts 29 Sep 2026");
+  });
+
+  it("names the countries a measure falls on; a long list leads with the reader's own and counts the rest", () => {
+    expect(where(STEEL)).toBe("All trading partners");
+    expect(where(DECIDED)).toBe("Canada");
+    expect(where({ ...DECIDED, countries: [] })).toBe("Countries not stated");
+    const many = { ...DECIDED, countries: ["DZ", "AO", "AR", "AU", "BD", "BR", "KH", "CA", "CL", "CN"], match: { goods: "unstated" as const, headings: [], lane: lane("CA") }, also: [] };
+    expect(where(many)).toBe("Canada, Algeria, Angola, Argentina, Australia, Bangladesh and 4 more");
   });
 
   it("cuts a long title in the middle, keeping the end that sets the measure apart", () => {

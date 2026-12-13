@@ -7,8 +7,11 @@ every API_OFFICIAL_CHECK_S seconds: when the manifest has changed, the measures 
 reaches /v2/official without a restart (as live.py does with the live feed). Without the folder, or before the first
 build, the endpoints say so (`source: "none"`) and list nothing.
 
-Linking (`link`) is rules, no model, and a pure function of a storyline's reports, the record and a time `as_of`. It
-sees only the documents public by `as_of` (`view`: each timeline entry carries its own countries, HS headings and
+Linking by the rules (`link_report`, and `link` where no answer is stored) is no model, and a pure function of a
+storyline's reports, the record and a time `as_of`. Where the linking job has stored an answer for a report
+(v2/links.py, read through v2/link_store.py; off unless API_LINKS_DIR holds lines), `link` reads that answer
+first, as of the same time; nothing in this module calls a model. The rules
+see only the documents public by `as_of` (`view`: each timeline entry carries its own countries, HS headings and
 duty rates) and only the reports seen by then. One rule stands over the others (the team's decision of 2026-12-02,
 tests/eval/links/GUIDELINE.md): a link rests on evidence in the report itself, never on timing or context. Each
 policy report with the US among its implementers is scored against every measure visible then, on:
@@ -58,6 +61,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from trade_risk_api import config
+from trade_risk_api.v2 import link_store
 
 STAGES = ("proposal", "passed", "in_force")
 
@@ -376,15 +380,17 @@ def read_shown(views: View | list[View] | None) -> dict | None:
     count. Several views (the cases on one product, the measures of one alert) give one block, each value naming its
     measure. None when the record holds no reading for any of them.
 
-    - `rates`, `countries`: what the model added where the rules read nothing in that document, each with its
-      measure, its document and the words it was read from, marked `read_by: "model"`. A country is given once.
+    - `rates`, `countries`: what the model added, each with its measure, its document and the words it was read
+      from, marked `read_by: "model"`: a country where the rules read none in that document, a rate wherever the
+      rules do not hold it (docs/official-verification/KNOWN_ISSUES.md, issue 1). A country is given once.
     - `dates`: what a reader plans by, not the whole list (an antidumping case carries about 14). `ahead`: every
       date on or after the view's day, soonest first, none for a measure that has ended. `starts` (kinds effective
       and in_transit_cutoff) and `ends` (kind end): those before that day, newest first. `more`: how many of its
       other dates are left out (past comment deadlines, hearings and the ITC's steps). A date is what its document
       said: a later notice may have moved it, which the record's `next_date` follows and these do not.
     - `review`: the fields where the model read other values than the rules in a document the field draws on; the
-      values shown for them are the rules'."""
+      values shown for them are the rules'. Never rates: the model's are shown, and the registry keeps the
+      difference (`read.review`)."""
     vs = [v for v in (views if isinstance(views, list) else [views]) if v is not None and v.m.get("read")]
     if not vs:
         return None
@@ -415,7 +421,7 @@ def read_shown(views: View | list[View] | None) -> dict | None:
                 dates[to].append(_read_value(v, docs[x["doc_id"]], x))
             else:
                 dates["more"] += 1
-        review |= {x["field"] for x in r.get("review") or [] if x["doc_id"] in docs}
+        review |= {x["field"] for x in r.get("review") or [] if x["doc_id"] in docs and x["field"] != "rates"}
     dates["ahead"].sort(key=lambda x: (x["date"], x.get("time") or "", x["kind"]))
     for k in ("starts", "ends"):
         dates[k].sort(key=lambda x: x["date"], reverse=True)
@@ -692,6 +698,7 @@ class _Index:
     rate_idf: dict[float, float] = field(default_factory=dict)    # how rare each duty rate is, 0 to 1
     unit: float = IDF_UNIT           # half the IDF of a word only one measure uses
     memo: dict[tuple, list] = field(default_factory=dict)    # a report's links, by its fields and the threshold
+    by_id: dict[str, View] | None = None                     # the views by measure id, made when a stored link asks
 
 
 _INDEX_LOCK = threading.Lock()
@@ -911,13 +918,15 @@ def score(rep: _Report, v: View, idx: _Index, opt: dict | None = None) -> Hit | 
 @dataclass
 class Link:
     """A measure a storyline is about: the best score one of its reports gives it, how many of its reports link to
-    it, why, and the measure as it stood at as_of."""
+    it, why, and the measure as it stood at as_of. `by`: "model" when a stored answer of the linking job names it for
+    one of the reports (v2/link_store.py; its reason is then the answer's sentence of evidence), else "rules"."""
 
     view: View
     score: float
     support: int
     reasons: list[str] = field(default_factory=list)
     reports: list[str] = field(default_factory=list)
+    by: str = "rules"
 
     @property
     def measure_id(self) -> str:
@@ -925,7 +934,7 @@ class Link:
 
     def public(self) -> dict:
         return {**self.view.public(), "score": round(self.score, 2), "support": self.support,
-                "reasons": self.reasons}
+                "reasons": self.reasons, "by": self.by}
 
 
 def link_report(r: dict, data: dict, as_of: datetime, threshold: float | None = None) -> list[Hit]:
@@ -962,23 +971,72 @@ _READ = ("id", "crawl_time", "category", "title", "summary", "measure_name", "pr
          "affected", "instrument", "effective_date", "stage", "announced_rate")      # the report fields the linker reads
 
 
+# the rules a shortlist switches off (v2/verify.RELAX): a stored link is ordered by the score the shortlist gave it
+_RELAXED = ("evidence", "narrow", "weak", "bill", "kind")
+
+
+def _stored(r: dict, line: link_store.Line, data: dict, as_of: datetime) -> list[tuple[View, float]]:
+    """The measures a stored answer names, as they stood at as_of, each with the rules' score for it (the order
+    only: the answer decided the link). An id the record has since replaced is read as the measure that carries it
+    as an alias; a measure gone from the record, or with no document by as_of, is left out."""
+    idx = _index(data, as_of)
+    key = ("stored", line.n, line.asked_at, line.fields)
+    got = idx.memo.get(key)
+    if got is not None:
+        return got
+    with _INDEX_LOCK:
+        if idx.by_id is None:
+            idx.by_id = {v.id: v for v in idx.views}
+    canon = data.get("by_id") or {}
+    rep, out, seen = None, [], set()
+    for mid in line.measures:
+        m = canon.get(mid)
+        v = idx.by_id.get(m["measure_id"] if m else mid)
+        if v is None or v.id in seen:
+            continue
+        seen.add(v.id)
+        rep = rep or _report(r)
+        h = score(rep, v, idx, {**OPT, **dict.fromkeys(_RELAXED, False)})
+        out.append((v, h.score if h else 0.0))
+    with _INDEX_LOCK:
+        if len(idx.memo) > 50_000:
+            idx.memo.clear()
+        idx.memo[key] = out
+    return out
+
+
 def link(reports: list[dict], data: dict | None, as_of: datetime, threshold: float | None = None) -> list[Link]:
     """The official measures a storyline is about, as of `as_of`, best first; empty when it is news-only. Only the
     reports seen by as_of and the documents public by then are read (PLAN.md step 2: the card calls it with now,
-    forecasting with the time a forecast is issued or settled, a replay with each past day)."""
+    forecasting with the time a forecast is issued or settled, a replay with each past day).
+
+    Per report: the stored answer of the linking job when the store holds one that rests on nothing later than
+    as_of (v2/link_store.py; docs/official-verification/PLAN_LINKS.md), else the rules (link_report). An answer that
+    names no measure stands: the rules are not asked again for that report. With no store (API_LINKS_DIR unset or
+    empty), or when a threshold is given (the rules being measured), every report is linked by the rules."""
     if not data:
         return []
+    store = link_store.STORE if threshold is None and link_store.STORE.on() else None
     out: dict[str, Link] = {}
     for r in reports:
-        for h in link_report(r, data, as_of, threshold):
-            k = out.get(h.view.id)
+        line = None
+        if store is not None and about_us(r) and ts(r["crawl_time"]) <= as_of:
+            line = store.of(str(r.get("id")), link_store.fingerprint(r, _READ), as_of)
+        if line is not None:
+            why = [line.evidence] if line.evidence else []
+            got = [(v, s, why, "model") for v, s in _stored(r, line, data, as_of)]
+        else:
+            got = [(h.view, h.score, h.reasons, "rules") for h in link_report(r, data, as_of, threshold)]
+        for v, s, reasons, by in got:
+            k = out.get(v.id)
             if k is None:
-                out[h.view.id] = Link(view=h.view, score=h.score, support=1, reasons=h.reasons, reports=[r["id"]])
+                out[v.id] = Link(view=v, score=s, support=1, reasons=reasons, reports=[r["id"]], by=by)
             else:
                 k.support += 1
                 k.reports.append(r["id"])
-                if h.score > k.score:
-                    k.score, k.reasons = h.score, h.reasons
+                # a stored answer speaks for the link before the rules do; of one kind, the better score
+                if (by == "model" and k.by != "model") or (by == k.by and s > k.score):
+                    k.score, k.reasons, k.by = s, reasons, by
     return sorted(out.values(), key=lambda k: (-k.score, -k.support, k.measure_id))
 
 

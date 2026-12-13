@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { NewsTrackRecord, rangeText } from "../src/components/NewsTrackRecord";
-import type { NewsTrack, NewsTrackItem, NewsTrackQuestion, NewsTrackScores } from "../src/types";
+import type { Backtest, BacktestMeasure, BacktestWindow, NewsTrack, NewsTrackItem, NewsTrackQuestion, NewsTrackScores } from "../src/types";
 import { renderAt, stubApi } from "./helpers";
 
 const RANGES: [string, number, number][] = [["Very unlikely", 0, 0.1], ["Unlikely", 0.1, 0.33], ["About even", 0.33, 0.66],
@@ -75,24 +75,107 @@ const DUTY = {
   baseline: { bins: [], rows: 0, events: 0, log_loss: null, brier: null },
 };
 
-function serve(news: NewsTrack | ((path: string) => NewsTrack)) {
+function measureRow(i: number, over: Partial<BacktestMeasure> = {}): BacktestMeasure {
+  return { measure_id: `adcvd-a-570-${900 + i}`, title: `Widgets ${i} from China (antidumping duty)`, group: "adcvd",
+    label: "Antidumping or countervailing case", first: "2026-01-05T12:00:00+00:00", last: "2026-03-02T12:00:00+00:00", forecasts: 9,
+    in_force_at: `2026-03-${10 + i}T12:00:00+00:00`, came_true: true, said_at: "2026-01-19T12:00:00+00:00", said: 0.72,
+    said_last: 0.72, likely_at: "2026-01-19T12:00:00+00:00", ...over };
+}
+
+function window(days: number, at: Record<string, [number, number, number, number]>, brier: number): BacktestWindow {
+  const s = { ...scores(at, brier), log_loss: 0.2, auc: 0.85, per_measure: { brier, log_loss: 0.2 } };
+  const base = (name: string, label: string, b: number) => ({ name, label, about: `${label}, explained.`, ...s, brier: b });
+  const vs = (name: string) => ({ name, skill: 0.36, forecasts: { diff: -0.03, low: -0.04, high: -0.02, better_share: 1 },
+    per_measure: { diff: -0.04, low: -0.05, high: -0.03, better_share: 1 } });
+  return { window_days: days, weeks: days / 7, forecasts: 1300, measures: 60, came_true: 150,
+    shown: { forecasts: s.scored, measures: 50, came_true: s.came_true, forecast: s,
+      baselines: [base("overall", "One rate for every measure", 0.091), base("official_date", "Trust the official date", 0.102), base("never", "Never", 0.102)],
+      against: [vs("overall"), vs("official_date"), vs("never")] },
+    not_shown: { forecasts: 200, measures: 20, came_true: 40 } };
+}
+
+function replay(over: Partial<Backtest> = {}): Backtest {
+  return {
+    source: "seed", version: "20261213-test", record_built_at: "2026-12-13T01:48:35+00:00", first: "2025-01-06T12:00:00+00:00",
+    last: "2026-10-05T12:00:00+00:00", mondays: 92, enough: 10, resamples: 2000,
+    windows: [window(56, { "Very unlikely": [900, 0, 900, 20], Likely: [200, 0, 200, 110] }, 0.058),
+      window(84, { "Very unlikely": [800, 0, 800, 60], "Very likely": [100, 0, 100, 95] }, 0.094)],
+    early: { window_days: 56, measures: 60, came_into_force: 40, with_rate: 30, likely_before_start: 25,
+      lead_days: { n: 25, median: 51, p25: 42, p75: 109 }, likely: { measures: 28, in_window: 18, later: 7, not_in_force: 3 } },
+    notice: [{ group: "adcvd", label: "Antidumping or countervailing case", started: 38, no_notice: 1, n: 37, median: 326, ahead: { "7": 37, "30": 37, "60": 36 } }],
+    measures: [measureRow(1), measureRow(2, { said: null }), measureRow(3, { in_force_at: null, came_true: false, said_at: null, said: null, said_last: 0.02 }),
+      measureRow(4, { in_force_at: "2026-12-04T12:00:00+00:00", came_true: false, said_at: null, said: null, said_last: 0.03, last: "2026-10-05T12:00:00+00:00" })],
+    total: 30, limit: 8, offset: 0,
+    ...over,
+  };
+}
+
+function serve(news: NewsTrack | ((path: string) => NewsTrack), back: Backtest = replay()) {
   return stubApi((_m, p) => {
     if (p.startsWith("/v2/track-record/news")) return typeof news === "function" ? news(p) : news;
+    if (p.startsWith("/v2/track-record/backtest")) return back;
     if (p.startsWith("/v2/track-record")) return DUTY;
     return undefined;
   });
 }
 
 describe("the Track Record page", () => {
-  it("shows the duty cases' backtest alone: the forecasts on the news are off the page", async () => {
+  it("shows the rates' replay, then the duty cases' backtest: the forecasts on the news are off the page", async () => {
     const calls = serve(track());
     renderAt("/track-record", null);
-    expect(await screen.findByRole("heading", { level: 1, name: /US anti-dumping and countervailing duty cases, 2020 to 2024/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "How the rates on your measures turned out." })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: /US anti-dumping and countervailing duty cases, 2020 to 2024/ })).toBeTruthy();
     expect(document.getElementById("duty-cases")).toBeTruthy();
     expect(await screen.findByText("How often numbers like this are right")).toBeTruthy();
     expect(screen.queryByText(/Every forecast we make on the news/)).toBeNull();
     expect(screen.queryByRole("region", { name: "Each forecast" })).toBeNull();
     expect(calls.some((c) => c.path.startsWith("/v2/track-record/news"))).toBe(false);      // not asked for either
+  });
+});
+
+describe("the rates on the measures page, replayed", () => {
+  it("says by probability range how many came true, beside the simple answers, and where it is weak", async () => {
+    serve(track());
+    renderAt("/track-record", null);
+    const region = await screen.findByRole("region", { name: "The rates, replayed" });
+    expect(await within(region).findByText(/1,100 weekly forecasts on 50 measures; 130 came true/)).toBeTruthy();
+    const table = within(region).getByRole("table", { name: /how many came true within 8 weeks/ });
+    const likely = within(table).getByText("Likely").closest("tr")!;
+    expect(likely.textContent).toContain("110");
+    expect(likely.textContent).toContain("(55%)");
+    expect(within(table).queryByText("About even")).toBeNull();                      // a range no forecast was given in
+    expect(within(region).getByText("0.058")).toBeTruthy();
+    expect(within(region).getByText("One rate for every measure")).toBeTruthy();
+    expect(within(region).getByText(/in every one of 2,000 resamples of the measures/)).toBeTruthy();
+    // weak: the range that did not hold, and the forecasts that got no rate
+    expect(within(region).getByText(/When the replay said likely \(66–90%\), it happened 55% of the time \(200 forecasts\)/)).toBeTruthy();
+    expect(within(region).getByText(/200 more forecasts got no rate: fewer than 10 past measures/)).toBeTruthy();
+    expect(within(region).getByText(/the replay had called/).textContent).toMatch(/25 likely\s+beforehand, a median of 51 days ahead/);
+  });
+
+  it("switches to the 12-week question, and lists each measure with what the page said", async () => {
+    const calls = serve(track());
+    renderAt("/track-record", null);
+    const region = await screen.findByRole("region", { name: "The rates, replayed" });
+    await userEvent.click(await within(region).findByRole("button", { name: "In force within 12 weeks" }));
+    expect(within(region).getByRole("table", { name: /how many came true within 12 weeks/ })).toBeTruthy();
+    expect(within(region).getByText("0.094")).toBeTruthy();
+    const list = within(region).getByRole("region", { name: "Measure by measure" });
+    expect(await within(list).findByText(/On 19 Jan 2026 the replay said 72% within 8 weeks/)).toBeTruthy();
+    expect(within(list).getByText(/the replay gave no rate: too few past measures at its step/)).toBeTruthy();
+    expect(within(list).getByText(/Last said 2% within 8 weeks/)).toBeTruthy();
+    // a start the replay's last windows do not reach is said as that, not as a miss
+    expect(within(list).getByText(/Starts more than 8 weeks after the replay's last Monday, when it said 3%/)).toBeTruthy();
+    expect(within(list).getByText("Not in force")).toBeTruthy();
+    await userEvent.click(within(list).getByRole("button", { name: "Show more" }));
+    await waitFor(() => expect(calls.some((c) => c.path.includes("limit=32"))).toBe(true));
+  });
+
+  it("says so where no replay is served, and still shows the duty cases", async () => {
+    serve(track(), { source: "none", windows: [], measures: [], total: 0, limit: 1, offset: 0 });
+    renderAt("/track-record", null);
+    expect(await screen.findByText(/No replay is served here yet/)).toBeTruthy();
+    expect(await screen.findByText("How often numbers like this are right")).toBeTruthy();
   });
 });
 

@@ -2,16 +2,22 @@
 
 The frozen set `scripts/links_eval.py` scores the linker (`trade_risk_api.v2.official.link`) on. The first round is
 step 2 of `docs/official-verification/PLAN.md`; the second (2026-12-05) is step 6 of `PLAN_V2.md`, for the rule on
-links that name no law and no legal basis.
+links that name no law and no legal basis; the third (2026-12-12) measures a change of the record the linker reads
+(the duty rates its rules read, `docs/official-verification/KNOWN_ISSUES.md`), with the linker itself untouched.
 
 | File | What |
 |---|---|
-| `storylines.jsonl` | 227 storylines, each with every report in it (layer 3's fields, no full text): 147 of the first round, 80 of the second |
+| `storylines.jsonl` | 227 storylines, each with every report in it (layer 3's fields, no full text): 147 of the first round, 80 of the second. Then the third round's 25 rows: parts of weekly storylines, 267 reports |
 | `measures.json.gz` | the official record the first round's labellers saw: `registry official-build` as of 2026-12-02 02:49 UTC, 359 measures |
 | `measures_20261205.json.gz` | the record the second round's labellers saw: the build of 2026-12-05 22:33 UTC, 357 measures (a measure now starts at its first official step, so ids differ from the first build's) |
+| `measures_20261210_rates.json.gz` | the record the third round's labellers saw: the build as of 2026-12-10 19:58 UTC with the rate rule of 2026-12-12, 357 measures |
+| `measures_20261210.json.gz` | the same build with the rate rule before it (`data/official` as it stood): the "before" of the third round (`BEFORE` in the script) |
 | `GUIDELINE.md` | the labelling guideline, version 2 |
 | `labels.jsonl` | per storyline, per report, the measure ids it is about (blind Claude Code subagents), under version 2 |
 | `labels_v1.jsonl` | the first 87 storylines' labels under version 1 of the guideline, kept for the record |
+| `live/20261213/` | the blind reading of the stored links on the live feed (its own section below): what the labellers saw (`guideline.md`, `instructions.md`, `measures.txt`, `in/`), their answers (`out/`), the scorer's `key.json` and `score.json`, and the sheet `links sample` drew (`sample.tsv`) |
+| `change/20261213-countries/` | the blind reading of the rule links that the countries the registry reads move (its own section below): the labellers' package, their answers (`out/`), the scorer's `key.json` and `score.json`, and the diff's counts (`diff_summary.json`) |
+| `events/20261213/` | the blind reading of the news under a measure once the event pipeline's grouping was served (last section): `draw/` (60 slots a way on the rule links, 146 reports) and `census/` (every slot with the stored links, 120 more reports), each with the labellers' package, their answers (`out/`), `key.json` and `score.json` |
 
 Each set is scored against the record its labellers saw (`RECORDS` in the script).
 
@@ -56,6 +62,27 @@ linker fixed. It is read now too, so all three are development data.
 
 Both are read now: the next change to the rules needs new storylines again.
 
+### The third round: test3
+
+It measures one change: the official record built with the rate rule of 2026-12-12 instead of the one before it
+(`KNOWN_ISSUES.md`, issue 1). The linker's code is the same on both sides.
+
+- **The diff.** `scripts/links_diff.py` linked each of the 30,700 backfilled reports (2026-05-18 to 09-06) against
+  both records, as of the end of its own day: 227 links go and 44 come, on 268 reports. 212 of the 227 fall in
+  2026-08-03 to 09-06. Those weeks were the news model's sealed test period, opened on 2026-12-09, so they are drawn
+  from here (`UNTIL3`); the earlier rounds stop at 08-02.
+- **The set is a census, not a draw.** `scripts/links_eval.py sample3` took every report with a changed link that no
+  earlier set holds: 267 (one is in an earlier set and left out). No seed, no weights.
+- **The unit is the report.** The plan asked for whole storylines of at most 100 reports. That would have covered
+  about 12 of the 271 changed links: 259 sit in weekly storylines of 192 to 2,320 reports, most of them the Canada
+  trade-war storyline of late August. A labeller therefore reads a weekly storyline's changed reports only, in time
+  order, in parts of at most 30 (`<storyline id>~<k>`; `of` and `of_reports` name the whole). 25 parts of 19 weekly
+  storylines.
+- **What that costs.** The set says nothing about the reports whose links did not change, so its precision and
+  recall are not the linker's: they are the linker's on the reports the change touches.
+
+Read now, like the others.
+
 ## The labels
 
 `scripts/links_eval.py prepare WORKDIR` writes what a labeller sees: the labellers' part of `GUIDELINE.md`, the
@@ -85,6 +112,17 @@ Two rounds, both on 2026-12-02:
    measure; and a threatened change to a measure already in force (the generic-drug tariffs) with no document for
    that step within 90 days. They listed such measures and marked them unsure (41 of the 80 storylines carry an
    unsure mark).
+
+4. **The third round** (2026-12-12), 267 reports in four batches, under version 2 as it stands. The labellers saw
+   the record with the new rates and nothing of what the linker did under either record. All 25 answers passed the
+   checks at the first try. About 580,000 subagent tokens. The labels hold 363 report links; 11 reports have none;
+   21 of the 25 parts carry an unsure mark. What the labellers found hard, in their own reports:
+   - **The threat of 2026-08-24** (50% on Canadian cars, trucks, parts and steel from 2027-01-01, no legal basis
+     named) is most of the set. All four linked it to the Section 338 duties on Canadian motor vehicles, by country,
+     goods and rate, and left the Section 232 measures on vehicles and steel out, each marking that call unsure.
+   - **Totals of several measures**: Brazil's "combined 37.5%" (two batches linked both Section 301 actions, one
+     linked neither).
+   - **Reports where the tariffs are background**: retaliation, market round-ups, opinion pieces.
 
 The labels are one annotator's reading, not human-verified. The user waived the hand check of 20 labels on
 2026-12-02 (`scripts/links_eval.py check` still writes the sheet for one).
@@ -210,6 +248,51 @@ agrees on (the Brazil notice also carries a commenter's 37.5%). Of the 11 measur
 get a line, and both are right against the documents: "Announced 25%; decided 25%." (Brazil, 40 reports) and
 "Announced 12.5% from 24 July 2026; decided 10% and 12.5% from 24 July 2026." (forced labour, 342 reports).
 
+## Results of the third round (2026-12-12): the duty rates the rules read
+
+`scripts/links_eval.py change [--errors]`: each of the 267 reports linked under the record before the change and
+after it, as of the end of the report's own day, against its label. Over (report, measure) links.
+
+**The rule**, fixed before the labels were read: the new rates are served if (1) right links added plus wrong links
+removed exceed right links removed plus wrong links added, and (2) precision does not fall. Scored once.
+
+| | Links | Right | Wrong | Missed | Precision | Recall |
+|---|---|---|---|---|---|---|
+| Before (the rates as they were) | 470 | 238 | 232 | 125 | 0.51 | 0.66 |
+| After (the new rate rule) | 288 | 261 | 27 | 102 | 0.91 | 0.72 |
+
+| Links that changed | Right by the label | Wrong by the label |
+|---|---|---|
+| 226 gone | 14 | 212 |
+| 44 come | 37 | 7 |
+
+Better 249, worse 21: **both parts of the rule are met.** 94% of the links that go were wrong.
+
+- **One measure carries most of it.** 197 of the links that go tied reports of the 50% threat to the Section 232
+  measure on medium- and heavy-duty vehicles, through "50 percent import penetration" in its proclamation. 196 are
+  wrong by the label. Without that measure the count is 53 better (37 right added, 16 wrong removed) against 20
+  worse (13 right removed, 7 wrong added), so the rule is met without it too.
+- **Right links lost (14).** Each rested on a rate the record no longer shows:
+  - four on copper's 30%, the Secretary's recommended rate for refined copper, which is what those reports were
+    about: here a value the audit read as not set did useful work;
+  - three on the 37.5% a commenter gave in the Brazil Section 301 notice, three on Canada's own 25% in the Section
+    338 duties, one on the vehicles measure's 50%;
+  - three on values from documents shared with other measures, which the audit did not read by hand (10% for
+    copper twice, 25% for the fentanyl duties on China).
+- **Wrong links added (7).** Four tie Canada commentary to the Section 338 duties and two tie reports on Canada to
+  steel, by 50%, which fits fewer measures now (`OPT["unique"]`). One ties an auto-parts report to the vehicles
+  measure by 25%.
+- **The labellers' doubt.** 186 of the 270 changed links carry an unsure mark, 135 of them the vehicles links. On
+  the links marked sure: 80 better, 4 worse. Were every unsure link read against the change, it would be 80 better,
+  190 worse. So the result rests on one reading, which all four labellers made on their own: a threat of 50% on
+  Canadian vehicles is not about a Section 232 measure that sets 10% and 25%.
+- **Not independent of the change.** The labellers saw the new record, where the vehicles measure shows 10% and
+  25%. Shown the old one (10%, 25%, 50%) they might have linked the threat to it. The audit of 2026-12-10 read that
+  50% in the proclamation's own words (import penetration), so the new record is the true one; the caveat stands
+  all the same.
+- **Guard.** The earlier sets, scored against their own frozen records, give the numbers above unchanged, as they
+  must: the linker's code did not move.
+
 ## What was tried (`scripts/links_explore.py`)
 
 Each change on top of the one before, on tune + dev, as of 90 days after the last report:
@@ -249,7 +332,8 @@ trade-war report); retrospective reports on measures that have ended; and digest
 
 ## An LLM linker, tried once (2026-12-05, `scripts/links_llm.py`)
 
-One experiment, not served: `official.link` is unchanged, and the work on the linker stops here. Rules shortlist
+One experiment. (It stopped the work on the linker until 2026-12-12, when its linker was built into the package,
+switched off: see "What storing links would take" below.) Rules shortlist
 candidate measures for each report. Then one Gemini call per report decides which of them the report is about,
 with the labellers' part of `GUIDELINE.md` as its instructions; only their answer format is replaced, by a JSON
 answer (the measures, and one sentence of evidence).
@@ -330,6 +414,40 @@ follows the guideline closely may agree with them more than a person would.
 
 ### What storing links would take
 
+**Built 2026-12-12** as steps 1 to 5 of `docs/official-verification/PLAN_LINKS.md` (off by default; on on the
+pipeline VM since 2026-12-13, after the paid check below): the job is
+`trade_risk_api.v2.links`, the reader `v2/link_store.py` inside `official.link` (the API README, "Links stored
+once"). `scripts/links_llm.py` now imports the call from the package. Checked on these sets with the cache above
+and no new call: the text sent has the same key for all 787 calls on arrival, and the job replayed over test and
+test2, read through `official.link`, gives the "then" row of the table above (0.90 / 0.84 and 0.87 / 0.77).
+
+**The re-links, checked with paid calls (2026-12-13, `scripts/links_llm.py store --set test,test2 --open-test`).**
+The job asks a report again when the record gives it a candidate it was never shown, as the record stood when that
+measure got its first document; the experiment asked once, as of the "later" time. That is new text, so it was
+paid for: 231 calls, USD 1.69, every answer readable. The replay runs the job at each report's arrival and each
+time the record gains a measure, as an hourly job would, then reads the store through `official.link`:
+
+| Set | Reading | Stored links: P / R / F1 | Rule linker: P / R / F1 | The experiment's own |
+|---|---|---|---|---|
+| test (60) | then | 0.90 / 0.84 / 0.87 | 0.70 / 0.72 / 0.71 | 0.90 / 0.84 / 0.87 |
+| test (60) | later | **0.91 / 0.83 / 0.87** | 0.71 / 0.69 / 0.70 | 0.91 / 0.86 / 0.88 |
+| test2 (60) | then | 0.87 / 0.77 / 0.82 | 0.65 / 0.71 / 0.68 | 0.87 / 0.77 / 0.82 |
+| test2 (60) | later | **0.87 / 0.79 / 0.83** | 0.67 / 0.77 / 0.72 | 0.87 / 0.80 / 0.84 |
+| test2, weighted | later | 0.87 / 0.80 / 0.83 | 0.60 / 0.69 / 0.64 | 0.87 / 0.81 / 0.84 |
+
+- The rule said before the test sets were first read (precision 0.8, recall no lower than the rules') holds on the
+  built job too, on both sets.
+- 74 of test's 224 reports and 98 of test2's 228 were asked again at least once (83 and 146 re-asks): more than the
+  experiment's "half again", because a report is asked each time a new candidate appears, not once at the end.
+- A first paid pass ran the job at the reports' times only (130 calls): 0.91 / 0.86 on test and 0.88 / 0.76 on
+  test2, later reading. It missed the re-asks for measures that appeared after a set's last report, which a live job
+  makes, so the table is the second pass (101 calls more). Both are logged in `LLM_TEST_OPENED.jsonl`; nothing was
+  changed between them but the replay's run times, and nothing in the job was tuned on either.
+- The paid answers are in the cache (`data/links_llm/answers.jsonl`, 2,519 lines), so the command reproduces the
+  table with no call.
+
+What was planned, as written on 2026-12-05:
+
 The calls cannot be made per request, as the rule linker is run today: the page asks for links again and again,
 for every card and every list. Links would be computed once and stored.
 
@@ -348,3 +466,280 @@ for every card and every list. Links would be computed once and stored.
    and an alert list older news, and settlement at 90 days would read the links stored by then.
 5. **What follows.** Q1's base rates and the news model were fitted on the rule linker's links: the backfill would
    be linked once (about $100 to $155) and both fitted again, on the fitting weeks only.
+
+## The stored links on the live feed: a blind reading (2026-12-13, `scripts/links_live_reading.py`)
+
+The two test sets were scored on the records of 2026-12-02 and 12-05 and on news from May to September. The job
+that stores links (`trade_risk_api.v2.links`) has run on the pipeline VM since 2026-12-13 05:20 UTC, on today's
+record and today's news, where nothing had measured it. This is its first measurement. It is **not** the plan's
+weekly hand check, which is a person's (`links sample`, `links tally`): it is the labelling practice of the sets
+above, pointed at what the job stored.
+
+**What the job had stored** when the reading was drawn (two runs, the day's budget of USD 3 used: USD 2.99): an
+answer for 665 reports of 7 to 13 December. 210 had no candidate in the record (no call); 455 were asked; 70 of
+those were linked, to 80 measures in all, and 385 to nothing; no answer was invalid. About 340 more reports were
+waiting for the next day's budget. Two of the job's own alerts were up: 32% of the reports had no candidate (the
+range measured on the backfill is 5 to 30%), and 15% of the answers linked a measure (20 to 70%).
+
+**Three groups**, one report a storyline, shuffled together so that a labeller cannot tell them apart:
+
+- **A**, the 40 (report, measure) pairs `links sample --n 40 --since 2026-12-13` drew from the answers that link
+  (38 reports);
+- **B**, 40 of the 385 reports asked and linked to nothing (seed 20261213);
+- **C**, 20 of the 210 reports with no candidate.
+
+**Labels.** Three Claude Code subagents (Opus 5.5), each in a clean context with a third of the reports, under
+guideline version 2 as it stands and one added note (each storyline is a single report). They saw the record as the
+job's last run read it (the VM's build of 2026-12-13 06:20 UTC, code `6d73317`, 360 measures) and none of the job's
+answers, candidates or evidence. All 98 answers passed the checks at the first try; about 150,000 subagent tokens a
+batch. The scoring rule is in the script's docstring and was written before any label was read; it was run once.
+
+| Group | Counted | Result |
+|---|---|---|
+| A, links the job stored | 40 pairs | **37 right** (the hand check's bar is 8 in 10). The labellers marked 9 of the 37 unsure, and 2 of the 3 they did not list as nearly listed |
+| B, asked and linked to nothing | 40 reports | **37 right**. In none had the model passed over a measure it was shown. In 3 the labellers list a measure the shortlist had not given it, each marked unsure |
+| C, no candidate, never asked | 20 reports | **20 right** |
+
+Over the 38 linked reports the job stored 47 links and the labellers list 51; 44 are the same, and 30 reports carry
+the same set under both.
+
+**The three links the labellers did not list.**
+
+- Nvidia rewriting its risk disclosures, linked to the remote-access rule (`export_control-rin-0694-ak50`) on the
+  date 2026-11-19, which is more likely the filing's own. Nearly listed.
+- A dispute inside the administration over diverted chips, linked to the Entity List additions of 2026-11-23
+  (`export_control-rin-0694-ak59`), which the report mentions as background. Nearly listed.
+- "Roombas are doomed in New York State as ban looms": expected restrictions on Chinese robot vacuums, with no
+  agency and no legal basis named, linked to the Section 232 investigation of robotics (`s232-fr-2025-18749`). The
+  one clear error of the 40.
+
+**The seven links only the labellers list** are measures a report covers beside its main one: Section 232 steel,
+aluminum and lumber in a report on a deal over Canadian autos (3), the other half of the Section 301 story below
+(2), a scheduled rise on furniture, and a second export-control rule.
+
+**What it found in the record, not in the linker.** All three reports of group B that the labellers link are about
+USTR's Section 301 investigations of structural excess capacity (Mexico's finding of 12 December; proposed tariffs
+on India), and so are the two split links of group A. The record of 2026-12-13 holds that story badly:
+
+- the investigation (`s301-ustr-2026-0067`, opened in March on 16 economies) lists three countries: China, the EU
+  and Singapore;
+- the 14 determinations of 25 November, one notice an economy, are one measure under the title and the country of
+  Malaysia's notice and the docket number of Cambodia's (`s301-ustr-2026-0729`), not joined to the investigation
+  they conclude.
+
+So a report on India's or Mexico's finding gets neither as a candidate (the shortlist reads a measure's
+countries), and a user whose goods come from Japan, Korea, Taiwan, India, Thailand, Vietnam, Indonesia,
+Bangladesh, Cambodia or Switzerland is not shown the proposed tariffs on "Your measures". This is
+`docs/official-verification/KNOWN_ISSUES.md`, issue 3.
+
+**What it says, and what it does not.**
+
+- On this reading the stored links are right about as often as on the test sets (0.87 to 0.91 there, 37 of 40
+  here), on a record and on news the linker was never measured on.
+- The low share of answers that link (15%, under the alert's range) is not the job passing over measures: in 60
+  reports it linked to nothing, the labellers found no candidate it should have taken. The range comes from the
+  backfill's weeks; one day of December does not move it, and it was not changed.
+- It is one model's blind reading of another model's answers, not a person's check, on one day's lines. The 40
+  pairs sit on 12 measures (16 on four export-control rules, 8 on the Section 301 story, 4 on the Section 338
+  duties on Canadian vehicles): a few stories carry the news of a week. The labellers read each report against the
+  record as it stood after it, which is the job's own reading on arrival.
+- Recall is not estimated: 3 unsure reports in a sample of 40 is too little to scale up to 385.
+
+Reproduce (no call): `uv run python scripts/links_live_reading.py score tests/eval/links/live/20261213 --show`.
+A next round: `prepare` on a copy of the VM's `links/` folder and record, three labellers, `score`.
+
+## The countries the registry reads: which rule links move (2026-12-13, `scripts/links_change_reading.py`)
+
+The reading above led to a change of the record's rules (`docs/official-verification/KNOWN_ISSUES.md`, issue 3): the
+two Section 301 investigations of many economies now name them (16 and 60), their later documents are one measure
+with the investigation, and export-control rules name the destinations their summaries give. The linker's code is
+unchanged, but it reads a measure's countries, so its links move. This section measures that, as the third round
+measured the rates: the same build of the record before and after (`data/official_staging/record-fixes` and
+`data/official_staging/countries`, same raw files, as of 2026-12-13 01:48 UTC), every report of the 16 backfilled
+weeks linked against both as of the end of its own day (`scripts/links_diff.py`).
+
+**The change.** 7,107 links before, 7,867 after: 304 go and 1,064 come, on 1,134 reports. 895 of the links that
+come are to the forced-labor action (`s301-ustr-2026-0265`, 10% and 12.5% on 60 economies since 24 July), which had
+no country before; 113 to the excess-capacity investigation (`s301-ustr-2026-0067`).
+
+**The sample.** A census as in the third round would be 1,134 reports, so this is a stratified draw (seed 20261213),
+one report a storyline, 158 reports. A report falls in the first stratum that fits:
+
+| Stratum | Reports | Drawn |
+|---|---|---|
+| `export_control`: a link to an export-control measure comes or goes | 116 | 30 |
+| `forced_labor_gone`: a link to the forced-labor action goes | 55 | 20 |
+| `excess_capacity`: a link to the excess-capacity investigation comes or goes | 154 | 30 |
+| `forced_labor_come`: only a link to the forced-labor action comes | 791 | 60 |
+| `other` | 18 | 18 |
+
+**Labels.** Five Claude Code subagents (Opus 5.5), each in a clean context with a fifth of the reports, under
+guideline version 2 as it stands and the note that a storyline is one report. They saw the record after the change
+and nothing of what the linker did under either record. All 158 answers passed the checks at the first try; about
+130,000 subagent tokens a batch. As in the third round, the labellers saw the new record: a country in a measure's
+list is a fact of its documents, but a labeller who sees it may list the measure more readily.
+
+**The rule**, in the script's docstring before any label was read: a link that comes is better if the labeller
+lists it and worse if not; one that goes is better if not listed and worse if listed; a report weighs its stratum's
+reports over the reports drawn from it; the change is kept if weighted better exceeds weighted worse and the
+weighted precision of the sampled reports' links does not fall. Scored once.
+
+| | Before | After |
+|---|---|---|
+| Links on the 1,134 reports (weighted) | 1,031 | 1,775 |
+| ... right | 152 | 585 |
+| ... wrong | 879 | 1,190 |
+| Precision | 0.15 | **0.33** |
+| Recall | 0.19 | **0.72** |
+
+Better 747, worse 625 (weighted; 118 and 93 as drawn): **both conditions hold, so the record's countries go to the
+linker as the rules read them.** It is a narrow pass, and the strata differ:
+
+| Stratum | Links that come: right / wrong | Links that go: wrong / right | Precision | Recall |
+|---|---|---|---|---|
+| `export_control` | 0 / 7 | 25 / 1 | 0.01 to 0.00 | 1 of 2 to 0 of 2 |
+| `forced_labor_gone` | 3 / 1 | 3 / **17** | 0.68 to 0.42 | 0.83 to 0.22 |
+| `excess_capacity` | 14 / 30 | 27 / 0 | 0.21 to 0.41 | 0.33 to 1.00 |
+| `forced_labor_come` | 31 / 29 | none | 0.08 to 0.35 | 0.07 to 0.74 |
+| `other` | 1 / 2 | 14 / 6 | 0.59 to 0.88 | 0.83 to 0.62 |
+
+**What it says.**
+
+- The linker now finds most of what these reports are about (recall 0.19 to 0.72): "US confirms new 12.5pc tariff
+  for Australia" had no link to the action that set it.
+- **About half of the new links are wrong** (weighted 490 right, 568 wrong), and of two kinds. A report on any ban
+  on Chinese goods (the FCC's robot ban, Polestar under the connected-vehicles rule, a drafted ban on optical
+  transceivers) links to the forced-labor action on China plus the title's words ("prohibition on the importation
+  of goods"); and a report on trade talks with India that mentions "Section 301" links to both investigations,
+  where the labellers list none or one (24 of the 44 new links in `excess_capacity` are marked unsure). With 60
+  economies on a measure, a country is weak evidence, and the linker weighs it as before.
+- **One kind of right link is lost**: a report on the forced-labor duties as a whole, naming no country ("Trump
+  admin announces new double-digit tariffs on 60 countries", the states' lawsuit), linked on the legal basis and
+  the rate while the measure named no country, and does not now that it names 60 (17 of the 20 drawn; about 47 of
+  55 reports).
+- The rule linker's export-control links on these reports are wrong before and after (1 of 70, then 0 of 51); the
+  destinations remove 25 wrong ones and add 7.
+- Over all rule links, precision probably falls a little while recall rises: the net change is 744 more links of
+  which 433 are right (58%), against 0.80 to 0.82 for the rule linker's report links on the test sets. This is an
+  estimate from the sample, not a count.
+- The stored links of the LLM linker come first on the live feed (the section above); the rule links are what the
+  backfilled weeks, the base rates of Q1 and Q3 and a report still waiting for its answer rest on.
+
+This sample is read: the next change of what the linker reads, or of the linker, needs new labels.
+
+Reproduce (no call): `uv run python scripts/links_change_reading.py score tests/eval/links/change/20261213-countries
+--key tests/eval/links/change/20261213-countries/key.json --show`. The record after the change carries the code
+version of the commit before it: it was built from the working tree.
+
+## The news under a measure, by event: a blind reading (2026-12-13, `scripts/events_reading.py`)
+
+On 2026-12-13 the event pipeline's grouping reached the app (PR #47): a card is an event (a cluster of the
+pre-trained BGE model), and a storyline is the events its relation rules tie together. The measures page
+(`v2/user_measures.py`) had listed under a measure every storyline with a report that links to it, and inherited
+the new storylines unchanged. On that day's feed (4,628 reports of seven days, grouping revision
+`20261213T172102261567Z-ed9671`) the largest storyline held 1,475 reports in 320 events (the India-Canada deal, the
+India-US deal, a Chinese-car bill, export controls on chips) and stood among the rows of 26 measures (34 on the
+rule links alone); its newest report, "Canada, India to slash or eliminate most tariffs", was listed under each.
+The rows' ids no longer matched the cards' either: for four example users no row's id was a card's, so the first
+page hung no card under its measure.
+
+**What was tried.** A row is the card's unit (an event's primary members) and is told only by its reports that link:
+how many link, their sources, the newest three of them; the event's other reports are a count beside
+(`group_reports`). The linker and the grouping are untouched.
+
+**Three ways** on one copy of the serving bucket (feed, grouping, record of 16:44 UTC with 359 measures, stored
+links), as of the feed's newest report: `before` (storyline rows on the archived rule grouping, served until PR #47),
+`now` (storyline rows on the event grouping, served since) and `tried`. A slot is one report listed under one
+measure (five rows a measure, three reports a row). A fourth kind, `mates`, is a report that does not link itself
+and belongs to an event `tried` lists: what counting an event's other reports would add.
+
+**Labels.** Claude Code subagents (Opus 5.5), each in a clean context with one batch, under guideline version 2 as
+it stands and the note that a storyline is one report: each lists the measures of the whole record its report is
+about. They were told nothing of ways, slots or links. All answers passed the checks. Three of the first five
+labellers said they used the shell once to three times to count or search the files they were given, against
+their brief; the second four had no search tool and read the record instead (one of them the duty cases' list only
+in part).
+
+**The rule**, in the script's docstring before any label was read: a slot is right when the labeller lists its
+measure (or another duty case on the same product, which the page shows as one row); `tried` is kept if its share
+of right slots is above both others'; `mates` decides nothing, and at 0.80 or more would be worth building.
+
+**A flaw in the draw, found after it was scored.** `prepare` loads `scripts/links_eval.py` for its texts, and that
+module switches the stored links off. So the draw (60 slots a way, 146 reports) compared the ways on the rule links
+alone: what the app served before and after PR #47, but not what this branch serves, where a stored answer comes
+first. The draw stands as it was scored. A census was added, its rule written before any of its labels: every slot
+of the three ways with the links as served, the 120 reports not yet read labelled the same way, and `tried` kept
+only if it is above both there as well.
+
+| | `before` | `now` | `tried` | `mates` |
+|---|---|---|---|---|
+| **Draw, rule links alone:** right of 60 | 9 (0.15) | 5 (0.08) | **19 (0.32)** | 0 |
+| ... slots whose report links itself / listed for its group | 14 / 46 | 13 / 47 | 60 / 0 | 0 / 60 |
+| **Census, stored links first:** slots | 185 | 272 | 177 | |
+| ... right | 41 (0.22) | 48 (0.18) | **86 (0.49)** | |
+| ... wrong | 144 | 224 | 91 | |
+| ... wrong, and not a report on US policy at all | 2 | 52 | 0 | |
+| ... listed for its group only: right of | 5 of 132 | 3 of 201 | none listed | |
+
+With no label needed, on the census's links: 53 measures have news under each way; the largest group listed is 767
+reports (`before`), 1,475 under 26 measures (`now`) and 92 (`tried`); the first row under a measure holds 33, 164
+and 3 reports at the median, of which one links.
+
+**Both rules hold: rows by event, told by the reports that link, are kept.** What it says:
+
+- **A group's other reports are not about the measure.** Of the slots listed only because they share a storyline
+  with a report that links, 8 of 333 are right in the census and none of 93 in the draw; of an event's other
+  reports (`mates`), none of 60. So counting them as news about a measure is not built, and the count beside the
+  row stays a count. The guideline is strict here: a report on enforcement of chip export controls is about no one
+  rule.
+- **The event grouping alone made this page worse**: larger storylines put more unrelated reports under a measure.
+  On the links the app served then (the draw) 9 of 60 fell to 5 of 60; on the census 0.22 to 0.18, where 52 of
+  `now`'s 272 slots are not about US policy at all. With event rows the page lists more right reports than either
+  (86 against 41 and 48) and fewer wrong ones (91 against 144 and 224).
+- **Half of what is listed is still wrong, and that is the rule linker, not the grouping.** Counted after the
+  score: of `tried`'s 177 slots, 56 rest on a stored answer of the linking job and 53 are right; 121 rest on a rule
+  link, for a report the store holds no answer for yet, and 33 are right. The wrong ones are export-control rules (53
+  of 75 slots wrong) and Section 301 actions (26 of 40): for 45 the labeller lists a sibling measure of the same
+  legal basis, for 45 no measure. Section 232, duty cases and safeguards are right in 36 of 39.
+
+**Once the job had answered every report** (`events_reading.py recount`, the same evening; a count on the labels
+already read, after the score: it decides nothing). The 121 rule-link slots stood because the linking job had spent
+its USD 3 of the day before it reached those reports, and the record's new rules had given 473 answered reports a
+new candidate. With the cap raised to USD 10 the run of 19:10 to 20:12 UTC made 854 calls for USD 4.90 (119 linked,
+735 to no measure, none failed, none waiting; USD 7.90 that day). The census's feed and record listed again on
+those links:
+
+| | Census (17:45 UTC links) | After the run (20:12 UTC links) |
+|---|---|---|
+| Reports listed under a measure | 177 | 98 |
+| ... resting on a stored answer / on a rule link | 56 / 121 | 98 / 0 |
+| ... read by a labeller | 177 | 85 |
+| ... right, of those read | 86 (0.49) | **80 (0.94)** |
+| Measures with news | 53 | 32 |
+
+Of the census's 91 wrong slots 88 are gone; of its 86 right ones 11 are gone too (six reports the labellers gave
+the Section 301 investigation of excess capacity, two that welcome the Syria export rule). The 13 slots no labeller
+read are links the model made where the rules made none (6 export control, 4 Section 301, 2 IEEPA, 1 Section 232):
+not counted either way, so the share right over all 98 lies between 0.82 and 0.95. The five wrong: reports the
+labellers say are about no measure of the record. Every slot is in
+`tests/eval/links/events/20261213/recount/links-20261213T2012Z.json`; the links are a copy of the bucket's, outside
+git (`data/serving_snapshot/20261213-links-2012Z`). What it does not say: how many reports about a measure the page
+now fails to list (the labels cover only reports some way listed), and the same on another day.
+
+**Limits.** One day's feed and one grouping revision. A slot counts a report once per measure it is listed under,
+so a report the rules tie to six sibling measures weighs six. The labellers are a model, and saw the record the
+links were made on. `before` with stored links was never served: it is the like-for-like comparison, not history.
+The breakdown by who made the link was made after the labels were read.
+
+Not measured here: that the rows' ids are the cards' again (the page folds a card under its measure: a test), and
+that the forecast job keeps issuing on the archived rule grouping its base rates were counted on
+(`replay.grouped`).
+
+This sample is read: showing only stored-answer links under a measure, or any other change of these rows, needs
+new labels.
+
+Reproduce (no call): `uv run python scripts/events_reading.py score tests/eval/links/events/20261213/draw --key
+tests/eval/links/events/20261213/draw/key.json --show`, and for the census `... score
+tests/eval/links/events/20261213/census --key tests/eval/links/events/20261213/census/key.json --labelled
+tests/eval/links/events/20261213/draw --show`. The census package's `measures.txt` and `guideline.md` are the
+draw's, byte for byte, and are filed once. The snapshot itself is outside git (`data/serving_snapshot/20261213`).

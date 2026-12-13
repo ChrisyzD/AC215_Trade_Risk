@@ -218,6 +218,13 @@ _ITA_RULES = [
 ]
 
 
+# 'Final Negative Determination of Critical Circumstances', 'Preliminary Affirmative Critical Circumstances
+# Determination, in Part', 'Preliminary Affirmative Determination, in Part, of Critical Circumstances'
+_ITA_CRITICAL = re.compile(r"(?:\b(?:Final|Preliminary)\s+)?(?:(?:Affirmative|Negative)\s+)?"
+                           r"(?:Determinations?(?:,\s+in\s+Part,)?\s+of\s+Critical\s+Circumstances|"
+                           r"Critical\s+Circumstances\s+Determinations?)(?:,?\s+in\s+Part\b)?", re.I)
+
+
 def ita_title(doc: dict) -> bool:
     """An investigation-phase notice by its title: '<product> From <country>: <step>', not a review or the like."""
     title = doc.get("title") or ""
@@ -235,10 +242,16 @@ def ita(doc: dict, body: str = "") -> dict:
     if _ITA_PROCEDURAL.search(action):
         return {"instrument": "adcvd", "stage": "procedural", "role": "member", "rule": "in.ita_investigation",
                 "stage_rule": "ita.procedural"}
+    # the finding on critical circumstances is beside the point: 'Final Affirmative Determination of Sales at Less
+    # Than Fair Value and Final Negative Determination of Critical Circumstances' is an affirmative final
+    main = _ITA_CRITICAL.sub(" ", action)
     for stage, rule, rx in _ITA_RULES:
-        if rx.search(action):
+        if rx.search(main):
             return {"instrument": "adcvd", "stage": stage, "role": "root" if stage != "procedural" else "member",
                     "rule": "in.ita_investigation", "stage_rule": rule}
+    if main != action:          # a notice on critical circumstances alone is a step of the case, not a determination
+        return {"instrument": "adcvd", "stage": "procedural", "role": "member", "rule": "in.ita_investigation",
+                "stage_rule": "ita.critical_circumstances"}
     return {"instrument": None, "stage": None, "role": None, "rule": "out.ita_action"}
 
 
@@ -269,9 +282,18 @@ def itc_wanted(doc: dict) -> bool:
     return itc_201(doc) or (bool(_ITC_ADCVD.search(title)) and not _ITC_OUT.search(title))
 
 
+# the investigation numbers a notice is headed by. Two printed variants of 2025 and 2026 beside the usual
+# '[Investigation Nos. ... (Final)]': no opening bracket, and '[Inv. No. ... (Final)]'
+ITC_HEADER = re.compile(r"\[?\s*(?:Investigation|Inv\.)\s+Nos?\.\s*([^\]\[]{1,200}?)\s*\((Preliminary|Final)\)\]", re.I)
+# the body of a determination opens with its heading: titles often leave the word out ('Glass Wine Bottles From China
+# and Mexico'), and the text is one line here, so the heading is found by the words that follow it
+_ITC_DETERMINES = re.compile(r"\bDeterminations?\s+On\s+the\s+basis\s+of\s+the\s+record\b", re.I)
+_ITC_CLOSURE = re.compile(r"\bClosure\s+of\s+(?:the\s+)?Investigations?\b", re.I)
+
+
 def itc(doc: dict, body: str) -> dict:
     """ITC: AD/CVD notices ('<product> From <country>; Determinations') and Section 201 safeguard notices."""
-    from ..adcvd import HEADER, determination_outcome, notice_kind   # pure helpers of the 2018-2024 track
+    from ..adcvd import determination_outcome, notice_kind   # pure helpers of the 2018-2024 track
 
     title = doc.get("title") or ""
     if itc_201(doc):
@@ -289,10 +311,14 @@ def itc(doc: dict, body: str) -> dict:
         return {"instrument": "s201", "stage": stage, "role": role, "rule": "in.itc_201", "stage_rule": rule}
     if not itc_wanted(doc):
         return {"instrument": None, "stage": None, "role": None, "rule": "out.itc"}
-    m = HEADER.search(body)
+    m = ITC_HEADER.search(body)
     if not m:
         return {"instrument": None, "stage": None, "role": None, "rule": "out.itc_no_header"}
     phase, kind = m.group(2).lower(), notice_kind(title, body)
+    if kind == "procedural" and _ITC_DETERMINES.search(body[:3000]):
+        kind = "determination"
+    elif kind == "procedural" and _ITC_CLOSURE.search(title):     # 'Closure of Investigation': it ends for that country
+        kind = "termination"
     if kind == "determination":
         outcome = determination_outcome(body)
         stage = ("ended" if outcome == "negative" else "passed" if phase == "final" else "proposal")

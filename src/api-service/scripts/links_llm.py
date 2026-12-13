@@ -1,10 +1,16 @@
 """One experiment (2026-12-05): rules shortlist candidate measures for a report, then a Gemini call decides which of
 them the report is about, with the labellers' part of tests/eval/links/GUIDELINE.md as its instructions. Scored on
-tests/eval/links against the rule linker (official.link). Nothing here is served.
+tests/eval/links against the rule linker (official.link).
+
+Since 2026-12-12 the linker itself lives in the package, where the linking job runs it (trade_risk_api.v2.links,
+docs/official-verification/PLAN_LINKS.md): the adapter, the report and the candidates as text, and the reading of an
+answer are imported from there, and the shortlist is verify.shortlist's. This script is the experiment around them:
+the variants, the readings and the scores. Its cached answers are found under the same keys as before.
 
     uv run python scripts/links_llm.py shortlist [--set tune,dev,dev2]       # the shortlist's recall, no calls
     uv run python scripts/links_llm.py run --set tune,dev,dev2 [--variant v1] # ask (cached), then score
     uv run python scripts/links_llm.py run --set test,test2 --variant v1 --open-test   # once, the variant fixed
+    uv run python scripts/links_llm.py store --set test,test2 --open-test [--paid]     # the built job, replayed
 
 The shortlist: official.score for every measure visible at the time asked, with the rules that drop a measure for
 want of evidence switched off (they are what the model decides), kept at a score of at least FLOOR, the best TOP_K.
@@ -30,7 +36,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import difflib
 import hashlib
 import importlib.util
 import json
@@ -41,7 +46,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from trade_risk_api.v2 import official
+from trade_risk_api.v2 import links, official, verify
 
 spec = importlib.util.spec_from_file_location("links_eval", Path(__file__).with_name("links_eval.py"))
 le = importlib.util.module_from_spec(spec)
@@ -67,30 +72,17 @@ def _t(s) -> datetime:
 
 # --- the shortlist ----------------------------------------------------------------------------------------------------
 
-class _Opt:
-    """official.OPT with some rules changed, for the duration of a block."""
-
-    def __init__(self, change: dict):
-        self.change, self.was = change, None
-
-    def __enter__(self):
-        self.was = dict(official.OPT)
-        official.OPT.update(self.change)
-
-    def __exit__(self, *exc):
-        official.OPT.clear()
-        official.OPT.update(self.was)
-
-
 def shortlist(r: dict, data: dict, as_of: datetime, floor: float = FLOOR, k: int = TOP_K,
               relax: dict | None = None) -> list[official.Hit]:
-    """The candidate measures for one report as of as_of, best first."""
+    """The candidate measures for one report as of as_of, best first: verify.shortlist's, with the floor, the size
+    and the rules switched off open to the variants shortlist_recall compares. The switches go to official.score
+    for the call alone; official.OPT is not touched."""
     if not official.about_us(r) or _t(r["crawl_time"]) > as_of:
         return []
     idx = official._index(data, as_of)
     rep = official._report(r)
-    with _Opt(RELAX if relax is None else relax):
-        hits = [h for v in idx.views if (h := official.score(rep, v, idx)) is not None and h.score >= floor]
+    opt = {**official.OPT, **(RELAX if relax is None else relax)}
+    hits = [h for v in idx.views if (h := official.score(rep, v, idx, opt)) is not None and h.score >= floor]
     return sorted(hits, key=lambda h: (-h.score, h.view.id))[:k]
 
 
@@ -167,23 +159,7 @@ def guideline() -> str:
     return g.split("<!-- labellers: from here -->")[1].split("<!-- labellers: to here -->")[0].strip()
 
 
-ADAPTER = """You link one news report to the official US trade measures it is about. Labellers do this task under the
-guideline below; follow it as they do. Two things differ from their setting.
-
-- Where the guideline speaks of a storyline, you get one of its reports only: decide for that report, on the evidence
-  in it.
-- You do not get the whole record. You get a shortlist of candidate measures that rules drew from it, as the record
-  stood at the time shown: only the documents public by then. The report may be about none of them. List only
-  candidates, by their ids exactly as written in the brackets.
-
-<guideline>
-{guideline}
-</guideline>
-
-## Your answer
-
-JSON: "measures", the ids of the candidates the report is about (an empty list when it is about none of them), and
-"evidence", one short sentence: what in the report points to each measure listed, or why it is about none."""
+ADAPTER = links.ADAPTER
 
 # v2: two of the guideline's rules restated, where v1's answers on the tuning sets read it more strictly than the
 # labellers did (goods alone, a law described rather than named)
@@ -208,45 +184,9 @@ def instructions(variant: str) -> str:
     return ADAPTER.format(guideline=g) + (NOTES if VARIANTS[variant]["notes"] else "")
 
 
-def report_text(r: dict) -> str:
-    """The report as the labellers read it (links_eval.storyline_text, one report)."""
-    s = {"storyline": "x", "reports": [r]}
-    return "\n".join(le.storyline_text(s).splitlines()[1:])
-
-
-def measure_text(v: official.View) -> str:
-    """One candidate as the record stood at v.as_of, in links_eval.measures_text's form."""
-    m, pub = v.m, v.public()
-    cs = ", ".join(sorted(v.countries)) or ("all partners" if v.all_partners else "-")
-    dates = (f"first document {str(v.times[0].date())}; decided {le._day(pub['passed_at'])}; "
-             f"effective {le._day(pub['effective_at'])}; ended {le._day(pub['ended_at'])}; stage then {v.stage}"
-             f"{' (ended)' if v.ended else ''}")
-    if v.instrument == "adcvd":
-        return f"[{v.id}] {m['instrument_label']} | {cs} | {m['title']} | {dates}"
-    seen, lines = set(), []
-    for e in v.docs:
-        key = (e.get("title") or "").lower()[:90]
-        if key in seen:
-            continue
-        seen.add(key)
-        lines.append(f"    {e.get('date')} {e.get('source_label')}: {(e.get('title') or '')[:200]}")
-    cut = len(lines) - 12
-    lines = lines[:6] + [f"    ... {cut} more documents ..."] + lines[-6:] if cut > 0 else lines
-    rates = sorted(v.rates | v.rates_shared)
-    return "\n".join([f"[{v.id}] {m['instrument_label']} | {cs} | {m['title']}",
-                      f"    {dates}" + (f"; product: {m['product']}" if m.get("product") else "") +
-                      (f"; duty rates in its documents: {', '.join(f'{r:g}%' for r in rates)}" if rates else ""),
-                      *lines])
-
-
-def user_text(r: dict, hits: list[official.Hit], as_of: datetime, order: dict[str, int]) -> str:
-    views = sorted((h.view for h in hits), key=lambda v: order.get(v.id, 0))      # the record's order, not the rules'
-    return "\n".join(["# The report", "", report_text(r), "",
-                      f"# Candidate measures: the official record as of {as_of.isoformat()[:16]} UTC, the measures "
-                      "rules drew for this report, in the record's order (not ranked)", "",
-                      "Each: [id] legal basis | countries | title; its dates; the titles of its documents, oldest "
-                      "first. 'all partners' means it applies to imports from every country.", "",
-                      "\n\n".join(measure_text(v) for v in views)])
+report_text = links.report_text        # the report as the labellers read it (links_eval.storyline_text, one report)
+measure_text = verify.measure_line     # one candidate as the record stood at its view's time
+user_text = links.user_text
 
 
 def key_of(variant: str, system: str, user: str) -> str:
@@ -410,16 +350,7 @@ def answer_of(rec: dict | None) -> set[str]:
     with the same closing hash, or the one it matches almost letter for letter; any other id is dropped."""
     if not rec or rec["outcome"] != "ok":
         return set()
-    cands, out = rec["candidates"], set()
-    for m in rec["answer"]["measures"]:
-        if m in cands:
-            out.add(m)
-            continue
-        tail = [c for c in cands if len(m) > 9 and c.endswith(m[-9:])]
-        near = [c for c in cands if difflib.SequenceMatcher(None, c, m).ratio() >= 0.95]
-        pick = tail if len(tail) == 1 else near if len(near) == 1 else []
-        out.update(pick)
-    return out
+    return set(links.named(rec["answer"]["measures"], rec["candidates"]))
 
 
 def usd(u: dict) -> float:
@@ -528,9 +459,111 @@ def run(sets: list[str], variant: str, open_test: bool, errors: bool, dry: bool)
                       "top_k": TOP_K, "cost": cost(rows, asked), **score(rows, asked, errors)}, indent=1, default=str))
 
 
+# --- the built job, replayed (trade_risk_api.v2.links; docs/official-verification/PLAN_LINKS.md) ----------------------
+
+class _Saving:
+    """Gemini, with every answer appended to the cache in the experiment's form, so a rerun asks nothing."""
+
+    def __init__(self, path: Path) -> None:
+        import threading
+
+        self.inner, self.path, self.lock, self.calls, self.usd = links.Gemini(), path, threading.Lock(), 0, 0.0
+
+    def __call__(self, system: str, user: str):
+        got = self.inner(system, user)
+        rec = {"key": links.key_of(system, user), "variant": "v1", "outcome": got.outcome,
+               "answer": {"measures": got.measures, "evidence": got.evidence} if got.outcome == "ok" else None,
+               "raw": got.raw, "usage": got.usage, "model": MODEL, "model_version": got.model_version,
+               "backend": "vertex", "why": "store-replay",
+               "answered_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        with self.lock:
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            self.calls += 1
+            self.usd += got.usd
+        return got
+
+
+def store(sets: list[str], open_test: bool, paid: bool, out: Path, cache: Path) -> None:
+    """The linking job as it would have run live over a labelled set, then its store read through official.link (the
+    served path) and scored beside the rules.
+
+    A run at each report's arrival and at each time the record gains a measure (a live job runs every hour), and one
+    at the "later" time. First asks are the experiment's (same text, so its cache answers); a re-ask is new text: with
+    --paid Gemini answers it and the answer is added to `cache`, without it the report keeps its earlier answer and
+    the count of what was left unasked is printed. Readings: "then" (each storyline as of its last report) and
+    "later" (that plus 90 days, capped at the record's build: how a settlement reads links)."""
+    import shutil
+    import tempfile
+
+    from trade_risk_api import config
+    from trade_risk_api.v2 import link_store
+
+    if set(sets) & set(TEST_SETS):
+        if not open_test:
+            sys.exit("test and test2 are read again here: pass --open-test (logged)")
+        with OPENED.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"variant": "v1", "sets": sets, "model": MODEL, "floor": FLOOR, "top_k": TOP_K,
+                                 "what": "store replay of trade_risk_api.v2.links" + (", paid" if paid else ""),
+                                 "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}) + "\n")
+    labels = le.labels()
+    was = (config.LINKS_DIR, config.LINKS_CHECK_S)
+    config.LINKS_CHECK_S = 0.0
+    result = {}
+    for set_ in sets:
+        rows, data = rows_of((set_,)), le.record(set_=set_)
+        folder = out / set_
+        shutil.rmtree(folder, ignore_errors=True)
+        reps = sorted({r["id"]: r for s in rows for r in s["reports"]}.values(), key=lambda r: _t(r["crawl_time"]))
+        inner = _Saving(cache) if paid else None
+        ask = links.Cached(cache, inner)
+        times = sorted({_t(r["crawl_time"]) for r in reps})
+        later = max(as_of_for(s, data, "later") for s in rows)
+        born = {official.ts(m["timeline"][0]["at"]) for m in data["measures"] if m.get("timeline")}
+        runs = sorted({*times, later, *(t + timedelta(minutes=1) for t in born if times[0] <= t < later)})
+        tot = Counter()
+        for at in runs:
+            got = links.run([r for r in reps if _t(r["crawl_time"]) == at], data, at, folder, ask,
+                            day_usd=3.0, max_calls=10 ** 9)
+            tot.update({k: v for k, v in got.items() if k in ("linked", "about_none", "no_candidate", "invalid",
+                                                              "failed", "waiting")})
+        lines = link_store.read_all(folder)
+        again = [x for x in lines if x["why"] == "record"]
+        unasked = len(links.plan(links.remembered(folder, times[0].date()), lines, data, later))
+        info = {"reports": len(reps), "runs": len(runs), "lines": dict(tot), "answers_from_cache": ask.hits,
+                "calls_now": getattr(inner, "calls", 0), "usd_now": round(getattr(inner, "usd", 0.0), 4),
+                "re_asks": len(again), "reports_re_asked": len({x["report"] for x in again}),
+                "re_asks_left_unasked": unasked}
+        for reading in ("then", "later"):
+            res = {}
+            for who in ("store", "rules"):
+                config.LINKS_DIR = str(folder) if who == "store" else None
+                link_store.STORE.reset()
+                c, w = Counter(), Counter()
+                for s in rows:
+                    at = as_of_for(s, data, reading)
+                    want = {m for m in le.gold(labels[s["storyline"]]) if le.visible(data, m, at)}
+                    got = {k.measure_id for k in official.link(s["reports"], data, at)}
+                    wt = float(s.get("weight") or 1.0)
+                    for k, v in (("tp", len(got & want)), ("fp", len(got - want)), ("fn", len(want - got))):
+                        c[k] += v
+                        w[k] += wt * v
+                res[who] = {"pairs_labelled": c["tp"] + c["fn"], "pairs_linked": c["tp"] + c["fp"],
+                            **le._prf(c["tp"], c["fp"], c["fn"]), "weighted": le._prf(w["tp"], w["fp"], w["fn"])}
+            info[reading] = res
+        result[set_] = info
+    config.LINKS_DIR, config.LINKS_CHECK_S = was
+    link_store.STORE.reset()
+    if out.name.startswith("links-store-") and out.parent == Path(tempfile.gettempdir()):
+        shutil.rmtree(out, ignore_errors=True)
+    print(json.dumps(result, indent=1))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("what", choices=("shortlist", "missed", "run"))
+    ap.add_argument("what", choices=("shortlist", "missed", "run", "store"))
+    ap.add_argument("--paid", action="store_true", help="store: ask Gemini for the re-asks the cache lacks")
+    ap.add_argument("--out", help="store: where the replayed stores are written (default: a temporary folder)")
     ap.add_argument("--set", default=",".join(TUNE_SETS))
     ap.add_argument("--variant", default="v1")
     ap.add_argument("--open-test", action="store_true")
@@ -545,6 +578,11 @@ def main() -> None:
                                 ("relaxed, score >= 0, top 50", 0.0, 50, None)])
     elif a.what == "missed":
         missed(sets)
+    elif a.what == "store":
+        import tempfile
+
+        out = Path(a.out) if a.out else Path(tempfile.mkdtemp(prefix="links-store-"))
+        store(sets, a.open_test, a.paid, out, CACHE)
     else:
         run(sets, a.variant, a.open_test, a.errors, a.dry)
 

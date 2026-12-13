@@ -35,7 +35,9 @@ NAMES: dict[str, list[str]] = {
     "SA": ["Saudi Arabia"], "SE": ["Sweden"], "SG": ["Singapore"], "SI": ["Slovenia"],
     "SK": ["Slovakia", "Slovak Republic"], "SN": ["Senegal"], "SV": ["El Salvador"], "SY": ["Syria"],
     "TH": ["Thailand", "Kingdom of Thailand"], "TJ": ["Tajikistan"], "TM": ["Turkmenistan"], "TN": ["Tunisia"],
-    "TR": ["Türkiye", "Turkiye", "Turkey"], "TT": ["Trinidad and Tobago"], "TW": ["Taiwan"], "TZ": ["Tanzania"],
+    # "T[uuml]rkiye": the Federal Register's plain text spells a letter it cannot print by its name in brackets
+    "TR": ["Türkiye", "Turkiye", "T[uuml]rkiye", "Turkey"], "TT": ["Trinidad and Tobago"], "TW": ["Taiwan"],
+    "TZ": ["Tanzania"],
     "UA": ["Ukraine"], "UG": ["Uganda"], "UY": ["Uruguay"], "UZ": ["Uzbekistan"],
     "VE": ["Venezuela", "Venezuelan"], "VN": ["Socialist Republic of Vietnam", "Vietnam", "Viet Nam"],
     "YE": ["Yemen"], "ZA": ["South Africa"], "ZM": ["Zambia"], "ZW": ["Zimbabwe"],
@@ -50,10 +52,10 @@ _CASE_SENSITIVE = {"prc", "uae"}   # only as capitals: "prc" and "uae" are not w
 # Commerce case numbers start with a country code (A-570-xxx is China). The table holds the common ones; the build
 # learns the rest from notices that name one country and carry one case number.
 COMMERCE = {
-    "122": "CA", "201": "MX", "301": "CO", "307": "VE", "331": "EC", "337": "CL", "351": "BR", "357": "AR",
+    "122": "CA", "201": "MX", "274": "TT", "301": "CO", "307": "VE", "331": "EC", "337": "CL", "351": "BR", "357": "AR",
     "401": "SE", "403": "NO", "405": "FI", "412": "GB", "421": "NL", "423": "BE", "427": "FR", "428": "DE",
     "433": "AT", "437": "HU", "455": "PL", "469": "ES", "475": "IT", "485": "RO", "489": "TR", "507": "IR",
-    "508": "IL", "520": "AE", "533": "IN", "535": "PK", "538": "BD", "549": "TH", "552": "VN", "553": "LA",
+    "508": "IL", "518": "QA", "520": "AE", "533": "IN", "535": "PK", "538": "BD", "549": "TH", "552": "VN", "553": "LA",
     "555": "KH", "557": "MY", "559": "SG", "560": "ID", "565": "PH", "570": "CN", "580": "KR", "583": "TW",
     "588": "JP", "602": "AU", "614": "NZ", "791": "ZA", "801": "RS", "821": "RU", "822": "BY", "823": "UA",
     "833": "GE", "834": "KZ", "851": "CZ",

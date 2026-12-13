@@ -262,10 +262,22 @@ services:
       - API_LIVE_DIR=/live
       - API_OFFICIAL_DIR=/official
       - API_FORECAST_DIR=/forecasts
+      # Stored links (trade_risk_api.v2.links, docs/official-verification/PLAN_LINKS.md): with API_LINKS_JOB=1 each
+      # run first links the new US-policy reports, one Gemini call each on Vertex AI, into /links, which the API
+      # reads. Off by default: nothing is asked or spent, and the rule linker links every report as before.
+      - API_LINKS_DIR=/links
+      - API_LINKS_JOB=${API_LINKS_JOB:-}
+      - API_LINKS_DAY_USD=${API_LINKS_DAY_USD:-3}
+      - GOOGLE_APPLICATION_CREDENTIALS=
+      - GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-dulcet-record-511903-t2}
+      - GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-global}
+      - API_ASSUME_ADC=${API_ASSUME_ADC:-}
     volumes:
       - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
       - ${PIPELINE_DATA_DIR:-./data}/official:/official:ro
       - ${PIPELINE_DATA_DIR:-./data}/forecasts:/forecasts
+      - ${PIPELINE_DATA_DIR:-./data}/links:/links
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI on a laptop (read-only)
     mem_limit: 512m
     networks:
       - mlops-network
@@ -614,6 +626,8 @@ services:
       - API_OFFICIAL_DIR=/official
       # The forecast log: what forecast-live freezes and settles. Read only, for the track record (/v2/track-record/news)
       - API_FORECAST_DIR=/forecasts
+      # Stored links: what forecast-live's linking step writes. Read only; empty folder: the rule linker links
+      - API_LINKS_DIR=/links
       # What the API's own model calls may cost in one UTC day; past it the rule-based paths answer (spend.py)
       - API_DAY_BUDGET_USD=${API_DAY_BUDGET_USD:-3}
       # The verify agent (/v2/verify, the page /verify): its runs and its cost ledger are written here, so its own
@@ -630,6 +644,7 @@ services:
       - ${PIPELINE_DATA_DIR:-./data}/live:/live:ro
       - ${PIPELINE_DATA_DIR:-./data}/official:/official:ro
       - ${PIPELINE_DATA_DIR:-./data}/forecasts:/forecasts:ro
+      - ${PIPELINE_DATA_DIR:-./data}/links:/links:ro
       - ${PIPELINE_DATA_DIR:-./data}/verify:/verify  # written by the API: the verify agent's runs and ledger
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro  # gcloud ADC for Vertex AI (read-only)
     mem_limit: 512m

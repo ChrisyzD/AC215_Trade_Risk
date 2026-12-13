@@ -1,5 +1,6 @@
 import type {
   AlertItem,
+  Backtest,
   Brief,
   Country,
   EventSummary,
@@ -114,6 +115,8 @@ export const api = {
   explain: (text: string) => post<Explain>("/v2/explain", { text }),
   eventSummary: (id: string) => call<EventSummary>(`/v2/events/${encodeURIComponent(id)}/summary`),
   trackRecord: (asOf: string) => call<TrackRecord>(`/v2/track-record?as_of=${asOf}`),
+  backtest: (q: { limit?: number; offset?: number } = {}) =>
+    call<Backtest>(`/v2/track-record/backtest?limit=${q.limit ?? 8}&offset=${q.offset ?? 0}`),
   newsTrack: (q: { question?: NewsQuestionKey | ""; outcome?: NewsOutcomeFilter | ""; limit?: number; offset?: number }) => {
     const s = new URLSearchParams({ limit: String(q.limit ?? 30), offset: String(q.offset ?? 0) });
     if (q.question) s.set("question", q.question);

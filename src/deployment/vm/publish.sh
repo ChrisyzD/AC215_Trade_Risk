@@ -5,7 +5,8 @@
 #   live/        the live news feed (processor-live)
 #   official/    the official record: measures.json and manifest.json only (official-live; the raw documents stay)
 #   forecasts/   the forecast log (forecast-live)
-#   links/lines/ the stored links (forecast-live's linking step, docs/official-verification/PLAN_LINKS.md)
+#   links/lines/ the stored links (forecast-live's linking step, docs/official-verification/PLAN_LINKS.md); the
+#                job's own files beside them stay on the VM
 #   grouping/    the event grouping (the event pipeline, events-tick): immutable revisions/<rev>/ folders (membership,
 #                persistent event store) and the pointer CURRENT.json
 # The API reloads the feed when live/LATEST.json changes, the record when official/manifest.json changes and the

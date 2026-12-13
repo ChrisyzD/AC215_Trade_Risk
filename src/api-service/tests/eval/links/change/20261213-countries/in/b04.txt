@@ -1,0 +1,185 @@
+=== STORYLINE chg-20260827084500-759 (1 reports, 2026-08-27 to 2026-08-27; last report 2026-08-27 08:45 UTC)
+[20260827084500-759] 2026-08-27 08:45 | chinadaily.com.cn | China opposes US plan to impose additional tariffs: commerce ministry
+    url: http://europe.chinadaily.com.cn/a/202608/27/WS6a8fe9b1e4b06d4aa055ac60.html
+    summary: China's Ministry of Commerce voiced firm opposition to US plans considering an additional 7.5 percent tariff on Chinese imports.
+    model's reading: by US; on CN; kind import_barrier; stage rumor; measure Section 301 tariffs
+
+=== STORYLINE chg-20260709173000-489 (1 reports, 2026-07-09 to 2026-07-09; last report 2026-07-09 17:30 UTC)
+[20260709173000-489] 2026-07-09 17:30 | tomshardware.com | While the U.S. flip-flops on chip sanctions, China is building its own chip supply market — export controls are creating conditions for a Sino-Russian chip trade alliance
+    url: https://www.tomshardware.com/tech-industry/while-the-u-s-flip-flops-on-chip-sanctions-china-is-building-its-own-chip-supply-market-export-controls-are-creating-conditions-for-a-sino-russian-chip-trade-alliance
+    summary: Western export controls and sanctions on semiconductors are driving a Sino-Russian chip trade alliance and boosting China's domestic chip supply.
+    model's reading: by US; on CN, RU; kind export_barrier; stage in_force; goods advanced AI chips and semiconductor processors; HS 8542
+
+=== STORYLINE chg-20260615123000-351 (1 reports, 2026-06-15 to 2026-06-15; last report 2026-06-15 12:30 UTC)
+[20260615123000-351] 2026-06-15 12:30 | yahoo.com | India's May trade gap narrows as exports rise; U.S. trade talks in focus
+    url: https://finance.yahoo.com/news/indias-may-merchandise-trade-deficit-091641710.html
+    summary: India and the U.S. are negotiating an interim trade agreement, addressing preferential tariffs and proposed Section 301 duties.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure U.S.-India interim trade agreement
+
+=== STORYLINE chg-20260709014500-120 (1 reports, 2026-07-09 to 2026-07-09; last report 2026-07-09 01:45 UTC)
+[20260709014500-120] 2026-07-09 01:45 | butlereagle.com | Trump says U.S. will give Ukraine license to produce Patriot defense systems
+    url: https://www.butlereagle.com/20260708/trump-says-u-s-will-give-ukraine-license-to-produce-patriot-defense-systems/
+    summary: The US revoked an oil export license for Iran following maritime attacks, while also moving to lift broad sanctions on Syria.
+    model's reading: by US; on IR; kind sanctions; stage in_force; goods oil; HS 2709
+
+=== STORYLINE chg-20260602000000-827 (1 reports, 2026-06-02 to 2026-06-02; last report 2026-06-02 00:00 UTC)
+[20260602000000-827] 2026-06-02 00:00 | gdnonline.com | World News: India-US near trade pact as tariff terms hinge on Section 301 relief
+    url: https://www.gdnonline.com:443/Details/1396405
+    summary: India and the United States hold talks in New Delhi to finalize a trade deal addressing Section 301 tariffs and preferential rates.
+    model's reading: by US, IN; on IN, US; kind trade_agreement; stage proposal; measure India-US trade pact
+
+=== STORYLINE chg-20260827063000-72 (1 reports, 2026-08-27 to 2026-08-27; last report 2026-08-27 06:30 UTC)
+[20260827063000-72] 2026-08-27 06:30 | econotimes.com | U.S. Probes Apex Logistics Over Nvidia AI Chip Shipments to China
+    url: http://www.econotimes.com/US-Probes-Apex-Logistics-Over-Nvidia-AI-Chip-Shipments-to-China-1750578
+    summary: The US Commerce Department is investigating freight firm Apex Logistics for allegedly transporting Nvidia AI chips to China in violation of export controls.
+    model's reading: by US; on CN, SG; kind export_barrier; stage in_force; goods advanced AI chips and computer systems; HS 8471, 8542; measure advanced AI semiconductor export controls
+
+=== STORYLINE chg-20260626041500-111 (1 reports, 2026-06-26 to 2026-06-26; last report 2026-06-26 04:15 UTC)
+[20260626041500-111] 2026-06-26 04:15 | ibtimes.co.uk | The Bluetooth Ban: How China-Linked Car Tech Forced Polestar Out of the US Market
+    url: https://www.ibtimes.co.uk/polestar-us-exit-national-security-concerns-1805131
+    summary: The US Department of Commerce denied Polestar an exemption under the Connected Vehicles Rule, banning sales of its 2027 models containing China-linked tech.
+    model's reading: by US; on CN, SE; kind import_barrier; stage passed; goods connected vehicles relying on China-linked digital software; HS 8703; measure Connected Vehicles Rule
+
+=== STORYLINE chg-20260709170000-1067 (1 reports, 2026-07-09 to 2026-07-09; last report 2026-07-09 17:00 UTC)
+[20260709170000-1067] 2026-07-09 17:00 | dailycoffeenews.com | NCA Makes New Push for Instant Coffee Tariff Exemption Amid Brazil Talks
+    url: https://dailycoffeenews.com/2026/07/09/nca-makes-new-push-for-instant-coffee-tariff-exemption-amid-brazil-talks/
+    summary: The National Coffee Association petitioned the USTR to exclude unflavored instant coffee from proposed 25% Section 301 tariffs on Brazil.
+    model's reading: by US; on BR; kind import_barrier; stage proposal; goods bulk, unflavored instant coffee; HS 2101; measure Section 301 tariffs
+
+=== STORYLINE chg-20260804164500-486 (1 reports, 2026-08-04 to 2026-08-04; last report 2026-08-04 16:45 UTC)
+[20260804164500-486] 2026-08-04 16:45 | pagosadailypost.com | OPINION: Colorado Joins Anti-Tariff Lawsuit – Pagosa Daily Post News Events & Video for Pagosa Springs Colorado
+    url: https://pagosadailypost.com/2026/08/04/opinion-colorado-joins-anti-tariff-lawsuit/
+    summary: A coalition of 25 US states filed a lawsuit challenging the Trump administration's new Section 301 tariffs on over 80 trading partners.
+    model's reading: by US; on ALL; kind import_barrier; stage in_force; measure Section 301 tariffs
+
+=== STORYLINE chg-20260803201500-331 (1 reports, 2026-08-03 to 2026-08-03; last report 2026-08-03 20:15 UTC)
+[20260803201500-331] 2026-08-03 20:15 | cnbc.com | Twenty five states sue Trump administration over latest global tariffs
+    url: https://www.cnbc.com/2026/08/03/trump-tariffs-25-states-lawsuit-supreme-court.html
+    summary: Twenty-five US states filed a lawsuit challenging the Trump administration's 10% to 12.5% Section 301 tariffs on 60 trading partners.
+    model's reading: by US; on ALL; kind import_barrier; stage in_force; measure Section 301 global tariffs
+
+=== STORYLINE chg-20260727094500-432 (1 reports, 2026-07-27 to 2026-07-27; last report 2026-07-27 09:45 UTC)
+[20260727094500-432] 2026-07-27 09:45 | fastmarkets.com | Brazilian Paper and Packaging Exports Under Tariffs
+    url: https://www.fastmarkets.com/insights/https-www-fastmarkets-com-insights-us-25-tariffs-brazilian-paper-and-packaging-exports/
+    summary: The US implemented a 25% tariff on Brazilian exports, affecting paper and packaging products, with an additional 12.5% tariff bringing total duties to 37.5%.
+    model's reading: by US; on BR; kind import_barrier; stage in_force; goods paper and packaging products; HS 48; date 2026-07-22
+
+=== STORYLINE chg-20260726164500-416 (1 reports, 2026-07-26 to 2026-07-26; last report 2026-07-26 16:45 UTC)
+[20260726164500-416] 2026-07-26 16:45 | taipeitimes.com | US' tariffs suggest a shift in the trade order
+    url: https://www.taipeitimes.com/News/editorials/archives/2026/07/27/2003861427
+    summary: The US announced new tariffs ranging from 10% to 12.5% on imports from 60 economies under Section 301.
+    model's reading: by US; on TW, EU, JP, KR; kind import_barrier; stage passed; measure Section 301 tariffs
+
+=== STORYLINE chg-20260814230000-555 (1 reports, 2026-08-14 to 2026-08-14; last report 2026-08-14 23:00 UTC)
+[20260814230000-555] 2026-08-14 23:00 | havanatimes.org | Chile Facing the Tariffs and Protectionism from the USA
+    url: https://havanatimes.org/opinion/chile-facing-the-tariffs-and-protectionism-from-the-usa/
+    summary: The US imposed a 12.5% tariff affecting 40% of Chilean exports, citing alleged forced labor and bypassing the bilateral free trade agreement.
+    model's reading: by US; on CL; kind import_barrier; stage in_force
+
+=== STORYLINE chg-20260716031500-516 (1 reports, 2026-07-16 to 2026-07-16; last report 2026-07-16 03:15 UTC)
+[20260716031500-516] 2026-07-16 03:15 | bignewsnetwork.com | ZTE among Chinese firms cleared to buy Nvidia AI chips
+    url: http://www.bignewsnetwork.com/news/279187536/zte-among-chinese-firms-cleared-to-buy-nvidia-ai-chips
+    summary: The US approved export licenses allowing Chinese firms including a ZTE unit to purchase advanced AI chips from Nvidia and AMD.
+    model's reading: by US; on CN; kind export_barrier; stage passed; goods advanced artificial intelligence chips; HS 8542
+
+=== STORYLINE chg-20260626033000-571 (1 reports, 2026-06-26 to 2026-06-26; last report 2026-06-26 03:30 UTC)
+[20260626033000-571] 2026-06-26 03:30 | cairnspost.com.au | Polestar banned from US market from 2027 under Connected Vehicles Rule
+    url: https://www.cairnspost.com.au/motoring/on-the-road/why-popular-electric-car-brand-polestar-is-now-banned-in-the-us/news-story/5f295b765b94a47129def1a4df0676ea?nk=ab2589483708def5a95f9771ddc3a763-1782443783
+    summary: Polestar faces a US market ban from 2027 under the Commerce Department's Connected Vehicles Rule targeting Chinese software and hardware.
+    model's reading: by US; on CN; kind import_barrier; stage passed; goods connected vehicles; HS 8703; measure Connected Vehicles Rule
+
+=== STORYLINE chg-20260603123000-314 (1 reports, 2026-06-03 to 2026-06-03; last report 2026-06-03 12:30 UTC)
+[20260603123000-314] 2026-06-03 12:30 | investinglive.com | EU says latest US tariffs on forced labour grounds are unjustified
+    url: https://investinglive.com:443/news/eu-says-latest-us-tariffs-on-forced-labour-grounds-are-unjustified-20260603/
+    summary: The EU criticized a US proposal to introduce 10% tariffs on 60 nations following a Section 301 probe into forced labor.
+    model's reading: by US; kind trade_defence; stage proposal; measure forced-labour Section 301 probe
+
+=== STORYLINE chg-20260603231500-457 (1 reports, 2026-06-03 to 2026-06-03; last report 2026-06-03 23:15 UTC)
+[20260603231500-457] 2026-06-03 23:15 | techradar.com | Huawei chairman says US sanctions unintentionally triggered China's massive semiconductor supply chain growth and transformation over the years
+    url: https://www.techradar.com/pro/huaweis-chairman-officially-thanks-the-us-government-for-enabling-chinas-semiconductor-industry-chain-to-truly-grow
+    summary: Huawei's chairman stated that US export controls unintentionally accelerated China's domestic semiconductor industry growth and self-reliance.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced chip manufacturing, semiconductors; HS 8541, 8542; date 2019-05-16; measure Entity List addition
+
+=== STORYLINE chg-20260626093000-4 (1 reports, 2026-06-26 to 2026-06-26; last report 2026-06-26 09:30 UTC)
+[20260626093000-4] 2026-06-26 09:30 | indiatimes.com | Amid India-US trade deal talks, Trump admin's fresh warning to world: 'Old tariffs may return'
+    url: https://timesofindia.indiatimes.com/business/india-business/amid-india-us-trade-deal-talks-trump-admins-fresh-warning-to-world-old-tariffs-may-return/articleshow/132011615.cms
+    summary: The US warned that Section 301 investigations could lead to 12.5% tariffs on India and over 50 other countries.
+    model's reading: by US; on IN; kind import_barrier; stage proposal; measure Section 301 tariffs
+
+=== STORYLINE chg-20260521141500-775 (1 reports, 2026-05-21 to 2026-05-21; last report 2026-05-21 14:15 UTC)
+[20260521141500-775] 2026-05-21 14:15 | foxbusiness.com | Nvidia CEO Jensen Huang warns US chip bans helped China flourish
+    url: https://www.foxbusiness.com/technology/nvidia-ceo-jensen-huang-warns-china-has-all-chips-despite-us-bans
+    summary: Nvidia CEO warned that US chip export bans spurred China's self-sufficiency, as the US approves licenses for advanced H200 chips.
+    model's reading: by US; on CN; kind export_barrier; stage in_force; goods advanced chips; HS 8542
+
+=== STORYLINE chg-20260625161500-434 (1 reports, 2026-06-25 to 2026-06-25; last report 2026-06-25 16:15 UTC)
+[20260625161500-434] 2026-06-25 16:15 | autospies.com | BREAKING: Polestar Banned From Selling Cars In The US Market
+    url: https://www.autospies.com/news/index.aspx?submissionid=129996
+    summary: Polestar has been blocked from selling new vehicles in the US starting model year 2027 under US connected vehicle regulations.
+    model's reading: by US; on CN, SE; kind import_barrier; stage passed; goods connected vehicles; HS 8703; measure U.S. Connected Vehicles Rule
+
+=== STORYLINE chg-20260609070000-253 (1 reports, 2026-06-09 to 2026-06-09; last report 2026-06-09 07:00 UTC)
+[20260609070000-253] 2026-06-09 07:00 | chinatechnews.com | Senators Urge Tightening of Rules on Chip Contract Manufacturers
+    url: https://www.chinatechnews.com/2026/06/09/123289-senators-urge-tightening-of-rules-on-chip-contract-manufacturers
+    summary: U.S. senators urge the administration to tighten export controls on chip contract manufacturers to prevent Chinese firms from accessing advanced AI technology.
+    model's reading: by US; on CN, TW; kind export_barrier; stage proposal; goods advanced AI technology and chips; HS 8542
+
+=== STORYLINE chg-20260613090000-96 (1 reports, 2026-06-13 to 2026-06-13; last report 2026-06-13 09:00 UTC)
+[20260613090000-96] 2026-06-13 09:00 | ianslive.in | US AI export restrictions show technology is ultimate weapon: Sridhar Vembu
+    url: https://ianslive.in/us-ai-export-curbs-show-technology-is-ultimate-weapon-sridhar-vembu--20260613135855
+    summary: The US government issued export control directives forcing Anthropic to suspend foreign access to its advanced AI models Mythos and Fable.
+    model's reading: by US; on ALL; kind export_barrier; stage in_force; goods advanced AI models
+
+=== STORYLINE chg-20260720141500-534 (1 reports, 2026-07-20 to 2026-07-20; last report 2026-07-20 14:15 UTC)
+[20260720141500-534] 2026-07-20 14:15 | hellenicshippingnews.com | Trump administration races the clock to rebuild US tariff wall knocked down by Supreme Court
+    url: https://www.hellenicshippingnews.com/trump-administration-races-the-clock-to-rebuild-us-tariff-wall-knocked-down-by-supreme-court/
+    summary: The US is advancing Section 301 tariff proposals on 60 countries to replace temporary Section 122 global tariffs expiring on July 24.
+    model's reading: by US; on ALL; kind import_barrier; stage proposal; date 2026-07-24; measure Section 301 forced labor tariffs
+
+=== STORYLINE chg-20260725114500-531 (1 reports, 2026-07-25 to 2026-07-25; last report 2026-07-25 11:45 UTC)
+[20260725114500-531] 2026-07-25 11:45 | indiatimes.com | 45% of India's exports to US out of 10% section 301 tariffs: Govt
+    url: https://economictimes.indiatimes.com/news/economy/foreign-trade/45-of-indias-exports-to-us-out-of-10-section-301-tariffs-govt/articleshow/132624297.cms
+    summary: The US finalized a 10% Section 301 tariff on certain Indian imports, exempting roughly 45% of India's exports including pharmaceuticals and smartphones.
+    model's reading: by US; on IN; kind import_barrier; stage passed; measure Section 301 tariffs
+
+=== STORYLINE chg-20260612110000-612 (1 reports, 2026-06-12 to 2026-06-12; last report 2026-06-12 11:00 UTC)
+[20260612110000-612] 2026-06-12 11:00 | hawaiitribune-herald.com | A trade policy built on perpetual confusion won't work - Hawaii Tribune-Herald
+    url: https://www.hawaiitribune-herald.com/2026/06/12/opinion/a-trade-policy-built-on-perpetual-confusion-wont-work/
+    summary: The US proposed Section 301 tariffs of 10% to 12.5% targeting over 80 countries accused of enabling goods made with forced labor.
+    model's reading: by US; on ALL; kind import_barrier; stage proposal; measure Section 301 forced labor tariffs
+
+=== STORYLINE chg-20260724214500-1067 (1 reports, 2026-07-24 to 2026-07-24; last report 2026-07-24 21:45 UTC)
+[20260724214500-1067] 2026-07-24 21:45 | as-coa.org | How Do New Section 301 Tariffs Impact Latin America?
+    url: https://www.as-coa.org/articles/how-do-new-section-301-tariffs-impact-latin-america
+    summary: An analysis examines how new US Section 301 tariffs impact trade flows and economies across Latin America.
+    model's reading: by US; on CN; kind import_barrier; stage in_force; measure Section 301 Tariffs
+
+=== STORYLINE chg-20260722024500-271 (1 reports, 2026-07-22 to 2026-07-22; last report 2026-07-22 02:45 UTC)
+[20260722024500-271] 2026-07-22 02:45 | indiatimes.com | USTR hints at 'action' ahead of tariff expiry
+    url: https://timesofindia.indiatimes.com/business/india-business/ustr-hints-at-action-ahead-of-tariff-expiry/articleshow/132549706.cms
+    summary: USTR hinted at imminent tariff action as existing levies expire, including proposed Section 301 tariffs on 60 economies over forced labour.
+    model's reading: by US; on ALL; kind import_barrier; stage proposal; measure Section 301 forced labour tariffs
+
+=== STORYLINE chg-20260804053000-102 (1 reports, 2026-08-04 to 2026-08-04; last report 2026-08-04 05:30 UTC)
+[20260804053000-102] 2026-08-04 05:30 | aninews.in | US: 25 states sue Trump administration over new 'forced-labour' tariffs on EU, 60 countries call probe unlawful
+    url: https://aninews.in/news/world/us/us-25-states-sue-trump-administration-over-new-forced-labour-tariffs-on-eu-60-countries-call-probe-unlawful20260804095310/
+    summary: Twenty-five US states have sued the Trump administration over newly imposed 10 to 12.5 percent Section 301 tariffs on imports from over 60 countries.
+    model's reading: by US; on EU, IN, GB, CA, MX, JP; kind import_barrier; stage in_force; measure Section 301 forced-labour tariffs
+
+=== STORYLINE chg-20260603050000-378 (1 reports, 2026-06-03 to 2026-06-03; last report 2026-06-03 05:00 UTC)
+[20260603050000-378] 2026-06-03 05:00 | businesstoday.in | USTR report on Section 301, proposed 12.5% tariff cast fresh shadow on India US trade talks
+    url: https://www.businesstoday.in/india/story/ustr-report-on-section-301-proposed-12-5-tariff-cast-fresh-shadow-on-india-us-trade-talks-534604-2026-06-03
+    summary: The US Trade Representative proposed 12.5 percent Section 301 tariffs on India and other countries over forced labour concerns amid trade negotiations.
+    model's reading: by US; on IN, CN; kind import_barrier; stage proposal; measure Section 301 tariffs
+
+=== STORYLINE chg-20260626231500-730 (1 reports, 2026-06-26 to 2026-06-26; last report 2026-06-26 23:15 UTC)
+[20260626231500-730] 2026-06-26 23:15 | abccolumbia.com | U.S. Commerce Department bans Polestar EVs
+    url: https://www.abccolumbia.com/2026/06/26/u-s-commerce-department-bans-polestar-evs/
+    summary: The US Commerce Department denied Polestar authorization to sell new EVs starting model year 2027 under connected vehicle rules targeting Chinese tech.
+    model's reading: by US; on CN, SE; kind import_barrier; stage in_force; goods electric vehicles; HS 8703; measure connected vehicle rule
+
+=== STORYLINE chg-20260604060000-306 (1 reports, 2026-06-04 to 2026-06-04; last report 2026-06-04 06:00 UTC)
+[20260604060000-306] 2026-06-04 06:00 | theconversation.com | Australia is facing a new 12.5% US tariff over anti-slavery claims. Are they actually right?
+    url: https://theconversation.com/australia-is-facing-a-new-12-5-us-tariff-over-anti-slavery-claims-are-they-actually-right-284535
+    summary: The US proposed trade tariffs of up to 12.5% on 60 trading partners, including Australia, over forced labour enforcement concerns.
+    model's reading: by US; on AU, CN, NZ, GB, CA, EU; kind import_barrier; stage proposal; measure Section 307 forced labour tariffs

@@ -1,0 +1,713 @@
+{
+ "recount": {
+  "as_of": "2026-12-13T17:15:00+00:00",
+  "record_built_at": "2026-12-13T16:44:24+00:00",
+  "link_lines": 1530,
+  "slots": 98,
+  "measures": 32,
+  "by": {
+   "model": 98
+  },
+  "labelled": 85,
+  "right": 80,
+  "wrong": 5,
+  "not_labelled": 13,
+  "share_right_of_labelled": 0.941,
+  "census": {
+   "slots": 177,
+   "right": 86,
+   "right_still_listed": 75,
+   "right_gone": 11,
+   "wrong_still_listed": 3,
+   "wrong_gone": 88
+  }
+ },
+ "slots": [
+  {
+   "measure": "adcvd-701-ta-812",
+   "report": "20261211183000-623",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-731-ta-1814",
+   "report": "20261211183000-623",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-a-122-873",
+   "report": "20261207171500-1155",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-a-552-851",
+   "report": "20261209114500-341",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-a-560-844",
+   "report": "20261209114500-341",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-a-570-211",
+   "report": "20261209114500-341",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-c-122-874",
+   "report": "20261207171500-1155",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-c-552-852",
+   "report": "20261209114500-341",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-c-560-845",
+   "report": "20261209114500-341",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "adcvd-c-570-212",
+   "report": "20261209114500-341",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-fr-2026-25447",
+   "report": "20261212030000-231",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "export_control-fr-2026-25447",
+   "report": "20261212081500-108",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "export_control-fr-2026-25447",
+   "report": "20261212140000-395",
+   "by": "model",
+   "labelled": true,
+   "right": false
+  },
+  {
+   "measure": "export_control-fr-2026-25447",
+   "report": "20261212143000-288",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-fr-2026-25447",
+   "report": "20261212163000-236",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-fr-2026-25447",
+   "report": "20261213041500-152",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-fr-2026-25447",
+   "report": "20261213083000-96",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak43",
+   "report": "20261209230000-265",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261207184500-1376",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261208123000-856",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261209044500-698",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261210041500-224",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261210041500-31",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261210061500-661",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261210103000-628",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261210140000-727",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261210184500-245",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak50",
+   "report": "20261211051500-45",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak55",
+   "report": "20261209100000-443",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "export_control-rin-0694-ak55",
+   "report": "20261209114500-921",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak55",
+   "report": "20261209114500-924",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak55",
+   "report": "20261209203000-78",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak55",
+   "report": "20261209213000-763",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak55",
+   "report": "20261210050000-400",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak55",
+   "report": "20261210074500-4",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak59",
+   "report": "20261208053000-358",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak59",
+   "report": "20261211191500-1445",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "export_control-rin-0694-ak59",
+   "report": "20261212110000-511",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "ieepa-wh-2025-04-addressing-certain-tariffs-on-imported-articles-ca16146c",
+   "report": "20261208014500-898",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "ieepa-wh-2025-04-addressing-certain-tariffs-on-imported-articles-ca16146c",
+   "report": "20261208113000-1024",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+   "report": "20261209194500-1941",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+   "report": "20261211020000-970",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+   "report": "20261211160000-1362",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+   "report": "20261211224500-911",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+   "report": "20261213150000-525",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s201-ta-201-80",
+   "report": "20261209030000-713",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s201-ta-201-80",
+   "report": "20261211141500-698",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s201-ta-201-80",
+   "report": "20261211173000-478",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-fr-2025-06591",
+   "report": "20261209041500-434",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "s232-fr-2025-13345",
+   "report": "20261210041500-583",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-fr-2025-13345",
+   "report": "20261211190000-673",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-fr-2025-18749",
+   "report": "20261210001500-733",
+   "by": "model",
+   "labelled": true,
+   "right": false
+  },
+  {
+   "measure": "s232-fr-2026-25552",
+   "report": "20261211231500-884",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-fr-2026-25552",
+   "report": "20261211233000-525",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-fr-2026-25552",
+   "report": "20261212003000-842",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-fr-2026-25552",
+   "report": "20261212054500-619",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "report": "20261208223000-104",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "report": "20261211051500-396",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "report": "20261211053000-293",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "report": "20261211151500-71",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "report": "20261211160000-1322",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce",
+   "report": "20261211160000-722",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "report": "20261208190000-241",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "report": "20261208223000-104",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "report": "20261211051500-396",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "report": "20261211053000-293",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772",
+   "report": "20261211184500-24",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6",
+   "report": "20261207204500-676",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+   "report": "20261209014500-13",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+   "report": "20261210203000-881",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+   "report": "20261211051500-396",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958",
+   "report": "20261211053000-293",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-fr-2025-23912",
+   "report": "20261208080000-117",
+   "by": "model",
+   "labelled": true,
+   "right": false
+  },
+  {
+   "measure": "s301-ustr-2025-0043",
+   "report": "20261209063000-490",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2025-0043",
+   "report": "20261211160000-674",
+   "by": "model",
+   "labelled": true,
+   "right": false
+  },
+  {
+   "measure": "s301-ustr-2025-0043",
+   "report": "20261213071500-14",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261207083000-741",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261207184500-1348",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261208214500-1148",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261209074500-582",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261209150000-494",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261211004500-720",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261211044500-640",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261211140000-993",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261211161500-822",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261213030000-110",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261213040000-51",
+   "by": "model",
+   "labelled": false,
+   "right": null
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261213151500-131",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s301-ustr-2026-0067",
+   "report": "20261213151500-313",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+   "report": "20261208184500-342",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+   "report": "20261208184500-342",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "report": "20261207164500-247",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "report": "20261209231500-237",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "report": "20261210034500-879",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "report": "20261210154500-1304",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "report": "20261211034500-771",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "report": "20261211220000-20",
+   "by": "model",
+   "labelled": true,
+   "right": false
+  },
+  {
+   "measure": "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+   "report": "20261212204500-275",
+   "by": "model",
+   "labelled": true,
+   "right": true
+  }
+ ]
+}

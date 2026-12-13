@@ -90,7 +90,7 @@ def _reading(rates=(), countries=(), dates=()):
             "model_version": "gemini-3.8-flash"}
 
 
-def test_block_adds_where_the_rules_read_nothing_and_holds_where_they_differ():
+def test_block_adds_where_the_rules_read_nothing_and_holds_where_they_differ_but_adds_every_rate():
     docs = [_doc("a", rates=[25], countries=["CN"], effective_times=[{"at": "2026-08-22T04:01:00+00:00"}]),
             _doc("b"), _doc("c", rates=[10]), _doc("d"), _doc("e")]
     read = {"a": _reading([25], ["CN"], [("effective", "2026-08-22"), ("hearing", "2026-09-10")]),
@@ -102,10 +102,11 @@ def test_block_adds_where_the_rules_read_nothing_and_holds_where_they_differ():
     rules = {"rates": {25.0, 10.0}, "countries": {"CN"}, "dates": {"effective 2026-08-22"}}
     b = readings.block(docs, drawn, rules, read)
     assert (b["documents"], b["documents_read"], b["read_by"], b["fingerprint"]) == (5, 4, "model", readings.FINGERPRINT)
-    # rates: a agrees; b had none from the rules, so its 50 is added; c's rules read 10, the model 15: held, review
-    assert [x["rate"] for x in b["rates"]["added"]] == [50.0] and b["rates"]["added"][0]["doc_id"] == "b"
+    # rates: a agrees; b had none from the rules, so its 50 is added; c's rules read 10, the model 15: a rate is
+    # added all the same (the rules' rates took scope text and background figures: KNOWN_ISSUES.md), and marked
+    assert [(x["rate"], x["doc_id"]) for x in b["rates"]["added"]] == [(50.0, "b"), (15.0, "c")]
     assert b["rates"]["agrees"] == [25.0]
-    assert [x["rate"] for x in b["rates"]["held"]] == [15.0]
+    assert b["rates"]["held"] == []
     assert [x["rate"] for x in b["rates"]["elsewhere"]] == [99.0]          # d is not a document rates draw on
     # countries draw on the root act only (a): b's and d's countries are kept apart
     assert b["countries"]["added"] == [] and b["countries"]["agrees"] == ["CN"]

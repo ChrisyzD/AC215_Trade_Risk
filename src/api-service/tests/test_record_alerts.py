@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from test_links import DAIRY, dairy_report, doc, measure, record
+from test_links import DAIRY, dairy_report, doc, measure, record, report
 from test_user_measures import BUYS_CHEESE, CHEESE, READ, SHARED, feed
 
 from trade_risk_api import config
@@ -260,6 +260,12 @@ def test_reports_linked_to_the_measure_go_under_the_latest_alert_before_them():
     assert force["news"]["storylines"] and first["news"]["latest"][0]["url"] == "https://site1.com/1"
     # a report from before the first alert explains none of them
     assert "r3" not in {r["id"] for a in out["items"] for r in a["news"]["latest"]}
+    # a report of the same storyline that does not link to the measure itself is not news about it
+    aside = report(4, "Canada answers US Section 338 tariffs with its own duties", implementers=["CA"], affected=["US"],
+                   products="dairy, cheese", hs_codes=["0406"])
+    with_aside = alerts(DAIRY, st=feed(before, early, late, aside))
+    assert "r4" not in {r["id"] for a in with_aside["items"] for r in a["news"]["latest"]}
+    assert [a["news"]["reports"] for a in with_aside["items"]] == [1, 1]
     # with no news at all the alerts are the same: the record raises them
     assert said(alerts(DAIRY, as_of="2026-09-26T12:00:00+00:00")) == said(out)
 

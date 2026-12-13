@@ -7,7 +7,7 @@ are an FR document and its republication). Acts are then grouped, by instrument:
 | instrument | one measure per | how later acts join |
 |---|---|---|
 | adcvd | Commerce case number (A-570-198); a USITC number before Commerce opens a case | case numbers; ITC numbers, mapped to cases through USITC orders or by country, product and time |
-| s301 | USTR docket (dockets filed together are one); USTR's announcement of a new investigation until its notice is out | dockets; FR citations; a USTR release, the notice it announces; a document with no docket, the investigation of the same country it names |
+| s301 | USTR docket (dockets filed together are one, and so are the dockets of a later step that cites the investigation's docket and names its subject); USTR's announcement of a new investigation until its notice is out | dockets; FR citations; a USTR release, the notice it announces; a document with no docket, the investigation of the same country it names |
 | export_control | regulation (RIN), else docket, else the rule itself | the same keys |
 | s232, s201 | product: the first act on a product starts it (for a safeguard, the USITC investigation) | product words (one set inside the other, or Jaccard >= 0.6); a Section 232 decision whose goods match nothing, the undecided investigation it says it rests on; the documents it cites only when it names no product |
 | s338, s122, ieepa, other | signed action whose title says what it does to imports | the documents it cites; a modification citing nothing known, the same-country measure with the most title words in common |
@@ -61,7 +61,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from . import classify, countries, readings
+from . import classify, countries, documents, readings
 
 TARIFF = ("s232", "s301", "s122", "s338", "s201", "ieepa", "other")
 LABELS = {
@@ -119,6 +119,12 @@ class Act:
     def is_cbp(self) -> bool:
         """CBP's implementation record: a CSMS message, or a CBP notice in the Federal Register."""
         return any(d["source"] == "csms" or d["agency"] == "cbp" for d in self.docs)
+
+    @property
+    def is_usitc(self) -> bool:
+        """A USITC investigation record. It is dated by its first step and staged by its furthest, for every case
+        in it: a measure reads the record's dated steps (`events`), never the act's own date and stage."""
+        return all(d["source"] == "usitc" for d in self.docs)
 
 
 @dataclass(eq=False)
@@ -338,15 +344,19 @@ SAME_INVESTIGATION = 0.6
 def _same_investigation(act: Act, candidates: list[Measure]) -> Measure | None:
     """The Section 301 investigation a document without a docket names: the one measure on the same countries whose
     subject shares the most words with the document's title (Jaccard >= 0.6 over classify.subject_words). USTR's
-    notice of action on Nicaragua carries no docket; its title names the investigation word for word."""
+    notice of action on Nicaragua carries no docket; its title names the investigation word for word. A document
+    that lists several economies (documents.economies_listed) names an investigation of all of them: the release on
+    14 of the 16 investigations of structural excess capacity."""
     if not act.countries:
         return None
     words = classify.subject_words(act.title)
+    several = len(act.countries) >= documents.ECONOMIES_MIN
     scored = []
     for m in candidates:
         root = next((a for a in m.acts if not a.is_release), m.acts[0])
         theirs = classify.subject_words(root.title)
-        if set(root.countries) == set(act.countries) and words and theirs:
+        same = set(root.countries) == set(act.countries) or (several and set(act.countries) <= set(root.countries))
+        if same and words and theirs:
             scored.append((len(words & theirs) / len(words | theirs), id(m), m))
     scored.sort(key=lambda x: (-x[0], x[1]))
     if scored and scored[0][0] >= SAME_INVESTIGATION and (len(scored) == 1 or scored[0][0] > scored[1][0]):
@@ -354,8 +364,20 @@ def _same_investigation(act: Act, candidates: list[Measure]) -> Measure | None:
     return None
 
 
+def _subject_shared(a: Act, b: Act) -> float:
+    """How much of their subject two Section 301 titles share (Jaccard over classify.subject_words)."""
+    x, y = classify.subject_words(a.title), classify.subject_words(b.title)
+    return len(x & y) / len(x | y) if x and y else 0.0
+
+
 def docket_family(acts: list[Act], prefix: str, instrument: str, measures: list[Measure], loose: list[Act]) -> None:
-    """One measure per docket group (dockets that appear on one document together)."""
+    """One measure per docket group: the dockets that appear on one document together, and the dockets of a later
+    step that cites the investigation's docket and names its subject. USTR opened sixteen investigations of
+    structural excess capacity under one docket and filed each economy's determination under a docket of its own,
+    with one more for the hearing: all of it is one investigation.
+
+    The measure is named by the first docket of its earliest document, so that its id does not move as documents
+    arrive; the first docket of every other document is kept as an alias (an earlier build may have named it so)."""
     parent: dict[str, str] = {}
 
     def find(x: str) -> str:
@@ -365,17 +387,26 @@ def docket_family(acts: list[Act], prefix: str, instrument: str, measures: list[
             x = parent[x]
         return x
 
-    for act in acts:
-        ds = sorted(k for k in act.keys if k.startswith(prefix))
+    docketed = [(act, ds) for act in acts if (ds := sorted(k for k in act.keys if k.startswith(prefix)))]
+    first: dict[str, Act] = {}                 # a docket -> the earliest act filed under it
+    for act, ds in docketed:
+        for d in ds:
+            find(d)
+            if d not in first or (act.available_at, act.key) < (first[d].available_at, first[d].key):
+                first[d] = act
         for d in ds[1:]:
             parent[find(d)] = find(ds[0])
-        for d in ds[:1]:
-            find(d)
+    for act, ds in docketed:
+        for c in sorted(k for k in act.cites if k.startswith(prefix) and k in first):
+            if first[c].available_at < act.available_at and _subject_shared(act, first[c]) >= SAME_INVESTIGATION:
+                parent[find(ds[0])] = find(c)
     by_root: dict[str, Measure] = {}
-    for d in sorted(parent):
-        r = find(d)
-        if r not in by_root:
-            by_root[r] = Measure(instrument, _slug(r.split(":", 1)[1]))
+    for act, ds in sorted(docketed, key=lambda x: (x[0].available_at, x[0].key)):
+        name = _slug(ds[0].split(":", 1)[1])
+        if (r := find(ds[0])) not in by_root:
+            by_root[r] = Measure(instrument, name)
+        elif name != by_root[r].key:
+            by_root[r].aliases.add(name)
     mine = list(by_root.values())
     cited_by: dict[str, Measure] = {}          # what the docketed documents cite -> their measure
     for act in acts:
@@ -534,6 +565,22 @@ def group(acts: list[Act]) -> tuple[list[Measure], list[Act]]:
 
 # ---------------------------------------------------------------- what a measure says
 
+def own_event(m: Measure, e: dict) -> bool:
+    """Whether a dated step of a USITC record is this measure's. A record covers every country's case of one
+    investigation: an order names Commerce's case and the ITC number, one country's outcome the ITC number
+    (documents.ids_events). A step that names neither is the whole investigation's: the petition, Commerce's dates,
+    a vote with one outcome for all."""
+    if m.instrument != "adcvd" or not (e.get("case") or e.get("inv")):
+        return True
+    names = {m.key} | {_slug(a) for a in m.aliases}
+    return any(_slug(x) in names for x in (e.get("case"), e.get("inv")) if x)
+
+
+def own_events(m: Measure) -> list[dict]:
+    """The dated steps of the measure's USITC records that are its own."""
+    return [e for a in m.acts for d in a.docs if d["source"] == "usitc" for e in d.get("events") or [] if own_event(m, e)]
+
+
 def _starts(act: Act, floor: datetime | None = None) -> list[datetime]:
     """Start times an act states, from `floor` on. By default the floor is the act's own signing or publication:
     an earlier date in a signed text is a reference to an earlier action, not a start."""
@@ -669,12 +716,12 @@ def _entries(m: Measure, shared: frozenset[int] = frozenset(), per_doc: dict[str
     for a in m.acts:
         sh = m.instrument in TARIFF and id(a) in shared
         for d in a.docs:
-            says = _says(d, sh, a.stage in ("passed", "in_force"), _doc_starts(m.instrument, a, d),
+            # an AD/CVD case states no rate by rule, whatever document it holds (documents.no_case_rates)
+            says = _says(d, sh, a.stage in ("passed", "in_force") and m.instrument != "adcvd", _doc_starts(m.instrument, a, d),
                          (per_doc or {}).get(d["doc_id"]))
             if d["source"] == "usitc":
                 for e in d.get("events") or []:
-                    if e.get("case") and m.instrument == "adcvd" and _slug(e["case"]) != m.key and \
-                            not any(_slug(x) == _slug(e["case"]) for x in m.aliases):
+                    if not own_event(m, e):
                         continue
                     rows.append({"at": e["date"] + "T12:00:00+00:00", "date": e["date"], "stage": e["stage"],
                                  "source": "usitc", "source_label": SOURCE_LABELS["usitc"], "doc_id": d["doc_id"],
@@ -923,6 +970,8 @@ def measure_dates(m: Measure, as_of: datetime, borrowed: list[dict] | None = Non
         for d in a.docs:
             if d["source"] == "usitc":
                 for e in d.get("events") or []:
+                    if not own_event(m, e):          # another country's order or outcome closes nothing here
+                        continue
                     if e["stage"] == "scheduled":
                         add("itc_vote", e["date"], ts(e["date"] + "T12:00:00+00:00"), d, what=e["what"])
                     else:
@@ -986,10 +1035,11 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         root = next((a for a in acts if not a.is_release and a.role in ("root", "member")
                      and a.stage in ("proposal", "passed")), root)
     reasons: list[str] = ["member_joined_by_title_words"] if m.joined_by_words else []
-    events = [e for a in acts for d in a.docs if d["source"] == "usitc" for e in d.get("events") or []]
+    events = own_events(m)       # a case reads its own order and outcome, not another country's (own_event)
 
     def first(stages: tuple[str, ...]) -> datetime | None:
-        t = [a.available_at for a in acts if a.stage in stages and not a.is_cbp]
+        # a USITC record speaks through its dated steps: the act is dated by its first step, whatever its stage
+        t = [a.available_at for a in acts if a.stage in stages and not a.is_cbp and not a.is_usitc]
         t += [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] in stages]
         return min(t) if t else None
 
@@ -1031,11 +1081,22 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
         stage = "proposal"
     if stage != "in_force":
         evidence = None
-    ended = [a.available_at for a in acts if a.stage == "ended"] + \
+    ended = [a.available_at for a in acts if a.stage == "ended" and not a.is_usitc] + \
             [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] == "ended"]
-    later = [a.available_at for a in acts if a.stage in ("passed", "in_force") and not a.is_cbp]
+    later = [a.available_at for a in acts if a.stage in ("passed", "in_force") and not a.is_cbp and not a.is_usitc]
+    if m.instrument == "adcvd":
+        # what undoes a case's ending is Commerce's own decision or the case's order. The Commission's notice of a
+        # joint determination is printed after the vote and does not say which country it found for: it is
+        # affirmative for Australia and Norway in the same lines that find Thailand's imports negligible
+        later = [a.available_at for a in acts if a.stage in ("passed", "in_force") and a.agency == "ita"] + \
+                [ts(e["date"] + "T12:00:00+00:00") for e in events if e["stage"] == "in_force"]
     # an ending wins over a decision of the same day ("Ending Certain Tariff Actions" and an order signed with it)
     ended_at = max(ended) if ended and max(ended).date() >= max(later, default=max(ended)).date() else None
+    if ended_at and m.instrument == "adcvd":
+        # a case ends at its first ending that no decision follows: Commerce's negative final, not the Commission's
+        # notice two weeks later that its own investigation is terminated
+        last = max(later, default=None)
+        ended_at = min(t for t in ended if last is None or t.date() >= last.date())
     # a stated end (a Section 122 surcharge's 150 days): the latest one the decisions state, if it has passed
     expiries = [ts(d["expires_at"]) for a in acts if a.stage == "passed" for d in a.docs if d.get("expires_at")]
     expires_at = max(expiries) if expiries else None
@@ -1051,7 +1112,7 @@ def summarise(m: Measure, as_of: datetime, hts_first: dict[str, str], shared: fr
     split = m.instrument in TARIFF
     own = [a for a in acts if not (split and id(a) in shared)]
     others = [a for a in acts if split and id(a) in shared]
-    rates = sorted(_rates_of(own), reverse=True)
+    rates = [] if m.instrument == "adcvd" else sorted(_rates_of(own), reverse=True)     # no rule reads a case's margins
     per_doc, hs, hs_shared, hs_removed, _ = goods(m, shared, mine, anyone, theirs)
     ch99 = sorted(_codes_of(own, "ch99"))
     rates_shared = sorted(_rates_of(others) - set(rates), reverse=True)

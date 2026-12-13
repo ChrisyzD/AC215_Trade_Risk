@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "../api";
-import { country, fmt, plural } from "../format";
+import { country, fmt, plural, someNames } from "../format";
 import { useAsync } from "../state";
 import type { OfficialDate, OfficialEvent, OfficialList, OfficialMeasure, OfficialStage } from "../types";
 import { Info } from "./Info";
@@ -25,9 +25,11 @@ const EVIDENCE: Record<string, string> = {
   rule: "In force from the rule's effective date.",
 };
 
-function where(m: OfficialMeasure): string {
+/** On whom a measure falls; a long list (an investigation of 60 economies) is cut to its first names and a count. */
+export function where(m: Pick<OfficialMeasure, "countries" | "all_partners">, most = 6): string {
   if (m.all_partners) return "All trading partners";
-  return m.countries.map(country).join(", ") || "Countries not stated";
+  const names = m.countries.map(country);
+  return (names.length > most ? someNames(names, most) : names.join(", ")) || "Countries not stated";
 }
 
 /** Where a measure stands, in one line, from official documents only. */
@@ -111,7 +113,7 @@ function Item({ m }: { m: OfficialMeasure }) {
         {m.rates.length > 0 && <span className="chip rate">{m.rates.slice(0, 3).map((r) => `${r}%`).join(", ")}</span>}
       </div>
       <h3 className="h3">{m.title}</h3>
-      <div className="small muted">
+      <div className="small muted" title={m.countries.length > 6 ? m.countries.map(country).join(", ") : undefined}>
         {[where(m), ...dates.map((x) => x[0].toUpperCase() + x.slice(1))].filter(Boolean).join(" · ")}
       </div>
       <LandedLine landed={m.landed} />

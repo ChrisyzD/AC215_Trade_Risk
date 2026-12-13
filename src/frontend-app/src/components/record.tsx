@@ -233,7 +233,7 @@ function DateWords({ d, lead, said }: { d: ReadDate; lead?: string; said?: strin
 export function ReadInfo({ read }: { read: ModelRead }) {
   return (
     <Info label="How good a model's reading is">
-      A model read these where our rules read none; each is checked to be in the document's words, which open under it.
+      A model read these where our rules hold no such value; each is checked to be in the document's words, which open under it.
       On 80 test documents, all of its rates, 96% of its countries and 89.7% of its dates were right. A date is what its
       document said that day: a later notice may have moved it, and the record's own dates stand.
       {read.review.length > 0 && ` A model read other ${joinNames(read.review)} in one of its documents; the record's are shown.`}
@@ -241,7 +241,7 @@ export function ReadInfo({ read }: { read: ModelRead }) {
   );
 }
 
-/** The values a model read where the rules read none (docs/official-verification/HANDOVER_READING.md), apart from the
+/** The values a model read that the rules do not hold (docs/official-verification/HANDOVER_READING.md), apart from the
  *  record's own and marked as the model's. Compact on a card or a check: two or three rates and countries, the soonest
  *  dates ahead, the newest start and end, the rest counted. `full` in a measure's own view: all of them, and behind
  *  the heading's mark how good they are and the review note (`title` false where what opens them is their heading and

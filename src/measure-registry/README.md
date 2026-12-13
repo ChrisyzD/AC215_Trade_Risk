@@ -290,7 +290,8 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
   entry also says what that document names: `countries`, `all_partners`, `hs4` (the HS headings it put on the list,
   or for a shared document the headings it lists), `hs4_own` (a shared document's headings listed under this
   measure's own chapter 99 heading), `hs4_removed` (headings that left the list with it), `rates` (the duty
-  rates a decision or an implementation notice sets), `starts` (the start times a decided document sets) and
+  rates a decision or an implementation notice sets, by [the rate rule](#the-rules-1); none on an AD/CVD case),
+  `starts` (the start times a decided document sets) and
   `shared` (it sits on other measures too), and the measure's `schedule` lists its start as known over time
   (`known_at`, `effective_at`), so a reader can see the measure as it stood at any time (the API's linker and
   forecasts, steps 2 and 3 of the plan). A CBP message that cites an in-scope presidential action, by number or by
@@ -307,13 +308,16 @@ Written to `OFFICIAL_DIR`, each file replaced whole, `manifest.json` last (the A
 
 | Source | In scope | proposal | passed | in_force | ended |
 |---|---|---|---|---|---|
-| President (FR or White House) | A proclamation, order or memorandum whose authority clause names section 232, 301, 122, 338, 201 or IEEPA (or that sets an ad valorem rate under another law: `other`) and that speaks of duties | An order directing a 232 investigation | Signed action; a memorandum only when it directs Section 301 action | | Titles that end duties ("Ending ...") |
+| President (FR or White House) | A proclamation, order or memorandum whose authority clause names section 232, 301, 122, 338, 201 or IEEPA (or that sets an ad valorem rate under another law: `other`) and that speaks of duties in a customs phrase (a tariff, a rate of duty, "duties on", "duties imposed"; the bare word is also a person's, as in "separation of duties") | An order directing a 232 investigation | Signed action; a memorandum only when it directs Section 301 action | | Titles that end duties ("Ending ...") |
 | USTR | The 2018-2024 scope rules (Section 301), and a notice of action titled by its subject alone; its comment and hearing notices in a Section 201 case | Initiation, proposal, determination; a safeguard hearing notice | Notice of action(s), of implementation, modification, continuation | | Termination |
 | USTR press release | A headline that announces a Section 301 step (not a reaction, statement or readout) | A new investigation (may start a measure); a determination or proposed action | An action or a modification | | |
 | BIS | Section 232 notices and rules; other rules are `export_control` | 232 investigation; proposed rule | Rule | | |
-| ITA (Commerce) | AD/CVD investigation notices ('<product> From <country>: <step>') | Initiation, preliminary determination | Final affirmative determination | Order | Termination, negative final |
-| ITC | AD/CVD notices with an investigation header; safeguard notices, by title or by docket (`TA-201-79`) | Institution (starts a safeguard measure), preliminary determination, a safeguard report | Final affirmative determination | | Negative determination, termination |
+| ITA (Commerce) | AD/CVD investigation notices ('<product> From <country>: <step>') | Initiation, preliminary determination | Final affirmative determination, whatever it finds on critical circumstances (a notice on critical circumstances alone is procedural) | Order | Termination, negative final |
+| ITC | AD/CVD notices with an investigation header (`[Investigation Nos. ... (Final)]`, the same with no opening bracket, `[Inv. No. ...]`); safeguard notices, by title or by docket (`TA-201-79`) | Institution (starts a safeguard measure), preliminary determination, a safeguard report | Final affirmative determination | | Negative determination, termination, "Closure of Investigation" |
 | CBP (FR and CSMS) | Notices and messages about duties | | | Implementation record (joins only) | |
+
+An ITC determination is known by the words its text opens with ("Determinations On the basis of the record"): its
+title often leaves the word out ("Glass Wine Bottles From China and Mexico").
 
 A presidential title that starts with what it does to imports ("Imposing", "Adjusting Imports", "Excluding", ...)
 may start a measure; any other signed document joins what it cites ("Temporary Suspension ...", "Progress on the
@@ -350,13 +354,65 @@ first official step, not at its decision.
   text says it acts on ("investigation into the effects of imports of ... on the national security"), when exactly
   one undecided investigation matches.
 - Aliases are unique: one that equals another measure's id, or that two measures claim, is dropped.
+- A Section 301 investigation and its later steps are one measure (since 2026-12-13, `measures.docket_family`).
+  USTR gives a determination its own docket, so the docket alone split them: the 14 determinations of 25 November
+  2026 were one measure apart from the investigation of excess capacity they conclude. A document filed under a
+  new docket joins the investigation whose docket it cites when it is on the same subject (at least half of the
+  shorter title's subject words) and names no country outside the investigation's. The measure is named by the
+  first docket of its earliest document, so its id does not depend on the order documents arrive in; the first
+  docket of every other document is an alias.
+
+**A duty case and the ITC's record of its investigation** (since 2026-12-13). One USITC record covers every
+country's case of an investigation, and they do not all end alike (silicon metal: orders on Angola and Laos in
+April 2026, on Australia and Norway in August, none on Thailand, whose imports the Commission found negligible).
+
+- A dated step of the record that is one case's alone says whose (`documents.ids_events`): an order names
+  Commerce's case and the ITC number; where the countries' outcomes differ, each outcome names its ITC number. A
+  case reads only the steps that are its own or the whole investigation's (`measures.own_event`): the petition,
+  Commerce's dates, a vote with one outcome for all.
+- A record is dated by its steps, each from its own date. The day the record was first seen dates nothing.
+- A finished record with no vote date ends a case whose every finding is negative, negligible or terminated, on
+  the determination's date.
+- What undoes a case's ending is Commerce's own decision or the case's order, not the ITC's notice of a joint
+  determination, which is affirmative for some countries in the same lines that end others. A case ends at its
+  first ending that no decision follows (Commerce's negative final, not the notice two weeks later that the ITC's
+  investigation is terminated).
+- USITC writes some Commerce case numbers with long dashes, spaces or a bracket ('A–475– 845'); they are read as
+  'A-475-845' (`documents.order_case`).
 
 **Start time** (`schedule`): the signed texts set it ("on or after 12:01 a.m. eastern daylight time on August 22,
 2026", "will not take effect until March 4, 2025, at 12:01 a.m."), and a later document published before that time
 re-sets it (a suspension, a pause). A start CBP states within a week of that wins (it is the implemented time).
+A start counted from the signing is read too ("12:01 a.m. eastern daylight time 7 days after the date of this
+order": the day in "THE WHITE HOUSE, July 30, 2025", else the Federal Register's signing date, else the Washington
+day the post went up). The time a suspension begins is not a start ("suspend ... the action ... as of 12:01 a.m.
+eastern standard time on November 10, 2025"); the time a suspended action applies again is.
 `in_force` once the start has passed; `in_force_evidence` is `cbp` when CBP's own records (CSMS, or a CBP notice in
 the FR) exist for it, else `text`. AD/CVD: in force from Commerce's order. Export controls: from the rule's effective
 date. Eastern time is converted to UTC with the US daylight-saving rules (no tz database needed).
+
+**Duty rates** (`text.rates`; this form since 2026-12-12): a percentage counts only when the words of its own
+clause make it a duty rate the text sets or proposes.
+
+- **Counted.**
+  - A number with a duty word attached: "25 percent ad valorem", "a 10 percent additional tariff", "a duty of 50
+    percent", "the rate of duty ... shall be 15 percent".
+  - The later rates of the same clause: "to 10 percent on January 1, 2027, and to 15 percent on January 1, 2028".
+  - A table of "name N%" entries under a heading with a duty word (the reciprocal order's annex of countries).
+- **Not counted.**
+  - "percentage points", a share ("50 percent of", "by weight"), and a number that market words (share, capacity,
+    penetration, production, price) separate from its duty word.
+  - A recommendation, an example, a ceiling ("up to", "not to exceed"), a commenter's figure.
+  - A foreign country's own tariff, an average or a range.
+  - The rate another replaces ("from 25 percent", "in lieu of 10 percent").
+- **AD/CVD notices give no rate** (`documents.no_case_rates`). Their margins sit in tables, and what a pattern finds
+  in them is scope text and footnotes. A case's margins are the model's (`read`,
+  [below](#the-models-readings-in-the-record-step-5-built-2026-12-09-in-dataofficial-since-2026-12-10)).
+- **Still read:** the rate of an earlier action that a recital repeats. Nothing in its words tells it from the rate
+  set here.
+- At most twelve values a document, highest first.
+
+How the rule was checked: [the rates the rules read](#the-duty-rates-the-rules-read-checked-2026-12-12).
 
 **Point in time**: `--as-of` keeps only documents with `available_at` by then (and USITC steps dated by then).
 
@@ -494,10 +550,17 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
 
 - **The CSMS archive starts on 2026-09-15.** Measures that started earlier have `in_force_evidence: cbp` only when CBP
   also put a notice in the Federal Register (it did for the 2025 IEEPA duties); otherwise `text`.
-- **Rates, HS codes and countries are what the texts name.** HS codes are read as [goods](#goods) say: a list the
-  text calls exempt or removed is not goods. An exemption list that does not say so stays covered. A rate mentioned
-  as background is listed. Countries come from the title, else from the countries the text keeps returning to after
-  "articles of".
+- **HS codes and countries are what the texts name.** HS codes are read as [goods](#goods) say: a list the
+  text calls exempt or removed is not goods. An exemption list that does not say so stays covered. Countries come
+  from the title, else from the countries the text keeps returning to after "articles of"; a USTR notice of an
+  investigation of many economies gives the list its text announces ("the economies subject to these
+  investigations are: ..."), and an export-control rule the destinations its summary names
+  ([below](#the-countries-the-rules-read-checked-2026-12-13)).
+- **Rates are every rate a measure's own documents set, not its current rate.** An earlier action's rate that a
+  recital repeats is listed (steel shows 10%, the rate on aluminum derivatives). A rate set only in an annex file
+  or in a document shared with other measures is missing (steel shows 50% because a recital repeats Turkey's rate
+  of 2018; the proclamations that set 50% in June 2025 are shared with aluminum). AD/CVD cases have no rule-read
+  rate.
 - **Annexes printed only in the Federal Register are not read.** The FR prints them as images, and no White House
   post links them. "Adjusting Imports of Automobiles and Automobile Parts" (Proclamation 10908, Annex I) therefore
   has no goods of its own. It is flagged `goods_only_in_shared_documents` and matched on country and legal basis.
@@ -667,8 +730,10 @@ uv run registry official-build                                              # me
   many are read. Per field (`rates`, `countries`, `dates`):
   - `added`: the values the page shows beside the rules', each with `read_by: "model"`, its document and its words;
   - `agrees`: the values the rules hold too;
-  - `held`: the model's values in a document where the rules read others (the rules' stand, `review` lists the
-    document);
+  - `held`: the model's countries and dates in a document where the rules read others (the rules' stand, `review`
+    lists the document). A rate is never held: it is `added` wherever the rules do not hold it, and `review` still
+    lists the document (until 2026-12-12 the rules' rates took scope text and background figures, which held
+    back 326 of the model's rates: `docs/official-verification/KNOWN_ISSUES.md`);
   - `elsewhere`: values from documents the field does not draw on.
 - **Which documents a field draws on.** The same as the rules' fields: rates from the own documents of decided acts,
   countries from the root act (an AD/CVD case keeps its case number's country, or takes the model's when the rules
@@ -708,3 +773,162 @@ uv run registry official-build                                              # me
   ITC's schedule and Commerce's initiation dates hold for every case of a joint investigation. A shared notice's
   date whose words name no case stays on all of them, even when it is one case's. The model's values
   are per document: a later document's rate is listed beside an earlier one's, with its date.
+
+### The duty rates the rules read, checked 2026-12-12
+
+The rule before this (every percentage within 160 characters of a duty word) put 98 wrong values among the 161 the
+record showed, and a wrong value on all 40 AD/CVD cases with a rate
+([issue 1](../../docs/official-verification/KNOWN_ISSUES.md)). [The rule](#the-rules-1) was rewritten on 2026-12-12.
+
+```bash
+cd src/measure-registry
+uv run python scripts/rates_check.py --record <official folder or its as-of-<time>/> [--show]
+```
+
+- **The check** (`scripts/rates_check.py`, no model call, exit 1 if a bar is missed). Every rate a measure shows
+  from its own documents is:
+  - right, when the model's cached reading of one of its documents reads it as set, proposed or conditional;
+  - else the hand verdict in `tests/eval/rates/verdicts.jsonl` (the 161 values read on 2026-12-10, two more since);
+  - else unchecked: printed with its words, to be read by hand and added to that file.
+
+  The reading is the check and never an input: no rule reads a model value.
+- **The bars**, fixed before the rule was tuned, on the record of 2026-12-10 built again with the new rule (same raw
+  files, same time):
+
+  | Bar | Before | After |
+  |---|---|---|
+  | 1. No AD/CVD case shows a rule-read rate | 40 cases | 0 |
+  | 2. None of the 53 values that are not rates remains | 53 | 0 |
+  | 3. Wrong values at most 10% of the values shown | 98 of 161 (61%) | 3 of 61 (4.9%) |
+  | 4. At least 54 of the 60 right values on other measures stay | 60 | 56 |
+
+- **Still wrong (3).** Recitals of earlier proclamations, in words that read like a rate set: steel's 10% (the
+  rate on aluminum derivatives) and 50% (Turkey's rate of 2018), and aluminum's 10% (its own rate of 2018, which
+  the proclamation raises to 25%).
+- **Right values lost (4).** The April 2025 reciprocal order's 17%, 31% and 50%: the old rule took them from other
+  countries' tariffs in the recitals; the annex that sets them is not in the body text. `s301-fr-2025-01540`'s
+  100%: USTR proposed "additional duties of up to 100 percent" on Chinese ship-to-shore cranes, which the rule
+  reads as a ceiling.
+- **Against the reading labels** (120 development documents, the rule's own tuning set; no held-out figure is
+  claimed): documents other than AD/CVD, precision 0.80 and recall 0.44 (0.53 and 0.55 before). 8 of the 10 wrong
+  values are the measure's own rate repeated in a later notice. Most of what is missed sits in annex files and
+  tables.
+- **The record.** `data/official` was rebuilt with the rule on 2026-12-12, from the same raw files (the record
+  before it: `data/official_staging/record-before-rates-fix/`). Its measures are the staging build's, value for
+  value. Documents with a rate 274 to 140, values 580 to 256. Every other rules-built field is identical.
+  The merge no longer holds a model's rate back: 440 rates added on 173 measures (327 on 133 before), none held (326
+  on 40 before).
+- **Tuned on** the development labels, the audit's verdicts and the model's cached readings. The 80 test documents
+  of the reading round and their twins were kept out.
+
+### The record's rules after the checks of 2026-12-13
+
+The replay of the rates and the comparison with two public trackers
+([docs/evaluation/README.md](../../docs/evaluation/README.md)) found errors in the record. Eight rules changed on
+2026-12-13; each is described [above](#the-rules-1), and each has a test that fails on the rule before it.
+
+| | Before | Now |
+|---|---|---|
+| 1 | A duty case took the first order of its investigation and the outcome of all its countries together | It reads its own order and outcome from the ITC's record |
+| 2 | A step of the ITC's record counted from the day the record was first seen | From the step's own date |
+| 3 | A finished ITC record with no vote date ended nothing | It ends its cases on the determination's date |
+| 4 | ITC determination notices read as procedural; two printed headers not read | Found by their opening words; both headers and "Closure of Investigation" read |
+| 5 | A final with a negative finding on critical circumstances read as a negative final | The finding on critical circumstances is set aside first |
+| 6 | "7 days after the date of this order" not read | Read from the signing day |
+| 7 | The time a suspension begins read as a start | Not a start |
+| 8 | A presidential order in scope on the bare word "duties" | Only in a customs phrase |
+
+**Checked** on the record of 2026-12-13 built again with the rules (same raw files, same time, no pull and no model
+call: `data/official_staging/record-fixes/`). What is served with them is in the status of
+[docs/evaluation/README.md](../../docs/evaluation/README.md).
+
+- **Documents**, 61 of 5,592 change stage: 35 ITC notices become determinations (20 preliminary, 14 final
+  affirmative, 1 final negative); 2 ITC notices come into scope; 11 Commerce finals are decisions, not endings; 10
+  notices on critical circumstances alone are procedural; 3 presidential documents leave. 11 documents state a
+  different start.
+- **Measures**, 357 before and after: two new (glass wine bottles from Chile and, countervailing, from China, both
+  ended early in 2025), two gone (the cybersecurity order of January 2025 and the end of the Syria sanctions). 153
+  differ: 39 in their start, 20 in their end, 16 in the day they were decided, 11 in their stage. Each was read
+  against its documents.
+- **Each duty case against its own order** (`scripts/orders_check.py`; `--strict` exits 1 on a case that starts on
+  another day than its order's):
+
+  | | Before | Now |
+  |---|---|---|
+  | Duty cases shown in force | 173 | 164 |
+  | Start on the day their own order was published | 135 of 162 | 162 of 162 |
+  | Start is a date a model read as effective in the case's documents | 135 of 173 | 162 of 164 |
+  | In force with no order notice of their own | 11 | 2 |
+
+  The 2 are the ferrosilicon cases on Russia: their orders of November 2024 are before the record's first document.
+- **Against the two public trackers** (`scripts/outside_check.py`): start day 20 of 22 to 22 of 22; the suspended
+  action no longer shown in force; nothing else moves (end day 7 of 8, rate 22 of 23).
+- 94 awaited ITC determinations are now closed by the determination's own notice, days after the date, where a
+  later document had closed them months on (the mushroom case's of 2026-01-16: by the notice of 21 January, not
+  one of 15 May). No measure's next date, passed date or due date changes.
+
+**Still open.** The IEEPA duty on India ends with "Ending Certain Tariff Actions" (2026-02-20), not with the order
+titled "Modifying Duties ..." that ended it two weeks earlier. A suspended action reads as decided with no start:
+there is no suspended status. What the replay, the base rates and the report links do on this build is in the
+evaluation document, section 7.
+
+### The countries the rules read, checked 2026-12-13
+
+A measure meets a user's lane only if it names the lane's country or applies to every partner
+(`user_measures.lane_match`), so a measure with no country is shown to nobody. The blind reading of the stored
+links (`src/api-service/tests/eval/links/README.md`) found one such story, and a count found more
+([KNOWN_ISSUES.md](../../docs/official-verification/KNOWN_ISSUES.md), issue 3). Four rules changed:
+
+| | Before | Now |
+|---|---|---|
+| 1 | A USTR notice with no country in its title took the first three countries of its summary | A notice that announces its list ("the economies subject to these investigations are: ...", in the summary, the text or a numbered annex) gives the whole list when it names at least four (`documents.economies_listed`); else as before |
+| 2 | An export-control rule of BIS gave a country only from its title | Also the destinations its summary names, leaving out a sentence that only corrects or revises existing entries (`documents.destinations`). Never for a Section 232 notice of BIS, which applies to every partner |
+| 3 | Commerce case numbers of Trinidad and Tobago (274) and Qatar (518) unknown; "T[uuml]rkiye", as the Federal Register's plain text prints it, not read | Read (`countries.py`) |
+| 4 | A Section 301 determination under its own docket was a measure of its own | It joins the investigation it cites ([above](#the-rules-1)) |
+
+**Checked** on the record of 2026-12-13 built again (same raw files, same time, no pull and no model call:
+`data/official_staging/countries/`), against the build with the rules of the section above.
+
+- **Measures**, 357 to 356: the measure of the 14 determinations is now part of the investigation of excess
+  capacity (`s301-ustr-2026-0067`: 16 economies, 17 documents, comments close 2027-01-05), its id an alias. 19
+  measures differ: the forced-labor action (`s301-ustr-2026-0265`, 10% and 12.5% since 2026-07-24) names its 60
+  economies, where it named none; 14 export-control measures name their destinations; three melamine cases get
+  their country. 21 documents' countries differ.
+- **A measure no lane can meet** (`scripts/countries_check.py`: no country, and not every partner):
+
+  | | Record served until 2026-12-13 | Rules of the section above | Now |
+  |---|---|---|---|
+  | Measures no lane can meet | 33 | 32 | 14 |
+  | ... of them in force | 29 | 29 | 11 |
+  | Countries the rules and a model's reading both give | 28 | 28 | 143 |
+  | ... only the rules | 5 | 4 | 6 |
+  | ... only the model | 172 | 172 | 56 |
+
+  The model's reading is the check, never an input (reading-v4's subject countries: precision 0.96, recall 1.00 on
+  80 labelled documents). The 14 left are 11 export-control rules whose summaries name no destination and three
+  other measures.
+- **The labelled documents** (`scripts/reading_score.py`, the 120 development documents; the 80 test documents
+  were not used): the rules' subject countries go from 110 right, 3 extra and 282 missed to 138 right, 3 extra and
+  254 missed (precision 0.97 to 0.98, recall 0.28 to 0.35). Every other field is unchanged. Most of what is still
+  missed sits in four documents whose lists the rules do not read (the forced-labor action's own notice and its
+  White House twin, the reciprocal order's annex, a CBP message).
+- **Point in time**: built as of 2026-03-14, both investigations stand under their releases' ids with 16 and 60
+  economies; as of 2026-11-27 and 2026-12-02 the investigation keeps one id while its documents go from 3 to 17.
+- **Unchanged**: each duty case against its own order (162 of 162) and the two public trackers
+  (`scripts/orders_check.py`, `scripts/outside_check.py`).
+- **Report links** move, since the linker reads a measure's countries: 304 go and 1,064 come over the 16
+  backfilled weeks. A stratified sample of 158 of the 1,134 reports was labelled blind and scored once by a rule
+  fixed before: more links get better than worse and precision on those reports rises (0.15 to 0.33; recall 0.19
+  to 0.72), but about half of the new links are wrong and one kind of right link is lost. The account is in
+  `src/api-service/tests/eval/links/README.md`, last section.
+
+**Still open.** One measure for an investigation of 16 or 60 economies cannot say which economy's action is in
+force or ended; a country on a long list is weak evidence for the linker, which weighs it as any other.
+
+**One more rule, the same day** (`documents.reach`; KNOWN_ISSUES.md, issue 4). An export-control rule of BIS that
+names its destination is not marked as reaching every partner, whatever its text says of "all countries". The rule
+on Syria's country group quotes the regulations ("... for all countries except: Cuba, Iran, and North Korea"), was
+marked all partners for it, and so was shown to every US exporter. One document and one measure change
+(`export_control-rin-0694-ak55`); nothing dated before December 2026 does, so links on the backfilled weeks, base
+rates and the replay stand; the checks above are unchanged. Not served until the VM's registry image is rebuilt.
+Two export-control measures that name no country keep the same accidental mark (`-aj98`, `-aj46`).

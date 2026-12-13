@@ -30,7 +30,11 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
 | `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
 | `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
+| `API_BACKTEST` | `seed/backtest.json` | The replay of the rates on the measures page that `GET /v2/track-record/backtest` serves (`scripts/backtest.py` writes it). Rebuild it with `seed/base_rates.json` whenever the record is rebuilt. See [The rates, replayed](#the-rates-replayed). |
 | `API_OFFICIAL_DIR`, `API_OFFICIAL_CHECK_S` | unset, `60` | The official record's folder (`<pipeline data>/official`, written by `official-live`) and how often its `manifest.json` is looked at. See [The official record](#the-official-record-v2official). |
+| `API_LINKS_DIR`, `API_LINKS_CHECK_S` | unset, `60` | The folder of stored links and how often it is looked at. Unset or empty: the rule linker links every report. See [Links stored once](#links-stored-once). |
+| `API_LINKS_JOB`, `API_LINKS_DAY_USD`, `API_LINKS_RUN_CALLS` | unset, `3`, `600` | `1` makes `forecast watch` link new reports first, one Gemini call each on Vertex AI; the UTC day's cap at list price and the calls one run may make. Set for `forecast-live` only: the API reads the store and never writes it. |
+| `API_LINKS_MODEL`, `API_LINKS_LOCATION`, `API_LINKS_WORKERS`, `API_LINKS_DAYS` | `gemini-3.8-flash`, `GOOGLE_CLOUD_LOCATION`, `4`, `90` | The job's model and endpoint, calls at a time, and for how many days a report is asked again when the record gives it a new candidate. |
 | `API_VERIFY_DIR` | `data/verify` | Where the verify agent writes its runs (`runs/<id>.json`), which link or text each checked (`keys/`) and what each cost (`ledger/<day>/<id>.json`). The only folder the API writes to besides the feedback file; compose mounts `<pipeline data>/verify`. Several processes may share it (the pods on Kubernetes mount one bucket there): no file has two writers. See [Check a report](#check-a-report-the-verify-agent-v2verify). |
 | `API_VERIFY_DAY_USD`, `API_VERIFY_DAY_RUNS` | `3`, `200` | The verify agent's own cap per UTC day, read from the ledger, so it holds across restarts; past it `POST /v2/verify` answers 429 `day_cap`. |
 | `API_VERIFY_MODEL`, `API_VERIFY_LOCATION` | `gemini-3.8-flash`, `us` | The agent's model and its Vertex AI endpoint. `us` is the multi-region endpoint (10% dearer than `global`): on 2026-12-06 `global` took 2 to 68 s a call with gateway timeouts, `us` 1.4 to 3.4 s. |
@@ -260,6 +264,7 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `GET`/`POST /v2/measures/{id}` | The measure page, optionally for a profile: steps, curve, why, evidence, history, calibration, settlement |
 | `GET /v2/track-record` | The duty cases' backtest: calibration (main, second opinion, stage-duration baseline), log loss and Brier, by type, settled warnings |
 | `GET /v2/track-record/news` | The news forecasts' track record, live: per question issued, settled and not yet due, by probability range beside the baselines, and each forecast with its outcome and documents. `question`, `outcome`, `limit` (at most 100), `offset`. See [below](#the-track-record-of-the-news-forecasts-step-4). |
+| `GET /v2/track-record/backtest` | The rates on the measures page, replayed over the official record since January 2025: per window, the forecasts given a rate by probability range and how many came true, their Brier score beside three simple answers, how early, and each measure with what would have been said. `came`, `group`, `limit` (at most 100), `offset` page the measures |
 | `GET /v2/countries` | Origins in the cases, for the profile editor |
 | `POST /v2/profile/read` | `{text, order_text}`: the matching profile from the user's side: `home`, `buys` (goods, HS-4 headings, `from` countries, `use`: input or resale), `sells` (goods, `to` markets, home included when sold at home), `horizon`, `role` (derived), each item with the words it came from |
 | `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `official`: the measures it is linked to, `questions`, `history`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
@@ -407,8 +412,20 @@ from the official measures on the user's goods, not from the news. The body is a
   page's time, plus `match` (the lane it meets and how: `hs4` a heading on its own list, `hs4_shared` on a document it
   shares with other measures, `words` its product names the good, `unstated` the record reads no goods for it, so it
   is matched on country and legal basis), `cbp` (CBP's message that the duties are collected, when the record holds
-  one), `storylines` (the storylines `official.link` ties to it, each with its newest reports) and `landed` (what was
-  announced against what was decided, or null: [below](#announced-against-decided)).
+  one), `storylines` (the news about it, next point) and `landed` (what was announced against what was decided, or
+  null: [below](#announced-against-decided)).
+- **The news under a measure** (`storylines`, 2026-12-13). A row is one of the news page's cards: an event of the
+  event pipeline (`v2/storylines.py`, its primary members), or a storyline while no event grouping is served
+  (`user_measures.unit`). It is listed when one of its reports links to the measure (`official.link`, each report on
+  its own evidence), and it is told by those reports alone: `reports` and `sources_n` count the reports that link,
+  `latest` lists the newest three of them, `group_reports` says how many reports the card holds in all. The rows
+  with the most linked reports come first; `storyline` is the card's id, so the page hangs the card under the
+  measure. A card's other reports are not listed: on 2026-12-13 the event grouping's largest storyline (1,475
+  reports, 320 events) held a report on each of 26 measures and stood as the first row under all of them. Blind
+  labels on that day's feed: of the reports listed under a measure, 48 of 272 were about it with storyline rows
+  and 86 of 177 with these; the rest of the error was the rule linker's, on reports the linking job had not
+  answered yet (once it had, that evening: 98 listed, 80 of the 85 a labeller read right) (`scripts/events_reading.py`,
+  [tests/eval/links/README.md](tests/eval/links/README.md#the-news-under-a-measure-by-event-a-blind-reading-2026-12-13-scriptsevents_readingpy)).
 - Words are matched only against the product of a Section 232 action, a safeguard or an antidumping or countervailing
   case, never against a title (decided 2026-12-05: the Section 338 actions "... With Respect to Motor Vehicles"
   matched "auto parts", and their duty list has no heading of auto parts). So a measure of another legal basis whose
@@ -427,9 +444,10 @@ from the official measures on the user's goods, not from the news. The body is a
   window. Where fewer than 10 past measures stood there (`forecast.Q2_ENOUGH`), no rate is shown: `p`, `word` and
   `priced_by` are null and `said` is "9 measures have stood at this step since 2025: too few to give a rate (at least
   10 are needed)." A measure with no news says "In force by", not "Duties collected by".
-- `unconfirmed`: the user's storylines about a US measure that link to no official measure. A storyline whose reports
-  state a duty rate or have reached a formal proposal comes first, then the higher score of the news model's Q1
-  (`API_NEWS_MODEL`). The score orders the list and is not returned.
+- `unconfirmed`: the user's cards about a US measure (the same shortlist the news page reads, so events while an
+  event grouping is served) that link to no official measure. One whose reports state a duty rate or have reached a
+  formal proposal comes first, then the higher score of the news model's Q1 (`API_NEWS_MODEL`). The score orders
+  the list and is not returned. `storyline` is the card's id here too.
 - A measure meets a lane on the side of the border its legal basis works on (export controls: lanes out of the US;
   every other basis: lanes into the US), the country, and the goods. A measure that names its goods, none of them the
   user's, is not matched: that includes a title that ends "With Respect to Dairy".
@@ -467,9 +485,10 @@ before the page's time, the newest first.
   about three of the user's measures), and so do antidumping and countervailing cases on the same product.
   `measures` says what the moment brought to each. The alert's own fields are those of the measure that moved
   furthest; `title` is the measure's, the product's for cases on one product, or null for different measures.
-- **The news after it.** `news`: the reports of the storylines `official.link` ties to the measure that came after
-  the alert, each under the latest alert before it, the newest three listed. With a live feed they are added as
-  they arrive. The alerts are the same with no news at all.
+- **The news after it.** `news`: the reports `official.link` ties to the measure, each on its own evidence, that
+  came after the alert, each under the latest alert before it, the newest three listed (`storylines` counts the
+  cards they belong to). A report that only shares a storyline with such a report is not listed (2026-12-13, as on
+  the first page). With a live feed they are added as they arrive. The alerts are the same with no news at all.
 - Each alert also says how the measure meets the user's trade (`match`, `also`, as on the first page). Without a
   record: `"source": "none"` and no items.
 
@@ -521,6 +540,48 @@ to every measure one of its reports links to, with how many support it.
   over pairs, weighted to all storylines 0.60 and 0.69; 0.82 and 0.76 over report links; verdict right 87%. The rule
   changed none of its links. `scripts/links_explore.py` measures one rule at a time on the development sets. Tests:
   `tests/test_links.py`, `tests/test_links_eval.py` (the development scores held as a floor).
+- **A change of the record, not of the linker** (2026-12-12, the duty rates the registry's rules read):
+  `scripts/links_diff.py --before DIR --after DIR --stories FILE --out DIR` links every report against two builds
+  of the record and lists the links that go and come; `scripts/links_eval.py change [--errors]` scores them on the
+  third label round (`test3`, every report with a changed link). 227 links go and 44 come over the 16 backfilled
+  weeks; on the 267 labelled reports precision goes from 0.51 to 0.91 and recall from 0.66 to 0.72 (249 links
+  better, 21 worse; scored once). Those figures hold on the reports the change touches, not on the linker as a
+  whole.
+
+### Links stored once
+
+Built 2026-12-12, **off by default** (`API_LINKS_JOB` unset) and on on the pipeline VM since 2026-12-13: steps 1 to
+5 of [`PLAN_LINKS.md`](../../docs/official-verification/PLAN_LINKS.md). It serves the LLM linker that
+`tests/eval/links` scored once on its two test sets (storyline pairs: precision 0.87 to 0.91, recall 0.80 to 0.86,
+against the rules' 0.67 to 0.71 and 0.69 to 0.77).
+
+- **The job** (`v2/links.py`; `python -m trade_risk_api.v2.links run | status | sample | tally`). The first step
+  of `forecast watch` where `API_LINKS_JOB=1`. For each US-policy report of the feed with no answer yet: the rules'
+  shortlist (`verify.shortlist`, at most 12 measures) and one Gemini call on Vertex AI, the same instructions and
+  text as the experiment. The answer is one appended line in `<links>/lines/<day>.jsonl`; a report with no candidate
+  gets a line and no call. The job remembers each report for 90 days (`<links>/reports/`) and asks again only when
+  the record gives it a candidate it was never shown, as the record stood when that measure got its first document.
+- **The budget.** `API_LINKS_DAY_USD` (USD 3) per UTC day from `<links>/ledger.jsonl`, and `API_LINKS_RUN_CALLS`
+  a run; the newest reports first, the rest wait. Expected: about USD 1 to 1.5 a day (145 calls a day on arrival
+  at USD 0.006 to 0.007, re-asks about half again); prices double on 2027-01-01.
+- **Reading** (`v2/link_store.py`, `official.link`). Per report, the answer asked last among those that rest on
+  nothing later than `as_of` (a line's `as_of` is the report's time or its candidates' newest document, whichever
+  is later); an answer that names no measure stands; a report with no such line is linked by the rules. Each link
+  carries `by`: `model` (its `reasons` is then the answer's one sentence of evidence) or `rules`. Every caller of
+  `official.link` reads it: the cards, the live batches, "Your measures", the alerts' news, the forecasts' freeze
+  and settlement. `landed` and the evaluation scripts stay on the rules.
+- **Checked without a paid call.** The text sent has the experiment's cache key for each of its 787 calls on
+  arrival. The job replayed over test and test2 from that cache, then read through `official.link`: 0.90 / 0.84
+  and 0.87 / 0.77, the experiment's "then" row. The re-links (162 reports of the two sets) were not in the cache:
+  they were paid for on 2026-12-13 (231 calls, USD 1.69) and the rule holds with them (`tests/eval/links/README.md`).
+- **Running on the VM since 2026-12-13 05:20 UTC** (`forecast-live`, USD 3 a day at most, USD 10 since 19:10 UTC
+  that day so the reports waiting after the record's rule change are answered; the plan's "Built" section has the
+  first run). The API on Kubernetes reads the stored links once this code is merged into
+  `milestone5`.
+- **Not done.** The backfill is not linked, so Q1's base rates and the news model's order still rest on rule links
+  (step 6 of the plan, USD 100 to 155). On today's record the linker has one measurement, a model's: the job's first day of answers read again blind
+  (`scripts/links_live_reading.py`, 2026-12-13: 37 of 40 stored links right; `tests/eval/links/README.md`). The check by a
+  person is still to come: `links sample` draws 30 stored links a week, and `links tally` holds them to 8 in 10 right. Tests: `tests/test_link_store.py`.
 
 ### Announced against decided
 
@@ -582,7 +643,10 @@ storyline about a US measure, each a probability that the official record settle
   also keeps the day's announcing reports and `land` writes `landed.jsonl`
   ([Announced against decided](#announced-against-decided)). Append-only:
   an issued day is never rewritten and a settled forecast never reopened. A storyline's id changes as reports join it,
-  so a forecast is keyed by its storyline's earliest report (`anchor`).
+  so a forecast is keyed by its storyline's earliest report (`anchor`). `freeze` groups the feed by the archived
+  rule grouping (`replay.grouped`, `baselines/rules_v2.py`), whatever grouping the cards are served with
+  (2026-12-13): Q1's and Q3's base rates count one case per storyline of that grouping, so a forecast is issued on
+  the unit its rate was counted on. Issuing on events needs event memberships for the backfilled weeks first.
 - **`v2/settle.py`**: `settle(forecast, record, as_of, reports)`, a pure function: `not_due`, `happened`,
   `did_not_happen`, or `void` when the record cannot answer (the measure gone, a quota CBP runs with no start the record
   reads, no AD/CVD margins). Step 6 takes its training labels from it.
@@ -620,7 +684,35 @@ read-only in the API container) by `v2/track.py`. Live, not as of a date; `sourc
   (Q1), else its measure's documents as the record stood at the due time, those setting a start or a rate first.
 - **Files.** An issued day is read once; `settled.jsonl` again when it grows. The folder is looked at no more often
   than `API_FORECAST_CHECK_S`.
-- The web app's `/track-record` shows it above the duty cases' backtest. Tests: `tests/test_track.py`.
+- The web app does not show it yet: nothing settles before January 2027. Its `/track-record` shows the replay
+  below and the duty cases' backtest. Tests: `tests/test_track.py`.
+
+## The rates, replayed
+
+`GET /v2/track-record/backtest` (`v2/backtest.py`) serves `seed/backtest.json`, which `scripts/backtest.py` writes:
+a walk-forward replay of Q2, the one probability the pages show. Every Monday since 2025-01-06, each measure then
+proposed or decided is asked, priced, shown and settled by the app's own code, with base rates counted only from
+measure-weeks whose answer was already known that Monday. The method, the results and what the replay is not are
+in [docs/evaluation/README.md](../../docs/evaluation/README.md), section 1.
+
+- **Per window** (8 and 12 weeks): the forecasts the record can settle; those given a rate (`shown`: counts, the
+  cards' probability ranges with how many came true, Brier score, log loss and AUC, the three simple answers beside
+  them, and the difference from each with an interval that resamples measures); those given none (`not_shown`); and
+  every priced forecast (`priced`).
+- **`early`**: of the measures that came into force, how many had been called likely before, and how long before.
+  **`notice`**: days from a measure's first official document to its start, by legal basis.
+- **`measures`**: each measure with its first and last Monday in the replay, when it came into force, and what
+  would have been said the first Monday its start was inside the window. Newest start first; `came` and `group`
+  filter, `limit` and `offset` page.
+- The file also holds a what-if the app does not apply (`what_if_wider`); the route leaves it out.
+- With no file, `source` is `none` and the lists are empty.
+
+```
+uv run python scripts/backtest.py --record <repo>/data/official        # writes seed/backtest.json, about 3 s
+```
+
+Tests: `tests/test_backtest.py` (a forecast rests on nothing later than its own day; the committed file was built
+on the same record as `seed/base_rates.json`).
 
 ## The news model (step 6)
 
@@ -641,7 +733,8 @@ scripts/forecast_step6.sh --open-test    # done once (2026-12-09): also scores t
 ```
 
 - **`v2/replay.py`**: `run(rows, record)` replays each past day as the live path would have seen it: the feed of the
-  last `API_LIVE_DAYS` days, `storylines.build`, `forecast.questions`, `settle.settle`. Rows are cut by `crawl_time`.
+  last `API_LIVE_DAYS` days, `replay.grouped` (the archived rule grouping, which `forecast.freeze` issues on too),
+  `forecast.questions`, `settle.settle`. Rows are cut by `crawl_time`.
   A day's result is cached under a key of its feed, the record's build and the code. `follow` follows storylines from
   day to day (a storyline continues the thread most of its reports were in). `unit` names what counts once: the
   thread for a forecast on news alone, the measure for a linked one.

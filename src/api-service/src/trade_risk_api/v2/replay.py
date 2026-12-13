@@ -36,7 +36,7 @@ from pathlib import Path
 from trade_risk_api import config
 from trade_risk_api.baselines import rules_v2
 from trade_risk_api.v2 import data as v2_data
-from trade_risk_api.v2 import forecast, news_model, odds, official, settle
+from trade_risk_api.v2 import forecast, link_store, news_model, odds, official, settle
 
 CODE = (forecast, settle, official, rules_v2, odds, news_model, v2_data)      # what a day's result is computed by
 
@@ -76,10 +76,16 @@ def feed(days: dict[date, list[dict]], d: date, n: int | None = None) -> list[di
     return rows
 
 
+def grouped(rows: list[dict]):
+    """The storylines forecasts are issued on (forecast.freeze) and replayed on (one_day): the archived rule grouping,
+    which the base rates were counted on."""
+    return rules_v2.build(rows)
+
+
 def one_day(rows: list[dict], data: dict, d: date) -> list[dict]:
     """The cases of one day: every storyline of the feed with a report about a US measure, its questions settled."""
     as_of, built = end_of(d), official.ts(data["as_of"])
-    lines = rules_v2.build(rows)
+    lines = grouped(rows)
     cases = []
     for evs in lines.lines:
         reps = sorted((m for i in evs for m in lines.events[i].members), key=lambda m: str(m["crawl_time"]))
@@ -113,7 +119,9 @@ _DATA: dict | None = None          # the record, set before the worker processes
 
 
 def _key(rows: list[dict], data: dict, d: date, n: int) -> str:
-    h = hashlib.sha256(json.dumps([code_version(), data.get("as_of"), data.get("built_at"), d.isoformat(), n],
+    # the stored links are part of what a day's cases rest on (official.link reads them), when a store is set
+    h = hashlib.sha256(json.dumps([code_version(), data.get("as_of"), data.get("built_at"), d.isoformat(), n,
+                                   *([s] if (s := link_store.STORE.signature()) else [])],
                                   sort_keys=True).encode())
     for r in rows:
         h.update(json.dumps(r, sort_keys=True, ensure_ascii=False, default=str).encode())

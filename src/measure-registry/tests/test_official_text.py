@@ -41,11 +41,148 @@ def test_cutoffs_are_not_starts_and_plain_effective_dates_are_read():
     assert [(t["kind"], t["at"]) for t in tx.times_1201(pause)] == [("start", datetime(2025, 3, 4, 5, 1, tzinfo=UTC))]
 
 
+def test_a_start_counted_from_the_signing():
+    """'7 days after the date of this order': read only with the day the order was signed (the trackers' August 6 for
+    the duties on Brazil, signed July 30, 2025)."""
+    order = ("This rate of duty shall be effective with respect to goods entered for consumption, or withdrawn from "
+             "warehouse for consumption, on or after 12:01 a.m. eastern daylight time 7 days after the date of this "
+             "order, except for goods that were loaded onto a vessel before 12:01 a.m. eastern daylight time 7 days "
+             "after the date of this order and are entered before 12:01 a.m. eastern daylight time on October 5, 2025. "
+             "DONALD J. TRUMP THE WHITE HOUSE, July 30, 2025.")
+    assert tx.signed_day(order) == date(2025, 7, 30) and tx.signed_day("Dated: July 30, 2025.") is None
+    assert tx.effective_starts(order) == []                                    # no day to count from: nothing is read
+    starts = tx.effective_starts(order, tx.signed_day(order))
+    assert [(s["at"], s["precision"], s["counted_from"]) for s in starts] == [
+        (datetime(2025, 8, 6, 4, 1, tzinfo=UTC), "minute", "2025-07-30")]
+    kinds = [(t["kind"], t["at"].date()) for t in tx.times_1201(order, date(2025, 7, 30))]
+    assert kinds == [("start", date(2025, 8, 6)), ("cutoff", date(2025, 8, 6)), ("cutoff", date(2025, 10, 5))]
+    annex = "on or after 12:01 a.m. eastern daylight time 21 days after the date of the executive order, excluding the day"
+    assert [s["at"] for s in tx.effective_starts(annex, date(2025, 8, 6))] == [datetime(2025, 8, 27, 4, 1, tzinfo=UTC)]
+    stated = tx.effective_starts(CANADA, date(2026, 8, 18))                    # a stated day carries no `counted_from`
+    assert [set(x) for x in stated] == [{"at", "precision", "span"}]
+
+
+def test_the_time_a_suspension_begins_is_not_a_start():
+    """USTR's notice of November 2025 on the maritime action: 'suspended, as of 12:01 a.m. ... through 11:59 p.m.'."""
+    def kinds(t):
+        return [x["kind"] for x in tx.times_1201(t)]
+
+    assert kinds("DATES: November 10, 2025: The actions taken in this investigation are suspended, as of 12:01 a.m. "
+                 "Eastern Standard Time on November 10, 2025, through 11:59 p.m. Eastern Standard Time on November 9, "
+                 "2026.") == ["suspension"]
+    assert kinds("Therefore, the U.S. Trade Representative is suspending the responsive actions in this investigation "
+                 "from 12:01 a.m. Eastern Standard Time on November 10, 2025, through 11:59 p.m.") == ["suspension"]
+    assert kinds("the proposal to suspend the responsive actions from 12:01 a.m. Eastern Standard Time on November 10, "
+                 "2025") == ["suspension"]
+    assert kinds("are hereby suspended for a period of 90 days beginning at 12:01 a.m. on April 10, 2025.") == ["suspension"]
+    assert tx.effective_starts("The actions are suspended, effective 12:01 a.m. eastern standard time on November 10, "
+                               "2025.") == []
+    # what a suspension runs until, and what applies again after it, starts then
+    assert kinds("shall continue to be suspended until 12:01 a.m. eastern standard time on November 10, 2025.") == ["start"]
+    assert kinds("The duties suspended by Proclamation 11056 shall apply from 12:01 a.m. eastern daylight time on August "
+                 "22, 2026.") == ["start"]
+    assert kinds("As a result of the suspension in Proclamation 11056, the additional duties went into effect on 12:01 "
+                 "a.m. eastern time on August 22, 2026.") == ["start"]
+    # a suspension in the sentence before is not this sentence's
+    assert kinds("enforcement of section 3(a) is suspended until 12:01 a.m. eastern daylight time on July 9, 2025. "
+                 "Effective at 12:01 a.m. eastern daylight time on April 10, 2025, the rate is 10 percent.") == ["start", "start"]
+
+
+def _rates(t: str) -> list[float]:
+    return [r["rate"] for r in tx.rates(t)]
+
+
 def test_rates_keep_duty_percentages_only():
     t = ("an additional 25 percent ad valorem rate of duty; 50 percent of the value of the steel content; "
          "goods containing 15 percent or less by weight; in 2025 percent of nothing")
     assert [r["rate"] for r in tx.rates(t)] == [25.0]
     assert tx.rates("unemployment rose 4 percent") == []
+
+
+def test_a_rate_is_a_percentage_with_a_duty_word_attached():
+    # the phrasings of the documents a measure's rates come from (docs/official-verification/KNOWN_ISSUES.md, issue 1)
+    assert _rates("shall be subject to a 25 percent tariff with respect to goods entered for consumption") == [25.0]
+    assert _rates("it is necessary to impose an additional ad valorem duty of 50 percent on certain products of Canada") == [50.0]
+    assert _rates("shall be subject to an additional ad valorem rate of duty of 25 percent.") == [25.0]
+    assert _rates("I impose a temporary import surcharge of 10 percent ad valorem, as described below") == [10.0]
+    assert _rates("The rate of duty on goods from the Russian Federation shall be increased by 500 percent ad valorem") == [500.0]
+    assert _rates("I have determined that it is appropriate that the ad valorem duty rate be 20 percent on imports") == [20.0]
+    assert _rates("the applicable rate of duty under clause (4) of this proclamation shall be 10 percent.") == [10.0]
+    assert _rates("the applicable rate of duty under Column 1 of the HTSUS (Column 1 Duty Rate) shall be equal to 15 "
+                  "percent.") == [15.0]
+    assert _rates("The ad valorem duty rate for patented pharmaceuticals, as listed in Annex I to this proclamation, "
+                  "shall be 15 percent for products of Japan") == [15.0]
+    assert _rates("the tariff rate that applies to originating wood products of the European Union and Japan subject "
+                  "to this proclamation shall not exceed 15 percent.") == [15.0]
+    assert _rates("the Trade Representative proposed section 301 tariffs of 12.5 percent ad valorem.") == [12.5]
+    assert _rates("a tariff of 25 percent may be imposed on all goods imported from any country that imports "
+                  "Venezuelan oil") == [25.0]
+    assert tx.rates("an additional 25% tariff")[0]["span"] == "an additional 25% tariff"       # its words, as evidence
+
+
+def test_the_later_rates_of_a_clause_and_the_rate_another_replaces():
+    assert _rates("The tariff will be set at zero percent on January 1, 2026 and will increase to 10 percent on "
+                  "January 1, 2027, and to 15 percent on January 1, 2028. Imports rose to 40 percent.") == [15.0, 10.0]
+    assert _rates("Effective January 1, 2026, the duty rate in clause 2 shall increase to 30 percent and the duty rate "
+                  "in clause 3 shall increase to 50 percent") == [50.0, 30.0]
+    # the old rate is not the rate set
+    assert _rates("to increase the tariff rate from 10 percent ad valorem to 25 percent ad valorem.") == [25.0]
+    assert _rates("The additional rate of duty on potash that is not subject to subsection (a) of this section shall "
+                  "be reduced to 10 percent in lieu of 25 percent.") == [10.0]
+
+
+def test_numbers_that_are_not_duty_rates_are_left_out():
+    for t in (
+        "The United States suffers 50 percent import penetration in Class 8 trucks, despite the tariffs in place.",
+        "Following the initial imposition of tariffs, the U.S. steel capacity utilization rate increased to above 80 "
+        "percent.",
+        "imports from the European Union have increased 11.2 percent to 14.8 percent since the tariff exemption.",
+        "For example, imports from Canada increased 18 percent since Canada was excluded from the section 232 tariffs.",
+        "Since the duties began, imports of U.S. motor vehicles to Canada decreased by approximately 22 percent.",
+        "Some comments argued that the 2.5 percentage point difference between the two tariff rates is not enough.",
+        "the ad valorem equivalent rate of duty would be obtained by dividing 50 cents by $10, yielding 5 percent.",
+        "The merchandise subject to the antidumping duty order is silicon metal containing less than 99.99 percent "
+        "silicon.",
+        "a single foreign country controls over 50 percent of global smelting capacity, tariffs notwithstanding.",
+    ):
+        assert _rates(t) == [], t
+
+
+def test_a_rate_the_clause_does_not_set_is_left_out():
+    for t in (
+        "The Secretary also recommended a phased universal tariff on refined copper of 15 percent starting in 2027 and "
+        "30 percent starting in 2028.",                                                   # a recommendation
+        "For example, the Secretary recommended that I impose a 25 percent ad valorem duty on MHDVs and a 10 percent "
+        "ad valorem duty on buses.",
+        "an additional ad valorem rate of duty — for example, 25 percent — may be imposed on goods imported",
+        "Section 122 authorizes the President to impose a temporary import surcharge up to 15 percent ad valorem.",
+        "specifying and declaring additional duties not to exceed 50 percent ad valorem (or its equivalent)",
+        "the total applied rate on Brazilian ethanol could be as high as 37.5 percent, which would be much higher.",
+        "Since April 9, 2025, Canada has maintained a 25 percent tariff rate on imports of U.S. motor vehicles.",
+        "Canada applies a 25 percent tariff rate on the value of all goods that do not originate in Canada.",
+        "In 2010, Brazil suspended its 20 percent tariff on imported ethanol.",
+        "Effective January 1, 2024, Brazil set its tariff rate on ethanol at 18 percent, where it remains.",
+        "the European Union (10 percent), India (70 percent), and China (15 percent) impose much higher duties.",
+        "the United States has among the lowest simple average MFN tariff rates in the world at 3.3 percent",
+        "These tariffs would be additional to the existing 50 percent Section 301 tariff on semiconductors from China.",
+        "the President may determine whether imposing a phased universal import duty on refined copper of 15 percent "
+        "is warranted.",
+        "The Section 301 tariff rate on such goods ranges from 7.5 percent to 100 percent.",
+    ):
+        assert _rates(t) == [], t
+    # ... while the rate set beside it is kept
+    assert _rates("The Secretary recommended a 30 percent tariff. I have decided to impose a 50 percent tariff on "
+                  "imports of semi-finished copper products.") == [50.0]
+
+
+def test_a_table_of_rates_under_a_duty_heading():
+    annex = ("ANNEX I Countries and Territories Reciprocal Tariff, Adjusted Afghanistan 15% Algeria 30% Angola 15% "
+             "Bangladesh 20% Bosnia and Herzegovina 30% Côte d`Ivoire 15% Switzerland 39% Syria 41%")
+    assert _rates(annex) == [41.0, 39.0, 30.0, 20.0, 15.0]
+    # the same run with no duty word above it is some other table: import shares by country
+    assert _rates("Share of imports by origin in 2024: Canada 15% Mexico 30% China 15% Japan 20% Korea 30% Vietnam 12%") == []
+    # fewer than five entries is no table
+    assert _rates("Reciprocal Tariff, Adjusted Afghanistan 15% Algeria 30%") == []
 
 
 def test_hts_codes_split_chapter_99():
