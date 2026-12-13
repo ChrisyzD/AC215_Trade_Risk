@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { country, fmt, joinNames, plural, stamp } from "../format";
+import { country, fmt, plural, someNames, stamp } from "../format";
 import { opening } from "../motion";
 import type { VerifyCheck, VerifyLooked, VerifyMeasure, VerifyNote, VerifyResult, VerifyStep, VerifyVerdict } from "../types";
 import { Info } from "./Info";
@@ -62,8 +62,7 @@ function tone(m: Pick<VerifyMeasure, "stage" | "status">): "act" | "soon" | "wat
 export function onWhom(m: Pick<VerifyMeasure, "countries" | "all_partners">, most = 5): string {
   if (m.all_partners) return "All trading partners";
   if (!m.countries.length) return "Countries not stated";
-  const names = m.countries.map(country);
-  return names.length <= most ? joinNames(names) : `${names.slice(0, most).join(", ")} and ${names.length - most} more`;
+  return someNames(m.countries.map(country), most);
 }
 
 function reportValue(c: VerifyCheck): string {

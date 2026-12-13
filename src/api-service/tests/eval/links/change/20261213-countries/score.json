@@ -1,0 +1,1510 @@
+{
+ "score": {
+  "reports": 158,
+  "weighted": {
+   "before": {
+    "links": 1030.8,
+    "right": 151.6,
+    "wrong": 879.2,
+    "missed": 657.6,
+    "precision": 0.147,
+    "recall": 0.187
+   },
+   "after": {
+    "links": 1774.6,
+    "right": 584.8,
+    "wrong": 1189.8,
+    "missed": 224.4,
+    "precision": 0.33,
+    "recall": 0.723
+   },
+   "come": {
+    "right_added": 489.8,
+    "wrong_added": 568.1,
+    "unsure": 179.7
+   },
+   "gone": {
+    "wrong_removed": 257.5,
+    "right_removed": 56.6,
+    "unsure": 15.5
+   },
+   "better": 747.3,
+   "worse": 624.7,
+   "listed_not_yet_public": 3.9
+  },
+  "unweighted": {
+   "before": {
+    "links": 202,
+    "right": 50,
+    "wrong": 152,
+    "missed": 66,
+    "precision": 0.248,
+    "recall": 0.431
+   },
+   "after": {
+    "links": 227,
+    "right": 75,
+    "wrong": 152,
+    "missed": 41,
+    "precision": 0.33,
+    "recall": 0.647
+   },
+   "come": {
+    "right_added": 49,
+    "wrong_added": 69,
+    "unsure": 30
+   },
+   "gone": {
+    "wrong_removed": 69,
+    "right_removed": 24,
+    "unsure": 8
+   },
+   "better": 118,
+   "worse": 93,
+   "listed_not_yet_public": 1
+  },
+  "strata": {
+   "export_control": {
+    "reports": 116,
+    "drawn": 30,
+    "before": {
+     "links": 70,
+     "right": 1,
+     "wrong": 69,
+     "missed": 1,
+     "precision": 0.014,
+     "recall": 0.5
+    },
+    "after": {
+     "links": 51,
+     "right": 0,
+     "wrong": 51,
+     "missed": 2,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "come": {
+     "right_added": 0,
+     "wrong_added": 7,
+     "unsure": 0
+    },
+    "gone": {
+     "wrong_removed": 25,
+     "right_removed": 1,
+     "unsure": 2
+    },
+    "better": 25,
+    "worse": 8,
+    "listed_not_yet_public": 1
+   },
+   "forced_labor_gone": {
+    "reports": 55,
+    "drawn": 20,
+    "before": {
+     "links": 28,
+     "right": 19,
+     "wrong": 9,
+     "missed": 4,
+     "precision": 0.679,
+     "recall": 0.826
+    },
+    "after": {
+     "links": 12,
+     "right": 5,
+     "wrong": 7,
+     "missed": 18,
+     "precision": 0.417,
+     "recall": 0.217
+    },
+    "come": {
+     "right_added": 3,
+     "wrong_added": 1,
+     "unsure": 1
+    },
+    "gone": {
+     "wrong_removed": 3,
+     "right_removed": 17,
+     "unsure": 1
+    },
+    "better": 6,
+    "worse": 18,
+    "listed_not_yet_public": 0
+   },
+   "excess_capacity": {
+    "reports": 154,
+    "drawn": 30,
+    "before": {
+     "links": 34,
+     "right": 7,
+     "wrong": 27,
+     "missed": 14,
+     "precision": 0.206,
+     "recall": 0.333
+    },
+    "after": {
+     "links": 51,
+     "right": 21,
+     "wrong": 30,
+     "missed": 0,
+     "precision": 0.412,
+     "recall": 1.0
+    },
+    "come": {
+     "right_added": 14,
+     "wrong_added": 30,
+     "unsure": 24
+    },
+    "gone": {
+     "wrong_removed": 27,
+     "right_removed": 0,
+     "unsure": 0
+    },
+    "better": 41,
+    "worse": 30,
+    "listed_not_yet_public": 0
+   },
+   "forced_labor_come": {
+    "reports": 791,
+    "drawn": 60,
+    "before": {
+     "links": 36,
+     "right": 3,
+     "wrong": 33,
+     "missed": 43,
+     "precision": 0.083,
+     "recall": 0.065
+    },
+    "after": {
+     "links": 96,
+     "right": 34,
+     "wrong": 62,
+     "missed": 12,
+     "precision": 0.354,
+     "recall": 0.739
+    },
+    "come": {
+     "right_added": 31,
+     "wrong_added": 29,
+     "unsure": 4
+    },
+    "gone": {
+     "wrong_removed": 0,
+     "right_removed": 0,
+     "unsure": 0
+    },
+    "better": 31,
+    "worse": 29,
+    "listed_not_yet_public": 0
+   },
+   "other": {
+    "reports": 18,
+    "drawn": 18,
+    "before": {
+     "links": 34,
+     "right": 20,
+     "wrong": 14,
+     "missed": 4,
+     "precision": 0.588,
+     "recall": 0.833
+    },
+    "after": {
+     "links": 17,
+     "right": 15,
+     "wrong": 2,
+     "missed": 9,
+     "precision": 0.882,
+     "recall": 0.625
+    },
+    "come": {
+     "right_added": 1,
+     "wrong_added": 2,
+     "unsure": 1
+    },
+    "gone": {
+     "wrong_removed": 14,
+     "right_removed": 6,
+     "unsure": 5
+    },
+    "better": 15,
+    "worse": 8,
+    "listed_not_yet_public": 0
+   }
+  },
+  "rule": {
+   "1. weighted better exceeds weighted worse": true,
+   "2. weighted precision does not fall": true
+  },
+  "served": true
+ },
+ "labels": {
+  "20260716103000-4": {
+   "measures": [
+    "s301-ustr-2025-0043"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 301, Brazil, 25% and the July 22 start all match the Brazil action."
+  },
+  "20260731133000-562": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "FCC ban on foreign-made robots; FCC lists are not in the record."
+  },
+  "20260727230000-208": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Exemption from an FCC router ban; FCC lists are not in the record."
+  },
+  "20260817151500-600": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Effects of US chip export controls in general; no rule named."
+  },
+  "20260725031500-567": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "A Section 301 investigation of the EU over tech fines; the record holds no such investigation (the EU's 301 entry is the excess-capacity one, opened in March)."
+  },
+  "20260822173000-149": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001"
+   ],
+   "note": "Only evidence is 50% on Canada with no goods named; that fits the Section 338 duty group, but the all-partners 50% Section 232 duties also cover Canada."
+  },
+  "20260804023000-391": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "States' lawsuit against the 10% to 12.5% Section 301 tariffs on dozens of countries (the forced-labor action)."
+  },
+  "20260603214500-154": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed 10% to 12.5% on 60 partners over failure to ban forced-labor imports, which is the forced-labor 301 investigation's proposed action."
+  },
+  "20260904094500-656": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [
+    "export_control-rin-0694-aj56"
+   ],
+   "note": "Industry lobbying Congress for a legislated ban; the existing connected-vehicles rule is at most background."
+  },
+  "20260528020000-28": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Thai warning about exposure to the Section 301 forced-labour probe; the separate 'Section 301 probe' may be the excess-capacity one, but Section 301 plus Thailand alone does not narrow it."
+  },
+  "20260603201500-1162": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed tariffs on 60 partners including Canada over forced labour."
+  },
+  "20260727201500-1585": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "A Section 301 investigation of the EU over the Google fine; no such investigation in the record."
+  },
+  "20260531151500-124": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Report on an interim US-India deal; 'Section 301 penalties' with India fits two investigations and is not narrowed to either."
+  },
+  "20260711134500-2": {
+   "measures": [
+    "export_control-rin-0694-ak54"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Commerce eased export controls for the UAE on 2026-07-10, matching the rule giving the UAE enhanced favorable treatment."
+  },
+  "20260605054500-675": {
+   "measures": [
+    "s301-ustr-2026-0067",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Title names both the excess-capacity and the forced-labour Section 301 probes, and Malaysia is in both."
+  },
+  "20260616204500-776": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Anthropic lobbying over AI export controls in general; no rule named and none in the record fits the time."
+  },
+  "20260526171500-1250": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Chinese firms getting around US chip controls in general."
+  },
+  "20260807154500-710": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "12.5% on Singapore fits only the forced-labor Section 301 action."
+  },
+  "20260824194500-565": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Title is Treasury action against Iran's financial links (not in the record); the summary, about Nvidia and chip controls, does not match the title and names no rule either."
+  },
+  "20260804200000-524": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f"
+   ],
+   "note": "A 50% US tariff that cites the provinces' bans on US alcohol fits the Section 338 alcohol duties; the article is partly about Canada's own booze bans, and 'including' may cover the dairy and vehicle duties too."
+  },
+  "20260805000000-697": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "10% to 12.5% Section 301 duties on seafood exporters, all of them in the forced-labor action."
+  },
+  "20260725144500-565": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2025-0043"
+   ],
+   "note": "Names the Section 301 forced-labor levy; Brazil's own 25% Section 301 action started the same week and may also be what the estimate covers."
+  },
+  "20260814044500-18": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "White House report on transshipment networks; no measure."
+  },
+  "20260601014500-46": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Commerce guidance on AI chips for overseas Chinese subsidiaries; nothing in the record matches it within 90 days."
+  },
+  "20260810104500-805": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "export_control-rin-0694-aj98"
+   ],
+   "note": "A lawmaker urging enforcement of chip controls; the 'chip manufacturer rule' may be the foundry due-diligence rule, but the report does not name it."
+  },
+  "20260724071500-550": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "USTR's 12.5% on Nigeria over forced-labour import bans."
+  },
+  "20260728034500-580": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "12.5% on imports from 60 countries, Australia included; that is the forced-labor action."
+  },
+  "20260814203000-817": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "White House transshipment report naming India; no measure."
+  },
+  "20260618111500-555": {
+   "measures": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+   ],
+   "note": "New Section 301 tariffs after the forced-labor probes, plus refunds of the struck-down 'emergency' duties, which is read as naming IEEPA with no country."
+  },
+  "20260526081500-169": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Huawei chip breakthrough amid US controls in general."
+  },
+  "20260724181500-891": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "10% forced-labour tariffs on Canada and dozens of partners."
+  },
+  "20260719143000-552": {
+   "measures": [
+    "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190"
+   ],
+   "note": "Forced-labor Section 301 tariffs at 10% to 12.5%, framed as a race to replace the expiring Section 122 surcharge; the 122 expiry may be only background."
+  },
+  "20260620153000-248": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Commerce enforcement probe of ASML shipments to China; no specific export-control rule named."
+  },
+  "20260723084500-348": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "About the timing of a US-India trade deal; the Section 301 investigations are background."
+  },
+  "20260605160000-500": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "About the US-India trade agreement; the Section 301 proceedings are background."
+  },
+  "20260604213000-4": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Planned forced-labour tariffs on 60 countries and how deal caps limit them for the EU and Japan."
+  },
+  "20260525060000-198": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "US export controls on China in general; no rule named."
+  },
+  "20260604004500-842": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260804200000-44": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "An FCC ruling banning Chinese optical transceivers; FCC actions are not in the record."
+  },
+  "20260722181500-20": {
+   "measures": [
+    "s301-ustr-2026-0067",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Generic Section 301 penalties on MY, KH, TH, VN and ID; both 301 investigations that cover all five are listed."
+  },
+  "20260726191500-288": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2025-0043"
+   ],
+   "note": "12.5% on Brazil fits only the forced-labour action; 37.5% looks like 12.5% plus the Brazil 301 action's 25%, but no rate of that action is stated, so it is left out."
+  },
+  "20260707154500-754": {
+   "measures": [
+    "s301-ustr-2026-0067",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Twin probes: the labour (forced-labour) and overcapacity Section 301 investigations of India."
+  },
+  "20260831110000-836": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Calls for a Coupang-related Section 301 investigation of South Korea; none in the record."
+  },
+  "20260814070000-72": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "12.5% on Australian goods fits only the forced-labour action."
+  },
+  "20260805020000-434": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "States' lawsuit over the 10 to 12.5% Section 301 tariffs on 60 economies."
+  },
+  "20260603113000-799": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260611090000-252": {
+   "measures": [
+    "s301-ustr-2026-0067"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "India's rebuttal in the Section 301 overcapacity investigation."
+  },
+  "20260804170000-260": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Drafted ban on Chinese optical transceivers, agency not named; nothing on them in the record."
+  },
+  "20260724200000-1228": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "10% Section 301 tariff on India fits the forced-labour action; the overcapacity investigation set no rate then."
+  },
+  "20260804031500-347": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260710151500-1507": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "About the India-US trade deal on hold; the new Section 301 investigations are background."
+  },
+  "20260603144500-86": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260604014500-777": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260714000000-760": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "US export controls and blacklisting in general; no rule named."
+  },
+  "20260603081500-17": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Proposed Section 301 tariffs on 60 economies point to the forced-labour action; the overcapacity investigation may also be among the proceedings."
+  },
+  "20260601021500-4": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "BIS guidance on existing licence requirements for AI chips to overseas subsidiaries of Chinese firms; no rule in the record."
+  },
+  "20260604083000-906": {
+   "measures": [
+    "s301-ustr-2026-0067",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Names both the forced-labour and excess-capacity Section 301 investigations of Malaysia."
+  },
+  "20260604231500-230": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260804090000-979": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [
+    "s232-fr-2025-18749"
+   ],
+   "note": "Claims an import ban on AI humanoid robots; no such ban in the record and the Section 232 robotics measure is not named."
+  },
+  "20260810210000-1177": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "A lawmaker urging enforcement of export controls; no rule named."
+  },
+  "20260606060000-52": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260724021500-553": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "Mainly the USMCA review; the new Section 301 ruling on Mexico (no change to effective tariffs) can only be the forced-labour action, the one 301 on Mexico decided by then."
+  },
+  "20260603204500-585": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260522054500-563": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Taiwan's smuggling probe under US export controls in general; no rule named."
+  },
+  "20260808164500-667": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Individual BIS export licences for NVIDIA GPUs to Armenia; no rule in the record on Armenia."
+  },
+  "20260716163000-538": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190"
+   ],
+   "note": "Section 301 at 10-12.5% on 60 partners is the forced labor action; the Section 122 surcharge's expiry is the deadline, read as background."
+  },
+  "20260603121500-116": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Forced labour tariffs of 10-12.5% on 60 countries, proposed the day before."
+  },
+  "20260804024500-386": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260729071500-46": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "FCC Covered List ban; FCC lists are not in the record."
+  },
+  "20260626074500-43": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260725093000-210": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "No legal basis named; the 10-12.5% range on dozens of countries in force 2026-07-24 fits only the forced labor action."
+  },
+  "20260723231500-231": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2025-0006"
+   ],
+   "note": "12.5% on DO and NI fits the forced labor action; Nicaragua's own Section 301 action sets 10% and 15%."
+  },
+  "20260721081500-240": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Rumored procurement bans and Entity List additions on Chinese AI models; no Entity List rule in the record is narrowed to them."
+  },
+  "20260722014500-602": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Korea is in both the forced labor and the excess capacity Section 301 investigations; the looming decision fits the forced labor action decided the next day."
+  },
+  "20260606081500-370": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260726024500-218": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Additional 10% Section 301 tariff on India from 2026-07-24 is the forced labor action."
+  },
+  "20260729111500-854": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "FCC ban; not in the record."
+  },
+  "20260828190000-313": {
+   "measures": [
+    "export_control-rin-0694-ak50"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Export controls on remote access to AI compute in TH and SG; BIS rule on remote access to advanced semiconductors followed 2026-11-16."
+  },
+  "20260730071500-150": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "12.5% on Nigeria fits only the forced labor action."
+  },
+  "20260705050000-401": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260630073000-781": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 301 up to 12.5% on Switzerland fits the forced labor action, not the excess capacity one."
+  },
+  "20260731174500-764": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Court challenge to the 10-12.5% forced labor tariffs."
+  },
+  "20260822171500-239": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "FCC Covered List; not the Section 232 robotics measure."
+  },
+  "20260601160000-1150": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Trade-deal talks; 'Section 301 penalties' on India fits two pending investigations and is not what the report reports on."
+  },
+  "20260603093000-653": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Trade-deal meeting; 'Section 301 concerns' names no investigation."
+  },
+  "20260604173000-1655": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "Trade talks amid the forced-labour Section 301 proposal on India; it may be only background."
+  },
+  "20260616111500-139": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260603211500-1407": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "China and the EU criticise the proposed US forced labour tariffs; the report is on the US proposal, not a measure of theirs."
+  },
+  "20260723104500-232": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260618091500-709": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Title speaks of Section 301 investigations in the plural; Japan is also in the excess capacity investigation, but only the forced labor proposal is in the report."
+  },
+  "20260804070000-351": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "FCC ban; not in the record."
+  },
+  "20260724160000-218": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260723224500-334": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "No legal basis named; 10-12.5% on 60 partners from Friday 2026-07-24 is the forced labor action."
+  },
+  "20260604033000-763": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Model's 'Section 307' is wrong; the forced labour proposal on 60 countries is the Section 301 action."
+  },
+  "20260727211500-1243": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Threatened sanctions and export restrictions over AI model distillation; nothing in the record matches."
+  },
+  "20260729224500-463": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "FCC Covered List; not in the record."
+  },
+  "20260827084500-759": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [
+    "s301-ustr-2025-0007",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Section 301 on China (model's reading only) fits several China 301 investigations and the 7.5% rate matches none in the record."
+  },
+  "20260709173000-489": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Commentary on export controls in general."
+  },
+  "20260615123000-351": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "Trade-data and trade-talks report; 'proposed Section 301 duties' on India does not single out the forced-labour or the excess-capacity investigation."
+  },
+  "20260709014500-120": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Iran oil licence and Syria sanctions are sanctions actions, not in the record."
+  },
+  "20260602000000-827": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Trade-pact talks; 'Section 301 relief' for India fits two India 301 investigations."
+  },
+  "20260827063000-72": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "An enforcement probe of a freight firm, no named export-control rule."
+  },
+  "20260626041500-111": {
+   "measures": [
+    "export_control-rin-0694-aj56"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Polestar ban attributed to the Connected Vehicles Rule by name."
+  },
+  "20260709170000-1067": {
+   "measures": [
+    "s301-ustr-2025-0043"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Proposed 25% Section 301 tariffs on Brazil."
+  },
+  "20260804164500-486": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "States' lawsuit against the new many-partner Section 301 tariffs (report says over 80 partners)."
+  },
+  "20260803201500-331": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260727094500-432": {
+   "measures": [
+    "s301-ustr-2025-0043",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "25% on Brazil from 2026-07-22 fits the Brazil 301 action; the additional 12.5% on Brazil fits only the forced-labour 301 action."
+  },
+  "20260726164500-416": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260814230000-555": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "12.5% on Chile over forced labour."
+  },
+  "20260716031500-516": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "export_control-rin-0694-ak43"
+   ],
+   "note": "Individual export licences granted, no named rule."
+  },
+  "20260626033000-571": {
+   "measures": [
+    "export_control-rin-0694-aj56"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260603123000-314": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "EU criticism of the US forced-labour Section 301 proposal; the report is about the US proposal, not an EU measure."
+  },
+  "20260603231500-457": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Commentary; the 2019 Entity List addition predates the record."
+  },
+  "20260626093000-4": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 301, 12.5% on India and 50+ other countries."
+  },
+  "20260521141500-775": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Commentary on chip export bans in general."
+  },
+  "20260625161500-434": {
+   "measures": [
+    "export_control-rin-0694-aj56"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260609070000-253": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Senators' call to tighten controls on chip contract manufacturers; no matching rule within 90 days."
+  },
+  "20260613090000-96": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Export-control directives on AI models; no matching document in the record."
+  },
+  "20260720141500-534": {
+   "measures": [
+    "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190"
+   ],
+   "note": "Section 301 proposals on 60 countries replacing the Section 122 surcharge expiring 2026-07-24 (its end date)."
+  },
+  "20260725114500-531": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Finalized 10% Section 301 tariff on India."
+  },
+  "20260612110000-612": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260724214500-1067": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2025-0043"
+   ],
+   "note": "New Section 301 tariffs across Latin America fit the many-partner forced-labour action; the Brazil action is possible but not evidenced."
+  },
+  "20260722024500-271": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190"
+   ],
+   "note": "The expiring levies are not named, so the Section 122 surcharge is left out."
+  },
+  "20260804053000-102": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260603050000-378": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260626231500-730": {
+   "measures": [
+    "export_control-rin-0694-aj56"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260604060000-306": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Model's 'Section 307' is a misreading; 12.5% on 60 partners over forced labour is the Section 301 action."
+  },
+  "20260609083000-40": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "Opinion piece on Indian labour practices; its summary centres on the proposed Section 301 forced-labour tariffs of 10% to 12.5% on 60 partners."
+  },
+  "20260810223000-1398": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "WTO dispute over the forced-labour tariffs; Brazil and China are both in the measure."
+  },
+  "20260725053000-33": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [
+    "s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190",
+    "s301-ustr-2026-0265"
+   ],
+   "note": "No legal basis named; the 10% rate and the 2026-07-24 date fit both the end of the Section 122 surcharge and the start of the forced-labour Section 301 tariffs."
+  },
+  "20260724123000-888": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260809054500-152": {
+   "measures": [
+    "s301-ustr-2026-0067",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0067"
+   ],
+   "note": "The 10% Section 301 tariff in force since 2026-07-24 is the forced-labour action; the ongoing excess-capacity negotiations point to the excess-capacity investigation, which names Malaysia."
+  },
+  "20260802104500-53": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "US ban on Philippine blue crabs is not a measure of a kind the record holds (likely a NOAA import rule)."
+  },
+  "20260623020000-840": {
+   "measures": [],
+   "none": "not_yet_official",
+   "unsure": [],
+   "note": "Commerce guidance on chips to overseas subsidiaries of Chinese companies; no matching BIS document in the record."
+  },
+  "20260605090000-884": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260724024500-238": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Pig iron exemption from the forced-labour Section 301 tariffs for Brazil and India."
+  },
+  "20260803231500-712": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260804024500-115": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Section 301 named in the model's reading; 10% to 12.5% fits only the forced-labour action."
+  },
+  "20260527033000-552": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Commentary on US chip export controls in general."
+  },
+  "20260730024500-12": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "Opinion on the India-US trade pact; Section 301 investigations are background only."
+  },
+  "20260603194500-1528": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "New tariffs proposed over forced labour, including on the EU: the forced-labour Section 301 proposal of 2026-06-02."
+  },
+  "20260824173000-61": {
+   "measures": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "50% on Canadian goods from 2026-08-22 fits only the three Section 338 duty proclamations; the goods listed cannot be mapped to one of them, so all three are listed."
+  },
+  "20260518101500-618": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Defence procurement ban on Chinese rare earth magnets is not a measure of a kind the record holds."
+  },
+  "20260611211500-861": {
+   "measures": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661",
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661"
+   ],
+   "note": "Digest: the title names IEEPA tariff refund litigation with no country tied to it (the countries in the reading belong to the Section 301 proposal)."
+  },
+  "20260725031500-651": {
+   "measures": [
+    "s301-ustr-2026-0265",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6"
+   ],
+   "none": null,
+   "unsure": [
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f",
+    "s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001"
+   ],
+   "note": "Names the Section 338 50% duties on Canada as a group, so all three duty proclamations are listed; it may be background to the Section 301 story."
+  },
+  "20260706184500-744": {
+   "measures": [
+    "s301-ustr-2025-0043"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Comment on keeping Brazilian beef exempt in the Brazil Section 301 action."
+  },
+  "20260609013000-552": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265",
+    "s301-ustr-2026-0067"
+   ],
+   "note": "Section 301 probe on India with proposed tariffs; on 2026-06-09 only the forced-labour investigation had proposed tariffs, but the excess-capacity investigation also names India."
+  },
+  "20260722033000-743": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "FCC proposed rules on drone imports; FCC actions are not in the record."
+  },
+  "20260603151500-364": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260706094500-190": {
+   "measures": [
+    "export_control-rin-0694-aj56"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "Effects on Polestar attributed to the connected-vehicle rules."
+  },
+  "20260731170000-312": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "12.5% on the Bahamas fits only the forced-labour Section 301 action."
+  },
+  "20260724040000-97": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": "12.5% on Australia fits only the forced-labour Section 301 action."
+  },
+  "20260827074500-388": {
+   "measures": [],
+   "none": "not_in_record",
+   "unsure": [],
+   "note": "Executive order on bulk-power grid equipment; no such measure in the record."
+  },
+  "20260601023000-373": {
+   "measures": [],
+   "none": "no_specific_measure",
+   "unsure": [],
+   "note": "US AI chip export curbs in general."
+  },
+  "20260716151500-1326": {
+   "measures": [
+    "s301-ustr-2025-0043"
+   ],
+   "none": null,
+   "unsure": [],
+   "note": ""
+  },
+  "20260811123000-370": {
+   "measures": [
+    "export_control-rin-0694-aj98"
+   ],
+   "none": null,
+   "unsure": [
+    "export_control-rin-0694-aj98"
+   ],
+   "note": "A call to enforce the Biden-era foundry due diligence rule for advanced computing chips."
+  },
+  "20260728063000-838": {
+   "measures": [
+    "s301-fr-2026-08806"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-fr-2026-08806"
+   ],
+   "note": "Refund suit over Section 301 tariffs on Chinese vehicle components; read as the China technology-transfer tariffs, though Section 301 and China alone also fit other investigations."
+  },
+  "20260728014500-994": {
+   "measures": [
+    "s301-ustr-2026-0265"
+   ],
+   "none": null,
+   "unsure": [
+    "s301-ustr-2026-0265"
+   ],
+   "note": "Mainly about a rumoured AI sanctions threat (not in the record); China's call to revoke the 12.5% Section 301 tariff fits only the forced-labour action."
+  }
+ }
+}

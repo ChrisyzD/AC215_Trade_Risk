@@ -152,7 +152,47 @@ def _fr_keys(doc: dict, source: str, body: str) -> list[str]:
     return list(dict.fromkeys(keys))
 
 
-def _countries(source: str, title: str, abstract: str, ext: dict) -> list[str]:
+# USTR investigates several economies in one notice. Its title names none ("Certain Economies", "Various Economies");
+# the list is in the summary after a colon ("... will focus on economies that appear to ...: China, the European
+# Union, Singapore, ..."), in an annex headed "Economies subject to these investigations:", or, in a release, in the
+# sentence "The 14 economies covered by today's determinations are China, ..."
+_ECONOMIES_SUBJECT = re.compile(r"\beconomies\s+(?:subject\s+to|covered\s+by)\s+(?:these|the|today['\u2019]s)\s+"
+                                r"(?:investigations?|determinations?)\s*(?:are\b\s*)?:?", re.I)
+_ECONOMIES_LIST = re.compile(r"\beconomies\b[^.:;]{0,300}:\s*([^.;]{20,2000})", re.I)
+_NUMBERED = re.compile(r"\s*1\.\s")                 # an annex numbers its economies: "1. Algeria 2. Angola"
+_ANNEX_END = re.compile(r"\[FR\s+Doc\b|\bBILLING\s+CODE\b|\bAnnex\s+[B-Z]\b")
+ECONOMIES_MIN = 4               # fewer is a sentence that happens to hold a colon, not a list
+
+
+def economies_listed(abstract: str, body: str) -> list[str]:
+    """The economies a notice or a release on several of them lists, in its own order: every one, however many.
+    Empty when it prints no such list."""
+    for m in _ECONOMIES_SUBJECT.finditer(body or ""):
+        rest = body[m.end():m.end() + 6000]
+        end = _ANNEX_END.search(rest) if _NUMBERED.match(rest) else re.search(r"\.(?:\s|$)", rest)
+        listed = countries.countries_in(rest[:end.start()] if end else rest)
+        if len(listed) >= ECONOMIES_MIN:
+            return listed
+    m = _ECONOMIES_LIST.search(abstract or "")
+    listed = countries.countries_in(m.group(1)) if m else []
+    return listed if len(listed) >= ECONOMIES_MIN else []
+
+
+# An export-control rule is titled by what it does ("Additions to the Entity List"); its summary names the
+# destinations ("adding 16 entities to the Entity List, under the destinations of China (14) and Singapore (2)"). A
+# sentence about entries that are only corrected or revised is left out ("amends 27 existing entries on the Entity
+# List to correct typographical errors under the following destinations: Belarus (3), ...")
+_UPKEEP = re.compile(r"\bexisting\s+entr(?:y|ies)\b|\brevis\w*\s+(?:an|one|\w+)\s+entr(?:y|ies)\b|\btypographical\b", re.I)
+
+
+def destinations(abstract: str) -> list[str]:
+    """The destinations an export-control rule's summary names, in its order."""
+    kept = [x for x in re.split(r"(?<=\.)\s+(?=[A-Z])", abstract or "") if not _UPKEEP.search(x)]
+    return countries.countries_in(" ".join(kept))
+
+
+def _countries(source: str, title: str, abstract: str, ext: dict, body: str = "",
+               instrument: str | None = None) -> list[str]:
     if source in ("ita", "itc") and " from " in title.lower():
         after = re.split(r"\s+from\s+", title, maxsplit=1, flags=re.I)[1]
         return countries.countries_in(re.split(r"[:;]", after)[0])
@@ -160,7 +200,10 @@ def _countries(source: str, title: str, abstract: str, ext: dict) -> list[str]:
     if source in (sources.PRESIDENT, "cbp") and ext["target_countries"]:
         return ext["target_countries"]
     if source == "ustr":
-        return named or countries.countries_in(abstract)[:3]
+        # no country in the title: the economies the notice lists, else the first three its summary names
+        return named or economies_listed(abstract, body) or countries.countries_in(abstract)[:3]
+    if source == "bis" and instrument == "export_control":      # never a Section 232 notice: it is on every partner
+        return named or destinations(abstract)
     return named
 
 
@@ -227,7 +270,8 @@ def fr_row(source: str, doc: dict, body: str, pi: dict | None) -> dict:
         "instrument": cls.get("instrument"), "instruments": cls.get("instruments") or
         ([cls["instrument"]] if cls.get("instrument") else []), "stage": cls.get("stage"), "role": cls.get("role"),
         "rule": cls.get("rule"), "stage_rule": cls.get("stage_rule"),
-        "product": _product(source, title, cls.get("instrument")), "countries": _countries(source, title, abstract, ext),
+        "product": _product(source, title, cls.get("instrument")),
+        "countries": _countries(source, title, abstract, ext, body, cls.get("instrument")),
         "keys": keys, "cites": sorted(set(cites)), "text_chars": len(body), **ext,
         "deadlines": deadlines(source, doc, body, cls),
         "renumbers": tx.case_renumbers(body) if source == "ita" and "Correction" in title else [],
@@ -412,7 +456,9 @@ def ustr_rows(raw: Path) -> list[dict]:
             "first_seen_at": it.get("first_seen_at"), "effective_on": None, "comments_close_on": None,
             "instrument": cls.get("instrument"), "instruments": [cls["instrument"]] if cls.get("instrument") else [],
             "stage": cls.get("stage"), "role": cls.get("role"), "rule": cls.get("rule"),
-            "stage_rule": cls.get("stage_rule"), "product": "", "countries": countries.countries_in(title),
+            "stage_rule": cls.get("stage_rule"), "product": "",
+            # ... but whom it is about is: the title's countries, else the economies the release lists
+            "countries": countries.countries_in(title) or economies_listed("", body),
             "keys": [key], "cites": sorted(c for c in tx.citations(body) if c != key), "text_chars": len(body),
             "effective_times": [], "in_transit_until": None, "in_transit_span": None, "expires_at": None,
             "expires_span": None, "rates": [], "rate_spans": [], "hs": [], "ch99": [], "target_countries": [],

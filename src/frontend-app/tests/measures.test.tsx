@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { measureStanding, meets, middle } from "../src/components/Measures";
+import { measureStanding, meets, middle, where } from "../src/components/Measures";
 import type { MatchingProfile, Profile, UserMeasure } from "../src/types";
 import brief from "./fixtures/brief-2023-09-04.json";
 import user0927 from "./fixtures/official-user-2026-09-27.json";
@@ -382,6 +382,14 @@ describe("how a measure meets a lane, in words", () => {
     expect(measureStanding({ ...TRAILERS, cases: [at("in_force", "2025-06-02T12:00:00+00:00"), at("in_force", "2025-06-02T12:00:00+00:00")] })).toBe("In force since 2 Jun 2025");
     expect(measureStanding({ ...TRAILERS, cases: [at("in_force", "2025-06-02T12:00:00+00:00"), at("in_force", "2026-01-05T12:00:00+00:00")] })).toBe("In force");
     expect(measureStanding(DECIDED)).toBe("Decided 8 Sep 2026; starts 29 Sep 2026");
+  });
+
+  it("names the countries a measure falls on; a long list leads with the reader's own and counts the rest", () => {
+    expect(where(STEEL)).toBe("All trading partners");
+    expect(where(DECIDED)).toBe("Canada");
+    expect(where({ ...DECIDED, countries: [] })).toBe("Countries not stated");
+    const many = { ...DECIDED, countries: ["DZ", "AO", "AR", "AU", "BD", "BR", "KH", "CA", "CL", "CN"], match: { goods: "unstated" as const, headings: [], lane: lane("CA") }, also: [] };
+    expect(where(many)).toBe("Canada, Algeria, Angola, Argentina, Australia, Bangladesh and 4 more");
   });
 
   it("cuts a long title in the middle, keeping the end that sets the measure apart", () => {

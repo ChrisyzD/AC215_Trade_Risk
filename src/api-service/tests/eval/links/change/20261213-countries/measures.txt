@@ -1,0 +1,797 @@
+# The official record of US trade measures, as built 2026-12-13T01:48 UTC
+
+Each measure: [id] legal basis | countries | title; its dates; the titles of its documents, oldest first. 'all partners' means it applies to imports from every country.
+
+[export_control-rin-0694-ak28] Export controls (BIS rule) | SY | Relaxing Export Controls for Syria
+    first document 2025-08-28; decided 2025-08-28; effective 2025-09-02; ended -; stage now in_force
+    2025-08-28 Federal Register: Relaxing Export Controls for Syria
+    2026-12-08 Federal Register (public inspection): Syria's Country Group Status under the Export Administration Regulations
+
+[s232-fr-2025-13345] Section 232 (national security) | all partners | Adjusting Imports of Polysilicon and Its Derivatives Into the United States
+    first document 2025-07-14; decided 2026-08-06; effective 2026-12-04; ended -; stage now in_force; product: Polysilicon and its Derivatives; duty rates in its documents: 10%, 15%
+    2025-07-14 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Polysilicon and its Derivatives
+    2026-08-06 White House: Adjusting Imports of Polysilicon and its Derivatives into the United States
+    2026-09-22 Federal Register: Measures To Restrict Stockpiling of Polysilicon and Polysilicon Derivatives Under Proclamation 11052
+    2026-09-22 CBP (CSMS): CSMS # 69994928 - GUIDANCE: Import Ban of Certain Polysilicon Products Under Proclamation 11052
+    2026-11-12 CBP (CSMS): CSMS # 70422566 - Section 232 Duties on Imports of Polysilicon and Polysilicon Derivatives in the Certification (CERT) Testing Environment
+    2026-12-03 CBP (CSMS): CSMS # 70580692 - GUIDANCE: Section 232 Duties on Imports of Polysilicon and Polysilicon Derivatives
+    2026-12-04 Federal Register: Procedures To Apply for Company-Specific Onshoring Agreements To Obtain Tariff Adjustments for Polysilicon and Polysilicon Derivatives Under Proclamation 11052
+
+[s301-ustr-2026-0067] Section 301 (unfair trade practices) | CN, EU, SG, CH, NO, ID, MY, KH, TH, KR, VN, TW, BD, MX, JP, IN | Acts, Policies, and Practices of Certain Economies Relating to Structural Excess Capacity and Production in Manufacturing Sectors
+    first document 2026-03-12; decided -; effective -; ended -; stage now proposal
+    2026-03-11 USTR: USTR Initiates Section 301 Investigations Relating to Structural Excess Capacity and Production in Manufacturing Sectors
+    2026-03-16 Federal Register: Initiation of Section 301 Investigations: Acts, Policies, and Practices of Certain Economies Relating to Structural Excess Capacity and Production in Manufacturing Sectors
+    2026-11-25 USTR: USTR Makes Determinations and Proposes Actions in 14 Section 301 Investigations Relating to Structural Excess Capacity and Production in Manufacturing Sectors
+    2026-12-02 Federal Register: Notice of Determination and Request for Comments Concerning Proposed Action in the Section 301 Investigation of Acts, Policies, and Practices of Malaysia Relating to Structural Excess Capacity and Pro
+
+[s301-ustr-2025-0043] Section 301 (unfair trade practices) | BR | Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Protection; Ethanol Market Access; and Illegal Deforestation
+    first document 2025-07-16; decided 2026-07-16; effective 2026-07-22; ended -; stage now in_force; duty rates in its documents: 25%
+    2025-07-15 USTR: USTR Announces Initiation of Section 301 Investigation of Brazil’s Unfair Trading Practices
+    2025-07-17 Federal Register: Initiation of Section 301 Investigation: Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Int
+    2026-06-01 USTR: USTR Section 301 Determination on Brazil’s Unreasonable Acts, Policies, and Practices
+    2026-06-03 Federal Register: Notice of Determination and Request for Comments Concerning Action Pursuant to Section 301: Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Pre
+    2026-07-15 USTR: USTR Section 301 Action on Brazil’s Unreasonable Acts, Policies, and Practices
+    2026-07-17 Federal Register: Notice of Action: Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tariffs; Anti-Corruption Enforcement; Intellectual Property Prot
+    2026-07-17 Federal Register: Action by the United States in the Investigation Under Section 301 of the Trade Act of 1974 of Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, 
+    2026-11-25 USTR: USTR Invites Public Comment on Proposed Modifications of the Section 301 Action Regarding Brazil’s Unreasonable Acts, Policies, and Practices
+    2026-11-27 Federal Register: Request for Comments Concerning Proposed Modification of Section 301 Action on Brazil's Acts, Policies, and Practices Related to Digital Trade and Electronic Payment Services; Unfair, Preferential Tar
+
+[export_control-rin-0694-ak59] Export controls (BIS rule) | MY, SG, TH | Additions to the Entity List
+    first document 2026-11-23; decided 2026-11-23; effective 2026-11-23; ended -; stage now in_force
+    2026-11-23 Federal Register: Additions to the Entity List
+
+[export_control-rin-0694-ak35] Export controls (BIS rule) | - | Implementation of EAR Export Controls on Silencers, Mufflers, and Sound Suppressors; and Other Firearms Related Changes
+    first document 2026-07-22; decided 2026-07-22; effective 2026-11-20; ended -; stage now in_force
+    2026-07-22 Federal Register: Implementation of EAR Export Controls on Silencers, Mufflers, and Sound Suppressors; and Other Firearms Related Changes
+
+[export_control-rin-0694-ak50] Export controls (BIS rule) | MO, ID, MY, SG, TH, BR | Addressing Remote Access to Advanced Semiconductors
+    first document 2026-11-16; decided 2026-11-16; effective 2026-11-19; ended -; stage now in_force
+    2026-11-16 Federal Register: Addressing Remote Access to Advanced Semiconductors
+
+[s232-wh-2025-02-adjusting-imports-of-steel-into-the-united-states-3c464772] Section 232 (national security) | all partners | Adjusting Imports of Steel Into the United States
+    first document 2025-02-11; decided 2025-02-11; effective 2025-03-12; ended -; stage now in_force; product: Steel; duty rates in its documents: 7.5%, 10%, 15%, 25%, 50%, 200%
+    2025-02-11 White House: Adjusting Imports of Steel into The United States
+    2025-04-30 Federal Register: Adoption and Procedures of the Section 232 Steel and Aluminum Tariff Inclusions Process
+    2025-06-03 White House: Adjusting Imports of Aluminum and Steel into the United States
+    2025-06-16 White House: Implementing the General Terms of The United States of America-United Kingdom Economic Prosperity Deal
+    2025-09-04 White House: Implementing The United States–Japan Agreement
+    2025-09-05 White House: Modifying The Scope of Reciprocal Tariffs and Establishing Procedures for Implementing Trade and Security Agreements
+    ... 1 more documents ...
+    2025-09-15 Federal Register: Notice of the Opening of the Inclusions Window for the Section 232 Steel and Aluminum Tariff Inclusions Process
+    2026-04-02 White House: Strengthening Actions Taken to Adjust Imports of Aluminum, Steel, and Copper Into the United States
+    2026-06-02 White House: Further Adjusting the Tariff Regimes for Imports of Aluminum, Steel, and Copper into the United States
+    2026-08-04 Federal Register: Request for Public Comments on the Proposed Implementation of Duties on Additional Aluminum, Steel, and Copper Derivative Articles Under Section 232
+    2026-09-25 CBP (CSMS): CSMS # 70023767 - Information: Quota Bulletin 26-510 2026 United Kingdom Automobile Quarter 4 Tariff Rate Quota
+    2026-11-17 CBP (CSMS): CSMS # 70460453 - Existing Entry Requirements in the Rail Environment
+
+[s232-wh-2025-02-adjusting-imports-of-aluminum-into-the-united-states-ad0661ce] Section 232 (national security) | all partners | Adjusting Imports of Aluminum Into the United States
+    first document 2025-02-12; decided 2025-02-12; effective 2025-03-12; ended -; stage now in_force; product: Aluminum; duty rates in its documents: 7.5%, 10%, 15%, 25%, 50%, 200%
+    2025-02-12 White House: Adjusting Imports of Aluminum into The United States
+    2025-04-30 Federal Register: Adoption and Procedures of the Section 232 Steel and Aluminum Tariff Inclusions Process
+    2025-06-03 White House: Adjusting Imports of Aluminum and Steel into the United States
+    2025-06-16 White House: Implementing the General Terms of The United States of America-United Kingdom Economic Prosperity Deal
+    2025-09-04 White House: Implementing The United States–Japan Agreement
+    2025-09-05 White House: Modifying The Scope of Reciprocal Tariffs and Establishing Procedures for Implementing Trade and Security Agreements
+    ... 2 more documents ...
+    2026-04-02 White House: Strengthening Actions Taken to Adjust Imports of Aluminum, Steel, and Copper Into the United States
+    2026-06-02 White House: Further Adjusting the Tariff Regimes for Imports of Aluminum, Steel, and Copper into the United States
+    2026-07-20 White House: Further Strengthening Actions Taken to Adjust Imports of Aluminum into the United States
+    2026-08-04 Federal Register: Request for Public Comments on the Proposed Implementation of Duties on Additional Aluminum, Steel, and Copper Derivative Articles Under Section 232
+    2026-09-25 CBP (CSMS): CSMS # 70023767 - Information: Quota Bulletin 26-510 2026 United Kingdom Automobile Quarter 4 Tariff Rate Quota
+    2026-11-17 CBP (CSMS): CSMS # 70460453 - Existing Entry Requirements in the Rail Environment
+
+[s232-wh-2025-02-addressing-the-threat-to-nationalsecurity-from-imports-of-co-8e6b5b2a] Section 232 (national security) | all partners | Adjusting Imports of Copper Into the United States
+    first document 2025-02-25; decided 2025-07-30; effective 2025-08-01; ended -; stage now in_force; product: Copper; duty rates in its documents: 15%, 25%, 50%, 200%
+    2025-02-25 White House: Addressing the Threat to National Security from Imports of Copper
+    2025-03-11 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Copper
+    2025-07-30 White House: Adjusting Imports of Copper into the United States
+    2025-09-04 White House: Implementing The United States–Japan Agreement
+    2025-09-05 White House: Modifying The Scope of Reciprocal Tariffs and Establishing Procedures for Implementing Trade and Security Agreements
+    2025-09-08 Federal Register: Implementing the United States-Japan Agreement
+    2026-04-02 White House: Strengthening Actions Taken to Adjust Imports of Aluminum, Steel, and Copper Into the United States
+    2026-06-02 White House: Further Adjusting the Tariff Regimes for Imports of Aluminum, Steel, and Copper into the United States
+    2026-08-04 Federal Register: Request for Public Comments on the Proposed Implementation of Duties on Additional Aluminum, Steel, and Copper Derivative Articles Under Section 232
+    2026-11-17 CBP (CSMS): CSMS # 70460453 - Existing Entry Requirements in the Rail Environment
+
+[s201-ta-201-80] Section 201 (safeguard) | all partners | Section 201 investigation of imports of Lamb Meat
+    first document 2026-07-13; decided -; effective -; ended -; stage now proposal; product: Lamb Meat
+    2026-07-13 USITC: ITC safeguard investigation instituted
+    2026-07-17 Federal Register: Lamb Meat; Institution of Investigation, Scheduling of Public Hearings, and Determination That the Investigation Is Extraordinarily Complicated
+    2026-11-13 USITC: ITC injury vote: tie
+
+[s301-fr-2026-08806] Section 301 (unfair trade practices) | CN | China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation
+    first document 2026-05-05; decided 2026-10-06; effective -; ended -; stage now passed
+    2026-05-05 Federal Register: Initiation of Second Four-Year Review Process: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation
+    2026-10-06 Federal Register: Continuation of Actions: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation
+    2026-11-09 Federal Register: Notice of Product Exclusion Extensions: China's Acts, Policies, and Practices Related to Technology Transfer, Intellectual Property, and Innovation
+
+[s301-ustr-2026-0364] Section 301 (unfair trade practices) | VN | Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement
+    first document 2026-05-30; decided -; effective -; ended -; stage now proposal
+    2026-05-29 USTR: USTR Announces Section 301 Investigation of Vietnam’s Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement
+    2026-06-02 Federal Register: Initiation of Section 301 Investigation and Request for Public Comments: Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement
+    2026-11-09 Federal Register: Notice of Determination To Extend Section 301 Investigation of Vietnam's Acts, Policies, and Practices Related to Intellectual Property Protection and Enforcement
+
+[s301-fr-2025-01540] Section 301 (unfair trade practices) | CN | China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    first document 2025-01-22; decided 2025-04-18; effective -; ended -; stage now passed
+    2025-01-22 Federal Register: Notice of Determination Pursuant to Section 301: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-02-21 USTR: USTR Seeks Public Comment on Proposed Actions in Section 301 Investigation of China’s Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-02-26 Federal Register: Proposed Action in Section 301 Investigation of China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-04-17 USTR: USTR Section 301 Action on China’s Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-04-22 Federal Register: Notice of Action and Proposed Action in Section 301 Investigation of China's Targeting the Maritime, Logistics, and Shipbuilding Sectors for Dominance, Request for Comments
+    2025-06-06 USTR: USTR Opens Public Comment Process on Proposed Modifications to Certain Aspects of Section 301 Ships Action
+    ... 1 more documents ...
+    2025-10-15 Federal Register: Notice of Modification and Proposed Modification of Section 301 Action: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-11-06 Federal Register: Request for Comments on Suspending Section 301 Action for One Year: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-11-06 USTR: USTR Opens Comment Docket on Suspension of Action in Section 301 Investigation of China’s Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-11-09 USTR: USTR Suspension of Action in Section 301 Investigation of China’s Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2025-11-12 Federal Register: Notice of Modification of Section 301 Action: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+    2026-10-23 Federal Register: Request for Comments on Further Suspension of Section 301 Action: China's Targeting of the Maritime, Logistics, and Shipbuilding Sectors for Dominance
+
+[export_control-rin-0694-ak34] Export controls (BIS rule) | - | One Year Suspension of Expansion of End-User Controls for Affiliates of Certain Listed Entities
+    first document 2025-11-10; decided 2025-11-10; effective 2025-11-10; ended -; stage now in_force
+    2025-11-10 Federal Register: One Year Suspension of Expansion of End-User Controls for Affiliates of Certain Listed Entities
+    2026-11-05 Federal Register: Extension of the Suspension of Expansion of End-User Controls for Affiliates of Certain Listed Entities
+
+[s232-fr-2025-18749] Section 232 (national security) | all partners | Adjusting Imports of Robotics, Industrial Machinery, and Their Parts and Components Into the United States
+    first document 2025-09-24; decided 2026-10-28; effective -; ended -; stage now passed; product: Robotics and Industrial Machinery
+    2025-09-24 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Robotics and Industrial Machinery
+    2026-10-28 White House: Adjusting Imports of Robotics, Industrial Machinery, and Their Parts and Components into the United States
+
+[s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-f19e6ac6] Section 338 (discrimination) | CA | Imposing Additional Duties To Offset Canadian Discrimination Against the Commerce of the United States With Respect to Motor Vehicles
+    first document 2026-07-20; decided 2026-07-20; effective 2026-08-22; ended -; stage now in_force; duty rates in its documents: 50%
+    2026-07-20 White House: Imposing Additional Duties to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Motor Vehicles
+    2026-08-19 White House: Temporary Suspension of Additional Duties to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Alcoholic Beverages, Dairy, and Motor Vehicles
+    2026-09-08 White House: Modifying the Scope of Products of Canada Subject to the Additional Duties Imposed to Offset Canadian Discrimination Against the United States with Respect to Motor Vehicles
+    2026-09-21 CBP (CSMS): CSMS # 69980710 - Harmonized System Update (HSU) 2624
+    2026-09-28 CBP (CSMS): CSMS # 70050970 - Certain Canadian Products Excluded from Importation into the United States; Presidential Proclamations 11061, 11062, and 11063
+    2026-10-23 White House: Further Modifying the Scope of Products of Canada Subject to the Additional Duties Imposed to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Motor Vehicles
+    2026-10-29 CBP (CSMS): CSMS # 70314289 - Further Modifying Section 338 Additional Duties on Certain Goods of Canada
+
+[s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-a729328f] Section 338 (discrimination) | CA | Imposing Additional Duties To Offset Canadian Discrimination Against the Commerce of the United States With Respect to Dairy
+    first document 2026-07-20; decided 2026-07-20; effective 2026-08-22; ended -; stage now in_force; duty rates in its documents: 50%
+    2026-07-20 White House: Imposing Additional Duties to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Dairy
+    2026-08-19 White House: Temporary Suspension of Additional Duties to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Alcoholic Beverages, Dairy, and Motor Vehicles
+    2026-09-28 CBP (CSMS): CSMS # 70050970 - Certain Canadian Products Excluded from Importation into the United States; Presidential Proclamations 11061, 11062, and 11063
+    2026-10-29 CBP (CSMS): CSMS # 70314289 - Further Modifying Section 338 Additional Duties on Certain Goods of Canada
+
+[s338-wh-2026-07-imposing-additional-duties-to-offset-canadian-discrimination-59b4c001] Section 338 (discrimination) | CA | Imposing Additional Duties To Offset Canadian Discrimination Against the Commerce of the United States With Respect to Alcoholic Beverages
+    first document 2026-07-20; decided 2026-07-20; effective 2026-08-22; ended -; stage now in_force; duty rates in its documents: 50%
+    2026-07-20 White House: Imposing Additional Duties to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Alcoholic Beverages
+    2026-08-19 White House: Temporary Suspension of Additional Duties to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Alcoholic Beverages, Dairy, and Motor Vehicles
+    2026-09-08 White House: Modifying the Scope of Products of Canada Subject to the Additional Duties Imposed to Offset Canadian Discrimination Against the Commerce of the United States with Respect to Alcoholic Beverages
+    2026-09-21 CBP (CSMS): CSMS # 69980710 - Harmonized System Update (HSU) 2624
+    2026-09-28 CBP (CSMS): CSMS # 70050970 - Certain Canadian Products Excluded from Importation into the United States; Presidential Proclamations 11061, 11062, and 11063
+    2026-10-29 CBP (CSMS): CSMS # 70314289 - Further Modifying Section 338 Additional Duties on Certain Goods of Canada
+
+[s232-fr-2025-16191] Section 232 (national security) | all partners | Adjusting Imports of Wind Turbines and Their Parts and Components Into the United States
+    first document 2025-08-21; decided 2026-10-22; effective -; ended -; stage now passed; product: Wind Turbines and Their Parts and Components
+    2025-08-21 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Wind Turbines and Their Parts and Components
+    2026-10-22 White House: Adjusting Imports of Wind Turbines and Their Parts and Components into the United States
+
+[other-wh-2026-10-implementing-the-lindsey-o-graham-sanctioning-russia-and-ira-ebe52dac] Other presidential tariff action | RU | Implementing the Lindsey O. Graham Sanctioning Russia and Iran Act of 2026
+    first document 2026-10-17; decided 2026-10-17; effective -; ended -; stage now passed; duty rates in its documents: 100%, 500%
+    2026-10-17 White House: Implementing the Lindsey O. Graham Sanctioning Russia and Iran Act of 2026
+
+[s201-ta-201-79] Section 201 (safeguard) | all partners | To Facilitate Positive Adjustment to Competition From Imports of Quartz Surface Products
+    first document 2025-11-17; decided 2026-07-31; effective 2026-08-15; ended -; stage now in_force; product: Quartz Surface Products
+    2025-11-17 USITC: ITC safeguard investigation instituted
+    2025-11-28 Federal Register: Quartz Surface Products; Institution of Investigation, Scheduling of Public Hearings, and Determination That the Investigation Is Extraordinarily Complicated
+    2026-04-01 USITC: ITC injury vote: affirmative
+    2026-05-05 USITC: ITC remedy vote
+    2026-05-14 Federal Register: Request for Comments and Public Hearing About the Administration's Action Following a Determination of Import Injury With Regard to Quartz Surface Products (QSP)
+    2026-05-18 USITC: ITC report sent to the President
+    2026-05-20 Federal Register: Quartz Surface Products
+    2026-06-08 Federal Register: Notice of Extended Deadline for Written Responses to the Initial Round of Comments About the Administration's Action Following a Determination of Import Injury With Regard to Quartz Surface Products (
+    2026-07-31 White House: To Facilitate Positive Adjustment to Competition from Imports of Quartz Surface Products
+    2026-10-20 CBP (CSMS): CSMS # 70241036 - Information: Quota Bulletin 26-601 2027 Quartz Surface Products Second Quarter
+
+[other-wh-2026-02-ensuring-affordable-beef-for-the-american-consumer-cda2dafc] Other presidential tariff action | - | Ensuring Affordable Beef for the American Consumer
+    first document 2026-02-06; decided 2026-02-06; effective -; ended -; stage now passed
+    2026-02-06 White House: Ensuring Affordable Beef for the American Consumer
+    2026-08-26 White House: Further Ensuring Affordable Beef for the American Consumer
+    2026-09-22 CBP (CSMS): CSMS # 69990151 - Harmonized System Update (HSU) 2622
+    2026-09-23 CBP (CSMS): CSMS # 70003236 - Information: Quota Bulletin 26-231 Further Ensuring Affordable Beef Tranche 2
+    2026-09-25 CBP (CSMS): CSMS # 70023787 - Information: Quota Bulletin 26-226 2026 Argentina Beef Tranche 4
+    2026-10-20 CBP (CSMS): CSMS # 70240656 - Information: Quota Bulletin 26-232 2026 Further Ensuring Affordable Beef Tranche 3
+
+[s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-f18cf993] Section 338 (discrimination) | CA | Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Dairy
+    first document 2026-09-08; decided 2026-09-08; effective 2026-09-29; ended -; stage now in_force; duty rates in its documents: 50%
+    2026-09-08 White House: Excluding Certain Canadian Products from Importation into the United States in Response to Continued Discrimination Against the Commerce of the United States with Respect to Dairy
+    2026-09-28 CBP (CSMS): CSMS # 70050117 - New Foreign Trade Zone (FTZ) and Cargo Release Error Codes for Restricted Canadian Products
+    2026-09-28 CBP (CSMS): CSMS # 70050970 - Certain Canadian Products Excluded from Importation into the United States; Presidential Proclamations 11061, 11062, and 11063
+
+[s338-wh-2026-09-excluding-certain-canadian-products-from-importation-into-th-03c23146] Section 338 (discrimination) | CA | Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Motor Vehicles
+    first document 2026-09-08; decided 2026-09-08; effective 2026-09-29; ended -; stage now in_force; duty rates in its documents: 50%
+    2026-09-08 White House: Excluding Certain Canadian Products from Importation into the United States in Response to Continued Discrimination Against the Commerce of the United States with Respect to Motor Vehicles
+    2026-09-28 CBP (CSMS): CSMS # 70050117 - New Foreign Trade Zone (FTZ) and Cargo Release Error Codes for Restricted Canadian Products
+    2026-09-28 CBP (CSMS): CSMS # 70050970 - Certain Canadian Products Excluded from Importation into the United States; Presidential Proclamations 11061, 11062, and 11063
+
+[s338-wh-2026-09-excluding-certain-canadian-alcoholic-beverages-from-importat-3dc31e61] Section 338 (discrimination) | CA | Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Alcoholic Beverages
+    first document 2026-09-08; decided 2026-09-08; effective 2026-09-29; ended -; stage now in_force; duty rates in its documents: 50%
+    2026-09-08 White House: Excluding Certain Canadian Alcoholic Beverages from Importation into the United States in Response to Continued Discrimination Against the Commerce of the United States with Respect to Alcoholic Bever
+    2026-09-11 Federal Register: Excluding Certain Canadian Products From Importation Into the United States in Response to Continued Discrimination Against the Commerce of the United States With Respect to Alcoholic Beverages
+    2026-09-28 CBP (CSMS): CSMS # 70050117 - New Foreign Trade Zone (FTZ) and Cargo Release Error Codes for Restricted Canadian Products
+    2026-09-28 CBP (CSMS): CSMS # 70050970 - Certain Canadian Products Excluded from Importation into the United States; Presidential Proclamations 11061, 11062, and 11063
+
+[s232-fr-2025-06587] Section 232 (national security) | all partners | Adjusting Imports of Pharmaceuticals and Pharmaceutical Ingredients Into the United States
+    first document 2025-04-14; decided 2026-04-02; effective 2026-07-31; ended -; stage now in_force; product: Pharmaceuticals and Pharmaceutical Ingredients; duty rates in its documents: 10%, 15%, 20%, 100%
+    2025-04-14 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Pharmaceuticals and Pharmaceutical Ingredients
+    2026-04-02 White House: Adjusting Imports of Pharmaceuticals and Pharmaceutical Ingredients into the United States
+    2026-05-11 Federal Register: Procedures To Apply for Company-Specific Onshoring Agreements To Obtain Tariff Adjustments for Pharmaceuticals and Pharmaceutical Ingredients Under Proclamation 11020
+    2026-09-21 Federal Register: Guidance and Procedures for Implementing Tariff Adjustments for Specialty Pharmaceuticals and Associated Pharmaceutical Ingredients and Technical Corrections to the Harmonized Tariff Schedule of the U
+    2026-09-28 CBP (CSMS): CSMS # 70054007 - UPDATED GUIDANCE: Section 232 Duties on Imports of Pharmaceutical Articles and Ingredients
+
+[s232-wh-2025-03-adjusting-imports-of-automobiles-and-autombile-parts-into-th-b9199958] Section 232 (national security) | all partners | Adjusting Imports of Automobiles and Automobile Parts Into the United States
+    first document 2025-03-26; decided 2025-03-26; effective 2025-04-03; ended -; stage now in_force; product: Automobiles and Automobile Parts; duty rates in its documents: 7.5%, 10%, 15%, 25%
+    2025-03-26 White House: Adjusting Imports of Automobiles and Automobile Parts into the United States
+    2025-04-29 White House: Amendments to Adjusting Imports of Automobiles and Automobile Parts Into the United States
+    2025-06-16 White House: Implementing the General Terms of The United States of America-United Kingdom Economic Prosperity Deal
+    2025-09-04 White House: Implementing The United States–Japan Agreement
+    2025-09-05 White House: Modifying The Scope of Reciprocal Tariffs and Establishing Procedures for Implementing Trade and Security Agreements
+    2025-09-08 Federal Register: Implementing the United States-Japan Agreement
+    2025-09-16 Federal Register: Adoption and Procedures of the Section 232 Automobile Parts Tariff Inclusions Process
+    2026-09-25 CBP (CSMS): CSMS # 70023767 - Information: Quota Bulletin 26-510 2026 United Kingdom Automobile Quarter 4 Tariff Rate Quota
+
+[ieepa-wh-2025-04-regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-4650c661] IEEPA (emergency powers) | all partners | Regulating Imports With a Reciprocal Tariff To Rectify Trade Practices That Contribute to Large and Persistent Annual United States Goods Trade Deficits
+    first document 2025-04-02; decided 2025-04-02; effective 2025-04-05; ended 2026-02-21; stage now in_force (ended); duty rates in its documents: 7.5%, 10%, 12%, 15%, 18%, 19%, 20%, 25%, 30%, 34%, 35%, 39%, 40%, 41%, 84%, 90%
+    2025-04-02 White House: Regulating Imports with a Reciprocal Tariff to Rectify Trade Practices that Contribute to Large and Persistent Annual United States Goods Trade Deficits
+    2025-04-09 White House: Amendment to Reciprocal Tariffs and Updated Duties as Applied to Low-Value Imports from the People’s Republic of China
+    2025-04-10 White House: Modifying Reciprocal Tariff Rates to Reflect Trading Partner Retaliation and Alignment
+    2025-04-11 White House: Clarification of Exceptions Under Executive Order 14257 of April 2, 2025, as Amended
+    2025-05-12 White House: Modifying Reciprocal Tariff Rates to Reflect Discussions with the People’s Republic of China
+    2025-05-20 Federal Register: Modifying Reciprocal Tariff Rates To Reflect Discussions With the People's Republic of China
+    ... 11 more documents ...
+    2025-11-04 White House: Modifying Reciprocal Tariff Rates Consistent with the Economic and Trade Arrangement Between the United States and the People’s Republic of China
+    2025-11-14 White House: Modifying the Scope of the Reciprocal Tariff with Respect to Certain Agricultural Products
+    2025-11-24 Federal Register: Modifying the Scope of the Reciprocal Tariffs With Respect to Certain Agricultural Products
+    2026-02-21 White House: Ending Certain Tariff Actions
+    2026-02-21 White House: Continuing the Suspension of Duty-Free De Minimis Treatment for All Countries
+    2026-09-25 CBP (CSMS): CSMS # 70023767 - Information: Quota Bulletin 26-510 2026 United Kingdom Automobile Quarter 4 Tariff Rate Quota
+
+[s232-fr-2025-13365] Section 232 (national security) | all partners | Adjusting Imports of Unmanned Aircraft Systems and Unmanned Aircraft Systems Components Into the United States
+    first document 2025-07-14; decided 2026-08-13; effective 2026-09-03; ended -; stage now in_force; product: Unmanned Aircraft Systems; duty rates in its documents: 10%, 15%, 25%, 100%
+    2025-07-14 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Unmanned Aircraft Systems (UAS) and Their Parts and Components
+    2026-08-13 White House: Adjusting Imports of Unmanned Aircraft Systems and Unmanned Aircraft Systems Components into the United States
+
+[export_control-rin-0694-ak30] Export controls (BIS rule) | - | Streamlining Export Controls for Drone Exports
+    first document 2026-01-20; decided 2026-01-20; effective 2026-01-20; ended -; stage now in_force
+    2026-01-20 Federal Register: Streamlining Export Controls for Drone Exports
+
+[export_control-fr-2026-16078] Export controls (BIS rule) | - | DPAS Directive Allocation Order and Additional Requirements for Recoverable Critical Minerals and Materials
+    first document 2026-08-04; decided 2026-08-04; effective 2026-08-27; ended -; stage now in_force
+    2026-08-04 Federal Register: DPAS Directive Allocation Order and Additional Requirements for Recoverable Critical Minerals and Materials
+
+[export_control-rin-0694-ak52] Export controls (BIS rule) | TR | Removal From the Entity List
+    first document 2026-08-21; decided 2026-08-21; effective 2026-08-21; ended -; stage now in_force
+    2026-08-21 Federal Register: Removal From the Entity List
+
+[export_control-rin-0694-ak49] Export controls (BIS rule) | HK, CN | Revisions to the Entity List
+    first document 2026-08-21; decided 2026-08-21; effective 2026-08-21; ended -; stage now in_force
+    2026-08-21 Federal Register: Revisions to the Entity List
+
+[s301-ustr-2026-0265] Section 301 (unfair trade practices) | DZ, AO, AR, AU, BS, BH, BD, BR, KH, CA, CL, CN, CO, CR, DO, EC, EG, SV, EU, GT, GY, HN, HK, IN, ID, IQ, IL, JP, JO, KZ, KW, LY, MY, MX, MA, NZ, NI, NG, NO, OM, PK, PE, PH, QA, RU, SA, SG, ZA, KR, LK, CH, TW, TH, TT, TR, AE, GB, UY, VE, VN | Acts, Policies, and Practices of Various Economies Related to the Failure To Impose and Effectively Enforce a Prohibition on the Importation of Goods Produced With Forced Labor
+    first document 2026-03-13; decided 2026-07-23; effective 2026-07-24; ended -; stage now in_force; duty rates in its documents: 10%, 12.5%
+    2026-03-12 USTR: USTR Initiates 60 Section 301 Investigations Relating to Failures to Take Action on Forced Labor
+    2026-03-16 Federal Register: Initiation of Section 301 Investigations of Acts, Policies, and Practices of Various Economies Related to the Failure To Impose and Effectively Enforce a Prohibition on the Importation of Goods Produc
+    2026-06-02 USTR: USTR Makes Findings and Proposes Action in 60 Section 301 Investigations Relating to Failures to Take Action on Trade in Forced Labor Goods
+    2026-06-04 Federal Register: Notice of Determinations and Request for Comments Concerning Actions in Section 301 Investigations of Acts, Policies, and Practices of Various Economies Related to the Failure To Impose and Effectivel
+    2026-07-23 White House: Actions by the United States in the Investigations under Section 301 of the Trade Act of 1974 of the Acts, Policies, and Practices of 60 Economies Related to the Failure of Each Economy to Impose and 
+    2026-07-23 USTR: USTR Takes Action in Forced Labor Section 301 Investigations
+    2026-07-27 Federal Register: Notice of Actions in Section 301 Investigations of Acts, Policies, and Practices of Various Economies Related to the Failure of Each Economy To Impose and Effectively Enforce a Prohibition on the Impo
+
+[s232-fr-2025-08500] Section 232 (national security) | all partners | Adjusting Imports of Commercial Aircraft, Jet Engines, and Aircraft and Engine Parts Into the United States
+    first document 2025-05-09; decided 2026-07-09; effective -; ended -; stage now passed; product: Commercial Aircraft and Jet Engines and Parts for Commercial Aircraft and Jet Engines
+    2025-05-09 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Commercial Aircraft and Jet Engines and Parts for Commercial Aircraft and Jet Engines
+    2026-07-09 White House: Adjusting Imports of Commercial Aircraft, Jet Engines, and Aircraft and Engine Parts into the United States
+
+[export_control-rin-0694-ak54] Export controls (BIS rule) | AE | Enhanced Favorable Treatment for the United Arab Emirates Under the Export Administration Regulations
+    first document 2026-07-10; decided 2026-07-10; effective 2026-07-10; ended -; stage now in_force
+    2026-07-10 Federal Register: Enhanced Favorable Treatment for the United Arab Emirates Under the Export Administration Regulations
+
+[s232-fr-2026-13663] Section 232 (national security) | all partners | Section 232 investigation of imports of Anthracite Coal
+    first document 2026-07-02; decided -; effective -; ended -; stage now proposal; product: Anthracite Coal
+    2026-07-02 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Anthracite Coal
+
+[s301-ustr-2026-0463] Section 301 (unfair trade practices) | DE | Germany's Persistent Underpayment for Innovative Pharmaceutical Products
+    first document 2026-06-19; decided -; effective -; ended -; stage now proposal
+    2026-06-18 USTR: USTR Announces Initiation of Section 301 Investigation of Germany’s Persistent Underpayment for Innovative Pharmaceutical Products
+    2026-06-23 Federal Register: Initiation of Section 301 Investigation; Hearing; and Request for Public Comments: Germany's Persistent Underpayment for Innovative Pharmaceutical Products
+
+[other-wh-2026-05-to-implement-certain-provisions-in-the-consolidated-appropri-d5c73d63] Other presidential tariff action | - | To Implement Certain Provisions in the Consolidated Appropriations Act, 2026, and for Other Purposes
+    first document 2026-05-19; decided 2026-05-19; effective -; ended -; stage now passed
+    2026-05-19 White House: To Implement Certain Provisions in the Consolidated Appropriations Act, 2026, and for Other Purposes
+
+[ieepa-wh-2025-02-imposing-duties-to-address-the-synthetic-opioid-supply-chain-c31bbe03] IEEPA (emergency powers) | CN | Imposing Duties To Address the Synthetic Opioid Supply Chain in the People's Republic of China
+    first document 2025-02-01; decided 2025-02-01; effective 2025-02-04; ended 2026-02-21; stage now in_force (ended); duty rates in its documents: 10%, 20%, 34%, 84%, 90%
+    2025-02-01 White House: Imposing Duties to Address the Synthetic Opioid Supply Chain in the People’s Republic of China
+    2025-02-03 Federal Register: Implementation of Additional Duties on Products of the People's Republic of China Pursuant to the President's February 1, 2025 Executive Order Imposing Duties To Address the Synthetic Opioid Supply Ch
+    2025-02-05 White House: Amendment to Duties Addressing the Synthetic Opioid Supply Chain in the People’s Republic of China
+    2025-02-06 Federal Register: Imposing Duties To Address the Synthetic Opioid Supply Chain in the People's Republic of China
+    2025-02-10 Federal Register: Amendment to Duties Addressing the Synthetic Opioid Supply Chain in the People's Republic of China
+    2025-02-10 Federal Register: Amended Notice of Implementation of Additional Duties on Products of the People's Republic of China Pursuant to the President's February 1, 2025 Executive Order Imposing Duties To Address the Syntheti
+    ... 8 more documents ...
+    2025-07-30 White House: Suspending Duty-Free De Minimis Treatment for All Countries
+    2025-08-28 Federal Register: Notice of Implementation of the President's Executive Order 14324, Suspending Duty-Free De Minimis Treatment for All Countries
+    2025-11-04 White House: Modifying Duties Addressing the Synthetic Opioid Supply Chain in the People’s Republic of China
+    2025-11-06 Federal Register: Modifying Duties Addressing the Synthetic Opioid Supply Chain in the People's Republic of China
+    2026-02-21 White House: Ending Certain Tariff Actions
+    2026-02-21 White House: Continuing the Suspension of Duty-Free De Minimis Treatment for All Countries
+
+[ieepa-wh-2025-02-imposing-duties-to-address-the-situation-at-our-southern-bor-b2bd3bc8] IEEPA (emergency powers) | MX | Imposing Duties To Address the Situation at Our Southern Border
+    first document 2025-02-01; decided 2025-02-01; effective 2025-03-04; ended 2026-02-21; stage now in_force (ended); duty rates in its documents: 10%, 25%
+    2025-02-01 White House: Imposing Duties to Address the Situation at Our Southern Border
+    2025-02-03 White House: Progress on the Situation at Our Southern Border
+    2025-03-03 White House: Amendment to Duties to Address the Situation at our Southern Border
+    2025-03-03 Federal Register: Notice of Implementation of Additional Duties on Products of Mexico Pursuant to the President's Executive Order 14194, Imposing Duties To Address the Situation at Our Southern Border
+    2025-03-06 White House: Amendment to Duties to Address the Flow of Illicit Drugs Across Our Southern Border
+    2025-03-07 Federal Register: Amendment to Notice of Implementation of Additional Duties on Products of Mexico Pursuant to the President's Executive Order 14194, Imposing Duties To Address the Situation at Our Southern Border
+    2025-07-30 White House: Suspending Duty-Free De Minimis Treatment for All Countries
+    2025-08-28 Federal Register: Notice of Implementation of the President's Executive Order 14324, Suspending Duty-Free De Minimis Treatment for All Countries
+    2026-02-21 White House: Ending Certain Tariff Actions
+    2026-02-21 White House: Continuing the Suspension of Duty-Free De Minimis Treatment for All Countries
+
+[ieepa-wh-2025-02-imposing-duties-to-address-the-flow-of-illicit-drugs-across-5078ed9b] IEEPA (emergency powers) | CA | Imposing Duties To Address the Flow of Illicit Drugs Across Our Northern Border
+    first document 2025-02-02; decided 2025-02-02; effective 2025-03-04; ended 2026-02-21; stage now in_force (ended); duty rates in its documents: 10%, 25%, 35%, 40%
+    2025-02-02 White House: Imposing Duties to Address the Flow of Illicit Drugs Across Our Northern Border
+    2025-02-04 White House: Progress on the Situation at Our Northern Border
+    2025-03-03 White House: Amendment to Duties to Address the Flow of Illicit Drugs across our Northern Border
+    2025-03-03 Federal Register: Notice of Implementation of Additional Duties on Products of Canada Pursuant to the President's Executive Order 14193, Imposing Duties To Address the Flow of Illicit Drugs Across Our Northern Border
+    2025-03-07 Federal Register: Amendment to Notice of Implementation of Additional Duties on Products of Canada Pursuant to the President's Executive Order 14193, Imposing Duties To Address the Flow of Illicit Drugs Across our Nort
+    2025-07-30 White House: Suspending Duty-Free De Minimis Treatment for All Countries
+    2025-08-28 Federal Register: Notice of Implementation of the President's Executive Order 14324, Suspending Duty-Free De Minimis Treatment for All Countries
+    2026-02-21 White House: Ending Certain Tariff Actions
+    2026-02-21 White House: Continuing the Suspension of Duty-Free De Minimis Treatment for All Countries
+
+[export_control-rin-0694-aj98] Export controls (BIS rule) | all partners | Implementation of Additional Due Diligence Measures for Advanced Computing Integrated Circuits; Amendments and Clarifications; and Extension of Comment Period
+    first document 2025-01-15; decided 2025-01-15; effective 2025-01-16; ended -; stage now in_force
+    2025-01-15 Federal Register: Implementation of Additional Due Diligence Measures for Advanced Computing Integrated Circuits; Amendments and Clarifications; and Extension of Comment Period
+    2026-04-07 Federal Register: Extension of Authorized Integrated Circuit (IC) Designer Status and Application Deadline To Become an Approved IC Designer
+
+[s122-wh-2026-02-imposing-a-temporary-import-surcharge-to-address-fundamental-be121190] Section 122 (balance of payments) | all partners | Imposing a Temporary Import Surcharge To Address Fundamental International Payments Problems
+    first document 2026-02-21; decided 2026-02-21; effective 2026-02-24; ended 2026-07-24; stage now in_force (ended); duty rates in its documents: 10%
+    2026-02-21 White House: Imposing a Temporary Import Surcharge to Address Fundamental International Payments Problems
+
+[ieepa-wh-2026-02-addressing-threats-to-the-united-states-by-the-government-of-94dd8af2] IEEPA (emergency powers) | IR | Addressing Threats to the United States by the Government of Iran
+    first document 2026-02-06; decided 2026-02-06; effective 2026-02-07; ended 2026-02-21; stage now in_force (ended)
+    2026-02-06 White House: Addressing Threats to the United States by the Government of Iran
+    2026-02-21 White House: Ending Certain Tariff Actions
+
+[ieepa-wh-2026-01-addressing-threats-to-the-united-states-by-the-government-of-a7621b43] IEEPA (emergency powers) | CU | Addressing Threats to the United States by the Government of Cuba
+    first document 2026-01-29; decided 2026-01-29; effective 2026-01-30; ended 2026-02-21; stage now in_force (ended)
+    2026-01-29 White House: Addressing Threats to the United States by the Government of Cuba
+    2026-02-21 White House: Ending Certain Tariff Actions
+
+[ieepa-wh-2025-08-addressing-threats-to-the-united-states-by-the-government-of-e0c98504] IEEPA (emergency powers) | IN | Addressing Threats to the United States by the Government of the Russian Federation
+    first document 2025-08-06; decided 2025-08-06; effective 2025-08-27; ended 2026-02-21; stage now in_force (ended); duty rates in its documents: 25%
+    2025-08-06 White House: Addressing Threats to The United States by the Government of the Russian Federation
+    2025-08-25 Federal Register: Notice of Implementation of Additional Duties on Products of India Pursuant to the President's Executive Order 14329, Addressing Threats to the United States by the Government of the Russian Federatio
+    2026-02-06 White House: Modifying Duties to Address Threats to the United States by the Government of the Russian Federation
+    2026-02-21 White House: Ending Certain Tariff Actions
+
+[ieepa-wh-2025-07-addressing-threats-to-the-us-7556ddb3] IEEPA (emergency powers) | BR | Addressing Threats to the United States by the Government of Brazil
+    first document 2025-07-30; decided 2025-07-30; effective 2025-08-06; ended 2026-02-21; stage now in_force (ended); duty rates in its documents: 40%
+    2025-07-30 White House: Addressing Threats to The United States by the Government of Brazil
+    2025-11-20 White House: Modifying the Scope of Tariffs on the Government of Brazil
+    2026-02-21 White House: Ending Certain Tariff Actions
+
+[ieepa-wh-2025-03-imposing-tariffs-on-countries-importing-venezuelan-oil-854ab585] IEEPA (emergency powers) | VE | Imposing Tariffs on Countries Importing Venezuelan Oil
+    first document 2025-03-24; decided 2025-03-24; effective 2025-04-02; ended 2026-02-21; stage now in_force (ended); duty rates in its documents: 25%
+    2025-03-24 White House: Imposing Tariffs on Countries Importing Venezuelan Oil
+    2026-02-21 White House: Ending Certain Tariff Actions
+
+[export_control-rin-0694-ak41] Export controls (BIS rule) | KH | Conforming Change to the Export Administration Regulations for Cambodia
+    first document 2026-02-03; decided 2026-02-03; effective 2026-02-03; ended -; stage now in_force
+    2026-02-03 Federal Register: Conforming Change to the Export Administration Regulations for Cambodia
+
+[s232-wh-2025-04-ensuring-national-security-and-economic-resilience-through-s-d87189f4] Section 232 (national security) | all partners | Adjusting Imports of Processed Critical Minerals and Their Derivative Products Into The United States
+    first document 2025-04-15; decided 2026-01-14; effective -; ended -; stage now passed; product: Processed Critical Minerals and Derivative Products
+    2025-04-15 White House: Ensuring National Security and Economic Resilience Through Section 232 Actions on Processed Critical Minerals and Derivative Products
+    2025-04-23 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Processed Critical Minerals and Derivative Products
+    2026-01-14 White House: Adjusting Imports of Processed Critical Minerals and Their Derivative Products into the United States
+
+[s232-fr-2025-06591] Section 232 (national security) | all partners | Adjusting Imports of Semiconductors, Semiconductor Manufacturing Equipment, and Their Derivative Products Into the United States
+    first document 2025-04-14; decided 2026-01-14; effective 2026-01-15; ended -; stage now in_force; product: Semiconductors and Semiconductor Manufacturing Equipment; duty rates in its documents: 25%
+    2025-04-14 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Semiconductors and Semiconductor Manufacturing Equipment
+    2026-01-14 White House: Adjusting Imports of Semiconductors, Semiconductor Manufacturing Equipment, and Their Derivative Products into the United States
+
+[export_control-rin-0694-ak43] Export controls (BIS rule) | CN, MO | Revision to License Review Policy for Advanced Computing Commodities
+    first document 2026-01-13; decided 2026-01-13; effective 2026-01-15; ended -; stage now in_force
+    2026-01-13 Federal Register: Revision to License Review Policy for Advanced Computing Commodities
+
+[s232-wh-2025-03-addressing-the-threat-to-national-security-from-imports-of-t-9e293fd6] Section 232 (national security) | all partners | Adjusting Imports of Timber, Lumber, and Their Derivative Products Into the United States
+    first document 2025-03-02; decided 2025-09-30; effective 2025-10-14; ended -; stage now in_force; product: Timber, Lumber, and Their Derivative Products; duty rates in its documents: 10%, 15%, 25%, 30%, 50%
+    2025-03-02 White House: Addressing the Threat to National Security from Imports of Timber, Lumber
+    2025-03-05 Federal Register: Addressing the Threat to National Security From Imports of Timber, Lumber, and Their Derivative Products
+    2025-03-11 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Timber and Lumber
+    2025-09-30 White House: Adjusting Imports of Timber, Lumber, and their Derivative Products into the United States
+    2025-12-31 White House: Amendments to Adjusting Imports of Timber, Lumber, and their Derivative Products into the United States
+
+[other-wh-2025-12-to-implement-the-united-states-israel-agreement-on-trade-in-34527116] Other presidential tariff action | IL | To Implement the United States-Israel Agreement on Trade in Agricultural Products and for Other Purposes
+    first document 2025-12-30; decided 2025-12-30; effective 2026-01-01; ended -; stage now in_force
+    2025-12-30 White House: To Implement the United States-Israel Agreement on Trade in Agricultural Products and for Other Purposes
+
+[s301-ustr-2025-0006] Section 301 (unfair trade practices) | NI | Nicaragua's Acts, Policies, and Practices Related to Labor Rights, Human Rights and Fundamental Freedoms, and the Rule of Law
+    first document 2025-10-21; decided 2025-12-11; effective 2026-01-01; ended -; stage now in_force; duty rates in its documents: 10%, 15%
+    2025-10-20 USTR: USTR Section 301 Determination on Nicaragua’s Acts, Policies, and Practices Relating to Labor Rights, Human Rights and Fundamental Freedoms, and the Rule of Law
+    2025-10-22 Federal Register: Notice of Determination and Request for Comments Concerning Action Pursuant to Section 301: Nicaragua's Acts, Policies, and Practices Related to Labor Rights, Human Rights and Fundamental Freedoms, an
+    2025-12-10 USTR: USTR Section 301 Action on Nicaragua’s Acts, Policies, and Practices Relating to Labor Rights, Human Rights and Fundamental Freedoms, and the Rule of Law
+    2025-12-11 Federal Register: Notice of Action: Nicaragua's Acts, Policies, and Practices Related to Labor Rights, Human Rights and Fundamental Freedoms, and the Rule of Law
+    2025-12-23 Federal Register: Notice of Implementation of Action: Nicaragua's Acts, Policies, and Practices Related to Labor Rights, Human Rights and Fundamental Freedoms, and the Rule of Law
+
+[export_control-rin-0694-ak32] Export controls (BIS rule) | CN | Revocation of Validated End-User Authorizations in the People's Republic of China
+    first document 2025-08-29; decided 2025-08-29; effective 2025-12-31; ended -; stage now in_force
+    2025-08-29 Federal Register: Revocation of Validated End-User Authorizations in the People's Republic of China
+
+[s301-fr-2025-23912] Section 301 (unfair trade practices) | CN | China's Acts, Policies, and Practices Related to Targeting of the Semiconductor Industry for Dominance
+    first document 2025-12-23; decided 2025-12-23; effective -; ended -; stage now passed
+    2025-12-23 Federal Register: Notice of Action: China's Acts, Policies, and Practices Related to Targeting of the Semiconductor Industry for Dominance
+
+[export_control-fr-2025-22137] Export controls (BIS rule) | - | The Commerce Control List
+    first document 2025-12-04; decided 2025-12-04; effective 2025-12-05; ended -; stage now in_force
+    2025-12-04 Federal Register: The Commerce Control List
+
+[export_control-rin-0694-ak07] Export controls (BIS rule) | CN | Revisions to the Entity List
+    first document 2025-11-10; decided 2025-11-10; effective 2025-11-10; ended -; stage now in_force
+    2025-11-10 Federal Register: Revisions to the Entity List
+
+[s232-fr-2025-07260] Section 232 (national security) | all partners | Adjusting Imports of Medium- and Heavy-Duty Vehicles, Medium- and Heavy-Duty Vehicle Parts, and Buses Into the United States
+    first document 2025-04-23; decided 2025-10-17; effective 2025-11-01; ended -; stage now in_force; product: Trucks; duty rates in its documents: 10%, 25%
+    2025-04-23 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Trucks
+    2025-10-17 White House: Adjusting Imports Of Medium- And Heavy-Duty Vehicles, Medium- And Heavy-Duty Vehicle Parts, And Buses Into The United States
+
+[s301-ustr-2025-0007] Section 301 (unfair trade practices) | CN | China's Implementation of Commitments Under the Phase One Agreement
+    first document 2025-10-25; decided -; effective -; ended -; stage now proposal
+    2025-10-24 USTR: USTR Initiates Section 301 Investigation of China’s Implementation of the Phase One Agreement
+    2025-10-27 Federal Register: Initiation of Section 301 Investigation: China's Implementation of Commitments Under the Phase One Agreement; Notice of Hearing; and Request for Public Comments
+
+[export_control-rin-0694-ak05] Export controls (BIS rule) | CN, TR, AE | Additions to the Entity List
+    first document 2025-10-08; decided 2025-10-08; effective 2025-10-08; ended -; stage now in_force
+    2025-10-08 Federal Register: Additions to the Entity List
+
+[export_control-rin-0694-aj46] Export controls (BIS rule) | all partners | Revision of Firearms License Requirements
+    first document 2025-09-29; decided 2025-09-29; effective 2025-09-30; ended -; stage now in_force
+    2025-09-29 Federal Register: Revision of Firearms License Requirements
+
+[export_control-rin-0694-ak11] Export controls (BIS rule) | - | Expansion of End-User Controls To Cover Affiliates of Certain Listed Entities
+    first document 2025-09-29; decided 2025-09-29; effective 2025-09-29; ended -; stage now in_force
+    2025-09-29 Federal Register: Expansion of End-User Controls To Cover Affiliates of Certain Listed Entities
+
+[s232-fr-2025-18729] Section 232 (national security) | all partners | Section 232 investigation of imports of Personal Protective Equipment, Medical Consumables, and Medical Equipment, Including Devices
+    first document 2025-09-24; decided -; effective -; ended -; stage now proposal; product: Personal Protective Equipment, Medical Consumables, and Medical Equipment, Including Devices
+    2025-09-24 Federal Register: Notice of Request for Public Comments on Section 232 National Security Investigation of Imports of Personal Protective Equipment, Medical Consumables, and Medical Equipment, Including Devices
+
+[export_control-rin-0694-ak26] Export controls (BIS rule) | CN, IN, IR, SG, TW, TR, AE | Additions and Revisions to the Entity List
+    first document 2025-09-12; decided 2025-09-12; effective 2025-09-12; ended -; stage now in_force
+    2025-09-12 Federal Register: Additions and Revisions to the Entity List
+
+[ieepa-wh-2025-04-addressing-certain-tariffs-on-imported-articles-ca16146c] IEEPA (emergency powers) | - | Addressing Certain Tariffs on Imported Articles
+    first document 2025-04-29; decided 2025-04-29; effective 2025-08-29; ended -; stage now in_force; duty rates in its documents: 10%, 25%, 35%, 40%
+    2025-04-29 White House: Addressing Certain Tariffs on Imported Articles
+    2025-05-15 Federal Register: Notice of Implementation of Addressing Certain Tariffs on Imported Articles Pursuant to the President's Executive Order 14289
+    2025-07-30 White House: Suspending Duty-Free De Minimis Treatment for All Countries
+    2025-08-01 White House: Amendment to Duties to Address the Flow of Illicit Drugs Across Our Northern Border
+    2025-08-28 Federal Register: Notice of Implementation of the President's Executive Order 14324, Suspending Duty-Free De Minimis Treatment for All Countries
+
+[export_control-rin-0694-ak06] Export controls (BIS rule) | CN, FI, TR, KZ, IT, GB, AE | Revisions to the Unverified List
+    first document 2025-04-24; decided 2025-04-24; effective 2025-04-25; ended -; stage now in_force
+    2025-04-24 Federal Register: Revisions to the Unverified List
+
+[export_control-rin-0694-ak04] Export controls (BIS rule) | CN, IR, PK, ZA, AE | Additions and Modifications to the Entity List
+    first document 2025-03-25; decided 2025-03-25; effective 2025-03-28; ended -; stage now in_force
+    2025-03-25 Federal Register: Additions and Modifications to the Entity List
+
+[export_control-rin-0694-ak08] Export controls (BIS rule) | CN, TW | Additions to the Entity List
+    first document 2025-03-26; decided 2025-03-26; effective 2025-03-25; ended -; stage now in_force
+    2025-03-26 Federal Register: Additions to the Entity List
+
+[export_control-rin-0694-aj56] Export controls (BIS rule) | - | Securing the Information and Communications Technology and Services Supply Chain: Connected Vehicles
+    first document 2025-01-14; decided 2025-01-14; effective 2025-03-17; ended -; stage now in_force
+    2025-01-14 Federal Register: Securing the Information and Communications Technology and Services Supply Chain: Connected Vehicles
+
+[export_control-rin-0694-ak01] Export controls (BIS rule) | CN, SG | Additions to the Entity List
+    first document 2025-01-15; decided 2025-01-15; effective 2025-01-16; ended -; stage now in_force
+    2025-01-15 Federal Register: Additions to the Entity List
+
+[export_control-rin-0694-aj95] Export controls (BIS rule) | - | Controls on Certain Laboratory Equipment and Related Technology To Address Dual Use Concerns About Biotechnology
+    first document 2025-01-15; decided 2025-01-15; effective 2025-01-16; ended -; stage now in_force
+    2025-01-15 Federal Register: Controls on Certain Laboratory Equipment and Related Technology To Address Dual Use Concerns About Biotechnology
+
+[export_control-rin-0694-aj76] Export controls (BIS rule) | CN | Addition of Entities to and Revision of Entry on the Entity List
+    first document 2025-01-15; decided 2025-01-15; effective 2025-01-16; ended -; stage now in_force
+    2025-01-15 Federal Register: Addition of Entities to and Revision of Entry on the Entity List
+
+[export_control-rin-0694-xc11] Export controls (BIS rule) | - | Public Briefing on Framework for Artificial Intelligence Diffusion
+    first document 2025-01-13; decided 2025-01-13; effective 2025-01-15; ended -; stage now in_force
+    2025-01-13 Federal Register: Public Briefing on Framework for Artificial Intelligence Diffusion
+
+[export_control-rin-0694-aj90] Export controls (BIS rule) | - | Framework for Artificial Intelligence Diffusion
+    first document 2025-01-13; decided 2025-01-13; effective 2025-01-13; ended -; stage now in_force
+    2025-01-13 Federal Register: Framework for Artificial Intelligence Diffusion
+
+[export_control-rin-0694-aj99] Export controls (BIS rule) | MM, CN, PK | Revisions to the Entity List
+    first document 2025-01-03; decided 2025-01-03; effective 2025-01-06; ended -; stage now in_force
+    2025-01-03 Federal Register: Revisions to the Entity List
+
+[export_control-rin-0694-aj72] Export controls (BIS rule) | - | Securing the Information and Communications Technology and Services Supply Chain: Unmanned Aircraft Systems
+    first document 2025-01-02; decided -; effective -; ended -; stage now proposal
+    2025-01-02 Federal Register: Securing the Information and Communications Technology and Services Supply Chain: Unmanned Aircraft Systems
+
+
+# Antidumping and countervailing duty cases (one per product, country and kind)
+
+[adcvd-c-570-239] CN | Certain Choline Salts from China (countervailing duty) | first document 2026-06-24; decided 2026-12-09; effective -; ended -; stage now passed
+[adcvd-a-570-238] CN | Certain Choline Salts from China (antidumping duty) | first document 2026-06-24; decided 2026-12-09; effective -; ended -; stage now passed
+[adcvd-a-560-846] ID | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Indonesia (antidumping duty) | first document 2025-07-17; decided 2026-09-15; effective 2026-11-09; ended -; stage now in_force
+[adcvd-a-553-003] LA | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Laos (antidumping duty) | first document 2025-07-17; decided 2026-09-15; effective 2026-11-09; ended -; stage now in_force
+[adcvd-a-533-942] IN | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from India (antidumping duty) | first document 2025-07-17; decided 2026-09-15; effective 2026-11-09; ended -; stage now in_force
+[adcvd-c-570-244] CN | Certain Wooden Fence Components from China (countervailing duty) | first document 2026-09-24; decided -; effective -; ended -; stage now proposal
+[adcvd-c-201-873] MX | Certain Railway Tank Cars and Subassemblies Thereof from Mexico (countervailing duty) | first document 2026-09-30; decided -; effective -; ended -; stage now proposal
+[adcvd-a-201-872] MX | Certain Railway Tank Cars and Subassemblies Thereof from Mexico (antidumping duty) | first document 2026-09-30; decided -; effective -; ended -; stage now proposal
+[adcvd-c-122-874] CA | Fresh Mushrooms from Canada (countervailing duty) | first document 2025-09-16; decided 2026-12-07; effective -; ended -; stage now passed
+[adcvd-a-122-873] CA | Fresh Mushrooms from Canada (antidumping duty) | first document 2025-09-16; decided 2026-12-07; effective -; ended -; stage now passed
+[adcvd-c-489-861] TR | Certain Corrugated Die-Cut Cardboard Boxes from Türkiye (countervailing duty) | first document 2026-09-09; decided -; effective -; ended -; stage now proposal
+[adcvd-c-570-224] CN | Truck Bed Covers from China (countervailing duty) | first document 2026-02-25; decided 2026-10-16; effective -; ended -; stage now passed
+[adcvd-c-433-815] AT | Certain Oil Country Tubular Goods from Austria (countervailing duty) | first document 2026-04-02; decided -; effective -; ended -; stage now proposal
+[adcvd-a-583-881] TW | Certain Oil Country Tubular Goods from Taiwan (antidumping duty) | first document 2026-04-02; decided -; effective -; ended -; stage now proposal
+[adcvd-a-520-812] AE | Certain Oil Country Tubular Goods from United Arab Emirates (antidumping duty) | first document 2026-04-02; decided -; effective -; ended -; stage now proposal
+[adcvd-a-433-814] AT | Certain Oil Country Tubular Goods from Austria (antidumping duty) | first document 2026-04-02; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-945] IN | Chromium Trioxide from India (countervailing duty) | first document 2025-09-29; decided 2026-10-07; effective 2026-12-04; ended -; stage now in_force
+[adcvd-a-533-944] IN | Chromium Trioxide from India (antidumping duty) | first document 2025-09-29; decided 2026-10-07; effective 2026-12-04; ended -; stage now in_force
+[adcvd-a-489-856] TR | Chromium Trioxide from Türkiye (antidumping duty) | first document 2025-09-29; decided 2026-10-07; effective 2026-12-04; ended -; stage now in_force
+[adcvd-c-570-229] CN | Tin Mill Products from China (countervailing duty) | first document 2026-04-09; decided 2026-12-03; effective -; ended -; stage now passed
+[adcvd-a-570-228] CN | Tin Mill Products from China (antidumping duty) | first document 2026-04-09; decided 2026-12-03; effective -; ended -; stage now passed
+[adcvd-731-ta-1815] TH | Gas Powered Pressure Washers from Thailand (antidumping duty) | first document 2026-11-30; decided -; effective -; ended -; stage now proposal
+[adcvd-701-ta-813] TH | Gas Powered Pressure Washers from Thailand (countervailing duty) | first document 2026-11-30; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-957] IN | Seamless Carbon and Alloy Steel Standard, Line, and Pressure Pipe from India (countervailing duty) | first document 2026-10-15; decided -; effective -; ended -; stage now proposal
+[adcvd-a-833-001] GE | Seamless Carbon and Alloy Steel Standard, Line, and Pressure Pipe from Georgia (antidumping duty) | first document 2026-10-15; decided -; effective -; ended -; stage now proposal
+[adcvd-a-533-956] IN | Seamless Carbon and Alloy Steel Standard, Line, and Pressure Pipe from India (antidumping duty) | first document 2026-10-15; decided -; effective -; ended -; stage now proposal
+[adcvd-c-351-867] BR | High Purity Dissolving Pulp from Brazil (countervailing duty) | first document 2025-08-12; decided 2026-10-15; effective -; ended 2026-11-06; stage now passed (ended)
+[adcvd-a-570-232] CN | Stationary and Portable Air Compressors from China (antidumping duty) | first document 2026-04-30; decided -; effective -; ended -; stage now proposal
+[adcvd-a-557-836] MY | Stationary and Portable Air Compressors from Malaysia (antidumping duty) | first document 2026-04-30; decided -; effective -; ended -; stage now proposal
+[adcvd-a-552-856] VN | Stationary and Portable Air Compressors from Vietnam (antidumping duty) | first document 2026-04-30; decided -; effective -; ended -; stage now proposal
+[adcvd-a-403-808] NO | High Purity Dissolving Pulp from Norway (antidumping duty) | first document 2025-08-12; decided 2026-10-15; effective -; ended 2026-11-06; stage now passed (ended)
+[adcvd-a-351-866] BR | High Purity Dissolving Pulp from Brazil (antidumping duty) | first document 2025-08-12; decided 2026-10-15; effective -; ended 2026-11-06; stage now passed (ended)
+[adcvd-a-570-243] CN | Certain Wooden Fence Components from China (antidumping duty) | first document 2026-09-24; decided -; effective -; ended -; stage now proposal
+[adcvd-731-ta-1813] CN | Shopping Carts and Parts Thereof from China (antidumping duty) | first document 2026-10-28; decided -; effective -; ended -; stage now proposal
+[adcvd-701-ta-811] CN | Shopping Carts and Parts Thereof from China (countervailing duty) | first document 2026-10-28; decided -; effective -; ended -; stage now proposal
+[adcvd-a-583-882] TW | Polytetramethylene Ether Glycol from Taiwan (antidumping duty) | first document 2026-04-08; decided -; effective -; ended -; stage now proposal
+[adcvd-a-580-922] KR | Polytetramethylene Ether Glycol from South Korea (antidumping duty) | first document 2026-04-08; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-227] CN | Polytetramethylene Ether Glycol from China (antidumping duty) | first document 2026-04-08; decided -; effective -; ended -; stage now proposal
+[adcvd-a-552-855] VN | Polytetramethylene Ether Glycol from Vietnam (antidumping duty) | first document 2026-04-08; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-230] CN | Tris(hydroxymethyl)aminomethane from China (antidumping duty) | first document 2026-04-21; decided -; effective -; ended -; stage now proposal
+[adcvd-731-ta-1814] CN | Plastic Balloons from China (antidumping duty) | first document 2026-11-18; decided -; effective -; ended -; stage now proposal
+[adcvd-701-ta-812] CN | Plastic Balloons from China (countervailing duty) | first document 2026-11-18; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-941] IN | Certain Freight Rail Couplers and Parts Thereof from India (countervailing duty) | first document 2025-07-23; decided 2026-09-23; effective 2026-11-20; ended -; stage now in_force
+[adcvd-a-851-806] CZ | Certain Freight Rail Couplers and Parts Thereof from Czech Republic (antidumping duty) | first document 2025-07-23; decided 2026-09-23; effective 2026-11-20; ended -; stage now in_force
+[adcvd-a-533-940] IN | Certain Freight Rail Couplers and Parts Thereof from India (antidumping duty) | first document 2025-07-23; decided 2026-09-23; effective 2026-11-20; ended -; stage now in_force
+[adcvd-c-570-246] CN | Certain Amine Compounds from China (countervailing duty) | first document 2026-09-29; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-245] CN | Certain Amine Compounds from China (antidumping duty) | first document 2026-09-29; decided -; effective -; ended -; stage now proposal
+[adcvd-c-570-212] CN | Hardwood and Decorative Plywood from China (countervailing duty) | first document 2025-05-22; decided 2026-07-20; effective 2026-11-17; ended -; stage now in_force
+[adcvd-c-560-845] ID | Hardwood and Decorative Plywood from Indonesia (countervailing duty) | first document 2025-05-22; decided 2026-07-20; effective 2026-11-17; ended -; stage now in_force
+[adcvd-c-552-852] VN | Hardwood and Decorative Plywood from Vietnam (countervailing duty) | first document 2025-05-22; decided 2026-07-20; effective 2026-11-17; ended -; stage now in_force
+[adcvd-a-570-211] CN | Hardwood and Decorative Plywood from China (antidumping duty) | first document 2025-05-22; decided 2026-07-20; effective 2026-11-17; ended -; stage now in_force
+[adcvd-a-560-844] ID | Hardwood and Decorative Plywood from Indonesia (antidumping duty) | first document 2025-05-22; decided 2026-07-20; effective 2026-11-17; ended -; stage now in_force
+[adcvd-a-552-851] VN | Hardwood and Decorative Plywood from Vietnam (antidumping duty) | first document 2025-05-22; decided 2026-07-20; effective 2026-11-17; ended -; stage now in_force
+[adcvd-a-570-242] CN | Certain Corrugated Die-Cut Cardboard Boxes from China (antidumping duty) | first document 2026-09-09; decided -; effective -; ended -; stage now proposal
+[adcvd-a-557-838] MY | Certain Corrugated Die-Cut Cardboard Boxes from Malaysia (antidumping duty) | first document 2026-09-09; decided -; effective -; ended -; stage now proposal
+[adcvd-a-489-860] TR | Certain Corrugated Die-Cut Cardboard Boxes from Türkiye (antidumping duty) | first document 2026-09-09; decided -; effective -; ended -; stage now proposal
+[adcvd-a-583-883] TW | Tin Mill Products from Taiwan (antidumping duty) | first document 2026-04-09; decided -; effective -; ended -; stage now proposal
+[adcvd-a-489-857] TR | Tin Mill Products from Türkiye (antidumping duty) | first document 2026-04-09; decided -; effective -; ended -; stage now proposal
+[adcvd-c-560-847] ID | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Indonesia (countervailing duty) | first document 2025-07-17; decided 2026-09-15; effective 2026-11-09; ended -; stage now in_force
+[adcvd-c-553-004] LA | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Laos (countervailing duty) | first document 2025-07-17; decided 2026-09-15; effective 2026-11-09; ended -; stage now in_force
+[adcvd-c-533-943] IN | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from India (countervailing duty) | first document 2025-07-17; decided 2026-09-15; effective 2026-11-09; ended -; stage now in_force
+[adcvd-c-570-235] CN | N-Cyclohexylbenzothiazole-2-Sulfenamide from China (countervailing duty) | first document 2026-05-07; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-234] CN | N-Cyclohexylbenzothiazole-2-Sulfenamide from China (antidumping duty) | first document 2026-05-07; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-223] CN | Truck Bed Covers from China (antidumping duty) | first document 2026-02-25; decided -; effective -; ended -; stage now proposal
+[adcvd-a-533-950] IN | Welded Stainless Line and Pressure Pipe from India (antidumping duty) | first document 2026-07-15; decided -; effective -; ended -; stage now proposal
+[adcvd-a-520-813] AE | Welded Stainless Line and Pressure Pipe from United Arab Emirates (antidumping duty) | first document 2026-07-15; decided -; effective -; ended -; stage now proposal
+[adcvd-a-489-858] TR | Welded Stainless Line and Pressure Pipe from Türkiye (antidumping duty) | first document 2026-07-15; decided -; effective -; ended -; stage now proposal
+[adcvd-c-570-218] CN | Van-Type Trailers and Subassemblies Thereof from China (countervailing duty) | first document 2025-11-20; decided 2026-08-28; effective 2026-10-28; ended -; stage now in_force
+[adcvd-a-570-219] CN | Van-Type Trailers and Subassemblies Thereof from China (antidumping duty) | first document 2025-11-20; decided 2026-08-28; effective 2026-10-28; ended -; stage now in_force
+[adcvd-c-570-221] CN | Large Diameter Graphite Electrodes from China (countervailing duty) | first document 2026-02-24; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-949] IN | Large Diameter Graphite Electrodes from India (countervailing duty) | first document 2026-02-24; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-220] CN | Large Diameter Graphite Electrodes from China (antidumping duty) | first document 2026-02-24; decided -; effective -; ended -; stage now proposal
+[adcvd-a-533-948] IN | Large Diameter Graphite Electrodes from India (antidumping duty) | first document 2026-02-24; decided -; effective -; ended -; stage now proposal
+[adcvd-c-570-241] CN | Certain Linear Hydraulic Cylinders and Parts Thereof from China (countervailing duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-953] IN | Certain Linear Hydraulic Cylinders and Parts Thereof from India (countervailing duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-c-201-871] MX | Certain Linear Hydraulic Cylinders and Parts Thereof from Mexico (countervailing duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-a-583-875] TW | Dioctyl Terephthalate from Taiwan (antidumping duty) | first document 2024-11-05; decided 2025-03-27; effective 2025-05-22; ended -; stage now in_force
+[adcvd-a-557-827] MY | Dioctyl Terephthalate from Malaysia (antidumping duty) | first document 2024-11-05; decided 2025-03-27; effective 2025-05-22; ended -; stage now in_force
+[adcvd-a-489-852] TR | Dioctyl Terephthalate from Türkiye (antidumping duty) | first document 2024-11-05; decided 2025-03-27; effective 2025-05-22; ended -; stage now in_force
+[adcvd-a-455-808] PL | Dioctyl Terephthalate from Poland (antidumping duty) | first document 2024-11-05; decided 2025-03-27; effective 2025-05-22; ended -; stage now in_force
+[adcvd-c-533-955] IN | Perfluoroalkoxy Alkane from India (countervailing duty) | first document 2026-08-05; decided -; effective -; ended -; stage now proposal
+[adcvd-a-580-923] KR | Certain Linear Hydraulic Cylinders and Parts Thereof from South Korea (antidumping duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-240] CN | Certain Linear Hydraulic Cylinders and Parts Thereof from China (antidumping duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-a-533-952] IN | Certain Linear Hydraulic Cylinders and Parts Thereof from India (antidumping duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-a-201-870] MX | Certain Linear Hydraulic Cylinders and Parts Thereof from Mexico (antidumping duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-a-122-879] CA | Certain Linear Hydraulic Cylinders and Parts Thereof from Canada (antidumping duty) | first document 2026-07-29; decided -; effective -; ended -; stage now proposal
+[adcvd-c-560-849] ID | Certain Fatty Acids from Indonesia (countervailing duty) | first document 2026-01-28; decided -; effective -; ended -; stage now proposal
+[adcvd-c-557-835] MY | Certain Fatty Acids from Malaysia (countervailing duty) | first document 2026-01-28; decided -; effective -; ended -; stage now proposal
+[adcvd-a-560-848] ID | Certain Fatty Acids from Indonesia (antidumping duty) | first document 2026-01-28; decided -; effective -; ended -; stage now proposal
+[adcvd-a-557-834] MY | Certain Fatty Acids from Malaysia (antidumping duty) | first document 2026-01-28; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-939] IN | Oleoresin Paprika from India (countervailing duty) | first document 2025-06-25; decided 2026-08-20; effective 2026-10-08; ended -; stage now in_force
+[adcvd-a-533-938] IN | Oleoresin Paprika from India (antidumping duty) | first document 2025-06-25; decided 2026-08-20; effective 2026-10-08; ended -; stage now in_force
+[adcvd-c-570-233] CN | Stationary and Portable Air Compressors from China (countervailing duty) | first document 2026-04-30; decided -; effective -; ended -; stage now proposal
+[adcvd-c-557-837] MY | Stationary and Portable Air Compressors from Malaysia (countervailing duty) | first document 2026-04-30; decided -; effective -; ended -; stage now proposal
+[adcvd-c-552-857] VN | Stationary and Portable Air Compressors from Vietnam (countervailing duty) | first document 2026-04-30; decided -; effective -; ended -; stage now proposal
+[adcvd-c-570-231] CN | Tris(hydroxymethyl)aminomethane from China (countervailing duty) | first document 2026-04-21; decided -; effective -; ended -; stage now proposal
+[adcvd-a-533-954] IN | Perfluoroalkoxy Alkane from India (antidumping duty) | first document 2026-08-05; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-951] IN | Welded Stainless Line and Pressure Pipe from India (countervailing duty) | first document 2026-07-15; decided -; effective -; ended -; stage now proposal
+[adcvd-c-489-859] TR | Welded Stainless Line and Pressure Pipe from Türkiye (countervailing duty) | first document 2026-07-15; decided -; effective -; ended -; stage now proposal
+[adcvd-c-729-806] EG | Steel Concrete Reinforcing Bar from Egypt (countervailing duty) | first document 2025-06-04; decided 2026-07-29; effective 2026-09-18; ended -; stage now in_force
+[adcvd-c-721-003] DZ | Carbon and Alloy Steel Wire Rod from Algeria (countervailing duty) | first document 2026-04-30; decided -; effective 2026-09-18; ended -; stage now in_force
+[adcvd-c-552-854] VN | Steel Concrete Reinforcing Bar from Vietnam (countervailing duty) | first document 2025-06-04; decided 2026-07-29; effective 2026-09-18; ended -; stage now in_force
+[adcvd-a-729-805] EG | Steel Concrete Reinforcing Bar from Egypt (antidumping duty) | first document 2025-06-04; decided 2026-07-29; effective 2026-09-18; ended -; stage now in_force
+[adcvd-a-552-853] VN | Steel Concrete Reinforcing Bar from Vietnam (antidumping duty) | first document 2025-06-04; decided 2026-07-29; effective 2026-09-18; ended -; stage now in_force
+[adcvd-a-487-002] BG | Steel Concrete Reinforcing Bar from Bulgaria (antidumping duty) | first document 2025-06-04; decided 2026-07-29; effective 2026-09-18; ended -; stage now in_force
+[adcvd-c-570-216] CN | L-Lysine from China (countervailing duty) | first document 2025-05-28; decided 2026-07-22; effective 2026-09-16; ended -; stage now in_force
+[adcvd-a-570-215] CN | L-Lysine from China (antidumping duty) | first document 2025-05-28; decided 2026-07-22; effective 2026-09-16; ended -; stage now in_force
+[adcvd-731-ta-1772] IN | Citric Acid and Certain Citrate Salts from India (antidumping duty) | first document 2023-03-06; decided -; effective -; ended -; stage now proposal
+[adcvd-731-ta-1771] CA | Citric Acid and Certain Citrate Salts from Canada (antidumping duty) | first document 2023-03-06; decided -; effective -; ended -; stage now proposal
+[adcvd-701-ta-784] IN | Citric Acid and Certain Citrate Salts from India (countervailing duty) | first document 2023-03-06; decided -; effective -; ended -; stage now proposal
+[adcvd-701-ta-783] CA | Citric Acid and Certain Citrate Salts from Canada (countervailing duty) | first document 2023-03-06; decided -; effective -; ended -; stage now proposal
+[adcvd-a-201-869] MX | Fresh Winter Strawberries from Mexico (antidumping duty) | first document 2025-12-31; decided -; effective -; ended -; stage now proposal
+[adcvd-c-533-947] IN | Citric Acid and Certain Citrate Salts from India (countervailing duty) | first document 2026-02-13; decided -; effective -; ended -; stage now proposal
+[adcvd-c-122-878] CA | Citric Acid and Certain Citrate Salts from Canada (countervailing duty) | first document 2026-02-13; decided -; effective -; ended -; stage now proposal
+[adcvd-a-533-946] IN | Citric Acid and Certain Citrate Salts from India (antidumping duty) | first document 2026-02-13; decided -; effective -; ended -; stage now proposal
+[adcvd-a-122-877] CA | Citric Acid and Certain Citrate Salts from Canada (antidumping duty) | first document 2026-02-13; decided -; effective -; ended -; stage now proposal
+[adcvd-c-602-814] AU | Silicon Metal from Australia (countervailing duty) | first document 2025-04-24; decided 2026-06-29; effective 2026-08-21; ended -; stage now in_force
+[adcvd-c-403-807] NO | Silicon Metal from Norway (countervailing duty) | first document 2025-04-24; decided 2026-06-29; effective 2026-08-21; ended -; stage now in_force
+[adcvd-a-602-813] AU | Silicon Metal from Australia (antidumping duty) | first document 2025-04-24; decided 2026-06-29; effective 2026-08-21; ended -; stage now in_force
+[adcvd-a-403-806] NO | Silicon Metal from Norway (antidumping duty) | first document 2025-04-24; decided 2026-06-29; effective 2026-08-21; ended -; stage now in_force
+[adcvd-c-201-868] MX | Van-Type Trailers and Subassemblies Thereof from Mexico (countervailing duty) | first document 2025-11-20; decided -; effective -; ended -; stage now proposal
+[adcvd-a-201-867] MX | Van-Type Trailers and Subassemblies Thereof from Mexico (antidumping duty) | first document 2025-11-20; decided -; effective -; ended -; stage now proposal
+[adcvd-a-122-875] CA | Van-Type Trailers and Subassemblies Thereof from Canada (antidumping duty) | first document 2025-11-20; decided -; effective -; ended -; stage now proposal
+[adcvd-c-549-856] TH | Silicon Metal from Thailand (countervailing duty) | first document 2025-04-24; decided 2026-02-20; effective -; ended 2026-08-14; stage now passed (ended)
+[adcvd-c-570-210] CN | Fiberglass Door Panels from China (countervailing duty) | first document 2025-03-20; decided 2026-06-12; effective 2026-08-06; ended -; stage now in_force
+[adcvd-a-570-209] CN | Fiberglass Door Panels from China (antidumping duty) | first document 2025-03-20; decided 2026-06-12; effective 2026-08-06; ended -; stage now in_force
+[adcvd-731-ta-1795] CN | Glyphosate from China (antidumping duty) | first document 2026-06-30; decided -; effective -; ended 2026-07-28; stage now proposal (ended)
+[adcvd-701-ta-799] CN | Glyphosate from China (countervailing duty) | first document 2026-06-30; decided -; effective -; ended 2026-07-28; stage now proposal (ended)
+[adcvd-a-580-921] KR | Certain Monomers and Oligomers from South Korea (antidumping duty) | first document 2025-03-27; decided 2026-05-26; effective 2026-07-28; ended -; stage now in_force
+[adcvd-a-588-883] JP | Lattice Boom Crawler Cranes from Japan (antidumping duty) | first document 2025-04-10; decided 2026-06-01; effective 2026-07-23; ended -; stage now in_force
+[adcvd-a-552-850] VN | Polypropylene Corrugated Boxes from Vietnam (antidumping duty) | first document 2025-03-18; decided 2026-05-19; effective 2026-07-17; ended -; stage now in_force
+[adcvd-c-721-002] DZ | Steel Concrete Reinforcing Bar from Algeria (countervailing duty) | first document 2025-06-04; decided 2026-03-26; effective 2026-07-06; ended -; stage now in_force
+[adcvd-a-570-200] CN | Methylene Diphenyl Diisocyanate from China (antidumping duty) | first document 2025-02-12; decided 2026-04-10; effective 2026-06-25; ended -; stage now in_force
+[adcvd-c-549-855] TH | Certain Chassis and Subassemblies Thereof from Thailand (countervailing duty) | first document 2025-02-26; decided 2026-04-23; effective 2026-06-18; ended -; stage now in_force
+[adcvd-c-201-866] MX | Certain Chassis and Subassemblies Thereof from Mexico (countervailing duty) | first document 2025-02-26; decided 2026-04-23; effective 2026-06-18; ended -; stage now in_force
+[adcvd-a-552-849] VN | Certain Chassis and Subassemblies Thereof from Vietnam (antidumping duty) | first document 2025-02-26; decided 2026-04-23; effective 2026-06-18; ended -; stage now in_force
+[adcvd-a-549-854] TH | Certain Chassis and Subassemblies Thereof from Thailand (antidumping duty) | first document 2025-02-26; decided 2026-04-23; effective 2026-06-18; ended -; stage now in_force
+[adcvd-a-201-865] MX | Certain Chassis and Subassemblies Thereof from Mexico (antidumping duty) | first document 2025-02-26; decided 2026-04-23; effective 2026-06-18; ended -; stage now in_force
+[adcvd-c-821-841] RU | Unwrought Palladium from Russia (countervailing duty) | first document 2025-07-30; decided 2026-05-01; effective -; ended 2026-05-29; stage now passed (ended)
+[adcvd-a-821-840] RU | Unwrought Palladium from Russia (antidumping duty) | first document 2025-07-30; decided 2026-04-30; effective -; ended 2026-05-29; stage now passed (ended)
+[adcvd-c-122-876] CA | Van-Type Trailers and Subassemblies Thereof from Canada (countervailing duty) | first document 2025-11-20; decided -; effective -; ended 2026-06-04; stage now proposal (ended)
+[adcvd-c-570-199] CN | Temporary Steel Fencing from China (countervailing duty) | first document 2025-01-15; decided 2026-03-13; effective 2026-05-13; ended -; stage now in_force
+[adcvd-a-570-198] CN | Temporary Steel Fencing from China (antidumping duty) | first document 2025-01-15; decided 2026-03-13; effective 2026-05-13; ended -; stage now in_force
+[adcvd-a-721-001] DZ | Steel Concrete Reinforcing Bar from Algeria (antidumping duty) | first document 2025-06-04; decided 2026-03-05; effective 2026-04-29; ended -; stage now in_force
+[adcvd-a-570-188] CN | Float Glass Products from China (antidumping duty) | first document 2024-11-21; decided 2026-02-06; effective 2026-04-06; ended -; stage now in_force
+[adcvd-c-570-052] CN | Certain Hardwood Plywood Products from China (countervailing duty) | first document 2026-04-23; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-051] CN | Certain Hardwood Plywood Products from China (antidumping duty) | first document 2026-04-23; decided -; effective -; ended -; stage now proposal
+[adcvd-731-ta-1778] CN | Lithium Hexafluorophosphate from China (antidumping duty) | first document 2026-03-05; decided -; effective -; ended 2026-04-14; stage now proposal (ended)
+[adcvd-701-ta-790] CN | Lithium Hexafluorophosphate from China (countervailing duty) | first document 2026-03-05; decided -; effective -; ended 2026-04-14; stage now proposal (ended)
+[adcvd-c-553-002] LA | Silicon Metal from Laos (countervailing duty) | first document 2025-04-24; decided 2026-02-20; effective 2026-04-16; ended -; stage now in_force
+[adcvd-a-762-001] AO | Silicon Metal from Angola (antidumping duty) | first document 2025-04-24; decided 2026-02-20; effective 2026-04-16; ended -; stage now in_force
+[adcvd-a-553-001] LA | Silicon Metal from Laos (antidumping duty) | first document 2025-04-24; decided 2026-02-20; effective 2026-04-16; ended -; stage now in_force
+[adcvd-c-570-189] CN | Float Glass Products from China (countervailing duty) | first document 2024-11-21; decided 2026-02-06; effective 2026-04-06; ended -; stage now in_force
+[adcvd-c-557-833] MY | Float Glass Products from Malaysia (countervailing duty) | first document 2024-11-21; decided 2026-02-06; effective 2026-04-06; ended -; stage now in_force
+[adcvd-c-570-195] CN | Active Anode Material from China (countervailing duty) | first document 2024-12-18; decided 2026-02-13; effective -; ended 2026-03-12; stage now passed (ended)
+[adcvd-a-570-194] CN | Active Anode Material from China (antidumping duty) | first document 2024-12-18; decided 2026-02-13; effective -; ended 2026-03-12; stage now passed (ended)
+[adcvd-a-201-820] MX | Fresh Tomatoes from Mexico (antidumping duty) | first document 2026-02-17; decided -; effective 2026-02-18; ended -; stage now in_force
+[adcvd-a-557-832] MY | Float Glass Products from Malaysia (antidumping duty) | first document 2024-11-21; decided 2026-02-06; effective -; ended 2026-03-23; stage now passed (ended)
+[adcvd-c-570-193] CN | Erythritol from China (countervailing duty) | first document 2024-12-13; decided 2026-02-09; effective 2026-03-27; ended -; stage now in_force
+[adcvd-a-570-192] CN | Erythritol from China (antidumping duty) | first document 2024-12-13; decided 2026-02-09; effective 2026-03-27; ended -; stage now in_force
+[adcvd-a-570-184] CN | Hard Empty Capsules from China (antidumping duty) | first document 2025-03-04; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-a-552-847] VN | Hard Empty Capsules from Vietnam (antidumping duty) | first document 2025-03-04; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-a-533-934] IN | Hard Empty Capsules from India (antidumping duty) | first document 2025-03-04; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-a-351-864] BR | Hard Empty Capsules from Brazil (antidumping duty) | first document 2025-03-04; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-c-570-208] CN | Polypropylene Corrugated Boxes from China (countervailing duty) | first document 2025-03-18; decided 2026-01-21; effective 2026-03-16; ended -; stage now in_force
+[adcvd-a-570-207] CN | Polypropylene Corrugated Boxes from China (antidumping duty) | first document 2025-03-18; decided 2026-01-21; effective 2026-03-16; ended -; stage now in_force
+[adcvd-c-583-880] TW | Certain Monomers and Oligomers from Taiwan (countervailing duty) | first document 2025-03-27; decided 2026-01-23; effective 2026-03-11; ended -; stage now in_force
+[adcvd-a-583-879] TW | Certain Monomers and Oligomers from Taiwan (antidumping duty) | first document 2025-03-27; decided 2026-02-02; effective 2026-03-11; ended -; stage now in_force
+[adcvd-c-533-937] IN | Overhead Door Counterbalance Torsion Springs from India (countervailing duty) | first document 2024-12-31; decided 2025-12-30; effective 2026-03-04; ended -; stage now in_force
+[adcvd-a-533-936] IN | Overhead Door Counterbalance Torsion Springs from India (antidumping duty) | first document 2025-03-10; decided 2025-12-30; effective 2026-03-04; ended -; stage now in_force
+[adcvd-c-570-183] CN | Thermoformed Molded Fiber Products from China (countervailing duty) | first document 2025-03-13; decided 2025-09-29; effective 2026-01-27; ended -; stage now in_force
+[adcvd-c-552-846] VN | Thermoformed Molded Fiber Products from Vietnam (countervailing duty) | first document 2025-03-13; decided 2025-09-29; effective 2026-01-27; ended -; stage now in_force
+[adcvd-a-570-182] CN | Thermoformed Molded Fiber Products from China (antidumping duty) | first document 2025-03-03; decided 2025-09-29; effective 2026-01-27; ended -; stage now in_force
+[adcvd-a-552-845] VN | Thermoformed Molded Fiber Products from Vietnam (antidumping duty) | first document 2025-03-03; decided 2025-09-29; effective 2026-01-27; ended -; stage now in_force
+[adcvd-c-570-185] CN | Hard Empty Capsules from China (countervailing duty) | first document 2025-01-14; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-c-552-848] VN | Hard Empty Capsules from Vietnam (countervailing duty) | first document 2025-01-14; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-c-533-935] IN | Hard Empty Capsules from India (countervailing duty) | first document 2025-01-14; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-c-351-865] BR | Hard Empty Capsules from Brazil (countervailing duty) | first document 2025-01-14; decided 2025-12-23; effective 2026-02-23; ended -; stage now in_force
+[adcvd-c-555-006] KH | Paper File Folders from Cambodia (countervailing duty) | first document 2025-01-08; decided 2025-12-23; effective 2026-02-20; ended -; stage now in_force
+[adcvd-c-570-197] CN | Slag Pots from China (countervailing duty) | first document 2024-12-31; decided 2025-08-27; effective 2026-01-26; ended -; stage now in_force
+[adcvd-a-570-196] CN | Slag Pots from China (antidumping duty) | first document 2024-12-31; decided 2025-08-27; effective 2026-01-26; ended -; stage now in_force
+[adcvd-c-570-136] CN | Certain Chassis and Subassemblies Thereof from China (countervailing duty) | first document 2026-01-23; decided -; effective -; ended -; stage now proposal
+[adcvd-a-570-135] CN | Certain Chassis and Subassemblies Thereof from China (antidumping duty) | first document 2026-01-23; decided -; effective -; ended -; stage now proposal
+[adcvd-c-570-187] CN | Overhead Door Counterbalance Torsion Springs from China (countervailing duty) | first document 2024-12-31; decided 2025-08-14; effective 2026-01-23; ended -; stage now in_force
+[adcvd-a-570-186] CN | Overhead Door Counterbalance Torsion Springs from China (antidumping duty) | first document 2025-03-10; decided 2025-10-01; effective 2026-01-23; ended -; stage now in_force
+[adcvd-c-533-933] IN | Hexamethylenetetramine from India (countervailing duty) | first document 2025-03-06; decided 2025-09-22; effective 2026-01-07; ended -; stage now in_force
+[adcvd-a-533-932] IN | Hexamethylenetetramine from India (antidumping duty) | first document 2025-02-20; decided 2025-09-22; effective 2026-01-07; ended -; stage now in_force
+[adcvd-a-517-807] SA | Hexamethylenetetramine from Saudi Arabia (antidumping duty) | first document 2025-02-20; decided 2025-09-22; effective 2026-01-07; ended -; stage now in_force
+[adcvd-a-428-854] DE | Hexamethylenetetramine from Germany (antidumping duty) | first document 2025-02-20; decided 2025-09-22; effective 2026-01-07; ended -; stage now in_force
+[adcvd-a-555-005] KH | Paper File Folders from Cambodia (antidumping duty) | first document 2025-02-21; decided -; effective -; ended 2025-12-23; stage now proposal (ended)
+[adcvd-c-552-844] VN | Certain Corrosion-Resistant Steel Products from Vietnam (countervailing duty) | first document 2025-02-07; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-c-351-863] BR | Certain Corrosion-Resistant Steel Products from Brazil (countervailing duty) | first document 2025-02-07; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-c-201-864] MX | Certain Corrosion-Resistant Steel Products from Mexico (countervailing duty) | first document 2025-02-07; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-c-122-872] CA | Certain Corrosion-Resistant Steel Products from Canada (countervailing duty) | first document 2025-02-07; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-791-829] ZA | Certain Corrosion-Resistant Steel Products from South Africa (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-602-812] AU | Certain Corrosion-Resistant Steel Products from Australia (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-583-878] TW | Certain Corrosion-Resistant Steel Products from Taiwan (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-552-843] VN | Certain Corrosion-Resistant Steel Products from Vietnam (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-520-811] AE | Certain Corrosion-Resistant Steel Products from United Arab Emirates (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-489-855] TR | Certain Corrosion-Resistant Steel Products from Türkiye (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-421-818] NL | Certain Corrosion-Resistant Steel Products from Netherlands (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-351-862] BR | Certain Corrosion-Resistant Steel Products from Brazil (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-201-863] MX | Certain Corrosion-Resistant Steel Products from Mexico (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-a-122-871] CA | Certain Corrosion-Resistant Steel Products from Canada (antidumping duty) | first document 2025-01-27; decided 2025-08-28; effective 2025-12-19; ended -; stage now in_force
+[adcvd-c-570-191] CN | Sol Gel Alumina-Based Ceramic Abrasive Grains from China (countervailing duty) | first document 2024-11-25; decided 2025-05-29; effective 2025-09-29; ended -; stage now in_force
+[adcvd-a-570-190] CN | Sol Gel Alumina-Based Ceramic Abrasive Grains from China (antidumping duty) | first document 2024-11-25; decided 2025-05-29; effective 2025-09-29; ended -; stage now in_force
+[adcvd-a-542-806] LK | Paper File Folders from Sri Lanka (antidumping duty) | first document 2025-02-21; decided 2025-08-07; effective 2025-09-29; ended -; stage now in_force
+[adcvd-c-570-181] CN | Hexamethylenetetramine from China (countervailing duty) | first document 2025-03-06; decided 2025-07-17; effective 2025-09-11; ended -; stage now in_force
+[adcvd-a-570-180] CN | Hexamethylenetetramine from China (antidumping duty) | first document 2025-02-20; decided 2025-07-17; effective 2025-09-11; ended -; stage now in_force
+[adcvd-c-570-179] CN | Certain Tungsten Shot from China (countervailing duty) | first document 2024-12-20; decided 2025-07-10; effective 2025-08-27; ended -; stage now in_force
+[adcvd-a-570-178] CN | Certain Tungsten Shot from China (antidumping duty) | first document 2024-12-20; decided 2025-07-10; effective 2025-08-27; ended -; stage now in_force
+[adcvd-c-570-177] CN | Certain Low Speed Personal Transportation Vehicles from China (countervailing duty) | first document 2024-12-06; decided 2025-06-20; effective 2025-08-12; ended -; stage now in_force
+[adcvd-c-570-175] CN | Certain Brake Drums from China (countervailing duty) | first document 2024-12-03; decided 2025-06-17; effective 2025-08-12; ended -; stage now in_force
+[adcvd-c-489-854] TR | Certain Brake Drums from Türkiye (countervailing duty) | first document 2024-12-03; decided 2025-06-17; effective 2025-08-12; ended -; stage now in_force
+[adcvd-a-570-176] CN | Certain Low Speed Personal Transportation Vehicles from China (antidumping duty) | first document 2024-12-06; decided 2025-06-20; effective 2025-08-12; ended -; stage now in_force
+[adcvd-a-570-174] CN | Certain Brake Drums from China (antidumping duty) | first document 2024-12-03; decided 2025-06-17; effective 2025-08-12; ended -; stage now in_force
+[adcvd-a-489-853] TR | Certain Brake Drums from Türkiye (antidumping duty) | first document 2024-12-03; decided 2025-06-17; effective 2025-08-12; ended -; stage now in_force
+[adcvd-c-570-173] CN | Vanillin from China (countervailing duty) | first document 2024-11-18; decided 2025-06-05; effective 2025-07-28; ended -; stage now in_force
+[adcvd-a-570-172] CN | Vanillin from China (antidumping duty) | first document 2024-11-18; decided 2025-06-05; effective 2025-07-28; ended -; stage now in_force
+[adcvd-a-557-830] MY | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Malaysia (antidumping duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-a-555-003] KH | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Cambodia (antidumping duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-a-552-841] VN | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Vietnam (antidumping duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-a-549-851] TH | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Thailand (antidumping duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-c-570-169] CN | Certain Alkyl Phosphate Esters from China (countervailing duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-11; ended -; stage now in_force
+[adcvd-a-570-168] CN | Certain Alkyl Phosphate Esters from China (antidumping duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-11; ended -; stage now in_force
+[adcvd-c-557-831] MY | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Malaysia (countervailing duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-c-555-004] KH | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules from Cambodia (countervailing duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-c-552-842] VN | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Vietnam (countervailing duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-c-549-852] TH | Crystalline Silicon Photovoltaic Cells, Whether or Not Assembled Into Modules, from Thailand (countervailing duty) | first document 2024-10-04; decided 2025-04-24; effective 2025-06-24; ended -; stage now in_force
+[adcvd-c-533-931] IN | Certain High Chrome Cast Iron Grinding Media from India (countervailing duty) | first document 2024-10-04; decided 2025-04-25; effective 2025-06-18; ended -; stage now in_force
+[adcvd-a-533-930] IN | Certain High Chrome Cast Iron Grinding Media from India (antidumping duty) | first document 2024-10-04; decided 2025-04-25; effective 2025-06-18; ended -; stage now in_force
+[adcvd-c-533-929] IN | Ceramic Tile from India (countervailing duty) | first document 2024-09-27; decided 2025-04-22; effective 2025-06-16; ended -; stage now in_force
+[adcvd-a-549-853] TH | Large Top Mount Combination Refrigerator-Freezers from Thailand (antidumping duty) | first document 2025-01-28; decided -; effective -; ended 2025-05-28; stage now proposal (ended)
+[adcvd-c-583-877] TW | Certain Epoxy Resins from Taiwan (countervailing duty) | first document 2024-09-13; decided 2025-03-28; effective 2025-05-27; ended -; stage now in_force
+[adcvd-c-580-920] KR | Certain Epoxy Resins from South Korea (countervailing duty) | first document 2024-09-13; decided 2025-03-28; effective 2025-05-27; ended -; stage now in_force
+[adcvd-c-570-161] CN | 2,4-Dichlorophenoxyacetic Acid from China (countervailing duty) | first document 2024-09-13; decided 2025-04-04; effective 2025-05-27; ended -; stage now in_force
+[adcvd-c-533-923] IN | 2,4-Dichlorophenoxyacetic Acid from India (countervailing duty) | first document 2024-09-13; decided 2025-04-04; effective 2025-05-27; ended -; stage now in_force
+[adcvd-a-583-876] TW | Certain Epoxy Resins from Taiwan (antidumping duty) | first document 2024-09-13; decided 2025-03-28; effective 2025-05-27; ended -; stage now in_force
+[adcvd-a-580-919] KR | Certain Epoxy Resins from South Korea (antidumping duty) | first document 2024-09-13; decided 2025-03-28; effective 2025-05-27; ended -; stage now in_force
+[adcvd-a-570-160] CN | 2,4-Dicholorphenoxyacetic Acid from China (antidumping duty) | first document 2024-09-13; decided 2025-04-04; effective 2025-05-27; ended -; stage now in_force
+[adcvd-a-549-850] TH | Certain Epoxy Resins from Thailand (antidumping duty) | first document 2024-09-13; decided 2025-03-28; effective 2025-05-27; ended -; stage now in_force
+[adcvd-a-533-922] IN | 2,4-Dichlorophenoxyacetic Acid from India (antidumping duty) | first document 2024-09-13; decided 2025-04-04; effective 2025-05-27; ended -; stage now in_force
+[adcvd-c-570-167] CN | Certain Epoxy Resins from China (countervailing duty) | first document 2024-09-13; decided 2025-03-28; effective -; ended 2025-04-30; stage now passed (ended)
+[adcvd-c-533-927] IN | Certain Epoxy Resins from India (countervailing duty) | first document 2024-09-13; decided 2025-03-28; effective -; ended 2025-04-30; stage now passed (ended)
+[adcvd-a-570-166] CN | Certain Epoxy Resins from China (antidumping duty) | first document 2024-09-13; decided 2025-03-28; effective -; ended 2025-04-30; stage now passed (ended)
+[adcvd-a-533-926] IN | Certain Epoxy Resins from India (antidumping duty) | first document 2024-09-13; decided 2025-03-28; effective -; ended 2025-04-30; stage now passed (ended)
+[adcvd-c-570-171] CN | Disposable Aluminum Containers, Pans, Trays, and Lids from China (countervailing duty) | first document 2024-10-28; decided 2025-03-10; effective 2025-05-08; ended -; stage now in_force
+[adcvd-c-834-813] KZ | Ferrosilicon from Kazakhstan (countervailing duty) | first document 2024-11-21; decided 2025-03-27; effective 2025-05-20; ended -; stage now in_force
+[adcvd-c-557-829] MY | Ferrosilicon from Malaysia (countervailing duty) | first document 2024-11-21; decided 2025-03-27; effective 2025-05-20; ended -; stage now in_force
+[adcvd-c-351-861] BR | Ferrosilicon from Brazil (countervailing duty) | first document 2024-11-21; decided 2025-03-27; effective 2025-05-20; ended -; stage now in_force
+[adcvd-a-834-812] KZ | Ferrosilicon from Kazakhstan (antidumping duty) | first document 2024-11-21; decided 2025-03-27; effective 2025-05-20; ended -; stage now in_force
+[adcvd-a-557-828] MY | Ferrosilicon from Malaysia (antidumping duty) | first document 2024-11-21; decided 2025-03-27; effective 2025-05-20; ended -; stage now in_force
+[adcvd-a-351-860] BR | Ferrosilicon from Brazil (antidumping duty) | first document 2024-11-21; decided 2025-03-27; effective 2025-05-20; ended -; stage now in_force
+[adcvd-a-570-170] CN | Disposable Aluminum Containers, Pans, Trays, and Lids from China (antidumping duty) | first document 2024-10-28; decided 2025-03-10; effective 2025-05-08; ended -; stage now in_force
+[adcvd-a-533-928] IN | Ceramic Tile from India (antidumping duty) | first document 2024-09-27; decided 2025-04-23; effective -; ended 2025-04-22; stage now passed (ended)
+[adcvd-c-533-925] IN | Melamine from India (countervailing duty) | first document 2025-01-31; decided 2025-02-11; effective 2025-04-09; ended -; stage now in_force
+[adcvd-a-533-924] IN | Melamine from India (antidumping duty) | first document 2025-01-31; decided 2025-02-11; effective 2025-04-09; ended -; stage now in_force
+[adcvd-731-ta-1671] QA | Melamine from Qatar (antidumping duty) | first document 2025-01-31; decided -; effective -; ended 2025-03-31; stage now proposal (ended)
+[adcvd-c-570-165] CN | Certain Paper Plates from China (countervailing duty) | first document 2024-07-01; decided 2025-01-27; effective 2025-03-20; ended -; stage now in_force
+[adcvd-c-552-840] VN | Certain Paper Plates from Vietnam (countervailing duty) | first document 2024-07-01; decided 2025-01-27; effective 2025-03-20; ended -; stage now in_force
+[adcvd-a-570-164] CN | Certain Paper Plates from China (antidumping duty) | first document 2024-07-01; decided 2025-01-27; effective 2025-03-20; ended -; stage now in_force
+[adcvd-a-552-839] VN | Certain Paper Plates from Vietnam (antidumping duty) | first document 2024-07-01; decided 2025-01-27; effective 2025-03-20; ended -; stage now in_force
+[adcvd-a-549-849] TH | Certain Paper Plates from Thailand (antidumping duty) | first document 2024-07-01; decided 2025-01-27; effective 2025-03-20; ended -; stage now in_force
+[adcvd-a-570-162] CN | Certain Glass Wine Bottles from China (antidumping duty) | first document 2024-12-31; decided 2024-12-31; effective -; ended 2025-02-18; stage now passed (ended)
+[adcvd-a-201-862] MX | Certain Glass Wine Bottles from Mexico (antidumping duty) | first document 2024-12-31; decided 2024-12-31; effective -; ended 2025-02-18; stage now passed (ended)
+[adcvd-701-ta-703] CN | Glass Wine Bottles from China (countervailing duty) | first document 2025-02-18; decided -; effective -; ended 2025-02-18; stage now proposal (ended)
+[adcvd-c-518-002] QA | Melamine from Qatar (countervailing duty) | first document 2025-01-28; decided 2025-01-28; effective 2025-01-31; ended -; stage now in_force
+[adcvd-c-428-853] DE | Melamine from Germany (countervailing duty) | first document 2025-01-28; decided 2025-01-28; effective 2025-01-31; ended -; stage now in_force
+[adcvd-c-274-811] TT | Melamine from Trinidad and Tobago (countervailing duty) | first document 2025-01-28; decided 2025-01-28; effective 2025-01-31; ended -; stage now in_force
+[adcvd-a-588-882] JP | Melamine from Japan (antidumping duty) | first document 2025-01-28; decided 2025-01-28; effective 2025-01-31; ended -; stage now in_force
+[adcvd-a-428-852] DE | Melamine from Germany (antidumping duty) | first document 2025-01-28; decided 2025-01-28; effective 2025-01-31; ended -; stage now in_force
+[adcvd-a-421-817] NL | Melamine from Netherlands (antidumping duty) | first document 2025-01-28; decided 2025-01-28; effective 2025-01-31; ended -; stage now in_force
+[adcvd-a-274-810] TT | Melamine from Trinidad and Tobago (antidumping duty) | first document 2025-01-28; decided 2025-01-28; effective 2025-01-31; ended -; stage now in_force
+[adcvd-731-ta-1661] CL | Glass Wine Bottles from Chile (antidumping duty) | first document 2025-01-07; decided -; effective -; ended 2025-01-07; stage now proposal (ended)
+[adcvd-731-ta-1682] RU | Ferrosilicon from Russia (antidumping duty) | first document 2024-11-21; decided -; effective 2024-11-21; ended -; stage now in_force
+[adcvd-701-ta-715] RU | Ferrosilicon from Russia (countervailing duty) | first document 2024-11-21; decided -; effective 2024-11-21; ended -; stage now in_force

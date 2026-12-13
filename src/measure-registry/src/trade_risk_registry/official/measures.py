@@ -7,7 +7,7 @@ are an FR document and its republication). Acts are then grouped, by instrument:
 | instrument | one measure per | how later acts join |
 |---|---|---|
 | adcvd | Commerce case number (A-570-198); a USITC number before Commerce opens a case | case numbers; ITC numbers, mapped to cases through USITC orders or by country, product and time |
-| s301 | USTR docket (dockets filed together are one); USTR's announcement of a new investigation until its notice is out | dockets; FR citations; a USTR release, the notice it announces; a document with no docket, the investigation of the same country it names |
+| s301 | USTR docket (dockets filed together are one, and so are the dockets of a later step that cites the investigation's docket and names its subject); USTR's announcement of a new investigation until its notice is out | dockets; FR citations; a USTR release, the notice it announces; a document with no docket, the investigation of the same country it names |
 | export_control | regulation (RIN), else docket, else the rule itself | the same keys |
 | s232, s201 | product: the first act on a product starts it (for a safeguard, the USITC investigation) | product words (one set inside the other, or Jaccard >= 0.6); a Section 232 decision whose goods match nothing, the undecided investigation it says it rests on; the documents it cites only when it names no product |
 | s338, s122, ieepa, other | signed action whose title says what it does to imports | the documents it cites; a modification citing nothing known, the same-country measure with the most title words in common |
@@ -61,7 +61,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from . import classify, countries, readings
+from . import classify, countries, documents, readings
 
 TARIFF = ("s232", "s301", "s122", "s338", "s201", "ieepa", "other")
 LABELS = {
@@ -344,15 +344,19 @@ SAME_INVESTIGATION = 0.6
 def _same_investigation(act: Act, candidates: list[Measure]) -> Measure | None:
     """The Section 301 investigation a document without a docket names: the one measure on the same countries whose
     subject shares the most words with the document's title (Jaccard >= 0.6 over classify.subject_words). USTR's
-    notice of action on Nicaragua carries no docket; its title names the investigation word for word."""
+    notice of action on Nicaragua carries no docket; its title names the investigation word for word. A document
+    that lists several economies (documents.economies_listed) names an investigation of all of them: the release on
+    14 of the 16 investigations of structural excess capacity."""
     if not act.countries:
         return None
     words = classify.subject_words(act.title)
+    several = len(act.countries) >= documents.ECONOMIES_MIN
     scored = []
     for m in candidates:
         root = next((a for a in m.acts if not a.is_release), m.acts[0])
         theirs = classify.subject_words(root.title)
-        if set(root.countries) == set(act.countries) and words and theirs:
+        same = set(root.countries) == set(act.countries) or (several and set(act.countries) <= set(root.countries))
+        if same and words and theirs:
             scored.append((len(words & theirs) / len(words | theirs), id(m), m))
     scored.sort(key=lambda x: (-x[0], x[1]))
     if scored and scored[0][0] >= SAME_INVESTIGATION and (len(scored) == 1 or scored[0][0] > scored[1][0]):
@@ -360,8 +364,20 @@ def _same_investigation(act: Act, candidates: list[Measure]) -> Measure | None:
     return None
 
 
+def _subject_shared(a: Act, b: Act) -> float:
+    """How much of their subject two Section 301 titles share (Jaccard over classify.subject_words)."""
+    x, y = classify.subject_words(a.title), classify.subject_words(b.title)
+    return len(x & y) / len(x | y) if x and y else 0.0
+
+
 def docket_family(acts: list[Act], prefix: str, instrument: str, measures: list[Measure], loose: list[Act]) -> None:
-    """One measure per docket group (dockets that appear on one document together)."""
+    """One measure per docket group: the dockets that appear on one document together, and the dockets of a later
+    step that cites the investigation's docket and names its subject. USTR opened sixteen investigations of
+    structural excess capacity under one docket and filed each economy's determination under a docket of its own,
+    with one more for the hearing: all of it is one investigation.
+
+    The measure is named by the first docket of its earliest document, so that its id does not move as documents
+    arrive; the first docket of every other document is kept as an alias (an earlier build may have named it so)."""
     parent: dict[str, str] = {}
 
     def find(x: str) -> str:
@@ -371,17 +387,26 @@ def docket_family(acts: list[Act], prefix: str, instrument: str, measures: list[
             x = parent[x]
         return x
 
-    for act in acts:
-        ds = sorted(k for k in act.keys if k.startswith(prefix))
+    docketed = [(act, ds) for act in acts if (ds := sorted(k for k in act.keys if k.startswith(prefix)))]
+    first: dict[str, Act] = {}                 # a docket -> the earliest act filed under it
+    for act, ds in docketed:
+        for d in ds:
+            find(d)
+            if d not in first or (act.available_at, act.key) < (first[d].available_at, first[d].key):
+                first[d] = act
         for d in ds[1:]:
             parent[find(d)] = find(ds[0])
-        for d in ds[:1]:
-            find(d)
+    for act, ds in docketed:
+        for c in sorted(k for k in act.cites if k.startswith(prefix) and k in first):
+            if first[c].available_at < act.available_at and _subject_shared(act, first[c]) >= SAME_INVESTIGATION:
+                parent[find(ds[0])] = find(c)
     by_root: dict[str, Measure] = {}
-    for d in sorted(parent):
-        r = find(d)
-        if r not in by_root:
-            by_root[r] = Measure(instrument, _slug(r.split(":", 1)[1]))
+    for act, ds in sorted(docketed, key=lambda x: (x[0].available_at, x[0].key)):
+        name = _slug(ds[0].split(":", 1)[1])
+        if (r := find(ds[0])) not in by_root:
+            by_root[r] = Measure(instrument, name)
+        elif name != by_root[r].key:
+            by_root[r].aliases.add(name)
     mine = list(by_root.values())
     cited_by: dict[str, Measure] = {}          # what the docketed documents cite -> their measure
     for act in acts:

@@ -15,7 +15,8 @@ links that name no law and no legal basis; the third (2026-12-12) measures a cha
 | `GUIDELINE.md` | the labelling guideline, version 2 |
 | `labels.jsonl` | per storyline, per report, the measure ids it is about (blind Claude Code subagents), under version 2 |
 | `labels_v1.jsonl` | the first 87 storylines' labels under version 1 of the guideline, kept for the record |
-| `live/20261213/` | the blind reading of the stored links on the live feed (last section): what the labellers saw (`guideline.md`, `instructions.md`, `measures.txt`, `in/`), their answers (`out/`), the scorer's `key.json` and `score.json`, and the sheet `links sample` drew (`sample.tsv`) |
+| `live/20261213/` | the blind reading of the stored links on the live feed (the section before the last): what the labellers saw (`guideline.md`, `instructions.md`, `measures.txt`, `in/`), their answers (`out/`), the scorer's `key.json` and `score.json`, and the sheet `links sample` drew (`sample.tsv`) |
+| `change/20261213-countries/` | the blind reading of the rule links that the countries the registry reads move (last section): the labellers' package, their answers (`out/`), the scorer's `key.json` and `score.json`, and the diff's counts (`diff_summary.json`) |
 
 Each set is scored against the record its labellers saw (`RECORDS` in the script).
 
@@ -545,3 +546,86 @@ Bangladesh, Cambodia or Switzerland is not shown the proposed tariffs on "Your m
 
 Reproduce (no call): `uv run python scripts/links_live_reading.py score tests/eval/links/live/20261213 --show`.
 A next round: `prepare` on a copy of the VM's `links/` folder and record, three labellers, `score`.
+
+## The countries the registry reads: which rule links move (2026-12-13, `scripts/links_change_reading.py`)
+
+The reading above led to a change of the record's rules (`docs/official-verification/KNOWN_ISSUES.md`, issue 3): the
+two Section 301 investigations of many economies now name them (16 and 60), their later documents are one measure
+with the investigation, and export-control rules name the destinations their summaries give. The linker's code is
+unchanged, but it reads a measure's countries, so its links move. This section measures that, as the third round
+measured the rates: the same build of the record before and after (`data/official_staging/record-fixes` and
+`data/official_staging/countries`, same raw files, as of 2026-12-13 01:48 UTC), every report of the 16 backfilled
+weeks linked against both as of the end of its own day (`scripts/links_diff.py`).
+
+**The change.** 7,107 links before, 7,867 after: 304 go and 1,064 come, on 1,134 reports. 895 of the links that
+come are to the forced-labor action (`s301-ustr-2026-0265`, 10% and 12.5% on 60 economies since 24 July), which had
+no country before; 113 to the excess-capacity investigation (`s301-ustr-2026-0067`).
+
+**The sample.** A census as in the third round would be 1,134 reports, so this is a stratified draw (seed 20261213),
+one report a storyline, 158 reports. A report falls in the first stratum that fits:
+
+| Stratum | Reports | Drawn |
+|---|---|---|
+| `export_control`: a link to an export-control measure comes or goes | 116 | 30 |
+| `forced_labor_gone`: a link to the forced-labor action goes | 55 | 20 |
+| `excess_capacity`: a link to the excess-capacity investigation comes or goes | 154 | 30 |
+| `forced_labor_come`: only a link to the forced-labor action comes | 791 | 60 |
+| `other` | 18 | 18 |
+
+**Labels.** Five Claude Code subagents (Opus 5.5), each in a clean context with a fifth of the reports, under
+guideline version 2 as it stands and the note that a storyline is one report. They saw the record after the change
+and nothing of what the linker did under either record. All 158 answers passed the checks at the first try; about
+130,000 subagent tokens a batch. As in the third round, the labellers saw the new record: a country in a measure's
+list is a fact of its documents, but a labeller who sees it may list the measure more readily.
+
+**The rule**, in the script's docstring before any label was read: a link that comes is better if the labeller
+lists it and worse if not; one that goes is better if not listed and worse if listed; a report weighs its stratum's
+reports over the reports drawn from it; the change is kept if weighted better exceeds weighted worse and the
+weighted precision of the sampled reports' links does not fall. Scored once.
+
+| | Before | After |
+|---|---|---|
+| Links on the 1,134 reports (weighted) | 1,031 | 1,775 |
+| ... right | 152 | 585 |
+| ... wrong | 879 | 1,190 |
+| Precision | 0.15 | **0.33** |
+| Recall | 0.19 | **0.72** |
+
+Better 747, worse 625 (weighted; 118 and 93 as drawn): **both conditions hold, so the record's countries go to the
+linker as the rules read them.** It is a narrow pass, and the strata differ:
+
+| Stratum | Links that come: right / wrong | Links that go: wrong / right | Precision | Recall |
+|---|---|---|---|---|
+| `export_control` | 0 / 7 | 25 / 1 | 0.01 to 0.00 | 1 of 2 to 0 of 2 |
+| `forced_labor_gone` | 3 / 1 | 3 / **17** | 0.68 to 0.42 | 0.83 to 0.22 |
+| `excess_capacity` | 14 / 30 | 27 / 0 | 0.21 to 0.41 | 0.33 to 1.00 |
+| `forced_labor_come` | 31 / 29 | none | 0.08 to 0.35 | 0.07 to 0.74 |
+| `other` | 1 / 2 | 14 / 6 | 0.59 to 0.88 | 0.83 to 0.62 |
+
+**What it says.**
+
+- The linker now finds most of what these reports are about (recall 0.19 to 0.72): "US confirms new 12.5pc tariff
+  for Australia" had no link to the action that set it.
+- **About half of the new links are wrong** (weighted 490 right, 568 wrong), and of two kinds. A report on any ban
+  on Chinese goods (the FCC's robot ban, Polestar under the connected-vehicles rule, a drafted ban on optical
+  transceivers) links to the forced-labor action on China plus the title's words ("prohibition on the importation
+  of goods"); and a report on trade talks with India that mentions "Section 301" links to both investigations,
+  where the labellers list none or one (24 of the 44 new links in `excess_capacity` are marked unsure). With 60
+  economies on a measure, a country is weak evidence, and the linker weighs it as before.
+- **One kind of right link is lost**: a report on the forced-labor duties as a whole, naming no country ("Trump
+  admin announces new double-digit tariffs on 60 countries", the states' lawsuit), linked on the legal basis and
+  the rate while the measure named no country, and does not now that it names 60 (17 of the 20 drawn; about 47 of
+  55 reports).
+- The rule linker's export-control links on these reports are wrong before and after (1 of 70, then 0 of 51); the
+  destinations remove 25 wrong ones and add 7.
+- Over all rule links, precision probably falls a little while recall rises: the net change is 744 more links of
+  which 433 are right (58%), against 0.80 to 0.82 for the rule linker's report links on the test sets. This is an
+  estimate from the sample, not a count.
+- The stored links of the LLM linker come first on the live feed (the section above); the rule links are what the
+  backfilled weeks, the base rates of Q1 and Q3 and a report still waiting for its answer rest on.
+
+This sample is read: the next change of what the linker reads, or of the linker, needs new labels.
+
+Reproduce (no call): `uv run python scripts/links_change_reading.py score tests/eval/links/change/20261213-countries
+--key tests/eval/links/change/20261213-countries/key.json --show`. The record after the change carries the code
+version of the commit before it: it was built from the working tree.

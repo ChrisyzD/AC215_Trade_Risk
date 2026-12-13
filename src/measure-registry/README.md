@@ -354,6 +354,13 @@ first official step, not at its decision.
   text says it acts on ("investigation into the effects of imports of ... on the national security"), when exactly
   one undecided investigation matches.
 - Aliases are unique: one that equals another measure's id, or that two measures claim, is dropped.
+- A Section 301 investigation and its later steps are one measure (since 2026-12-13, `measures.docket_family`).
+  USTR gives a determination its own docket, so the docket alone split them: the 14 determinations of 25 November
+  2026 were one measure apart from the investigation of excess capacity they conclude. A document filed under a
+  new docket joins the investigation whose docket it cites when it is on the same subject (at least half of the
+  shorter title's subject words) and names no country outside the investigation's. The measure is named by the
+  first docket of its earliest document, so its id does not depend on the order documents arrive in; the first
+  docket of every other document is an alias.
 
 **A duty case and the ITC's record of its investigation** (since 2026-12-13). One USITC record covers every
 country's case of an investigation, and they do not all end alike (silicon metal: orders on Angola and Laos in
@@ -545,7 +552,10 @@ House and FR titles worded differently (one import ban counted twice), and USTR'
   also put a notice in the Federal Register (it did for the 2025 IEEPA duties); otherwise `text`.
 - **HS codes and countries are what the texts name.** HS codes are read as [goods](#goods) say: a list the
   text calls exempt or removed is not goods. An exemption list that does not say so stays covered. Countries come
-  from the title, else from the countries the text keeps returning to after "articles of".
+  from the title, else from the countries the text keeps returning to after "articles of"; a USTR notice of an
+  investigation of many economies gives the list its text announces ("the economies subject to these
+  investigations are: ..."), and an export-control rule the destinations its summary names
+  ([below](#the-countries-the-rules-read-checked-2026-12-13)).
 - **Rates are every rate a measure's own documents set, not its current rate.** An earlier action's rate that a
   recital repeats is listed (steel shows 10%, the rate on aluminum derivatives). A rate set only in an annex file
   or in a document shared with other measures is missing (steel shows 50% because a recital repeats Turkey's rate
@@ -861,3 +871,55 @@ titled "Modifying Duties ..." that ended it two weeks earlier. A suspended actio
 there is no suspended status. What the replay, the base rates and the report links do on this build is in the
 evaluation document, section 7.
 
+### The countries the rules read, checked 2026-12-13
+
+A measure meets a user's lane only if it names the lane's country or applies to every partner
+(`user_measures.lane_match`), so a measure with no country is shown to nobody. The blind reading of the stored
+links (`src/api-service/tests/eval/links/README.md`) found one such story, and a count found more
+([KNOWN_ISSUES.md](../../docs/official-verification/KNOWN_ISSUES.md), issue 3). Four rules changed:
+
+| | Before | Now |
+|---|---|---|
+| 1 | A USTR notice with no country in its title took the first three countries of its summary | A notice that announces its list ("the economies subject to these investigations are: ...", in the summary, the text or a numbered annex) gives the whole list when it names at least four (`documents.economies_listed`); else as before |
+| 2 | An export-control rule of BIS gave a country only from its title | Also the destinations its summary names, leaving out a sentence that only corrects or revises existing entries (`documents.destinations`). Never for a Section 232 notice of BIS, which applies to every partner |
+| 3 | Commerce case numbers of Trinidad and Tobago (274) and Qatar (518) unknown; "T[uuml]rkiye", as the Federal Register's plain text prints it, not read | Read (`countries.py`) |
+| 4 | A Section 301 determination under its own docket was a measure of its own | It joins the investigation it cites ([above](#the-rules-1)) |
+
+**Checked** on the record of 2026-12-13 built again (same raw files, same time, no pull and no model call:
+`data/official_staging/countries/`), against the build with the rules of the section above.
+
+- **Measures**, 357 to 356: the measure of the 14 determinations is now part of the investigation of excess
+  capacity (`s301-ustr-2026-0067`: 16 economies, 17 documents, comments close 2027-01-05), its id an alias. 19
+  measures differ: the forced-labor action (`s301-ustr-2026-0265`, 10% and 12.5% since 2026-07-24) names its 60
+  economies, where it named none; 14 export-control measures name their destinations; three melamine cases get
+  their country. 21 documents' countries differ.
+- **A measure no lane can meet** (`scripts/countries_check.py`: no country, and not every partner):
+
+  | | Served record | Rules of the section above | Now |
+  |---|---|---|---|
+  | Measures no lane can meet | 33 | 32 | 14 |
+  | ... of them in force | 29 | 29 | 11 |
+  | Countries the rules and a model's reading both give | 28 | 28 | 143 |
+  | ... only the rules | 5 | 4 | 6 |
+  | ... only the model | 172 | 172 | 56 |
+
+  The model's reading is the check, never an input (reading-v4's subject countries: precision 0.96, recall 1.00 on
+  80 labelled documents). The 14 left are 11 export-control rules whose summaries name no destination and three
+  other measures.
+- **The labelled documents** (`scripts/reading_score.py`, the 120 development documents; the 80 test documents
+  were not used): the rules' subject countries go from 110 right, 3 extra and 282 missed to 138 right, 3 extra and
+  254 missed (precision 0.97 to 0.98, recall 0.28 to 0.35). Every other field is unchanged. Most of what is still
+  missed sits in four documents whose lists the rules do not read (the forced-labor action's own notice and its
+  White House twin, the reciprocal order's annex, a CBP message).
+- **Point in time**: built as of 2026-03-14, both investigations stand under their releases' ids with 16 and 60
+  economies; as of 2026-11-27 and 2026-12-02 the investigation keeps one id while its documents go from 3 to 17.
+- **Unchanged**: each duty case against its own order (162 of 162) and the two public trackers
+  (`scripts/orders_check.py`, `scripts/outside_check.py`).
+- **Report links** move, since the linker reads a measure's countries: 304 go and 1,064 come over the 16
+  backfilled weeks. A stratified sample of 158 of the 1,134 reports was labelled blind and scored once by a rule
+  fixed before: more links get better than worse and precision on those reports rises (0.15 to 0.33; recall 0.19
+  to 0.72), but about half of the new links are wrong and one kind of right link is lost. The account is in
+  `src/api-service/tests/eval/links/README.md`, last section.
+
+**Still open.** One measure for an investigation of 16 or 60 economies cannot say which economy's action is in
+force or ended; a country on a long list is weak evidence for the linker, which weighs it as any other.

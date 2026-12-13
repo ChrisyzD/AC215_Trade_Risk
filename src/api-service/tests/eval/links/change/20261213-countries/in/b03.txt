@@ -1,0 +1,191 @@
+=== STORYLINE chg-20260808164500-667 (1 reports, 2026-08-08 to 2026-08-08; last report 2026-08-08 16:45 UTC)
+[20260808164500-667] 2026-08-08 16:45 | thenextweb.com | Armenia just opened the region's biggest AI factory. It exists because Washington signed a licence.
+    url: https://thenextweb.com/news/firebird-armenia-ai-factory-export-licence-compute-diplomacy
+    summary: Firebird opened an AI data centre in Armenia following US approval of export licences for advanced NVIDIA GPUs.
+    model's reading: by US; on AM; kind export_barrier; stage in_force; goods advanced NVIDIA hardware; HS 8471, 8542; date 2025-11
+
+=== STORYLINE chg-20260716163000-538 (1 reports, 2026-07-16 to 2026-07-16; last report 2026-07-16 16:30 UTC)
+[20260716163000-538] 2026-07-16 16:30 | winnipegfreepress.com | Trump administration races the clock to rebuild US tariff wall knocked down by Supreme Court – Winnipeg Free Press
+    url: https://www.winnipegfreepress.com/business/2026/07/16/trump-administration-races-the-clock-to-rebuild-us-tariff-wall-knocked-down-by-supreme-court
+    summary: The US plans to replace temporary Section 122 tariffs with Section 301 tariffs of 10% to 12.5% across 60 trading partners.
+    model's reading: by US; on ALL; kind import_barrier; stage proposal; measure Section 301 forced labor tariffs
+
+=== STORYLINE chg-20260603121500-116 (1 reports, 2026-06-03 to 2026-06-03; last report 2026-06-03 12:15 UTC)
+[20260603121500-116] 2026-06-03 12:15 | eveningnews24.co.uk | Trump plans tariffs on 60 countries including UK over 'forced labour'
+    url: https://www.eveningnews24.co.uk/news/national/26162669.trump-plans-tariffs-60-countries-including-uk-forced-labour/
+    summary: The US has proposed new tariffs of between 10% and 12.5% on 60 countries over forced labour concerns.
+    model's reading: by US; on GB, EU, CA, JP, NO, TW; kind import_barrier; stage proposal
+
+=== STORYLINE chg-20260804024500-386 (1 reports, 2026-08-04 to 2026-08-04; last report 2026-08-04 02:45 UTC)
+[20260804024500-386] 2026-08-04 02:45 | thefiscaltimes.com | Trump Admin Announces New Double-Digit Tariffs on 60 Countries
+    url: https://www.thefiscaltimes.com/2026/07/23/Trump-Admin-Announces-New-Double-Digit-Tariffs-60-Countries
+    summary: The US announced new Section 301 tariffs of 10% to 12.5% on 60 major trading partners effective Friday.
+    model's reading: by US; on ALL; kind import_barrier; stage passed; date 2026-08-07; measure Section 301 tariffs
+
+=== STORYLINE chg-20260729071500-46 (1 reports, 2026-07-29 to 2026-07-29; last report 2026-07-29 07:15 UTC)
+[20260729071500-46] 2026-07-29 07:15 | iheart.com | FCC Bans Chinese Humanoid Robots Over Security Concerns
+    url: https://whyn.iheart.com/content/2026-07-29-fcc-bans-chinese-humanoid-robots-over-security-concerns/
+    summary: The US FCC announced an import ban on Chinese humanoid robots, quadruped devices, and connected power inverters citing security concerns.
+    model's reading: by US; on CN; kind import_barrier; stage passed; goods humanoid robots, quadruped devices, connected power inverters; HS 8479, 8504
+
+=== STORYLINE chg-20260626074500-43 (1 reports, 2026-06-26 to 2026-06-26; last report 2026-06-26 07:45 UTC)
+[20260626074500-43] 2026-06-26 07:45 | mondaq.com | Section 301'ing The World (Or 99.4% Of It) - Export Controls & Trade & Investment Sanctions
+    url: https://www.mondaq.com:443/unitedstates/export-controls-trade-investment-sanctions/1807724/section-301ing-the-world-or-994-of-it
+    summary: USTR announced affirmative Section 301 forced labor determinations across 60 economies, proposing 10% to 12.5% additional tariffs on imports.
+    model's reading: by US; on ALL; kind import_barrier; stage proposal; measure Section 301 forced labor tariffs
+
+=== STORYLINE chg-20260725093000-210 (1 reports, 2026-07-25 to 2026-07-25; last report 2026-07-25 09:30 UTC)
+[20260725093000-210] 2026-07-25 09:30 | wdiy.org | Trump is hellbent on tariffs. Here are 5 implications
+    url: https://www.wdiy.org/npr-news/2026-07-25/trump-is-hellbent-on-tariffs-here-are-5-implications
+    summary: The US implemented new tariffs ranging from 10% to 12.5% covering dozens of countries, replacing a previous temporary 10% tariff.
+    model's reading: by US; on ALL; kind import_barrier; stage in_force; date 2026-07-24
+
+=== STORYLINE chg-20260723231500-231 (1 reports, 2026-07-23 to 2026-07-23; last report 2026-07-23 23:15 UTC)
+[20260723231500-231] 2026-07-23 23:15 | halfwheel.com | Section 301 Tariffs: Dominican Republic & Nicaragua Increasing to 12.5 Percent
+    url: https://halfwheel.com/section-301-tariffs-dominican-republic-nicaragua-increasing-to-12-5-percent/475290/
+    summary: US Section 301 tariffs on Dominican Republic and Nicaragua are reportedly increasing to 12.5 percent.
+    model's reading: by US; on DO, NI; kind import_barrier; stage passed; measure Section 301 Tariffs
+
+=== STORYLINE chg-20260721081500-240 (1 reports, 2026-07-21 to 2026-07-21; last report 2026-07-21 08:15 UTC)
+[20260721081500-240] 2026-07-21 08:15 | globaltimes.cn | Reported US push to ban Chinese AI models reflects anxiety over eroding tech hegemony, risks backfiring: Chinese experts
+    url: https://www.globaltimes.cn/page/202607/1366456.shtml
+    summary: The US administration is reportedly considering measures, including procurement bans and Entity List additions, targeting Chinese open-source AI models.
+    model's reading: by US; on CN; kind import_barrier; stage rumor; goods Chinese open-source artificial intelligence models
+
+=== STORYLINE chg-20260722014500-602 (1 reports, 2026-07-22 to 2026-07-22; last report 2026-07-22 01:45 UTC)
+[20260722014500-602] 2026-07-22 01:45 | yahoo.com | South Korea minister heads to US as Section 301 tariff decision looms
+    url: https://www.yahoo.com/news/politics/articles/south-korea-minister-heads-us-010815039.html
+    summary: South Korea's Industry Minister visits Washington to discuss trade cooperation ahead of a US Section 301 tariff decision.
+    model's reading: by US; on KR; kind import_barrier; stage proposal; measure Section 301
+
+=== STORYLINE chg-20260606081500-370 (1 reports, 2026-06-06 to 2026-06-06; last report 2026-06-06 08:15 UTC)
+[20260606081500-370] 2026-06-06 08:15 | vietnamnews.vn | Exporters urged to enhance traceability in response to proposed US tariffs
+    url: https://vietnamnews.vn/economy/1782818/exporters-urged-to-enhance-traceability-in-response-to-proposed-us-tariffs.html
+    summary: The US proposed Section 301 tariffs of 10% to 12.5% on imports from 60 economies over forced labor enforcement concerns.
+    model's reading: by US; on VN, CA, EC, EU, ID, MX; kind import_barrier; stage proposal; measure Section 301 forced labour tariffs
+
+=== STORYLINE chg-20260726024500-218 (1 reports, 2026-07-26 to 2026-07-26; last report 2026-07-26 02:45 UTC)
+[20260726024500-218] 2026-07-26 02:45 | hindustantimes.com | India, US working to conclude trade agreement early: Govt
+    url: https://www.hindustantimes.com/india-news/india-us-working-to-conclude-trade-agreement-early-govt-101785028195148.html
+    summary: The US imposed an additional 10% Section 301 tariff on Indian goods, while exempting pharma, smartphones, and items under Section 232.
+    model's reading: by US; on IN; kind import_barrier; stage in_force; goods imports from India excluding pharma, smartphones, steel; date 2026-07-24; measure Section 301 tariffs
+
+=== STORYLINE chg-20260729111500-854 (1 reports, 2026-07-29 to 2026-07-29; last report 2026-07-29 11:15 UTC)
+[20260729111500-854] 2026-07-29 11:15 | news.az | US bans Chinese humanoid robots over security concerns
+    url: https://news.az/news/us-bans-chinese-humanoid-robots-over-security-concerns
+    summary: The US FCC banned humanoid robots, connected power inverters, and data center equipment from China over national security risks.
+    model's reading: by US; on CN; kind import_barrier; stage passed; goods humanoid robots, connected power inverters, data center equipment; HS 8428, 8479, 8504
+
+=== STORYLINE chg-20260828190000-313 (1 reports, 2026-08-28 to 2026-08-28; last report 2026-08-28 19:00 UTC)
+[20260828190000-313] 2026-08-28 19:00 | tomshardware.com | New US export controls reportedly target Chinese access to remote AI servers — Trump admin's cut-down AI diffusion rule could be shared with industry as soon as September
+    url: https://www.tomshardware.com/tech-industry/policy/new-us-export-controls-reportedly-target-chinese-access-to-remote-ai-servers-trump-admins-cut-down-ai-diffusion-rule-could-be-shared-with-industry-as-soon-as-september
+    summary: The US is considering new export controls to restrict Chinese remote access to advanced AI compute servers in countries like Thailand and Singapore.
+    model's reading: by US; on CN, TH, SG; kind export_barrier; stage rumor; goods remote AI servers advanced AI compute; HS 8471; measure AI diffusion rule
+
+=== STORYLINE chg-20260730071500-150 (1 reports, 2026-07-30 to 2026-07-30; last report 2026-07-30 07:15 UTC)
+[20260730071500-150] 2026-07-30 07:15 | vanguardngr.com | Nigeria's export under threat over US 12.5% tariff, SEREC warns
+    url: https://www.vanguardngr.com/2026/07/nigerias-export-under-threat-over-us-12-5-tariff-serec-warns/
+    summary: SEREC warns that Nigerian exports are under threat from a 12.5% tariff proposed or enacted by the United States.
+    model's reading: by US; on NG; kind import_barrier; stage rumor
+
+=== STORYLINE chg-20260705050000-401 (1 reports, 2026-07-05 to 2026-07-05; last report 2026-07-05 05:00 UTC)
+[20260705050000-401] 2026-07-05 05:00 | thestar.com.my | FMM urges US to consider fairness in proposed Section 301 tariffs on Malaysian goods
+    url: https://www.thestar.com.my/news/nation/2026/07/05/fmm-urges-us-to-consider-fairness-in-proposed-section-301-tariffs-on-malaysian-goods
+    summary: The Federation of Malaysian Manufacturers urged the US to ensure fairness regarding proposed Section 301 tariffs on goods tied to forced labour concerns.
+    model's reading: by US; on MY; kind import_barrier; stage proposal; goods electrical and electronics products, semiconductors and related; HS 85; measure Section 301 tariff action
+
+=== STORYLINE chg-20260630073000-781 (1 reports, 2026-06-30 to 2026-06-30; last report 2026-06-30 07:30 UTC)
+[20260630073000-781] 2026-06-30 07:30 | swissinfo.ch | No breakthrough in Swiss-US trade dispute
+    url: https://www.swissinfo.ch/eng/trade-policy/no-breakthrough-in-the-trade-dispute-negotiations-with-the-us-are-ongoing/91671563
+    summary: Talks between Switzerland and the US yielded no breakthrough, as the US threatens additional tariffs of up to 12.5% under Section 301.
+    model's reading: by US; on CH; kind import_barrier; stage rumor; measure Section 301
+
+=== STORYLINE chg-20260731174500-764 (1 reports, 2026-07-31 to 2026-07-31; last report 2026-07-31 17:45 UTC)
+[20260731174500-764] 2026-07-31 17:45 | reason.com | A small spice company is leading the latest challenge to Trump's tariffs
+    url: https://reason.com/2026/07/31/meet-the-spice-entrepreneur-challenging-trumps-newest-tariffs/
+    summary: A spice importer is suing the Trump administration over newly announced US tariffs ranging from 10% to 12.5% targeting imported goods.
+    model's reading: by US; on ALL; kind import_barrier; stage passed; measure forced labor tariffs
+
+=== STORYLINE chg-20260822171500-239 (1 reports, 2026-08-22 to 2026-08-22; last report 2026-08-22 17:15 UTC)
+[20260822171500-239] 2026-08-22 17:15 | yahoo.com | 8 Experts Weigh In On The FCC Foreign Robot Ban: Good Or Bad?
+    url: https://finance.yahoo.com/technology/ai/articles/8-experts-weigh-fcc-foreign-164751607.html
+    summary: The US FCC added advanced robotic devices to its Covered List, banning new equipment authorizations for foreign-made robots.
+    model's reading: by US; on ALL; kind import_barrier; stage in_force; goods advanced robotic devices; HS 8479; date 2026-07-28; measure FCC Covered List addition
+
+=== STORYLINE chg-20260601160000-1150 (1 reports, 2026-06-01 to 2026-06-01; last report 2026-06-01 16:00 UTC)
+[20260601160000-1150] 2026-06-01 16:00 | thehindubusinessline.com | India-US trade deal: New Delhi digs its heels on having competitive advantage
+    url: https://www.thehindubusinessline.com/economy/india-us-trade-deal-new-delhi-digs-its-heels-on-having-competitive-advantage/article71049288.ece
+    summary: India and the US continue trade deal negotiations, with India seeking competitive tariff advantages and exemption from Section 301 penalties.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure India-US bilateral trade deal
+
+=== STORYLINE chg-20260603093000-653 (1 reports, 2026-06-03 to 2026-06-03; last report 2026-06-03 09:30 UTC)
+[20260603093000-653] 2026-06-03 09:30 | indiatimes.com | US envoy Sergio Gor to meet Piyush Goyal on trade deal Thursday
+    url: https://economictimes.indiatimes.com/news/economy/foreign-trade/india-us-trade-deal-envoy-sergio-gor-to-meet-piyush-goyal-over-final-negotiations-on-thursday/articleshow/131480214.cms
+    summary: US and Indian officials are finalizing a bilateral trade agreement aimed at expanding market access and addressing Section 301 concerns.
+    model's reading: by US, IN; on US, IN; kind trade_agreement; stage proposal; measure India-US bilateral trade agreement
+
+=== STORYLINE chg-20260604173000-1655 (1 reports, 2026-06-04 to 2026-06-04; last report 2026-06-04 17:30 UTC)
+[20260604173000-1655] 2026-06-04 17:30 | livemint.com | India, US reaffirm commitment to trade deal as talks advance
+    url: https://www.livemint.com/news/india/india-us-reaffirm-commitment-to-trade-deal-as-talks-advance-ustr-bta-economies-11780588024144.html
+    summary: India and the US advanced bilateral trade agreement talks amid a US proposal for Section 301 tariffs on forced-labour grounds.
+    model's reading: by IN, US; on IN, US; kind trade_agreement; stage proposal; measure India-US Bilateral Trade Agreement
+
+=== STORYLINE chg-20260616111500-139 (1 reports, 2026-06-16 to 2026-06-16; last report 2026-06-16 11:15 UTC)
+[20260616111500-139] 2026-06-16 11:15 | jdsupra.com | USTR Proposes New Section 301 Tariffs for Forced Labor Enforcement | Dickinson Wright
+    url: https://www.jdsupra.com:443/legalnews/ustr-proposes-new-section-301-tariffs-4882482/
+    summary: USTR proposed new Section 301 tariffs across imports from 60 trading partners citing inadequate forced labor enforcement.
+    model's reading: by US; on CN, HK, JP, KR, TW, VN; kind import_barrier; stage proposal; measure Section 301 tariffs
+
+=== STORYLINE chg-20260603211500-1407 (1 reports, 2026-06-03 to 2026-06-03; last report 2026-06-03 21:15 UTC)
+[20260603211500-1407] 2026-06-03 21:15 | scmp.com | China, EU slam proposed US tariffs, reject forced labour allegations
+    url: https://www.scmp.com/news/china/diplomacy/article/3355882/china-eu-slam-proposed-us-tariffs-reject-forced-labour-allegations
+    summary: China and the EU criticized proposed US tariffs linked to forced labor allegations.
+    model's reading: by US; on CN, EU; kind import_barrier; stage proposal
+
+=== STORYLINE chg-20260723104500-232 (1 reports, 2026-07-23 to 2026-07-23; last report 2026-07-23 10:45 UTC)
+[20260723104500-232] 2026-07-23 10:45 | elpais.com | Trump set to escalate trade war with new tariffs on dozens of countries
+    url: https://english.elpais.com/usa/2026-07-23/trump-set-to-escalate-trade-war-with-new-tariffs-on-dozens-of-countries.html
+    summary: The US is preparing a new round of country-specific tariffs targeting around 60 nations under Section 301.
+    model's reading: by US; on CN, MX, GB, EU, IN, JP; kind import_barrier; stage proposal; measure Section 301 tariffs
+
+=== STORYLINE chg-20260618091500-709 (1 reports, 2026-06-18 to 2026-06-18; last report 2026-06-18 09:15 UTC)
+[20260618091500-709] 2026-06-18 09:15 | mondaq.com | USTR Section 301 Investigations And The Evolving U.S. Tariff Regime – From The Perspective Of Japanese Businesses
+    url: https://www.mondaq.com:443/unitedstates/export-controls-trade-investment-sanctions/1803458/ustr-section-301-investigations-and-the-evolving-us-tariff-regime-from-the-perspective-of-japanese-businesses
+    summary: USTR proposed Section 301 tariffs, including a 12.5% rate on Japan, following an investigation covering 60 economies.
+    model's reading: by US; on JP; kind import_barrier; stage proposal; measure Section 301 forced-labor tariffs
+
+=== STORYLINE chg-20260804070000-351 (1 reports, 2026-08-04 to 2026-08-04; last report 2026-08-04 07:00 UTC)
+[20260804070000-351] 2026-08-04 07:00 | electropages.com | US Bans Chinese Humanoid Robots Over National Security Concerns
+    url: https://www.electropages.com/blog/2026/08/us-bans-foreign-humanoid-robots-china
+    summary: The US FCC announced restrictions on importing foreign-made humanoid and quadruped robots as well as power inverters, primarily targeting China.
+    model's reading: by US; on CN; kind import_barrier; stage passed; goods humanoid robots, quadruped robots, and power inverters; HS 8479
+
+=== STORYLINE chg-20260724160000-218 (1 reports, 2026-07-24 to 2026-07-24; last report 2026-07-24 16:00 UTC)
+[20260724160000-218] 2026-07-24 16:00 | moneycontrol.com | US tariff puts Indian textile exporters at disadvantage, industry body says
+    url: https://www.moneycontrol.com/news/trade/india-us/us-tariff-puts-indian-textile-exporters-at-disadvantage-industry-body-says-13983130.html
+    summary: The US imposed tariffs of 10% to 12.5% under Section 301 on goods from India and dozens of other trading partners.
+    model's reading: by US; on IN; kind import_barrier; stage in_force; goods manufactured exports including textile and apparel; HS 61, 62, 63; date 2026-07-24; measure Section 301 tariffs
+
+=== STORYLINE chg-20260723224500-334 (1 reports, 2026-07-23 to 2026-07-23; last report 2026-07-23 22:45 UTC)
+[20260723224500-334] 2026-07-23 22:45 | dailymail.com | Trump to slap UK with new 10% tariff on Friday
+    url: https://www.dailymail.com/news/article-16001253/Trump-slap-UK-new-10-tariff-Friday.html
+    summary: The US is implementing new tariffs between 10% and 12.5% on 60 trading partners, including the UK, EU, and China.
+    model's reading: by US; on GB, EU, CA, CN, JP, IN; kind import_barrier; stage in_force; date 2026-07-23
+
+=== STORYLINE chg-20260604033000-763 (1 reports, 2026-06-04 to 2026-06-04; last report 2026-06-04 03:30 UTC)
+[20260604033000-763] 2026-06-04 03:30 | miragenews.com | Australia Hit with 12.5% US Tariff Over Anti-Slavery Claims
+    url: https://www.miragenews.com/australia-hit-with-12-5-us-tariff-over-anti-1686266/
+    summary: The US proposed tariffs of up to 12.5% on imports from 60 countries, including Australia, over alleged failure to restrict forced-labour imports.
+    model's reading: by US; on AU, CN, NZ, GB, CA, EU; kind import_barrier; stage proposal; measure Section 307 forced labour tariffs
+
+=== STORYLINE chg-20260727211500-1243 (1 reports, 2026-07-27 to 2026-07-27; last report 2026-07-27 21:15 UTC)
+[20260727211500-1243] 2026-07-27 21:15 | techrepublic.com | US Threatens Sanctions Over Alleged Chinese AI Model Distillation
+    url: https://www.techrepublic.com/article/news-us-threatens-sanctions-chinese-ai-model-distillation-apac/
+    summary: The US has threatened sanctions and export restrictions against Chinese AI developers over model distillation, while tightening export controls on frontier AI models.
+    model's reading: by US; on CN; kind export_barrier; stage rumor; goods frontier AI models and advanced chips; HS 8542
+
+=== STORYLINE chg-20260729224500-463 (1 reports, 2026-07-29 to 2026-07-29; last report 2026-07-29 22:45 UTC)
+[20260729224500-463] 2026-07-29 22:45 | arstechnica.com | Who wins and who loses after US bans foreign robots?
+    url: https://arstechnica.com/ai/2026/07/who-wins-and-who-loses-after-us-bans-foreign-robots/
+    summary: The US FCC added foreign-produced advanced robotic devices to its Covered List, banning imports of foreign-made mobile and humanoid robots.
+    model's reading: by US; on ALL; kind import_barrier; stage passed; goods foreign-produced advanced robotic devices; HS 8479, 8509; date 2026-07-28; measure FCC Covered List addition

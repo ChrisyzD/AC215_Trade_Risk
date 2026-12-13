@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { standing } from "../src/components/Official";
+import { standing, where } from "../src/components/Official";
 import type { OfficialMeasure } from "../src/types";
 import ones from "./fixtures/official-measures-2026-12-10.json";
 import { NO_DATES, renderAt, stubApi } from "./helpers";
@@ -182,6 +182,15 @@ describe("a measure's official dates and what a model read, on Explore", () => {
     expect([...values.querySelectorAll("details.mv > summary")].map((s) => s.textContent)).toEqual(["Malaysia", "Singapore", "Thailand"]);
     // a measure with no value a model read has no such heading
     expect(screen.getByRole("article", { name: /Canadian/ })).not.toHaveTextContent("Read by a model");
+  });
+});
+
+describe("where", () => {
+  it("names the countries, and cuts a long list to its first names and a count", () => {
+    expect(where(measure({}))).toBe("All trading partners");
+    expect(where(measure({ all_partners: false, countries: ["CA", "MX"] }))).toBe("Canada, Mexico");
+    expect(where(measure({ all_partners: false, countries: [] }))).toBe("Countries not stated");
+    expect(where(measure({ all_partners: false, countries: ["DZ", "AO", "AR", "AU", "BD", "BR", "KH", "CA"] }))).toBe("Algeria, Angola, Argentina, Australia, Bangladesh, Brazil and 2 more");
   });
 });
 

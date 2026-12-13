@@ -395,3 +395,63 @@ section 7 of the evaluation document:
 - There is no suspended status: the maritime action reads as decided with no start date.
 - The ferrosilicon cases on Russia have their orders of November 2024 only from the ITC's record.
 
+## 3. Measures that name no country, so no user is shown them (found 2026-12-13)
+
+**Status.** Fixed in the rules on 2026-12-13 (branch `feat/stored-links`) and measured on the record built again
+with them (`data/official_staging/countries/`, same raw files, same time). Whether it is served is in the status
+line of [docs/evaluation/README.md](../evaluation/README.md).
+
+### What was wrong
+
+A measure meets a user's lane only if it names the lane's country or applies to every trading partner. The record
+of 2026-12-13 held 33 measures with neither, 29 of them in force, so "Your measures" and the alerts showed them to
+nobody, and the linker's shortlist offered them for no report that names a country:
+
+| | Error | Measures |
+|---|---|---|
+| 1 | A USTR notice with no country in its title took the first three countries of its summary, or none when the summary names none | The Section 301 forced-labor action, 10% and 12.5% on all products of 60 economies since 2026-07-24: no country. The investigation of structural excess capacity, 16 economies: China, the EU and Singapore only |
+| 2 | An export-control rule gave a country only from its title | 25 of 31 export-control measures: no country |
+| 3 | Two Commerce country codes were missing | Three melamine cases (Trinidad and Tobago, Qatar) |
+| 4 | A Section 301 determination under its own docket was a measure of its own, named by whichever docket the grouping met first | The 14 determinations of 25 November 2026: one measure under Malaysia's title and Cambodia's docket number, apart from the investigation they conclude |
+
+Found through the blind reading of the stored links: the three reports the labellers linked and the job did not
+were all about the excess-capacity investigations of India and Mexico, which the record did not offer as
+candidates (`src/api-service/tests/eval/links/README.md`).
+
+### How it was checked
+
+The rules and their numbers are in the [registry README](../../src/measure-registry/README.md) ("The countries
+the rules read, checked 2026-12-13"); each has a test that fails on the rule before it.
+
+- Measures no lane can meet (`scripts/countries_check.py`): 33 on the served record, 14 with the rules. Countries
+  that the rules and a model's reading both give: 28, then 143; given by the model only: 172, then 56.
+- The rules' subject countries on the 120 labelled development documents: recall 0.28 to 0.35 at precision 0.97
+  to 0.98.
+- Eight example users, record only: laptops from Japan, Korea and Taiwan are shown 3 measures instead of 1;
+  garments from Bangladesh, Vietnam and India 3 instead of 1; chips sold to China and the UAE 15 instead of 4;
+  machine tools sold to Turkey and Singapore 9 instead of 2; melamine from Qatar and Trinidad and Tobago 5 instead
+  of 1.
+- Each duty case against its own order, and the two public trackers: unchanged.
+
+### What it affects
+
+- **The measures page and the alerts**: more measures for the users above, and a long list of countries on two of
+  them (the page shows the reader's own countries first and counts the rest).
+- **Report links by the rules**: 304 go and 1,064 come on the 16 backfilled weeks. Labelled blind on a sample and
+  scored once by a rule fixed before, the change is kept: precision on the changed reports 0.15 to 0.33, recall
+  0.19 to 0.72. About half of the new links are wrong (a ban on any Chinese goods links to the forced-labor action
+  on China plus the words of its title), and a report on the forced-labor duties as a whole, naming no country,
+  no longer links.
+- **The stored links of the LLM linker**: its shortlist reads the same countries. On the live reports of 7 to 13
+  December, reports with a candidate go from 781 to 925 of 985, so about 144 more calls for a week of news, and
+  most reports already answered are asked once more, since their shortlist gains a candidate (about USD 6, inside
+  the job's USD 3 a day).
+- **Base rates**: Q2 is unchanged in kind (one measure fewer); Q1 and Q3 rest on rule links and move with them.
+
+### What is left
+
+- 14 measures still name no country: 11 export-control rules whose summaries name no destination, and three
+  others.
+- One measure for an investigation of 16 or 60 economies cannot say which economy's action is in force or ended.
+- The linker weighs a country on a list of 60 as it weighs the one country of a duty case. That is the linker's
+  rule, not the record's, and a change to it needs new labels.
