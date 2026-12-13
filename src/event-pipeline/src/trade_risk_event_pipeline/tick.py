@@ -14,6 +14,7 @@ content-keyed answer cache, so a tick that fails anywhere is simply run again: f
 cost nothing. The previous grouping keeps serving until a new one is published.
 """
 
+import contextlib
 import gzip
 import json
 import time
@@ -270,7 +271,9 @@ def tick(cfg: Settings, runner, now: datetime | None = None, *, plan: bool = Fal
 
     if (cfg.state_dir / "PAUSE").exists():
         return end("skipped", "paused", detail="pipeline/events/PAUSE exists")
-    with ticklog.lock(cfg.state_dir / "tick.lock") as got:
+    # a plan writes nothing, not even the lock file: on the VM the data folder is the live path's
+    held = contextlib.nullcontext(True) if plan else ticklog.lock(cfg.state_dir / "tick.lock")
+    with held as got:
         if not got:
             return end("skipped", "locked", detail="another tick is running")
         stale = runner.cleanup_stale() if not plan and hasattr(runner, "cleanup_stale") else []

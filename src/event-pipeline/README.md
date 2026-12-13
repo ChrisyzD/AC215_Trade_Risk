@@ -51,7 +51,7 @@ deliberate one-off: `event-pipeline backfill --first D --last D --live --cap USD
 ## Commands
 
 ```
-event-pipeline plan                         what a tick would run now; nothing runs or is logged
+event-pipeline plan                         what a tick would run now; nothing runs or is written (not even the lock)
 event-pipeline tick [--cadence-min 15] [--live] [--force]
 event-pipeline status                       watermark, last ticks, lock, pause
 event-pipeline pause | resume

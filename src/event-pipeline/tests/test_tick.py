@@ -313,9 +313,18 @@ def test_a_pause_file_stops_ticks(cfg, world, runner):
 
 def test_plan_shows_the_commands_and_changes_nothing(cfg, world, runner):
     world.live()
+    before = sorted(p.relative_to(cfg.data_dir) for p in cfg.data_dir.rglob("*"))
     r = go(cfg, world, runner, plan=True)
     assert r["status"] == "planned" and r["plan"]["extract"][0]["args"][:2] == ["day", DAY]
-    assert runner.calls == [] and not log_path(cfg).exists() and not (cfg.state_dir / "START").exists()
+    assert runner.calls == [] and not log_path(cfg).exists() and not cfg.state_dir.exists()
+    assert sorted(p.relative_to(cfg.data_dir) for p in cfg.data_dir.rglob("*")) == before    # not even the lock file
+
+
+def test_a_plan_is_shown_while_a_tick_runs(cfg, world, runner):
+    world.live()
+    with ticklog.lock(cfg.state_dir / "tick.lock") as held:
+        assert held
+        assert go(cfg, world, runner, plan=True)["status"] == "planned"
 
 
 # ---------------------------------------------------------------- spend
