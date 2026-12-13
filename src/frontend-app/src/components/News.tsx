@@ -12,7 +12,7 @@ import { EventArticles, EventStoryline, eventDeck, OtherNews } from "./Events";
 import { Head, Info } from "./Info";
 import { LiveStrip, useLive } from "./Live";
 import { exploreLink, MeasureDetail, measureKey, measureStanding, measureText, measureTone, middle, short, YourMeasures } from "./Measures";
-import { chance, datesText, dueText, firstRated, LandedLine, ModelValues, NextQuestions, nextWord, passedText, q2s, q2Text } from "./record";
+import { chance, datesText, dueText, firstRated, LandedLine, LINKED_HOW, ModelValues, NextQuestions, nextWord, passedText, q2s, q2Text } from "./record";
 import { RouteMap, type MapUpdate } from "./RouteMap";
 import { Count, Hit, KindIcon, Meter, Seal, StageRail, Tally } from "./visual";
 
@@ -736,7 +736,7 @@ function OfficialBlock({ s }: { s: Story }) {
   return (
     <section className="official">
       <Head label="How reports are linked to the record"
-        info="Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Check the documents before you act.">
+        info={`${LINKED_HOW} Check the documents before you act.`}>
         Official record
       </Head>
       {measure(first)}

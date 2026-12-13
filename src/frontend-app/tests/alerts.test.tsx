@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { brought, casesText } from "../src/components/RecordAlerts";
+import { LINKED_HOW } from "../src/components/record";
 import type { AlertMeasure, MatchingProfile, Profile, RecordAlert, RecordAlerts } from "../src/types";
 import user1201 from "./fixtures/official-user-2026-12-01.json";
 import { PROFILE, renderAt, stubApi } from "./helpers";
@@ -121,7 +122,7 @@ describe("Alerts from the official record", () => {
     expect(news).toHaveTextContent("News since4 reports from 3 sources");
     // how the reports were linked is behind the mark beside them
     expect(within(news).getByRole("button", { name: "How reports are linked to a measure" })).toHaveAccessibleDescription(
-      /^Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date\. Check the document before you act\.$/);
+      `${LINKED_HOW} Check the document before you act.`);
     expect(within(news).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Brazil tariffs bite as Section 301 duties begin", "https://example.com/r9"], ["Importers count the cost of the Brazil action", "https://example.com/r8"]]);
 

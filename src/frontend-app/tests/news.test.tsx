@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { LINKED_HOW } from "../src/components/record";
 import { country, fmtRange, named, stamp, topicText } from "../src/format";
 import type { MatchingProfile, Profile } from "../src/types";
 import brief from "./fixtures/brief-2023-09-04.json";
@@ -232,7 +233,7 @@ describe("The news page", () => {
     await userEvent.click(within(a).getByText("Details and reports"));
     expect(within(a).getByRole("group", { name: "Where it stands" })).toHaveTextContent("Where it stands · from the official record");
     const off = within(a).getByRole("heading", { name: "Official record" }).closest("section")!;
-    expect(within(off).getByRole("button", { name: "How reports are linked to the record" })).toHaveAccessibleDescription(/^Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date\. Check the documents before you act\.$/);
+    expect(within(off).getByRole("button", { name: "How reports are linked to the record" })).toHaveAccessibleDescription(`${LINKED_HOW} Check the documents before you act.`);
     expect(a.querySelector(".upd-detail")!.firstElementChild).toBe(off);          // before why, facts and reports
     expect(off).toHaveTextContent("Section 338 (discrimination)");
     expect(off).toHaveTextContent("Decided 8 Sep 2026; starts 29 Sep 2026");

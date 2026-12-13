@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { country, fmt, joinNames, plural, someNames, stamp, topicText } from "../format";
 import type { MeasureCase, MeasureMatch, MeasureStoryline, UserMeasure, UserMeasures } from "../types";
 import { Head, Info } from "./Info";
-import { dueText, dueWord, firstRated, LandedFull, ModelValues, NextQuestions, nextText, nextWord, passedText, passedWord, q2Text } from "./record";
+import { dueText, dueWord, firstRated, LandedFull, LINKED_HOW, ModelValues, NextQuestions, nextText, nextWord, passedText, passedWord, q2Text } from "./record";
 import { Hit, Seal, StageRail } from "./visual";
 
 /* "Your measures" (step 2 of docs/official-verification/PLAN_V2.md): the first page starts from the official US
@@ -293,7 +293,7 @@ export function MeasureDetail({ m, name, card }: { m: UserMeasure; name: Name; c
       </section>
       <section role="group" aria-label="News about it">
         <Head label="How reports are linked to a measure" info={m.storylines.length > 0
-          ? "Linked by rules, on what the reports themselves name: the measure, its legal basis, goods, a rate or a date. Only the reports that are linked are counted and listed. Check the documents before you act." : undefined}>
+          ? `${LINKED_HOW} Only the reports that are linked are counted and listed. Check the documents before you act.` : undefined}>
           News about it
         </Head>
         {m.storylines.length === 0 && <p className="muted">No report we hold is about this measure.</p>}
