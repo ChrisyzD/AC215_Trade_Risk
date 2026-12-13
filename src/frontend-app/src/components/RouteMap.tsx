@@ -105,8 +105,11 @@ const wide = (v: Box): Box => ({ x: v.x - v.w * 0.18, y: v.y - v.h * 0.18, w: v.
 /** The reader's lanes on a map: each as an indicative sea route, the straits and canals it passes, and which of
  *  them the news reports a disruption at. A line is coloured by the firmest update on that lane. Everything on it is
  *  also in the rows and in the lanes table: the map adds where, not what. */
-export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, onLane }: {
+export function RouteMap({ matching: m, updates, news, name, focus, onReset, onOpen, onLane }: {
   matching: MatchingProfile; updates: MapUpdate[]; name: (good: string) => string;
+  /** The reports are still being read, or could not be: the lanes are drawn all the same (they are the reader's own
+   *  trade, and need no report), and where the map would say that nothing was found it says this. */
+  news?: "reading" | "failed";
   /** The update the reader picked: the map travels to its lane or its strait. */
   focus?: string | null; onReset?: () => void;
   /** A strait's dot was pressed: show this update, wherever on the page it is. */
@@ -217,16 +220,18 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
   // every name is on the page all the time, so it can travel with the map; one outside the view is hidden (`out`)
   const inView = ([x, y]: P) => x >= v.x + v.w * 0.02 && x <= v.x + v.w * 0.98 && y >= v.y + v.h * 0.04 && y <= v.y + v.h * 0.96;
   type Lane = (typeof drawn)[number];
+  // with no report read, an empty lane is not a finding
+  const unread = news === "reading" ? "the latest reports are still being read" : news === "failed" ? "the latest reports could not be read" : null;
   const way = (d: Lane) => (d.r.overland ? "over the land border" : d.r.passes.length ? `by way of ${joinNames(d.r.passes.map((c) => `the ${CHOKE_NAME[c]}`))}` : "");
   // a lane in a sentence, for a reader who cannot see the map: how many updates stand where, not each of them
   const laneText = (d: Lane) =>
     `${cap(joinNames(d.goods.map(name)))} from ${country(d.origin)} to ${country(d.dest)}${way(d) ? `, ${way(d)}` : ""}: ` +
-    (d.on.length ? `${tally(d.on).map((r) => `${r.n} ${WEIGHT[r.tone]}`).join(", ")}.` : "nothing found in these reports.");
+    (d.on.length ? `${tally(d.on).map((r) => `${r.n} ${WEIGHT[r.tone]}`).join(", ")}.` : unread ? `${unread}.` : "nothing found in these reports.");
   const laneTip = (d: Lane): Tip => ({
     head: `${cap(joinNames(d.goods.map(name)))} · ${cap(country(d.origin))} → ${country(d.dest)}`,
     sub: way(d),
     rows: tally(d.on).map((r) => ({ tone: r.tone, text: `${r.n} ${WEIGHT[r.tone]}` })),
-    note: d.on.length ? (onLane ? "Press the line to open Your lanes." : "") : "Nothing found on this lane in these reports.",
+    note: d.on.length ? (onLane ? "Press the line to open Your lanes." : "") : unread ? `${cap(unread)}.` : "Nothing found on this lane in these reports.",
   });
   // the firmest update at a strait stands for it; the others are counted
   const firmest = (on: MapUpdate[]) => [...on].sort((a, b) => RANK[b.weight] - RANK[a.weight])[0];
@@ -300,11 +305,11 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
           // an update titled by its strait ("Strait of Hormuz: route closed") does not say the name twice
           const what = top ? (top.title.startsWith(`${CHOKE_NAME[c.name]}: `) ? top.title.slice(CHOKE_NAME[c.name].length + 2) : top.title) : "";
           const text = top ? `${CHOKE_NAME[c.name]}. ${top.word}: ${what}${more > 0 ? `, and ${more} more ${plural(more, "update")}` : ""}.`
-            : `${CHOKE_NAME[c.name]}: on your route; no disruption found in these reports.`;
+            : `${CHOKE_NAME[c.name]}: on your route; ${unread ?? "no disruption found in these reports"}.`;
           const tipOf: Tip = top
             ? { head: CHOKE_NAME[c.name], rows: [{ tone: top.weight, text: `${top.word}: ${what}` }],
               note: `Press the dot to open this update.${more > 0 ? ` ${more} more here.` : ""}` }
-            : { head: CHOKE_NAME[c.name], rows: [], note: "On your route. No disruption found in these reports." };
+            : { head: CHOKE_NAME[c.name], rows: [], note: `On your route. ${unread ? cap(unread) : "No disruption found in these reports"}.` };
           const show = () => {
             at.current = { x: (c.p[0] - v.x) / v.w, y: (c.p[1] - v.y) / v.h };
             setTip(tipOf);
@@ -342,7 +347,7 @@ export function RouteMap({ matching: m, updates, name, focus, onReset, onOpen, o
           <span className="ip routemap-key">
             {has("act") && <span><i className="k-line act" />in effect or under way</span>}
             {has("watch") && <span><i className="k-line watch" />decided, proposed or in talks</span>}
-            {has("none") && <span><i className="k-line none" />nothing confirmed for your goods</span>}
+            {has("none") && <span><i className="k-line none" />{unread ?? "nothing confirmed for your goods"}</span>}
             {chokes.length > 0 && <span><i className="k-dot" />strait or canal on a route</span>}
             {chokes.some((c) => c.weight === "act") && <span><i className="k-dot act" />disruption reported there</span>}
           </span>
