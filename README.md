@@ -6,6 +6,10 @@ supporting articles, its official stage when it is linked to a US measure, and w
 
 **Live app: http://8.234.166.203/** (GKE, deployed on every merge to `main`)
 
+**Demo video:** [Trade Risk: trade news checked against the official record](https://youtu.be/RJw6WYluOSI)
+
+<a href="https://youtu.be/RJw6WYluOSI"><img src="https://img.youtube.com/vi/RJw6WYluOSI/maxresdefault.jpg" alt="Demo video of Trade Risk Weekly" width="640"></a>
+
 ## Project Overview
 
 **Problem.** Tariffs, anti-dumping duties, export controls and supply disruptions can change the landed cost of an
