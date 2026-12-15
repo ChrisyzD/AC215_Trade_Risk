@@ -194,8 +194,23 @@ make down           # stop the containers (data/ is kept)
 
 The batch pipeline, the live path, memory needs and credentials are described in
 [docs/operations.md](docs/operations.md).
-To deploy to GCP, see [src/deployment/k8s](src/deployment/k8s/README.md) (the app on GKE) and
-[src/deployment](src/deployment/README.md) (the pipeline VM).
+
+### Deploy to GCP
+
+Merges to `main` deploy the app automatically ([CI/CD](#cicd--cloud-deployment)). Prerequisites, one-time setup,
+deploying by hand and rolling back:
+
+- The app on GKE: [src/deployment/k8s](src/deployment/k8s/README.md#commands)
+- The pipeline VM (live path, official record, forecasts, event pipeline): [src/deployment](src/deployment/README.md)
+- The collector's Cloud Run Job: [src/data-collector](src/data-collector/README.md#cloud-deployment)
+- The layer-2 student API on Cloud Run: [src/model-deploy](src/model-deploy/README.md#deploy-and-redeploy-cloud-run)
+
+## Known Issues & Limitations
+
+Listed with their causes and workarounds in
+[docs/operations.md](docs/operations.md#known-issues-and-limitations); among them the live news's dependence on the
+pipeline VM, plain HTTP and no autoscaling on the cluster, per-replica state and budgets, and the event grouping's
+accuracy. What is not yet automated or verified is under Status in [CI/CD & Cloud Deployment](#cicd--cloud-deployment).
 
 ## Repository Structure
 
