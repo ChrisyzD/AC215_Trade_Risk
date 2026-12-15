@@ -210,7 +210,7 @@ deploying by hand and rolling back:
 Listed with their causes and workarounds in
 [docs/operations.md](docs/operations.md#known-issues-and-limitations); among them the live news's dependence on the
 pipeline VM, plain HTTP and no autoscaling on the cluster, per-replica state and budgets, and the event grouping's
-accuracy. What is not yet automated or verified is under Status in [CI/CD & Cloud Deployment](#cicd--cloud-deployment).
+accuracy.
 
 ## Repository Structure
 
