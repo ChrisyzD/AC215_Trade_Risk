@@ -31,6 +31,12 @@ exit
   commit `pyproject.toml` and `uv.lock`.
 - **Rebuild** with `./docker-shell.sh --build` after a change to the `Dockerfile`, or to reset a broken environment.
 - `./docker-shell.sh pytest -q` runs one command instead of opening a shell.
+- **Without Docker**, with uv on the host, the tests run as `make test` runs them (the GCS integration test needs a
+  real bucket, see [GCS access](#gcs-access); CI leaves it skipped):
+
+  ```bash
+  cd src/data-collector && uv run pytest -q --ignore=tests/test_gcs_integration.py
+  ```
 
 The scripts under `dev/` (Jev experiments, embeddings) need the opt-in `research` dependency group, which no image
 installs because it pulls in PyTorch (see `pyproject.toml`).

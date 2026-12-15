@@ -11,8 +11,8 @@ internet ──► Service frontend-app (LoadBalancer, 8.234.166.203:80)
                      └─► Service api-service (ClusterIP :8000)
                            └─► Deployment api-service (FastAPI)
                                  └─► /serving: gs://dulcet-record-511903-t2-serving (read-only Cloud Storage mount)
-                                       ▲ every 2 minutes: live news, official record, forecasts
-                                 pipeline VM (src/deployment/vm: processor-live, official-live, forecast-live)
+                                       ▲ every 2 minutes: live news, official record, forecasts, stored links, event grouping
+                                 pipeline VM (src/deployment/vm: processor-live, official-live, forecast-live, events-tick)
 ```
 
 ## Live data
@@ -47,7 +47,7 @@ bucket the API serves the seed baked into its image.
 
 ```bash
 src/deployment/k8s/k8s.sh cluster   # one time: enable GKE, create the Autopilot cluster, reserve the address
-src/deployment/k8s/k8s.sh serving   # one time: the serving bucket, and the API pods' access to it and to Vertex AI
+src/deployment/k8s/k8s.sh serving   # one time: the serving and verify buckets, and the API pods' access to them and to Vertex AI
 src/deployment/vm/vm.sh publish     # one time: the VM's timer that copies the live data to the bucket
 src/deployment/k8s/k8s.sh build     # build + push api-service and frontend-app tagged with the commit
 src/deployment/k8s/k8s.sh deploy    # apply base/ with those images, wait for both rollouts
@@ -56,6 +56,10 @@ src/deployment/k8s/k8s.sh status    # URL, deployments, services, pods and their
 src/deployment/k8s/k8s.sh logs api-service    # or frontend-app
 src/deployment/k8s/k8s.sh undo      # both deployments back to their previous revision
 TAG=<older sha> src/deployment/k8s/k8s.sh deploy   # or back to a given commit
+src/deployment/k8s/k8s.sh creds     # point kubectl at the cluster (the other commands do this themselves)
+src/deployment/k8s/k8s.sh ip        # the public URL, read from the frontend-app Service
+src/deployment/k8s/k8s.sh revisions # each deployment's current revision, e.g. "api-service=12 frontend-app=9"
+BEFORE="<revisions output>" src/deployment/k8s/k8s.sh undo   # roll back only what changed since (deploy.yml does this)
 ```
 
 Prerequisites: `gcloud` logged in to an account with access to the project, `kubectl` and `gke-gcloud-auth-plugin`
@@ -101,4 +105,4 @@ plus the Cloud Storage FUSE sidecar in each API pod, the regional load balancer 
 from visitors are capped at $1.50 per API pod per day. The cluster fee is covered by GKE's free tier for one
 cluster. To stop paying after the course: `gcloud container clusters delete trade-risk --region=us-east4` and
 `gcloud compute addresses delete trade-risk-gke-web --region=us-east4`; `vm.sh publish off` and
-`gcloud storage rm -r gs://dulcet-record-511903-t2-serving`.
+`gcloud storage rm -r gs://dulcet-record-511903-t2-serving gs://dulcet-record-511903-t2-verify`.

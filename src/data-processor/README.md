@@ -1,11 +1,14 @@
 # Data Processor
 
-The news filter's three layers, one UTC day at a time, on the collector's clean GKG Parquet.
+The news filter's three layers, one UTC day at a time, on the collector's clean GKG Parquet. On the pipeline VM the
+same code also runs live after each 15-minute batch (`processor-live`: `make live` locally,
+`src/deployment/vm/vm.sh live` on the VM); see [Live](#live-after-each-15-minute-batch).
 
 - **Layer 1** keeps the articles worth sending to Jev, with the rule `mine_vocab_x`: recall 96.0% against every
   relevant article, passing 14.7% of a week's articles, on a sealed test week
   ([experiments/layer1/FINAL.md](experiments/layer1/FINAL.md)).
-- **Layer 2** asks Jev about every article layer 1 passes and keeps those scoring at least 0.605 (question set
+- **Layer 2** scores every article layer 1 passes. By default (since 2026-11-28) the Jev student scores it (see
+  "Who scores" below); with `LAYER2_SCORER=jev` Jev does, keeping those scoring at least 0.605 (question set
   `v2_mean`, set to keep 12% of layer 1's pass set): recall 96.2% on three labelled weeks
   ([experiments/layer2/QUESTION_SETS.md](experiments/layer2/QUESTION_SETS.md), step 5).
 - **Layer 3** fetches the full text of every article layer 2 keeps, and Gemini labels it relevant, borderline or none,
@@ -16,7 +19,8 @@ The news filter's three layers, one UTC day at a time, on the collector's clean 
 
 The event steps after layer 3 are separate components: [src/event-extractor](../event-extractor/README.md),
 [src/event-clustering](../event-clustering/README.md) and [src/event-clustering-model](../event-clustering-model/README.md)
-(see [Event clustering: migrated](#event-clustering-migrated)); probabilities and ranking are not built yet. The milestone-2 processor is archived in
+(see [Event clustering: migrated](#event-clustering-migrated)); forecasts are built by
+[src/forecaster](../forecaster/README.md) and the API's daily `forecast-live` job. The milestone-2 processor is archived in
 [src/trade_risk_processor/legacy_rag/](src/trade_risk_processor/legacy_rag/README.md).
 
 ## Local development
@@ -49,6 +53,12 @@ exit
 - **Rebuild** with `./docker-shell.sh --build` after a change to the `Dockerfile`, or to reset a broken environment.
 - `./docker-shell.sh pytest -q` runs one command instead of opening a shell. `jev-lab`, `layer1-eval`, `layer2-eval`
   and `layer3-eval` are on the PATH too.
+- **Without Docker**, with uv on the host, the tests run as `make test` and CI run them; the `events` group adds the
+  extractor that the event reference annotation imports:
+
+  ```bash
+  cd src/data-processor && uv run --group events pytest -q
+  ```
 
 `--allow-missing` is for partial days like this one. A whole day needs its 96 batches (about 530 MB):
 `../data-collector/docker-shell.sh collect --backfill 20260921000000 20260921234500`.
@@ -152,7 +162,9 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
 - **Profiles**: `LAYER3_PROFILE` picks `quality` (default: gemini-3.8-flash, prompt v5 = v1 + `announced_rate`; v1's
   test week precision 88.4%, recall 88.4%; on the dev week v5's labels stay within v1's run-to-run noise, precision
   +2.3 pt; ~$47 a week at the online price) or `economy` (gemini-3.5-flash-lite, prompt v2, no `announced_rate`;
-  precision 79.7%, recall 90.8%; ~$11 a week). Switching changes the fingerprint, so later days are new runs with new
+  precision 79.7%, recall 90.8%; ~$11 a week), or `quality-3.7` (gemini-3.7-flash, prompt v5; the 2026 backfill's
+  second model for days gemini-3.8-flash refuses calls; dev week, paired with `quality`, precision -1.6 pt, recall
+  -4.9 pt). Switching changes the fingerprint, so later days are new runs with new
   answers.
 - **Input** (`LAYER3_INPUT`): `all` (the default, the live path) sends every article layer 2 keeps; `us_policy`, for the
   2026 backfill (`src/api-service/scripts/backfill2026.sh`), sends only those layer 2 calls policy that mention the US
@@ -163,7 +175,7 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   [experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md).
 - **The ambition plan**: where layer 3 differs from the draft plan is listed in
   [docs/layer3-and-ambition-plan.md](../../docs/layer3-and-ambition-plan.md).
-- **Cost**: about 1,000 calls a day, about $3 a day with `quality` ($1.6 with `economy`). A day needing more than
+- **Cost**: about 1,000 calls a day, about $6.7 a day with `quality` at the online price ($1.6 with `economy`). A day needing more than
   4,000 new calls is refused: that means something upstream changed.
 - **Failures**: if an article still has no answer after the last pass, no run is published and the selected run
   stays. `--allow-unjudged` publishes anyway, with those rows at `judge_status` failed and no label.
@@ -175,8 +187,8 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
 - **Hard USD cap** (`layer3_guard.py`): `python -m trade_risk_processor.layer3_guard DAY --cap-usd 13.5 --max-calls
   1500 --ledger /data/guards/l3_DAY.jsonl` runs one day without changing layer 3. Before each chunk of calls it
   reserves the chunk's worst case and stops if spent + reservation exceeds the cap; it charges the returned usage at
-  the Vertex standard online list price ($1.50 / $7.50 per 1M for gemini-3.8-flash, twice `PRICES` above, which is
-  the batch price), plus each failed attempt at its worst case, except a 429, which Vertex refuses before the model
+  the Vertex standard online list price ($1.50 / $7.50 per 1M for gemini-3.8-flash, the same price as `PRICES`
+  above), plus each failed attempt at its worst case, except a 429, which Vertex refuses before the model
   runs and does not bill (guard v3, 2026-12-02; v2 charged 429s too, and during bursts of them its ledger read about
   three times the tokens' cost). The ledger carries the spend across re-runs. `--concurrency N` lowers
   `LLM_CONCURRENCY` for the run, when Vertex answers many calls with 429. `--stop-failed-per-call X` ends the run
@@ -245,7 +257,7 @@ Rules:
 - **The week's batches since Monday must be on disk**, as for any day: layer 1 keeps a story once a week. A day of the
   week that was left partial is processed whole first. Starting in the middle of a week therefore means collecting
   and processing that week's earlier days (about $7 a day in Jev and Gemini calls).
-- **Layer 2 is strict, layer 3 is not.** Without Jev's scores nothing new is published and the run fails with the
+- **Layer 2 is strict, layer 3 is not.** Without layer 2's scores (the student's, or Jev's with `LAYER2_SCORER=jev`) nothing new is published and the run fails with the
   selected runs as they were. An article Gemini could not answer is left out of the stories and asked again on the
   next run.
 - A page that fails to load is read from its GKG card first and read again from the full text when a later run
@@ -277,13 +289,17 @@ and stories as the day processed whole, and costs the same calls).
 | Variable | Default | Meaning |
 |---|---|---|
 | `PROCESSOR_DATA_DIR` | `data` (`/data` in the containers) | Holds the collector's `clean/gkg/` and the processor's `processed/` |
-| `TYPESAFE_API_KEY` | unset | Jev API key; needed only by layer 2 without `--plan`, and the Jev lab |
+| `TYPESAFE_API_KEY` | unset | Jev API key; needed only with `LAYER2_SCORER=jev` (layer 2 without `--plan`), and by the Jev lab |
+| `LAYER2_SCORER`, `LAYER2_STUDENT_URL` | `student`, the student API on Cloud Run | Who scores layer 2 (`student` or `jev`) and where the student is served |
 | `GOOGLE_CLOUD_PROJECT` | unset | Layer 3: the project Gemini on Vertex AI is billed to, with Application Default Credentials |
 | `GOOGLE_CLOUD_LOCATION` | `global` | Layer 3: the Vertex AI location |
 | `GEMINI_API_KEY` | unset | Layer 3: the fallback when no project or credentials are set |
-| `LAYER3_PROFILE` | `quality` | Layer 3: `quality` or `economy` |
+| `LAYER3_PROFILE` | `quality` | Layer 3: `quality`, `economy` or `quality-3.7` |
 | `LAYER3_EXPLICIT_CACHE` | `0` | Layer 3: `1` turns on explicit caching of the prompt |
 | `CODE_VERSION` | `dev` | Recorded in every manifest; the pipeline image sets the git commit |
+| `LIVE_DAY_BUDGET_USD` | `12` | Live: what one UTC day may spend on new Jev and Gemini calls, catch-up of earlier days included |
+| `LIVE_TOTAL_BUDGET_USD` | `150` | Live: what the live path may spend over all days in `batches.jsonl` and `unfinished.jsonl`; once reached it stops until this is raised |
+| `LIVE_SOURCE` | unset | Live: the collector's clean folder in Cloud Storage; the week's batches not on disk are copied to `clean/gkg/` before each look. Unset: only batches on disk are read. The VM sets `gs://trade-risk-data/clean/gkg` (`vm.sh live`) |
 | `TRADE_RISK_REPO_ROOT` | the checkout around the code | The repo root (`repo.py`): where the `.env`, the default data folder and `src/data-collector/dev` are. An image without the repo sets it (the `pipeline` image: `/app`) |
 
 The default shell has no credentials: layer 1, `--plan` and the tests (which use a fake Jev, a fake web and a fake
@@ -292,7 +308,7 @@ credentials:
 
 ```bash
 ./docker-shell.sh --jev       # passes TYPESAFE_API_KEY alone; refuses to start when it is empty
-processor layer2 20260921000000 20260921234500    # inside the container
+LAYER2_SCORER=jev processor layer2 20260921000000 20260921234500    # inside the container
 
 ./docker-shell.sh --gemini    # passes the layer-3 variables and mounts ~/.config/gcloud read-only
 processor layer3 20260921000000 20260921234500    # inside the container
@@ -351,8 +367,8 @@ processed/layer3/weekly/<monday>.json                 the week's monitoring reco
 
 Pins in `config.py` tie the code to the evaluated versions: `FINGERPRINT` (`abb84651834f`) and
 `DISRUPTION_FINGERPRINT` for layer 1; `LAYER2_FINGERPRINT` (`5dcdcfe96ff5`), `LAYER2_SCORE_SOURCE` (`9dc0a629cbcc`)
-and `THRESHOLD` for layer 2; each profile's fingerprint in `LAYER3_PROFILES` (`quality` `32016019b11d`, `economy`
-`a00e2202a943`) and `LAYER3_NORMALISE_SOURCE` (`1cf12397b406`) for layer 3. `tests/test_layer1.py`,
+and `THRESHOLD` for layer 2; each profile's fingerprint in `LAYER3_PROFILES` (`quality` `bab11a8108d2`, `economy`
+`a00e2202a943`, `quality-3.7` `c253ad3476d7`) and `LAYER3_NORMALISE_SOURCE` (`0bd91e5a49bd`) for layer 3. `tests/test_layer1.py`,
 `tests/test_layer2.py` and `tests/test_layer3.py` fail when one changes. Evaluate a new version first
 ([layer 1](experiments/layer1/README.md), [layer 2](experiments/layer2/README.md),
 [layer 3](experiments/layer3/README.md)), then update the pins. Layer 1 imports the evaluated rule from `layer1_eval`

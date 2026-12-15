@@ -9,9 +9,10 @@ The registry uses rules, and the rules are not the judge. Cases they cannot sett
 for people to resolve. A scheduled effective date is what a notice *says*. Whether duties actually applied is
 checked later against HTS releases (PLAN section 4).
 
-A second, separate part builds the **official record of US trade measures from 2025 on**, refreshed hourly, for the
-product (step 1 of [docs/official-verification/PLAN.md](../../docs/official-verification/PLAN.md)). It sits outside
-the quarantine by design and writes only to its own folder: see [Official record, 2025 on](#official-record-2025-on).
+A second, separate part builds the **official record of US trade measures from 2025 on**, refreshed hourly by the
+`official-live` container on the pipeline VM (compose profile `live`), for the product (step 1 of
+[docs/official-verification/PLAN.md](../../docs/official-verification/PLAN.md)). It sits outside the quarantine by
+design and writes only to its own folder: see [Official record, 2025 on](#official-record-2025-on).
 
 ## Run
 
@@ -234,7 +235,8 @@ Added because Section 301 alone has too few settled events to tell forecasting m
 ## Official record, 2025 on
 
 Every US trade measure from 2025-01-01 on that the official documents show, each with its stage, its dates and a
-timeline of linked documents. Rules only, no model and no news: a step appears only once it is on paper.
+timeline of linked documents. Rules, plus a model's readings of rates, countries and dates where `<out>/readings/` holds
+them (`official-read`, below; the build itself calls no model); no news: a step appears only once it is on paper.
 
 ```bash
 export OFFICIAL_DIR=../../data/official           # the default when run from a checkout; never inside REGISTRY_DATA_DIR
@@ -247,6 +249,8 @@ uv run registry official-build --as-of 2026-08-01    # point in time: only what 
 On the VM, `official-live` (docker-compose.yml, profile `live`, started by `make live` and `vm.sh live`) runs the
 watch loop into `data/official`, and the API serves it at `/v2/official`
 ([api-service](../api-service/README.md#the-official-record-v2official)).
+`OFFICIAL_SLEEP_S` (default `1.0`) is the pause after every official-source request, one request at a time; retries
+of a failed request back off from it.
 
 ### Sources
 
@@ -706,7 +710,7 @@ a measure falls on and dates are taken from it; everything else stays with the r
 
 ```bash
 cd src/measure-registry
-uv run registry official-read --seed-from tests/eval/reading/pilot/cache    # the pilot's 200 readings, no call
+uv run registry official-read --seed-from tests/eval/reading/pilot/cache    # the pilot's 200 readings, no call (pilot/ is local, not in Git)
 uv run registry official-read --dry-run [--active] [--instruments s232,s301] [--since 2026-01-01] [--one-per-act]
 export GOOGLE_CLOUD_PROJECT=...                                             # Vertex AI, Application Default Credentials
 uv run --with google-genai==2.32.0 registry official-read --cap 5 [scope options]

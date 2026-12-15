@@ -5,6 +5,11 @@ before an as-of date, hand it to Gemini, and get back trade-policy alerts with a
 probability. No event aggregation, no priors, no calibration — that is the point. It
 establishes the floor the Jev pipeline has to beat.
 
+**Status: legacy (milestone 2).** Nothing runs it in production: there is no compose service and no deployment. CI
+and `make test` still run its tests. Its 2026-10-18 run (gitignored, under `data/baseline/`) is the source of the
+API's committed v1 demo seed, `src/api-service/seed/events.jsonl`, which `src/api-service/scripts/build_seed.py`
+builds (`make seed`).
+
 Embeddings run **locally** (no API calls, no quota); only generation calls Gemini.
 
 GTA labels are not collected yet, so there is **no evaluation here**. The output schema is
@@ -28,6 +33,29 @@ uv run baseline spotcheck --as-of 2026-10-18 --n 10
 `run` needs `GEMINI_API_KEY` in the repo-root `.env`.
 
 Start small before spending quota: `--queries 1 --repeats 1`.
+
+## Configuration
+
+Environment variables, read in `config.py`. The nearest `.env` (from the working directory up, then from the
+package) fills in those not set.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `GEMINI_API_KEY` | none | Needed by `run` |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Generation model |
+| `BASELINE_TEMPERATURE` | `0` | Generation temperature |
+| `BASELINE_SLEEP_S` | `1.0` | Pause between Gemini calls (free-tier pacing) |
+| `COLLECTOR_DATA_DIR` | `data` | What data-collector wrote; `build-corpus` reads `clean/gkg/` under it |
+| `BASELINE_DATA_DIR` | `data/baseline` | Every output (see Output below) |
+| `BASELINE_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Local embedding model |
+| `BASELINE_EMBED_DEVICE` | `auto` | Embedding device |
+| `BASELINE_FULLTEXT` | `1` | `0` turns off the late full-text fetch |
+
+## Testing
+
+```bash
+cd src/rag-baseline && uv run pytest -q      # also in `make test` and CI
+```
 
 ## Point in time
 

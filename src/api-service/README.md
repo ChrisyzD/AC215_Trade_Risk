@@ -2,9 +2,11 @@
 
 FastAPI backend for Trade Risk Weekly. It serves the five product surfaces: profile setup, the weekly brief, alerts, the event explorer and the report card. The unit it returns is always an **event** (one policy measure built from many stories over time), never a single article.
 
-This is the app skeleton for milestone 3. It serves a committed demo seed from memory. See [seed/README.md](seed/README.md) for which parts of the seed are real and which are synthetic.
-
-Deployed on Cloud Run at **https://trade-risk-api-462709302248.us-east4.run.app** (public): see [Cloud Run](#cloud-run).
+The web app calls only `/v2`. In production the API runs on GKE ([src/deployment/k8s](../deployment/k8s/README.md),
+deployed by `.github/workflows/deploy.yml`) and serves from the serving bucket (`live`, `official`, `forecasts`,
+`links`, `grouping`), falling back to the committed seed baked into its image where the bucket has nothing. See
+[seed/README.md](seed/README.md) for which parts of the seed are real and which are synthetic. The earlier Cloud Run
+service is deployed only by hand (`deploy/gcp.sh`): see [Cloud Run](#cloud-run).
 
 ## Run it
 
@@ -14,6 +16,8 @@ uv sync
 uv run api            # http://localhost:8000, interactive docs at /docs
 uv run api --check    # print what would be served, then exit
 uv run pytest -q
+# against a running API, as CI does (skipped without API_URL):
+API_URL=http://localhost:8000 uv run --frozen pytest -q tests/test_running_api.py
 ```
 
 With Docker: `docker compose --profile app up api-service` from the repo root.
@@ -27,7 +31,11 @@ With Docker: `docker compose --profile app up api-service` from the repo root.
 | `GOOGLE_GENAI_USE_VERTEXAI` | unset | `true` sends Gemini calls to Vertex AI, billed to the team's GCP credits. Needs `GOOGLE_CLOUD_PROJECT` and Application Default Credentials. |
 | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | unset, `global` | The Vertex AI project and location. |
 | `GEMINI_API_KEY` | unset | Fallback for teammates without GCP access. Used on its own, or after a failed Vertex AI call. With neither set, a keyword parser runs. |
+| `API_ASSUME_ADC` | unset | `1` trusts that credentials exist where they come from a metadata server the API cannot see (a plain Compute Engine VM; `vm.sh` sets it). Otherwise Vertex AI is tried only with a key file, gcloud's ADC file, or on Cloud Run or GKE. |
+| `API_GEMINI_TIMEOUT_S` | `20` | Seconds one Gemini or relevance-model call may take. |
+| `API_DAY_BUDGET_USD` | `3` | What the API's own model calls (reading a description, judging the news) may cost in one UTC day at list price, kept in memory; past it the rule-based paths answer. Kubernetes sets `1.5` per pod (`k8s/base/api.yaml`). |
 | `API_LIVE_DIR`, `API_LIVE_DAYS`, `API_LIVE_CHECK_S` | unset, `7`, `20` | The live feed's folder, the days of stories served, and how often it is looked at. See [The live feed](#the-live-feed-v2live). |
+| `API_LIVE_SWAP_WAIT_S` | `1` | A new batch is read and grouped off the request path; the request that notices it waits this many seconds, then gets the stories served before. |
 | `API_FORECAST_DIR`, `API_BASE_RATES`, `API_FORECAST_CHECK_S` | unset, `seed/base_rates.json`, `60` | Where `forecast freeze`, `settle` and `land` write (the API only reads it, for the track record and each measure's `landed` line), the base rates forecasts are priced with, and how often the track record looks for new files. See [Forecasts](#forecasts-step-3) and [The track record](#the-track-record-of-the-news-forecasts-step-4). |
 | `API_NEWS_MODEL` | `seed/news_model.json` | The fitted news model. Only Q1's weights are read, to order the reported-only news of `POST /v2/official`; no probability from it is served. See [Your measures](#your-measures-post-v2official). |
 | `API_BACKTEST` | `seed/backtest.json` | The replay of the rates on the measures page that `GET /v2/track-record/backtest` serves (`scripts/backtest.py` writes it). Rebuild it with `seed/base_rates.json` whenever the record is rebuilt. See [The rates, replayed](#the-rates-replayed). |
@@ -267,9 +275,10 @@ with `make app-data` (in Docker). Code: `src/trade_risk_api/v2/`.
 | `GET /v2/track-record/backtest` | The rates on the measures page, replayed over the official record since January 2025: per window, the forecasts given a rate by probability range and how many came true, their Brier score beside three simple answers, how early, and each measure with what would have been said. `came`, `group`, `limit` (at most 100), `offset` page the measures |
 | `GET /v2/countries` | Origins in the cases, for the profile editor |
 | `POST /v2/profile/read` | `{text, order_text}`: the matching profile from the user's side: `home`, `buys` (goods, HS-4 headings, `from` countries, `use`: input or resale), `sells` (goods, `to` markets, home included when sold at home), `horizon`, `role` (derived), each item with the words it came from |
-| `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per storyline that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `official`: the measures it is linked to, `questions`, `history`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
+| `POST /v2/stories` | `{profile, matching, text, limit, show_none}`: one item per event (or per storyline, see [Event cards](#event-cards-and-their-membership); `unit` says which) that touches the user's lanes, judged by the fine-tuned relevance model: `relevance`, `urgency`, `touches`, `why`, `match` (lane, channel, sign, reason), `storyline` (events, stages, `official`: the measures it is linked to, `questions`, `history`), `consider` (a trader's checks), `similar` reports. `matching` (from `/v2/profile/read`) decides the lanes when given. `method: "rules"` when the endpoint is unset or does not answer |
 | `POST /v2/explain` | `{text}`: one query taken apart for the how-it-works page: the matching profile, its lanes, the stories that touch them and how, every model call with its input and answer, the result |
 | `POST /v2/stories/feedback` | `{story_id, verdict, profile, text, shown}`, verdict `useful`, `not_relevant` or `already_knew`: appended to `API_FEEDBACK_PATH` with the exact input the model saw (204) |
+| `GET /v2/events/{event_id}/summary` | What one event of the served stories is and what its closest linked events add, each sentence citing its events and reports; a deterministic timeline when the model is off or fails (`v2/summaries.py`). 404 when the event is not in the stories served now |
 | `GET /v2/official` | The official record: US measures from 2025 on, each with its stage, dates and a timeline of linked documents, most recently active first. Filters `instrument`, `country` (also keeps measures on all trading partners), `stage` (`proposal`, `passed`, `in_force`), `status` (`active`, `ended`), `q` (title words); `limit`, `offset`. `facets` count the instruments and stages. Each measure as the record holds it, with its dates (below), `landed` and `read` (what a model read from its documents, shown beside the rules' values). `source: "none"` when no record is built |
 | `POST /v2/official/alerts` | The alerts the official record raised for the user's goods over the last `weeks` (12; 1 to 52), the newest first: a first document, a new step, a start date set or changed, a CBP message, each with its documents and the news that followed. Body: a profile, as `/v2/stories` takes it. See [Alerts from the record](#alerts-from-the-record-post-v2officialalerts) |
 | `GET /v2/official/{measure_id}` | One measure of the official record, by id or by an alias (an AD/CVD case's USITC number), with `landed` and `read` |
@@ -299,8 +308,8 @@ and the first line carries the model's instruction, so only the user is rendered
    whom it hits, on which side of the user's trade; for disruptions, a lane's end or a chokepoint on its sea route);
    no model call. On the tuner's unbiased random pairs this recalls 91% of what the teacher calls relevant (the old
    overlap score: 24.5%; `scripts/recall_eval.py`);
-2. keeps one story per storyline (`v2/storylines.py`, interim rules in the event-clustering task's contract) and
-   the `RELEVANCE_SHORTLIST` (24) strongest: direct first, closest goods, newest;
+2. keeps one story per event (or per storyline; see [Event cards](#event-cards-and-their-membership)) and the
+   `RELEVANCE_SHORTLIST` (60) strongest: direct first, closest goods, newest;
 3. asks the tuned `gemini-3.1-flash-lite` on its Vertex AI endpoint (`RELEVANCE_ENDPOINT`, on the multi-region `us`
    endpoint) about each, 8 at a time; answers are cached in memory by their full input;
 4. drops `none`, puts direct before indirect and high urgency first, and adds where the storyline stands: the
@@ -319,9 +328,31 @@ is in [src/relevance-tuner](../relevance-tuner/README.md).
 |---|---|---|
 | `RELEVANCE_ENDPOINT` | unset (compose sets the team's endpoint) | `projects/<n>/locations/us/endpoints/<id>` |
 | `RELEVANCE_LOCATION`, `RELEVANCE_BASE_URL` | `us`, `https://aiplatform.us.rep.googleapis.com` | where tuned models are served |
-| `RELEVANCE_SHORTLIST`, `RELEVANCE_CONCURRENCY` | 24, 8 | stories judged per request, calls in flight |
+| `RELEVANCE_SHORTLIST`, `RELEVANCE_CONCURRENCY` | 60, 8 | stories judged per request, calls in flight |
 | `API_STORIES_PATH` | `seed/stories.jsonl.gz` | the tuner's export |
 | `API_FEEDBACK_PATH` | `data/story_feedback.jsonl` | users' reactions, the next round's real labels |
+
+### Event cards and their membership
+
+Which story belongs to which event is decided by the event-clustering job (BGE, `bge-pretrained`), not by the API.
+`v2/membership.py` reads its `event-membership-v1` export: `API_EVENT_MEMBERSHIP_PATH` names either the file itself or
+a grouping root published by the event pipeline ([src/event-pipeline](../event-pipeline/README.md)), whose
+`CURRENT.json` names the file and its SHA-256. The pointer is looked at every `API_EVENT_MEMBERSHIP_CHECK_S` (20)
+seconds; a new version is served without a restart. A later version that cannot be read, fails its hash or matches
+none of the served stories is refused and the last good one stays (`status` "stale"). With no path, or before a
+readable version exists, there is no membership and every story is its own event; rules never stand in for it.
+
+`v2/storylines.py` builds the events from that membership (a story without a mention is a single-story event) and
+links related events into storylines with the milestone-4 relation rules, which never change membership. With
+`API_NEWS_UNIT` (`event`, the default) `/v2/stories` returns one card per event in `items` and the stories no event
+holds in `others` ("other relevant news"); while no membership is served it falls back to one card per storyline.
+`unit` in the answer says which was used; `API_NEWS_UNIT=storyline` keeps storyline cards.
+
+| Setting | Default | |
+|---|---|---|
+| `API_EVENT_MEMBERSHIP_PATH`, `API_EVENT_MEMBERSHIP_CHECK_S` | unset, `20` | the membership file or grouping root, and how often its pointer is looked at |
+| `API_NEWS_UNIT` | `event` | what a card is: `event` or `storyline` |
+| `API_STORYLINE_SUMMARY_LLM`, `API_SUMMARY_CACHE_DIR` | unset, `<tmp>/trade-risk-summaries` | `1` lets Gemini write `/v2/events/{id}/summary` (otherwise a timeline); where written summaries are cached |
 
 ## The live feed (`/v2/live`)
 
@@ -576,8 +607,8 @@ against the rules' 0.67 to 0.71 and 0.69 to 0.77).
   they were paid for on 2026-12-13 (231 calls, USD 1.69) and the rule holds with them (`tests/eval/links/README.md`).
 - **Running on the VM since 2026-12-13 05:20 UTC** (`forecast-live`, USD 3 a day at most, USD 10 since 19:10 UTC
   that day so the reports waiting after the record's rule change are answered; the plan's "Built" section has the
-  first run). The API on Kubernetes reads the stored links once this code is merged into
-  `milestone5`.
+  first run). The API on Kubernetes reads them from the serving bucket (`API_LINKS_DIR=/serving/links`,
+  `k8s/base/api.yaml`) since this code was merged into `milestone5` (PR #49, 2026-12-13).
 - **Not done.** The backfill is not linked, so Q1's base rates and the news model's order still rest on rule links
   (step 6 of the plan, USD 100 to 155). On today's record the linker has one measurement, a model's: the job's first day of answers read again blind
   (`scripts/links_live_reading.py`, 2026-12-13: 37 of 40 stored links right; `tests/eval/links/README.md`). The check by a

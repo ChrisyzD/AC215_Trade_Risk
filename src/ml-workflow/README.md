@@ -4,6 +4,12 @@ Vertex AI pipelines (KFP v2) that build the Jev student's training data, train i
 model serving deploys. The Jev student is a small model that imitates layer 2: see
 [src/model-training](../model-training/README.md) and [experiments/student](../data-processor/experiments/student/README.md).
 
+**Status: run by hand.** Nothing schedules it: a pipeline runs only when someone submits it (`--yes`). Its output is
+the registered model `jev-student@champion`, which [src/model-deploy](../model-deploy/README.md) serves on Cloud Run
+and the data processor's layer 2 calls by default (`LAYER2_SCORER=student`). Key files in
+`src/trade_risk_ml_workflow/`: `cli.py` (the `ml-workflow` command: plan, cost, compile, submit), `pipeline.py` (the
+steps and the five pipelines), `images.py` (the images, tagged by the commit that last changed their files).
+
 ```
 build snapshot --> train --> evaluate (20261005) --> gate --[passed]--> register
 ```
@@ -25,7 +31,8 @@ The pipeline starts from frozen data and ends at the registry. The rest of the s
 
 - **Data collection.** The collector runs as a Cloud Run Job every 15 minutes ([src/data-collector](../data-collector/README.md)).
   The pipeline never collects: it reads layer 2's frozen evaluation weeks, which do not change.
-- **Daily processing.** Layers 1-3 run once a day with `make run`, on a laptop or the VM ([root README](../../README.md)).
+- **Processing.** Layers 1-3 run over a window with `make run`, on a laptop or the VM, and batch by batch on the VM's
+  live path (`make live`, `src/deployment/vm/vm.sh live`) ([root README](../../README.md)).
 - **Deployment.** The student API is deployed with `src/model-deploy/deploy/gcp.sh` ([src/model-deploy](../model-deploy/README.md)).
   It serves the version marked `champion`, so a registration reaches the API at the next `deploy`. Deployment stays out
   of the pipeline so that what is served changes only when someone deploys.

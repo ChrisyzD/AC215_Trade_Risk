@@ -2,7 +2,9 @@
 
 Event extraction as its own component. It sits between the data processor, which ends at layer 3, and event
 clustering, which starts from event mentions. It reads layer 3's output files and routes each article by tier to a
-policy or a disruption extractor. It then writes one table of event mentions of both types.
+policy or a disruption extractor. It then writes one table of event mentions of both types. In production it runs on
+the pipeline VM: [src/event-pipeline](../event-pipeline/README.md) (`events-tick`) starts `event-extractor day` through
+compose, then event clustering.
 
 ```
 data-processor: layer 3 run + fetch log          (read as files: upstream.py; no processor code is imported)
@@ -61,7 +63,8 @@ paid requests require explicit live/budget settings.
 
 The image follows data-collector and data-processor: one `Dockerfile` with a `prod` target (runtime dependencies from
 the frozen `uv.lock`, code baked in, entrypoint `event-extractor`) and a `dev` target (plus pytest, venv in
-`/opt/venv`, source bind-mounted). The host needs Docker only, not Python or uv. Compose services, from the repo root:
+`/opt/venv`, source bind-mounted). The container path needs Docker only, not Python or uv; the tests also run on the host
+with uv, as CI and `make test` do (see Tests). Compose services, from the repo root:
 `event-extractor` (profile `events`, prod) and `dev-extractor` (profile `dev`).
 
 ```
@@ -90,8 +93,21 @@ src/event-extractor/docker-shell.sh pytest -q                          # the tes
   login`). The same credentials serve Gemini and the DeepSeek fallback. Without the project, a run that would send a
   request stops before sending it. `dev-extractor` has no credentials.
 - **Not in the image:** data, cache, logs, `.env` and credentials (`.dockerignore`, mounts only).
+- **Settings.** Read from the environment (`config.py`, `extractrun.py`):
+
+  | Variable | Default | Image value | Use |
+  |---|---|---|---|
+  | `PROCESSOR_DATA_DIR` | `data` | `/data` | Data folder: layer 3's runs are read there, `events/` is written there |
+  | `TRADE_RISK_REPO_ROOT` | the checkout the code is in | `/repo` | Repository root (repo-root `.env`, older pins) |
+  | `CODE_VERSION` | `dev` | the build's `GIT_SHA` (prod) | Stamped into run manifests |
+  | `GOOGLE_CLOUD_PROJECT` | none (environment, else repo-root `.env`) | from compose | Vertex AI project; read only with `--live` |
+
+  The model (`gemini-3.8-flash` on Vertex AI, `global`) is fixed in `config.LLM` and is part of each run's fingerprint;
+  `--model deepseek` (disruption only) is the one override.
 - **Cloud Run.** The prod image is a one-shot CLI like the collector's Cloud Run Job image, configured by environment
-  and `/data`. Not implemented yet: a job, a GCS-backed `/data`, a service account, a deploy script and scheduling.
+  and `/data`. Scheduling runs on the pipeline VM through [src/event-pipeline](../event-pipeline/README.md)
+  (`events-tick.timer`, `vm.sh events`), which starts `event-extractor day` through compose. Not implemented: a Cloud
+  Run Job, a GCS-backed `/data`, its service account and deploy script.
 
 ## Output
 
@@ -165,12 +181,13 @@ are frozen. Policy ids end in `:mNN`, Disruption ids in `:dNN`.
 - **Versioning.** Dataset versions (Cloud Storage and W&B references) are made by the processor's `event_versions`.
 
 [`test_frozen_datasets.py`](tests/test_frozen_datasets.py) reads the pinned releases without rewriting them (it skips
-without the data). The daily CLI/container path is implemented; Cloud Run scheduling and Backend consumption are separate work.
+without the data). The daily CLI/container path is implemented; [src/event-pipeline](../event-pipeline/README.md) schedules it, and its mentions reach the API through event-clustering's published grouping.
 
 ## Tests
 
 ```
-src/event-extractor/docker-shell.sh pytest -q
+(cd src/event-extractor && uv run --frozen pytest -q)   # on the host, as CI and `make test` run it
+src/event-extractor/docker-shell.sh pytest -q            # in dev-extractor
 ```
 
 The tests run offline, with a fake model client and a mocked HTTP transport. With `data/dev` present they include the
@@ -208,7 +225,8 @@ frozen-dataset checks; without it, those checks skip. They cover:
 | Fallback model, ledger, resume, pins | Implemented and tested (mocked transport) |
 | Dataset versioning and upload (processor `event_versions`) | Implemented in the processor; not part of this package |
 | Docker image (prod and dev targets, compose services) | Implemented and tested: the tests, pins, compat-check and a cached layer-3 day in the container |
-| Processor CLI, daily Cloud Run pipeline, Cloud Run Job, scheduling | Not implemented: the daily pipeline ends at layer 3 |
+| Scheduling | Implemented by src/event-pipeline (`events-tick.timer` on the VM), which runs `event-extractor day` through compose |
+| Processor CLI, daily Cloud Run pipeline, Cloud Run Job | Not implemented: the processor's pipeline ends at layer 3 |
 
 ## Boundaries
 

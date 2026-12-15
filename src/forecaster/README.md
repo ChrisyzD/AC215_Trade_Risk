@@ -4,6 +4,12 @@ Forecasting for Trade Risk Weekly: the baselines both probability paths must bea
 analyses, and the Gemini knowledge-cutoff probe. The plan is in
 [docs/ambition/PLAN.md](../../docs/ambition/PLAN.md); results go to [LOG.md](../../docs/ambition/LOG.md).
 
+**Status: offline.** A research and training tool (hazard models, baselines on the AD/CVD and Section 301 cases),
+run by hand or in Docker; it is not deployed and nothing runs it on a schedule. Its one output the system uses is
+`export-app`, which writes the committed `src/api-service/seed/measures.json.gz` that the API's `/v2` loads
+(`make app-data`, compose service `forecaster-export`). The daily forecasts of the live path are written by the
+api-service (`forecast-live`), not here.
+
 ## Run
 
 ```bash
@@ -36,6 +42,17 @@ A period with fewer than 10 settled events is reported `inconclusive`. Results g
 In Docker: `make test-docker` runs the tests in `dev-forecaster`; `docker compose run --rm dev-forecaster bash` opens
 a shell with the source mounted and the registry at `/registry` (read-only).
 
+## Model search (`experiment`)
+
+```bash
+uv run forecaster experiment --track adcvd      # 301, adcvd or all (default); log: data/experiments/<track>/
+```
+
+`experiments.py`: rolling-origin folds (fit on rows closed before 1 January of each test year 2020-2024, forecast that
+year), a promotion rule fixed before the first run (paired log-loss upper bound below 0 by candidate bootstrap, mean
+Brier no worse), and every run, winners and losers, appended to `runs.jsonl` in the log folder (`--log-dir`). It
+prints each round and the champion. 2025 is sealed and never read.
+
 ## App export (`export-app`)
 
 ```bash
@@ -61,7 +78,29 @@ Appendix A); the linker is C3. The panel stops before 2025, so nothing sealed is
 | `baselines.py` | Weekly point-in-time panel and the three baselines: stage, stage + duration, announced date (PLAN 0, 3.6) |
 | `hazard.py` | Path (a): weekly outcomes, features known at `t`, the hazard model and P(effective by a date) |
 | `path_a.py` | Train on development, score against the baselines on validation, W&B logging, sealed-period guard |
+| `tracks.py` | Weekly panels per track (Section 301, AD/CVD, both) with Commerce features known at `t`; the registry folders |
+| `experiments.py` | `experiment`: rolling-origin evaluation, the fixed promotion rule, the run log |
+| `h1.py` | H1: GDELT GKG mentions before each pre-registered episode's first Federal Register document (PLAN 5) |
 | `app_export.py` | The web app's data: weekly out-of-fold forecasts, curves, basis and official records per AD/CVD case |
+| `cli.py` | The `forecaster` command |
+
+## Configuration
+
+| Variable | Default | Used for |
+|---|---|---|
+| `FORECASTER_REGISTRY_DIR` | `../measure-registry/data/registry` | The Section 301 registry (`train-path-a`, `experiment`, `export-app`). The images set `/registry`; `forecaster-export` sets `/registry-data/registry` |
+| `FORECASTER_ADCVD_DIR` | `registry_adcvd` next to the registry folder | The AD/CVD registry (`experiment --track adcvd\|all`, `export-app`) |
+| `FORECASTER_DATA_DIR` | `data` (`/data` in the images) | Default output of `train-path-a`, `experiment` and `export-app` |
+| `WANDB_PROJECT` | `trade-risk` | W&B project of `train-path-a --wandb` |
+
+`h1 --registry` does not read `FORECASTER_REGISTRY_DIR`; it defaults to `../measure-registry/data/registry`. The Gemini
+settings of `cutoff-probe` are under Run.
+
+## Testing
+
+```bash
+cd src/forecaster && uv run pytest -q      # offline; also in `make test` and CI
+```
 
 ## Caveats
 
