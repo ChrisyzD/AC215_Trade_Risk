@@ -1,6 +1,6 @@
 # Layer 3 and the ambition plan
 
-Status: note of 2026-11-11. The ambition plan (`docs/ambition/PLAN.md`, draft 5, on the unmerged branch
+Status: note of 2026-11-11. The ambition plan (`docs/archive/ambition/PLAN.md`, draft 5, on the unmerged branch
 `feat/ambition-plan`) is not settled yet. This note lists where layer 3, as built, differs from it, so the team can
 decide once the plan is settled. Nothing here changes layer 3.
 

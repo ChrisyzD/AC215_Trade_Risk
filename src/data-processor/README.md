@@ -174,7 +174,7 @@ Each day layer 2 has processed, in order (`--plan` too refuses a day layer 2 has
   in the global location. **Batch prediction** is not built; the probe is in
   [experiments/layer3/PROMPTS.md](experiments/layer3/PROMPTS.md).
 - **The ambition plan**: where layer 3 differs from the draft plan is listed in
-  [docs/layer3-and-ambition-plan.md](../../docs/layer3-and-ambition-plan.md).
+  [docs/archive/layer3-and-ambition-plan.md](../../docs/archive/layer3-and-ambition-plan.md).
 - **Cost**: about 1,000 calls a day, about $6.7 a day with `quality` at the online price ($1.6 with `economy`). A day needing more than
   4,000 new calls is refused: that means something upstream changed.
 - **Failures**: if an article still has no answer after the last pass, no run is published and the selected run

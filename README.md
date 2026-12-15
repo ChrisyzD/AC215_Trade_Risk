@@ -231,7 +231,7 @@ To deploy to GCP, see [src/deployment/k8s](src/deployment/k8s/README.md) (the ap
 | [.github/workflows](.github/workflows/) | CI and CD |
 | [docker-compose.yml](docker-compose.yml), [Makefile](Makefile) | Local pipeline, app and dev containers |
 | [docs/operations.md](docs/operations.md) | Pipeline containers, live path, data versioning, credentials, known issues |
-| [docs/](docs/) | Milestone documents, evaluation, design research, official-verification plans |
+| [docs/](docs/) | Milestone documents, evaluation, design research, official-verification plans; superseded plans in [docs/archive](docs/archive/README.md) |
 
 ## Team & Acknowledgments
 

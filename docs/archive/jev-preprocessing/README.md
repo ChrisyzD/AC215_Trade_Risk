@@ -15,7 +15,7 @@ Full guideline: `src/data-collector/dev/gold/GUIDELINES_v2_scope.md`.
 
 Not relevant: general markets and macro news, purely domestic events, sports "trades", sanctions that only list people.
 
-What the product does with each kind (a policy line that forecasts, a lighter disruption line that monitors) and how borderline stories are handled: [policy-and-disruption.md](../policy-and-disruption.md) (working decision).
+What the product does with each kind (a policy line that forecasts, a lighter disruption line that monitors) and how borderline stories are handled: [policy-and-disruption.md](../../policy-and-disruption.md) (working decision).
 
 ## The cascade
 
@@ -94,7 +94,7 @@ The first version (closed PR #6) asked only "does this matter to US importers?".
 
 ## Try other questions
 
-To compare other Jev question sets, add one to `src/data-processor/src/trade_risk_processor/jev_lab/questions/` and score it with `layer2-eval` on layer 1's pass set against the frozen relevance labels: see [src/data-processor/experiments/layer2/README.md](../../src/data-processor/experiments/layer2/README.md).
+To compare other Jev question sets, add one to `src/data-processor/src/trade_risk_processor/jev_lab/questions/` and score it with `layer2-eval` on layer 1's pass set against the frozen relevance labels: see [src/data-processor/experiments/layer2/README.md](../../../src/data-processor/experiments/layer2/README.md).
 
 ## Reproduce
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 DATA_DIR = Path(os.environ.get("REGISTRY_DATA_DIR", "data"))
 
-# Sealed evaluation period (docs/ambition/PLAN.md, sections 5 and 7). Nothing published on or after this date may
+# Sealed evaluation period (docs/archive/ambition/PLAN.md, sections 5 and 7). Nothing published on or after this date may
 # be fetched, stored or processed. quarantine.py enforces it; tests/test_quarantine.py checks that it does.
 QUARANTINE_START = date(2025, 1, 1)
 

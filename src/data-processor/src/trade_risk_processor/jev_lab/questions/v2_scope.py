@@ -1,4 +1,4 @@
-"""v2_scope: the frozen question set behind the 0.97 recall result (docs/jev-preprocessing/README.md).
+"""v2_scope: the frozen question set behind the 0.97 recall result (docs/archive/jev-preprocessing/README.md).
 
 Copied verbatim from src/data-collector/dev/jev_v2_scope.py (which pulled instrument and stage from
 gold_jev_variants.py and evidence from jev_preprocess.py). Do not edit: it is the baseline every other set is

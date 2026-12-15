@@ -3,7 +3,7 @@
 Milestone 3 deliverable: a wireframe of the Trade Risk Weekly app, plus a minimal working skeleton that shows the UI talking to the backend.
 
 - **Wireframes:** [wireframes.html](wireframes.html). Open it in a browser. It covers every screen with numbered notes, and marks each feature as built in the skeleton or planned.
-- **Working skeleton:** [src/api-service](../../src/api-service/README.md) (FastAPI) and [src/frontend-app](../../src/frontend-app/README.md) (React). Screenshots of it running are in [screenshots/](screenshots/).
+- **Working skeleton:** [src/api-service](../../../src/api-service/README.md) (FastAPI) and [src/frontend-app](../../../src/frontend-app/README.md) (React). Screenshots of it running are in [screenshots/](screenshots/).
 
 ## What users see
 
@@ -29,7 +29,7 @@ The as-of date in the top bar replays every screen as it looked on that date, wh
 
 ## How the UI talks to the backend
 
-The browser calls the API over JSON (CORS, `VITE_API_URL`). Full parameters are in the [API README](../../src/api-service/README.md#endpoints).
+The browser calls the API over JSON (CORS, `VITE_API_URL`). Full parameters are in the [API README](../../../src/api-service/README.md#endpoints).
 
 | Screen | Calls |
 |---|---|
@@ -53,7 +53,7 @@ The browser calls the API over JSON (CORS, `VITE_API_URL`). Full parameters are 
 
 ## Demo data
 
-The API serves a committed seed built from the 2026-10-18 baseline run: 25 baseline alerts grouped into 21 events. Each event's latest version and all its sources are real model output. Earlier versions are synthetic, so the brief and alerts have history to show. The report card uses 9 synthetic settled events, because GTA settlement labels are not collected yet. Every synthetic part is flagged in the data and labelled "Demo data" in the UI. Details: [seed/README.md](../../src/api-service/seed/README.md).
+The API serves a committed seed built from the 2026-10-18 baseline run: 25 baseline alerts grouped into 21 events. Each event's latest version and all its sources are real model output. Earlier versions are synthetic, so the brief and alerts have history to show. The report card uses 9 synthetic settled events, because GTA settlement labels are not collected yet. Every synthetic part is flagged in the data and labelled "Demo data" in the UI. Details: [seed/README.md](../../../src/api-service/seed/README.md).
 
 ## Run it
 

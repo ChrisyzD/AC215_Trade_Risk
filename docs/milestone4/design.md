@@ -10,8 +10,8 @@ layout. How to run and test the app is in [testing.md](testing.md) and the root 
 
 ## 1. User interface
 
-Wireframes and the first design are in [docs/app-mockup](../app-mockup/README.md)
-([wireframes.html](../app-mockup/wireframes.html)). The screens as built:
+Wireframes and the first design are in [docs/milestone3/app-mockup](../milestone3/app-mockup/README.md)
+([wireframes.html](../milestone3/app-mockup/wireframes.html)). The screens as built:
 
 | Screen | Route | What the user does there |
 |---|---|---|
@@ -24,11 +24,11 @@ Wireframes and the first design are in [docs/app-mockup](../app-mockup/README.md
 | How it works | `/how` | Sees one request taken apart: profile, lanes, matched stories, every model call |
 | Profile | `/profile` | Edits the profile |
 
-Screenshots of the mock-ups: [profile](../app-mockup/screenshots/1-profile.png),
-[brief](../app-mockup/screenshots/2-brief.png), [alerts](../app-mockup/screenshots/3-alerts.png),
-[explorer](../app-mockup/screenshots/4-explorer.png), [event](../app-mockup/screenshots/5-event.png),
-[report card](../app-mockup/screenshots/6-report-card.png),
-[phone, dark](../app-mockup/screenshots/7-brief-phone-dark.png).
+Screenshots of the mock-ups: [profile](../milestone3/app-mockup/screenshots/1-profile.png),
+[brief](../milestone3/app-mockup/screenshots/2-brief.png), [alerts](../milestone3/app-mockup/screenshots/3-alerts.png),
+[explorer](../milestone3/app-mockup/screenshots/4-explorer.png), [event](../milestone3/app-mockup/screenshots/5-event.png),
+[report card](../milestone3/app-mockup/screenshots/6-report-card.png),
+[phone, dark](../milestone3/app-mockup/screenshots/7-brief-phone-dark.png).
 
 ### Primary user flows
 

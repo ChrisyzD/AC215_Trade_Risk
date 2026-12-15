@@ -1,7 +1,7 @@
 # Frontend App
 
 React web app for Trade Risk Weekly (Vite, TypeScript, React Router), built to the product design in
-[docs/team/claude-design-prompt.md](../../docs/team/claude-design-prompt.md): the Monday brief and the measure page
+[docs/archive/claude-design-prompt.md](../../docs/archive/claude-design-prompt.md): the Monday brief and the measure page
 with their states, plus alerts, explore and the track record, in light and dark. It talks to
 [api-service](../api-service/README.md) `/v2` over JSON.
 

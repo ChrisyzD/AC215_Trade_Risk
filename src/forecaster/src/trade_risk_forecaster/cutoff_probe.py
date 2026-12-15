@@ -1,6 +1,6 @@
 """Measure a Gemini model's knowledge cutoff, so path (b) is scored only on data it can't have seen.
 
-Protocol (docs/ambition/PLAN.md section 3.4, written before the first run):
+Protocol (docs/archive/ambition/PLAN.md section 3.4, written before the first run):
 
 - Multiple choice on US executive orders: "Executive Order N, signed D, is titled: A/B/C/D". The
   three wrong options come from the same two-month block, so the date gives nothing away; chance is
