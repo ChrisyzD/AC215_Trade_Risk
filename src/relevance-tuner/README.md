@@ -7,6 +7,10 @@ theirs it touches) and `why` (one or two sentences to the user).
 The pipeline decides whether a story is trade news and what measure it describes (layers 1 to 3). This service decides
 what it means for one user. It runs after layer 3: its input is layer 3's labelled stories and a user's profile.
 
+**Status: offline.** A training tool, run by hand in Docker; it is not deployed itself. Production uses its result:
+the tuned rel-v1 endpoint, which the API on GKE calls for `/v2/stories` (`RELEVANCE_ENDPOINT` in
+[src/deployment/k8s/base/api.yaml](../deployment/k8s/base/api.yaml)).
+
 ## Why fine-tune
 
 Every 15 minutes about 18 stories pass layer 2, and each must be judged for every user. A large model with the whole
@@ -44,15 +48,34 @@ $T chains --like rel-v1 --events 800   # users one step away from training-day e
 $T label                               # labels only the new pairs (the rest are cached)
 $T dataset --id rel-v2 --like rel-v1 --repeat-indirect 2 --upload   # rel-v1's test and held-out users, unchanged
 $T train --dataset rel-v2
-$T export --days 2                     # the last days' stories as cards -> src/api-service/seed/stories.jsonl.gz
+$T export --days 2 --out /work/stories.jsonl.gz   # the last days' stories as cards; then copy
+                                       # src/relevance-tuner/work/stories.jsonl.gz to src/api-service/seed/
 docker compose --profile dev run --rm dev-tuner       # tests
 ```
 
 **Input**: the processor's output under `src/data-collector/data/processed/` (layer 3's selected run of each day, and
-the layer-1 run its manifest names). Run layers 1 to 3 for the days first (`make run`, or `processor layer1|2|3`).
+the layer-1 run its manifest names; `TUNER_PROCESSED_DIR` outside Docker). Run layers 1 to 3 for the days first (`make run`,
+or `processor layer1|2|3`): they write `data/processed/` at the repository root, so link or copy it there first.
 
 **Credentials**: Vertex AI with the host's gcloud ADC (`gcloud auth application-default login`), mounted read-only.
 `GOOGLE_CLOUD_PROJECT` defaults to the team project.
+
+**Configuration** (`src/trade_risk_tuning/config.py`). Paths are relative to the repository root:
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `TUNER_PROCESSED_DIR` | `src/data-collector/data/processed` (`/data/processed` in Docker) | The processor's output that `events` reads |
+| `TUNER_WORK_DIR` | `src/relevance-tuner/work` (`/work` in Docker) | Everything the steps write, and the answer cache |
+| `TUNER_TEACHER_MODEL` | `gemini-3.8-flash` | The teacher (thinking: `TUNER_TEACHER_THINKING`, `LOW`) |
+| `TUNER_WRITER_MODEL` | `gemini-3.5-flash-lite` | The profile writer |
+| `TUNER_STUDENT_BASE` | `gemini-3.1-flash-lite` | The model tuned |
+| `TUNER_TUNING_LOCATION` | `us-central1` | Region of the tuning job |
+| `TUNER_ENDPOINT` | none | The tuned endpoint, for `evaluate --model tuned` |
+| `TUNER_GCS_BUCKET`, `TUNER_GCS_PREFIX` | `trade-risk-ml`, `tuning/relevance` | Where `dataset --upload` puts the JSONL |
+| `TUNER_CONCURRENCY` | `8` | Concurrent model calls |
+| `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | none (compose: the team project), `global` | Vertex AI; a model call refuses to start without a project |
+
+**Tests** on the host, offline: `cd src/relevance-tuner && uv run pytest -q` (also in `make test` and CI).
 
 ## How the data is made
 

@@ -6,8 +6,8 @@ publication, once, in that order. It adds no service and no framework: it is a s
 the existing `event-extractor` and `event-clustering` containers with `docker compose --profile events run`, from a
 systemd timer (or cron) on the VM that already runs `processor-live`.
 
-Design and evidence: `docs/milestone5/architecture_audit/02_incremental_pipeline.md` (triggers, completion markers,
-late data) and `04_performance_capacity.md` (capacity).
+The triggers, completion markers and late-data handling are described below (code: `tick.py`, `markers.py`); the
+measured step times are under "Local Docker validation" below.
 
 ## What a tick does
 
@@ -70,7 +70,10 @@ Run it as `PYTHONPATH=src python3 -m trade_risk_event_pipeline <command>` from `
 | `PIPELINE_DATA_DIR` | `data` | host data folder the live processor writes |
 | `EVENTS_CADENCE_MIN` | `60` | grouping refresh interval; a multiple of 15 (`15` = every batch) |
 | `EVENTS_EXTRACT_SCOPES` | `policy` | `policy`, `disruption` or both |
-| `EVENTS_CLUSTER_SCOPES` | `policy` | BGE was validated on Policy only |
+| `EVENTS_CLUSTER_SCOPES` | `policy` | the VM's settings (`src/deployment/vm/events-tick.defaults`) group both scopes; BGE's Disruption validation is in [ms5_production_validation](../event-clustering-model/experiments/ms5_production_validation/REPORT.md) |
+| `EVENTS_METHOD` | `bge-pretrained` | clustering method (the production one) |
+| `EVENTS_STALE_HOURS` | `2` | a live feed whose last run ended longer ago than this is not extracted |
+| `EVENTS_REPO_DIR` | `.` | the checkout the tick runs compose from |
 | `EVENTS_LIVE` | `0` | paid extraction requests |
 | `EVENTS_MAX_COST_USD`, `EVENTS_DAY_CAP_USD` | `1.0`, `6.0` | per run, per UTC day |
 | `EVENTS_MAX_UNJUDGED` | `0` | layer-3 articles without an answer tolerated |
@@ -90,7 +93,7 @@ fallback model count as answered. This is how the pipeline is exercised on alrea
 
 ## Exporter step
 
-After clustering, the tick runs Session A's membership exporter
+After clustering, the tick runs the event-clustering membership exporter
 (`python -m trade_risk_event_clustering.membership`) once per revision, over the selected clustering run of **every**
 scope, fresh or carried, joined to the story export. Exit code 2 means the exporter refused: the revision is published
 without an export (an export is never carried over from an older revision, so mentions and stories cannot be mixed from
@@ -173,15 +176,19 @@ src/deployment/vm/vm.sh events off  # stop it
 
 ## Tests
 
-`PYTHONPATH=src python3 -m pytest tests`. Unit tests use a fake runner and a fake data folder (readiness, cadence, late
+`PYTHONPATH=src python3 -m pytest tests`, or `uv run --frozen pytest -q` as CI runs it. Unit tests use a fake runner and a fake data folder (readiness, cadence, late
 data, empty and partial results, retries, overlap, repeated runs, budgets, backfill, CLI). `test_end_to_end.py` runs the
 tick against the real clustering job and publisher in process on synthetic mentions (only the extractor is faked) and
 needs the clustering package's environment.
 
 ## Not covered
 
-No run on the VM; no paid call has been made. Extraction is still sequential per article (one run takes about 15 to 45
-minutes in a busy hour). Cadence 15 has not been measured with live extraction.
+The pipeline runs on the VM: on 2026-12-14 the deployed API's `GET /api/v2/live` reported a `bge-pretrained`
+grouping of both scopes published that day over a 7-day window (917 Policy and 245 Disruption events). The committed
+template still keeps `EVENTS_LIVE=0`; the VM's own `/etc/default/events-tick` decides. This README records no measured
+run times or costs of the live ticks: the results below are from local Docker runs in cache-only mode. Extraction is
+still sequential per article (one run takes about 15 to 45 minutes in a busy hour). Cadence 15 has not been measured
+with live extraction.
 
 ## Local Docker validation (2026-10-12 Policy and Disruption data, `EVENTS_LIVE=0`)
 

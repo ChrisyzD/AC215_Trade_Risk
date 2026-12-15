@@ -3,6 +3,7 @@
 An HTTP API that scores a news article the way layer 2 of the filter would. It serves the registered **Jev student**,
 a small model trained to imitate Jev (`v2_mean`); see [src/model-training](../model-training/README.md). Since
 2026-11-28 the data processor calls this API to score layer 2 (`LAYER2_SCORER=student`, its default).
+**Status: production**, as the Cloud Run service `trade-risk-student-api` (us-central1).
 
 The image holds the code only. At start, the API downloads the Model Registry version it is given (Cloud Run:
 `STUDENT_MODEL_URI`, the artifact URI of `jev-student@champion` that `deploy/gcp.sh deploy` sets; Vertex AI:
@@ -60,6 +61,18 @@ STUDENT_MODEL_URI=gs://trade-risk-ml/models/student/runs/<run_id>/bundle uv run 
 A bundle is a registered run's `bundle/` folder. With `STUDENT_MODEL_URI` the API downloads it into
 `STUDENT_MODEL_DIR` (default `/tmp/model`) with your application default credentials, together with the run's
 `metrics_val.json`.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `AIP_STORAGE_URI`, else `STUDENT_MODEL_URI` | none | The bundle to download at start (Vertex AI sets the first; `deploy/gcp.sh deploy` the second). Neither: the bundle already in `STUDENT_MODEL_DIR` |
+| `STUDENT_MODEL_DIR` | `/tmp/model` | Where the bundle is, or is downloaded to |
+| `STUDENT_MODEL_VERSION` | none | The Model Registry version deployed, shown by `/health` and `/v1/model` |
+| `STUDENT_API_HOST` | `0.0.0.0` | Address to listen on |
+| `AIP_HTTP_PORT`, else `PORT` | `8080` | Port (Vertex AI, else Cloud Run) |
+| `STUDENT_MAX_BATCH` | `256` | Most articles per batch call |
+| `STUDENT_THREADS` | `1` | ONNX Runtime intra-op threads |
+| `STUDENT_LOG_LEVEL` | `INFO` | Log level |
+| `GOOGLE_CLOUD_PROJECT` | `dulcet-record-511903-t2` | Project for the trace links in the logs |
 
 ## Call the deployed API
 

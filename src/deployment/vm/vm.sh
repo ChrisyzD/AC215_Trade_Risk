@@ -8,7 +8,7 @@
 #   ssh       open a shell on the VM
 #   grant     give the VM's service account what the live app needs: read the collector's bucket, call Vertex AI
 #   open      let the internet reach the web app on ports 80 and 443 (a firewall rule for this VM's tag only)
-#   live      start the app and the live path on the VM (after deploy): http://<external IP>/
+#   live      start the app and the live path on the VM (after deploy): https://<a-b-c-d>.sslip.io/ (or SITE_HOST)
 #   logs      the live path's last lines
 #   publish   every 2 minutes, copy what the live path serves to the serving bucket, for the API on Kubernetes
 #             (publish.sh, as the systemd timer trade-risk-publish); `publish off` removes the timer

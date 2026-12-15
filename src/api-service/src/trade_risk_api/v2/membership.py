@@ -36,7 +36,7 @@ SCHEMA = "event-membership-v1"
 POINTER_SCHEMA = "event-grouping-pointer-v1"
 EXPORT = "event-membership-v1"
 ROW_KEYS = ("story_id", "scope", "cluster_id", "mention_id", "mention_index")
-STORE_SCHEMA = STORE_EXPORT = "event-store-v1"   # Session C's persistent events, beside the membership in the pointer
+STORE_SCHEMA = STORE_EXPORT = "event-store-v1"   # the event pipeline's persistent events, beside the membership in the pointer
 HISTORY_SHOWN = 5
 
 

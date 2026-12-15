@@ -6,6 +6,10 @@ tracking, training on Vertex AI, a pipeline, a deployed model API). **Since 2026
 student scores layer 2 by default (`LAYER2_SCORER=student`); Jev is one setting away.** Data, metrics and the decision rules, written before any result, are in
 [data-processor/experiments/student](../data-processor/experiments/student/README.md).
 
+**Status: offline.** Training runs only when started by hand: here, as a Vertex AI job (`student submit`), or as a step
+of [src/ml-workflow](../ml-workflow/README.md). Nothing here is deployed; the registered champion
+(`jev-student@champion`) is served by [src/model-deploy](../model-deploy/README.md).
+
 | Student | What it is | Where it trains |
 |---|---|---|
 | `tfidf` | TF-IDF (words, 1-2 grams) and two logistic regressions: the baseline | CPU, about a minute |
@@ -37,6 +41,19 @@ uv run student register --run gs://trade-risk-ml/runs/<id> --serving-image <stud
 Reading GCS needs `gcloud auth application-default login`; W&B needs `wandb login`. `--param key=value` changes a
 model parameter, for example `--param epochs=4 lr=3e-5`. The defaults are `PARAMS` in `tfidf.py` and
 `transformer.py`.
+
+Settings come from the environment (`config.py`); `student submit` passes the snapshot, bucket and W&B ones to the job.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `STUDENT_SNAPSHOT` | `sdbfc578052` | The training snapshot, `gs://<bucket>/snapshots/<id>` |
+| `STUDENT_BUCKET` | `trade-risk-ml` | Bucket for snapshots, runs and registered models |
+| `STUDENT_REGION` | `us-central1` | Vertex AI region (where the Spot T4 quota is) |
+| `STUDENT_CACHE_DIR` | `~/.cache/trade-risk-student` | Local cache: downloaded snapshots and bundles, run work folders, W&B's folder |
+| `WANDB_ENTITY` | `woohorin-harvard-university` | W&B entity |
+| `WANDB_PROJECT` | `trade-risk-student` | W&B project |
+| `STUDENT_REQUIRE_GPU` | unset | `1`: MiniLM training stops if no GPU is visible (set on GPU jobs by `student submit`) |
+| `GOOGLE_CLOUD_PROJECT` | `dulcet-record-511903-t2` | GCP project |
 
 ## What a run writes
 

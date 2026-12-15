@@ -24,14 +24,18 @@ A story without a mention (not extracted, no events found, or newer than the sna
 membership file every story is unassigned, and `grouping` says so. The rule grouping served until milestone 5 is
 archived in trade_risk_api/baselines/rules_v2.py.
 
-Relations (option R1 of docs/milestone5 audit 01): for each story in crawl order, at its primary event, the
-candidate events in its blocks (`relations._keys`) within WINDOW are scanned with the old gate, `compatible` and
-`similar` with one of the candidate's recent primary members (two once it has three or more); a candidate that passes
-and is at **another** stage, `linked` with one of its first or last five, is a related event. A same-stage candidate
-is left alone: BGE owns identity. Thread links (the same chokepoint, or one pair of countries under one instrument with
-goods that agree, within THREAD_WINDOW) are unchanged. Only stories whose layer-3 fields agree with most of their
-event's primary members take part (`witnesses`): on 2026-10-12 one round-up otherwise joined the EU-China hybrid car
-deal to the Russian diesel storyline. The gate changes links only, never membership.
+Relations (`relations_r1` in RELATIONS; see `_relations`): BGE owns identity, so the milestone-4 rules only link
+events, never merge them, and a gated link must join *different stages* of one development. For each story in crawl
+order, at its primary event, the candidate events in its blocks (`relations._keys`) whose newest primary member is
+within WINDOW are scanned with the milestone-4 gate: `compatible` and `similar` with at least one of the candidate's
+last CANDIDATES primary members (two once the candidate has three or more). A candidate that passes, whose newest
+known stage differs from the story's, and that is `compatible` and `linked` with one of its first or last EDGE primary
+members, is a related event. A candidate at the same stage, or when either stage is unknown, is left alone (whether
+it is the same event is BGE's decision). Thread links (the same chokepoint,
+or one pair of countries under one instrument with goods that agree, within THREAD_WINDOW) are kept as in the
+milestone-4 rules. Only stories whose layer-3 fields agree with most of their event's primary members take part
+(`witnesses`): on 2026-10-12 one round-up otherwise joined the EU-China hybrid car deal to the Russian diesel
+storyline. The gate changes links only, never membership.
 """
 
 from __future__ import annotations
@@ -245,8 +249,9 @@ def witnesses(rows: list[dict], events: list[Event], events_of: dict[str, list[i
 
 def _relations(rows: list[dict], events: list[Event], events_of: dict[str, list[int]],
                ok: set[str]) -> set[tuple[int, int]]:
-    """RELATED_EVENT pairs from the relation rules, on primary memberships, in crawl order (option R1), with the
-    stories that may speak for their event (`ok`, from `witnesses`)."""
+    """RELATED_EVENT pairs from the relation rules, on primary memberships, in crawl order (`relations_r1`: cross-stage
+    and thread links only, as described in the module docstring), with the stories that may speak for their event
+    (`ok`, from `witnesses`)."""
     rows = [s for s in rows if s["id"] in ok]
     related: set[tuple[int, int]] = set()
     seen: dict[int, list[dict]] = {}                      # event -> its primary members so far

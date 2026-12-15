@@ -1,299 +1,242 @@
-# Trade Risk
+# Trade Risk Weekly
 
-Trade Risk Weekly reads GDELT news every 15 minutes and tells a small importer or exporter which of it matters to
-their business. The user describes
-the business in one sentence; the app returns the few developing stories that touch it, each with what happened, why
-it matters to them, its official stage and documents when it is linked to a US measure, how likely the next step is,
-and what an experienced trader would check.
+Trade Risk Weekly tells a small importer or exporter which trade news matters to their business. The user describes
+the business in one sentence; the app returns the developing events that touch their goods and countries, each with its
+supporting articles, its official stage when it is linked to a US measure, and what to check next.
 
-It has four parts:
+**Live app: http://8.234.166.203/** (GKE, deployed on every merge to `milestone5`)
 
-- **A news pipeline.** It collects GDELT GKG 2.0 every 15 minutes and filters it in three layers: keyword rules
-  (layer 1, keeps 10 to 15%), a scoring model (layer 2, keeps about 12% of those: our own model distilled from Jev,
-  or Jev itself), and Gemini reading the full
-  article (layer 3: who acts on whom, on which goods, at what stage). It runs one UTC day at a time, or after each
-  batch (`make live`). After layer 3, `event-extractor` turns the policy and disruption articles into event mentions
-  and `event-clustering` groups them into events (compose profile `events`). `event-pipeline` runs both whenever
-  layer 3 has new output and publishes the grouping, with a stable id for each event; the app's news cards are those
-  events, each with its supporting articles and its storyline.
-- **An official record.** Every US trade measure from 2025 on, built by rules from six public sources (Federal
-  Register, public inspection, White House, CBP CSMS, USITC HTS and investigations) and rebuilt every hour
-  (`official-live`). The news is linked to it, the cards take their stage from it, and the forecasts issued each day
-  (`forecast-live`) are settled against it.
-- **An app.** A FastAPI service and a React web app: describe your business, the brief, the news matched to you,
-  alerts, the measure explorer (the official record, and the US duty cases to 2024) and the track record.
-- **An ML workflow.** Training, evaluation and registration of the models the pipeline uses, on Vertex AI.
+## Project Overview
 
-**Live app: http://8.234.166.203/** (Kubernetes on GKE, deployed on every merge to `milestone5`).
+**Problem.** Tariffs, anti-dumping duties, export controls and supply disruptions can change the landed cost of an
+order within days. The news about them is abundant, repetitive and early but unreliable; the official record is
+authoritative but late, scattered across agencies and written for lawyers. A small firm has no one to read both every
+day.
 
-Milestone 5 documents: [Kubernetes deployment and scaling](docs/milestone5/kubernetes.md),
-[testing and coverage](docs/milestone5/testing.md), [deploying the app](src/deployment/k8s/README.md).
-Milestone 4 documents: [application design](docs/milestone4/design.md) (architecture, data flow, sequence diagram, API
-contract, code organization), [testing](docs/milestone4/testing.md) (strategy, how to run, CI), and the
-[plan and progress](docs/milestone4/README.md) of the live path. The official record, the links to it and the
-forecasts: [docs/official-verification/PLAN.md](docs/official-verification/PLAN.md). The product covers policy measures and supply
-disruptions ([docs/policy-and-disruption.md](docs/policy-and-disruption.md)); the news line is the main one
-([docs/ambition/PLAN.md](docs/ambition/PLAN.md), top section).
+**Target users.** The owner or sourcing manager of a small or mid-sized importer, who spends minutes a week on trade
+policy and needs to know whether it hits their goods from their origins and from what date; and the trade compliance
+specialist who checks the basis and wants the primary documents
+([user research](docs/design/USER_RESEARCH.md)).
 
-## Prerequisites and setup
+**Solution and value.** The system reads worldwide news every 15 minutes, keeps the trade-relevant articles, groups the
+reports of the same real-world event, and links them to an official record of US measures that it rebuilds every hour
+from public sources. For each user it ranks what touches their lanes (product × origin), says whether a story is
+confirmed by an official document, raises alerts only from official documents, and publishes forecasts with a track
+record. Profile parsing and news ranking fall back to rules when models are unavailable or the API budget runs out.
 
-| To | You need |
-|---|---|
-| run the app locally (`make app`) | Docker with Compose v2.24+ and `make`. No credentials, no data download, no `.env` |
-| run the pipeline (`make run`) | the same, with at least 2 GB of memory for Docker (4 GB is comfortable) and internet access |
-| run the tests (`make test`) | [uv](https://docs.astral.sh/uv/) for the Python services, Node 22 for the web app |
-| use Gemini, the tuned relevance model or the live path | Google Cloud credentials: `gcloud auth application-default login`, and `GOOGLE_CLOUD_PROJECT` in `.env` |
-| deploy | `gcloud` logged in with access to the project `dulcet-record-511903-t2`, `kubectl`, `gke-gcloud-auth-plugin` (see [Deployment](#deployment)) |
+## Solution Architecture
+
+![Solution architecture](docs/milestone5/architect/solution_architecture.png)
+
+The [data flow diagram](docs/milestone5/architect/data_flow_diagram.png) shows each step and the model it calls; both
+diagrams are drawn as deployed on 2026-12-13 (draw.io source:
+[architecture.drawio](docs/milestone5/architect/architecture.drawio)).
+
+1. **Ingest.** A Cloud Run Job collects each GDELT GKG 2.0 batch every 15 minutes into Cloud Storage.
+2. **Filter.** On the pipeline VM, three layers run after each batch: keyword rules, a distilled MiniLM scorer, and
+   Gemini reading the full article (label, category, actors, goods).
+3. **Events.** A timer checks for new data every 15 minutes. When a refresh is due (hourly by default),
+   `event-pipeline` extracts mentions with Gemini, groups them with pretrained BGE embeddings over a rolling
+   7-day window and publishes a stable ID for each event.
+4. **Official verification.** Every hour the official record is rebuilt from US government sources; a linking job
+   decides which measure each new US-policy report is about, and daily forecasts are frozen and later settled against
+   the record.
+5. **Serving.** The VM copies its outputs to a serving bucket every 2 minutes. On GKE, the FastAPI service mounts that
+   bucket read-only and answers the React web app; per request it reads the profile, recalls stories by rules, ranks
+   them with a tuned relevance model and builds the event cards.
+
+## Key Features & Technical Highlights
+
+### Automated Data Pipeline
+
+- **Batch-by-batch processing with immutable runs.** Each of the three filter layers writes a new run with a manifest
+  (input hashes, method, `code_version`) and switches `CURRENT.json` only after checks pass
+  ([data-processor](src/data-processor/README.md), [operations](docs/operations.md#data-versioning)).
+- **A three-layer filter with measured recall.** Layer 1 rules keep 14.7% of a week at 96.0% recall on a sealed test
+  week ([layer 1](src/data-processor/experiments/layer1/FINAL.md)). Layer 2, a MiniLM student distilled from the Jev
+  API, keeps about 12% at 95.3% test recall against Jev's 96.7%, and has scored production since 2026-11-28
+  ([student](src/data-processor/experiments/student/README.md)). Layer 3 uses Gemini 3.8 Flash (88.4% precision and
+  recall on a sealed week with an earlier prompt).
+- **Live operation with cost guards.** `processor-live` runs the layers after each batch under a daily and a total
+  budget; the event pipeline runs on a systemd timer with completion markers, publication gates and its own spending
+  caps ([event-pipeline](src/event-pipeline/README.md)).
+
+### Machine Learning & Event Intelligence
+
+- **Event extraction.** Gemini 3.8 Flash turns each policy or disruption article into structured event mentions
+  ([event-extractor](src/event-extractor/README.md)).
+- **Production clustering: pretrained BGE.** `BAAI/bge-small-en-v1.5` embeddings with online grouping (threshold
+  0.75), on CPU with no network and no per-run model cost ([event-clustering](src/event-clustering/README.md)).
+  Relation rules in the API link events across stages without changing their members.
+- **Offline comparison** (367 policy mentions, B³ F1 against LLM-made silver labels,
+  [report](src/event-clustering-model/experiments/validation_baselines/policy_validation_v1/REPORT.md)):
+
+  | Method | B³ F1 (Opus / Grok labels) | Status |
+  |---|---|---|
+  | Embedding-based (pretrained BGE) | 0.919 / 0.922 | **production** |
+  | Full LLM clustering | 0.985 / 0.980 | experiment only |
+  | Cluster-level Hybrid (BGE + LLM) | 0.986 / 0.981 | experiment only; LLM calls on every run |
+
+  Fine-tuning BGE gave no gain over the pretrained model, and no fine-tuned checkpoint is served.
+- **Production validation.** The production profile replayed on a real day (2026-10-12, $0, cached answers) reached
+  pair precision 0.82 and recall 0.94 for policy, and 0.64 and 0.66 for disruption
+  ([report](src/event-clustering-model/experiments/ms5_production_validation/REPORT.md)). A separate
+  [seven-day run](src/event-clustering-model/experiments/ms5_production_validation/RESULTS_7DAY.md) used production
+  data offline. The live grouping has not yet been scored against labels.
+- **Tuned relevance judge.** Gemini 3.1 Flash-Lite, supervised-tuned on a Gemini 3.8 Flash teacher: relevance
+  accuracy 0.946 against 0.444 for the base model on 1,101 held-out pairs
+  ([relevance-tuner](src/relevance-tuner/README.md)).
+- **Model lifecycle.** The layer-2 student is trained on Vertex AI, tracked in W&B, registered as `champion` only past
+  a recall gate, and served on Cloud Run with ONNX Runtime ([ml-workflow](src/ml-workflow/README.md),
+  [model-training](src/model-training/README.md), [model-deploy](src/model-deploy/README.md)).
+
+### Personalization & Official Verification
+
+- **Profile from one sentence.** Gemini reads goods, origins and role into HS × country lanes, with a rule-based parser
+  as fallback; news is recalled by rules and the top 60 are ranked by the tuned judge
+  ([api-service](src/api-service/README.md)).
+- **Official record.** US trade measures from 2025 on, built by rules from seven public sources (Federal Register and
+  its public inspection, White House, CBP CSMS, USITC HTS and investigations, USTR press releases) and rebuilt every
+  hour: 359 measures from 5,632 documents on 2026-12-13 ([measure-registry](src/measure-registry/README.md)).
+- **Linking news to measures.** The stored LLM linker scores precision 0.87–0.91 and recall 0.79–0.83 offline; on the
+  live feed's first day, 37 of 40 stored links were judged right in a blind model reading
+  ([evaluation](docs/evaluation/README.md)).
+- **Forecasts with a track record.** A walk-forward replay over 92 Mondays scored 8,960 forecasts across 258 measures.
+  For entry into force within eight weeks, stage-based rates achieved a Brier score of 0.039 versus 0.091 for a
+  single base rate. Live forecasts are issued daily, with the first due on 2027-01-01 ([evaluation](docs/evaluation/README.md)).
+- **Check a report.** A Gemini 3.8 Flash agent finds the official measure behind a news report; code verifies every id
+  and quote it returns ([verify evaluation](src/api-service/tests/eval/verify/README.md)).
+
+The linking evaluation uses model judgments. Forecast outcomes come from the official record.
+
+### Testing & Quality Assurance
+
+- CI runs service tests and system tests without paid model calls.
+- CI enforces at least 70% line coverage per Python service (72–96% measured on 2026-12-10); the web app's coverage is
+  reported (84.6%).
+- CI runs HTTP integration and Playwright browser tests against Compose. After deployment, the HTTP tests run
+  against the public URL and can call paid models.
+- Evaluation scripts score profile parsing, recall, links, storylines and the verify agent.
+
+Details: [milestone5/testing.md](docs/milestone5/testing.md).
+
+### CI/CD & Cloud Deployment
+
+- **CI** ([ci.yml](.github/workflows/ci.yml)) on every push and pull request: lint (Ruff, ESLint), type checks, tests
+  with coverage for 14 Python services and the web app, and a system job that starts the app in Compose and runs the
+  HTTP and browser tests.
+- **CD** ([deploy.yml](.github/workflows/deploy.yml)) after CI passes on `milestone5`: build both images tagged with
+  the commit, push to Artifact Registry, apply the Kubernetes manifests on GKE Autopilot (`us-east4`), wait for the
+  rollouts, smoke-test and run the HTTP integration tests. Only rollout or smoke-test failures trigger automatic rollback.
+  It authenticates through Workload Identity Federation, with no key in GitHub.
+- **Runtime.** API and web app run 2 replicas each behind a load balancer on a reserved address; the API mounts the
+  serving bucket through Cloud Storage FUSE. Replicas are scaled by hand
+  ([kubernetes.md](docs/milestone5/kubernetes.md)); the pipeline VM runs the live path, the official record, the
+  forecasts and the event pipeline ([deployment](src/deployment/README.md)).
+- **Status.** Observed on 2026-12-14: the GKE app serves the live feed and an event grouping published that day. Not
+  automated or not yet verified: autoscaling (no HPA), HTTPS on the cluster, scheduled retraining (the ML workflow is
+  started by hand), scoring of the live grouping, and settlement of the live forecasts.
+
+## Getting Started
+
+### Try the Deployed Application
+
+Open **http://8.234.166.203/**, describe your business in one sentence (for example *"We import flat-rolled steel and
+aluminum sheet from China and Vietnam for auto parts"*) or start from the worked example, and confirm the profile.
+The home page lists news events for your lanes; **Explore** searches the official record, **Alerts** lists official
+changes to your measures, **Track record** shows how forecasts turned out, and **Check a report** traces a news report
+to its official measure.
+
+The API is under `/api` (its interactive docs work on a local run, at `/docs`):
+
+```bash
+curl -s http://8.234.166.203/api/health
+curl -s http://8.234.166.203/api/v2/live                     # the live feed and the event grouping it serves
+curl -s 'http://8.234.166.203/api/v2/measures?country=CN&limit=3'
+```
+
+### Run Locally
+
+You need Docker with Compose v2.24+ and `make`. Host runs and tests also need [uv](https://docs.astral.sh/uv/) and Node 22.
+No data download is needed: the API serves committed seed data.
 
 ```bash
 git clone https://github.com/ChrisyzD/AC215_Trade_Risk.git && cd AC215_Trade_Risk
-cp .env.example .env      # optional: only to change a default
-```
+test -e .env || cp .env.example .env                          # optional, preserves an existing .env
 
-## Usage
-
-### Run the app
-
-```bash
-make app            # builds and starts the API and the web app
+# Use rule-based profiles and ranking. Disable model spending and report checks even with an existing .env.
+GOOGLE_GENAI_USE_VERTEXAI=false RELEVANCE_ENDPOINT= API_DAY_BUDGET_USD=0 API_VERIFY_DAY_RUNS=0 make app
 ```
 
 | | Address |
 |---|---|
 | Web app | http://localhost:3000 |
-| API | http://localhost:8000 (interactive docs at http://localhost:8000/docs) |
+| API | http://localhost:8000 (docs at http://localhost:8000/docs) |
 
-Open the web app, describe a business (or press "Try the worked example"), and confirm the profile to get a brief.
-For example: *"We import flat-rolled steel and aluminum sheet from China and Vietnam for auto parts, next order in two
-months."* The brief lists the measures and news on those lanes; Explore searches the official record; Track Record
-shows how past forecasts turned out.
-
-The API can be called directly (here the deployed one; locally use `http://localhost:8000`, docs at `/docs`):
+Without Docker, run the following in one terminal and `make web` in a second terminal:
 
 ```bash
-curl -s http://8.234.166.203/api/health
-curl -s 'http://8.234.166.203/api/v2/measures?country=CN&limit=3'          # US measures on China
-curl -s -X POST http://8.234.166.203/api/v2/profile/parse -H 'Content-Type: application/json' \
-  -d '{"text": "We import flat-rolled steel from China and Vietnam"}'           # the business, read
-curl -s http://8.234.166.203/api/v2/live                                    # where the live news feed stands
+GOOGLE_GENAI_USE_VERTEXAI=false RELEVANCE_ENDPOINT= GEMINI_API_KEY= GOOGLE_CLOUD_PROJECT= API_DAY_BUDGET_USD=0 API_VERIFY_DAY_RUNS=0 make api
 ```
 
-The app serves committed data, so it works offline. With Google Cloud credentials on the machine
-(`gcloud auth application-default login`) profiles are read by Gemini and the news is judged by the fine-tuned
-relevance model; without them a rule-based parser and the matched shortlist are used.
+With credentials and default Compose settings, profile parsing and ranking can use paid models
+(`API_DAY_BUDGET_USD`, $3 a day). Report checks have a separate budget.
 
-The official record is not committed (`data/` is gitignored): until `data/official/` is built, Explore's official
-record is empty and the cards show no official stage. `docker compose --profile live up --build official-live` builds
-it from the public sources, with no credentials (about 30 minutes the first time, then again every hour); the API picks
-it up without a restart. The Track Record page's news forecasts are read from `data/forecasts/`, which `forecast-live`
-(`make live`) writes once a day.
-
-### Live path and tests
+Offline, the news is the committed seed (late September 2026) shown as storylines, and Explore's official record stays
+empty until `data/official/` is built
+([operations](docs/operations.md#the-live-path-the-official-record-and-the-forecasts)).
 
 ```bash
-make live           # the app, the live path (each new batch in data/clean/gkg reaches the page), the official record and the forecasts
-make test           # unit and integration tests of every service
-make down           # stop the containers
+(cd src/frontend-app && npm ci)  # install host test dependencies first
+make test           # unit and integration tests, offline (CI also runs event-pipeline and event-clustering-model)
+make down           # stop the containers (data/ is kept)
 ```
 
-`make live` calls our scoring model and Gemini for new articles ($0.02 to $0.17 a batch at list price; it stops at
-`LIVE_DAY_BUDGET_USD`, default $12 a day, and at `LIVE_TOTAL_BUDGET_USD`, default $150 in all) and needs Google Cloud
-credentials. With `LIVE_SOURCE=gs://trade-risk-data/clean/gkg` it copies the week's batches from the cloud collector
-itself; a week is read from its Monday (UTC), so start it on a Monday or collect the earlier days first. Tests, lint and the browser tests: [docs/milestone4/testing.md](docs/milestone4/testing.md).
+The batch pipeline, the live path, memory needs and credentials are described in
+[docs/operations.md](docs/operations.md).
+To deploy to GCP, see [src/deployment/k8s](src/deployment/k8s/README.md) (the app on GKE) and
+[src/deployment](src/deployment/README.md) (the pipeline VM).
 
-## Deployment
+## Repository Structure
 
-**The app on Kubernetes** ([src/deployment/k8s/README.md](src/deployment/k8s/README.md)). The API and the web app run
-on the GKE Autopilot cluster `trade-risk` (us-east4), 2 replicas each, behind a load balancer on the reserved address
-8.234.166.203. Every merge to `milestone5` whose CI passes is deployed by `.github/workflows/deploy.yml`: it builds
-both images tagged with the commit, applies the manifests, waits for the rollouts, then smoke-tests and runs the
-integration tests against the public URL. It logs in through Workload Identity Federation, with no key in GitHub.
-The same commands, by hand:
+**Active modules** (run in production)
 
-```bash
-src/deployment/k8s/k8s.sh build && src/deployment/k8s/k8s.sh deploy   # this commit, to the cluster
-src/deployment/k8s/k8s.sh status                                      # URL, deployments, pods
-src/deployment/k8s/k8s.sh scale api-service 5                         # manual scaling (docs/milestone5/kubernetes.md)
-TAG=<older sha> src/deployment/k8s/k8s.sh deploy                      # roll back to a commit
-```
+| Module | Role |
+|---|---|
+| [data-collector](src/data-collector/README.md) | GDELT GKG ingestion; Cloud Run Job every 15 minutes |
+| [data-processor](src/data-processor/README.md) | Filter layers 1–3 and the live path (`processor-live`) |
+| [event-extractor](src/event-extractor/README.md) | Event mentions from layer 3's articles |
+| [event-clustering](src/event-clustering/README.md) | Mentions grouped into events (BGE); grouping publication |
+| [event-pipeline](src/event-pipeline/README.md) | Runs extraction and clustering on new data and publishes the grouping (VM timer) |
+| [measure-registry](src/measure-registry/README.md) | The official record of US measures (`official-live`) and the duty-case registry |
+| [api-service](src/api-service/README.md) | FastAPI backend: profiles, news cards, measures, alerts, links, forecasts, verify |
+| [frontend-app](src/frontend-app/README.md) | React web app (Vite, TypeScript) |
+| [model-deploy](src/model-deploy/README.md) | The layer-2 student API on Cloud Run |
 
-**Live data.** The live path (news every 15 minutes, the hourly official record, the daily forecasts) runs on the
-pipeline VM `trade-risk-vm` ([src/deployment/README.md](src/deployment/README.md)), which copies what it serves to
-`gs://dulcet-record-511903-t2-serving` every 2 minutes (`vm.sh publish`). The API's pods mount that bucket read-only
-and pick up each change without a deploy; they call Gemini and the tuned relevance model as their own Kubernetes
-service account.
+**Offline training, experiments and baselines**
 
-**Other cloud pieces.** The collector runs every 15 minutes as a Cloud Run Job
-([src/data-collector](src/data-collector/README.md)). The ML workflow trains and registers models on Vertex AI
-([src/ml-workflow](src/ml-workflow/README.md)). The API's earlier Cloud Run service (`trade-risk-api`) is no longer
-deployed automatically; `src/api-service/deploy/gcp.sh` still deploys it by hand.
+| Module | Role |
+|---|---|
+| [event-clustering-model](src/event-clustering-model/README.md) | Clustering datasets, method comparison, fine-tuning and validation reports |
+| [relevance-tuner](src/relevance-tuner/README.md) | Data, teacher labels and Vertex AI tuning of the relevance judge |
+| [model-training](src/model-training/README.md), [ml-workflow](src/ml-workflow/README.md) | Training and Vertex AI pipelines of the layer-2 student |
+| [forecaster](src/forecaster/README.md) | Hazard models and baselines for the duty cases; exports the app's measure data |
+| [rag-baseline](src/rag-baseline/README.md) | Milestone-2 RAG baseline; source of the API's v1 demo seed |
 
-## Known issues and limitations
+**Deployment and documentation**
 
-- **The live news depends on the VM.** If `processor-live` on the VM stops, the app keeps serving the last stories it
-  copied and `/v2/live` shows how old they are. Reading the news costs about $7 a day in model calls, capped at
-  `LIVE_DAY_BUDGET_USD` ($12) and `LIVE_TOTAL_BUDGET_USD` ($150); past a cap it stops until someone raises it.
-- **Plain HTTP on the cluster.** No domain and no certificate; the VM's copy of the app has HTTPS through sslip.io.
-- **Per-pod state.** Each API replica has its own model budget ($1.50 a day), its own in-memory `/profiles` (the older
-  v1 routes; the web app uses only `/v2`) and its own story feedback file, which a restart loses. Nothing is stored in
-  a database.
-- **Model fallbacks.** Past the day's budget, or when Vertex AI answers 429 (rate limit), profiles are read by rules
-  and the news is the matched shortlist; the answer says which (`method`).
-- **Scope of the data.** The official record covers US measures from 2025 on; the duty cases end in 2024 (2025 on is
-  sealed for evaluation). A live week is read from its Monday (UTC).
-- **Events on the cluster.** The event pipeline runs on the VM (`vm.sh events`,
-  [src/event-pipeline/README.md](src/event-pipeline/README.md)) and its grouping reaches the pods through the serving
-  bucket; until a grouping is published there, the news cards are storylines.
-- **Untested code.** What the tests do not cover, per service: [docs/milestone5/testing.md](docs/milestone5/testing.md).
-- **Branch.** Deploys follow `milestone5`, the repository's default branch; there is no `main`.
+| Path | Contents |
+|---|---|
+| [src/deployment](src/deployment/README.md) | GKE manifests and `k8s.sh`; the pipeline VM (`vm.sh`, systemd units) |
+| [.github/workflows](.github/workflows/) | CI and CD |
+| [docker-compose.yml](docker-compose.yml), [Makefile](Makefile) | Local pipeline, app and dev containers |
+| [docs/operations.md](docs/operations.md) | Pipeline containers, live path, data versioning, credentials, known issues |
+| [docs/](docs/) | Milestone documents, evaluation, design research, official-verification plans |
 
-## Pipeline
+## Team & Acknowledgments
 
-```
-data-collector ──> data-processor ──────────────> data-processor-layer2 ───────────> data-processor-layer3
-GDELT → raw zip     layer 1: dedupe the week so far,  layer 2: Jev scores every layer-1    layer 3: fetch the page, Gemini
-+ clean Parquet     keep each day's articles for Jev   article, keeps score >= 0.605        reads it: label and tags
-```
+Team: Chuqing Qiao, Cindy Ren, Haolin Wan, Yizhe Dai.
 
-| Container | Image | Reads | Writes |
-|---|---|---|---|
-| `data-collector` | `trade-risk/data-collector:local` | GDELT, every batch in the window | `data/raw/gkg/{ts}.gkg.csv.zip`, `data/clean/gkg/{ts}.parquet` |
-| `data-processor` | `trade-risk/data-processor:local` | clean Parquet from the Monday of each day's week to the day | `data/processed/layer1/<YYYYMMDD>/runs/<run_id>/{articles.parquet,manifest.json}`, selected by `CURRENT.json` |
-| `data-processor-layer2` | `trade-risk/data-processor:local` | layer 1's selected run of each day; Jev (`TYPESAFE_API_KEY`) | `data/processed/layer2/<YYYYMMDD>/runs/<run_id>/{scores.parquet,manifest.json}`, selected by `CURRENT.json`; `data/processed/layer2/weekly/<monday>.json` |
-| `data-processor-layer3` | `trade-risk/data-processor:local` | layer 2's kept articles of each day; the articles' pages; Gemini on Vertex AI | `data/processed/layer3/<YYYYMMDD>/runs/<run_id>/{judgments.parquet,texts.parquet,manifest.json}`, selected by `CURRENT.json` |
-| `processor-live` (profile `live`) | `trade-risk/data-processor:local` | the day in progress, up to its newest batch, through the three layers | the same runs, marked partial until the day's last batch; `data/live/` for the API |
-| `official-live` (profile `live`) | `trade-risk/measure-registry:local` | the six public US sources, every hour | `data/official/` (`measures.json`, `documents.parquet`, `manifest.json`), which the API reads |
-| `forecast-live` (profile `live`) | `trade-risk/api-service:local` | `data/live/` and `data/official/`, every hour | `data/forecasts/issued/<YYYYMMDD>.jsonl` once a UTC day; `data/forecasts/settled.jsonl` |
-
-Each step is a one-shot container that starts only after the previous one exits 0 (`depends_on: service_completed_successfully`), so a failed step stops the pipeline instead of feeding bad data forward. Details per service: [data-collector](src/data-collector/README.md), [data-processor](src/data-processor/README.md).
-
-## Run the pipeline
-
-Prerequisites: Docker with Compose v2.24+ (Docker Desktop: give it at least 2 GB of memory; 4 GB is comfortable), `make`, and [uv](https://docs.astral.sh/uv/) for `make test` and `make api`.
-
-```bash
-make run                                   # build images, run the pipeline once, log saved to logs/
-make status                                # containers, exit codes, processed days on disk
-make test                                  # unit tests of every service
-make down                                  # stop containers (data/ and volumes kept); make clean also deletes volumes
-```
-
-The app, locally (uv for the API, Node 22 for the web app):
-
-```bash
-make api                                   # API on http://localhost:8000, docs at /docs
-make web                                   # web app on http://localhost:3000 (second terminal)
-make app                                   # or both in Docker: docker compose --profile app up --build
-```
-
-The API serves a committed demo seed built from the 2026-10-18 baseline run, so it needs no data download. With `GOOGLE_CLOUD_PROJECT` in `.env` and gcloud ADC on the machine, Gemini parses profiles and searches through Vertex AI; `GEMINI_API_KEY` in `.env` is the fallback; with neither, a keyword parser runs.
-
-`docker compose up --build` runs the same pipeline. The processor takes whole days only, so the first run downloads one day of GKG batches (96 batches, about 530 MB); it took under 2 minutes here, image builds included. It needs internet access but **no GCP credentials**. Reruns skip the batches already collected.
-
-Settings come from environment variables; `cp .env.example .env` to change them. The pipeline ones:
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PIPELINE_START`, `PIPELINE_END` | `20260921000000`, `20260921234500` | Window of GKG batches (UTC). The processor needs whole days, and the batches since the Monday of each day's week |
-| `PIPELINE_DATA_DIR` | `./data` | Host folder for raw, clean and processed data (gitignored) |
-
-Sample outputs from the milestone-2 pipeline (with the archived Chroma indexer) are in [docs/milestone2/](docs/milestone2/). Milestone-3 evidence (the deployed API answering `curl`) is in [docs/milestone3/](docs/milestone3/).
-
-## Memory
-
-Measured on `make run` with the default window (one day, 96 batches) with `docker stats`, which counts page cache, so
-an upper bound; and on the host as peak RSS of `processor layer1` over whole weeks (20261019, 20260928).
-
-| Container | Peak | Limit in compose |
-|---|---|---|
-| `data-processor`, one day | 997 MiB in `docker stats`; ~600 MB RSS on the host | 2 GiB |
-| `data-processor`, a Sunday (deduplicates the six days before it too) | ~720 MB RSS on the host | 2 GiB |
-| `data-collector` | 223 MiB | 512 MiB |
-
-The steps run one after another, and `make run` starts no database. An 8 GB machine is enough. The processor reads one
-batch at a time, so its memory grows with the week so far, not with the window.
-
-## Environments
-
-**Local development of the pipeline services.** The collector and the processor each come with a development container; Docker is all you need:
-
-```bash
-cd src/data-collector        # or src/data-processor
-./docker-shell.sh
-```
-
-See [data-collector](src/data-collector/README.md#local-development) and [data-processor](src/data-processor/README.md#local-development) for the commands to run inside.
-
-**Dependencies.** Each Python service has its own `pyproject.toml` and committed `uv.lock`, and its Dockerfile installs exactly those versions (`uv sync --frozen`) into `python:3.12-slim`.
-
-**Cloud VM.** A Compute Engine VM (`trade-risk-vm`, Debian 12, `e2-standard-2`) serves the app at https://8-234-132-92.sslip.io/ with the live path, the hourly official record and the daily forecasts (`vm.sh live`), and can run the same `make run`; see [src/deployment/README.md](src/deployment/README.md). The collector also runs on its own every 15 minutes as a Cloud Run Job (see its README).
-
-**Kubernetes (the app), deployed on every merge.** See [Deployment](#deployment) and [src/deployment/k8s/README.md](src/deployment/k8s/README.md).
-
-**The Jev student (milestone 3's ML workflow).** A small model trained to imitate layer 2 (Jev, `v2_mean`) from Jev's cached answers. Since 2026-11-28 the student scores layer 2 by default (`LAYER2_SCORER=student`, `src/data-processor/src/trade_risk_processor/student.py`); Jev is one setting away (`LAYER2_SCORER=jev`). Its parts:
-
-- [model-training](src/model-training/README.md): trains on Vertex AI, MiniLM on a Spot T4 in our own image, with every run tracked in W&B.
-- [ml-workflow](src/ml-workflow/README.md): Vertex AI pipelines that build the snapshot (in data-processor's image), train one model, evaluate it, and register it in the Vertex AI Model Registry as the `champion` only past a gate. Each step also runs as a pipeline of its own. Data collection is not in them: the collector's Cloud Run Job runs every 15 minutes on its own.
-- [model-deploy](src/model-deploy/README.md): the champion behind a Cloud Run API, with structured logs.
-
-Data, metrics and decision rules are in [experiments/student](src/data-processor/experiments/student/README.md).
-
-## Data versioning
-
-**Implemented**
-
-- **Raw / Clean:** each GKG batch is named by its timestamp: `raw/gkg/{ts}.gkg.csv.zip` and `clean/gkg/{ts}.parquet`, on local disk or in `gs://trade-risk-data`. GDELT never changes a published batch, and the collector skips batches already collected. Each run's attempt records and summary go to `runs.jsonl` on local disk, or to one object per run under `gs://trade-risk-data/ops/collector/runs/` (operational records, not data lineage).
-- **Compose pipeline:** the processor writes one immutable run per processing of a UTC day, `data/processed/layer{1,2,3}/<YYYYMMDD>/runs/<run_id>/`, and selects it in `<YYYYMMDD>/CURRENT.json` only after checking it; earlier runs are kept. Each run's `manifest.json` records every input batch since the week's Monday (SHA-256 and row count), the layer-1 method and the fingerprints it was accepted with, the output's hash and `code_version` (git commit). A day is refused when an earlier day of its week saw different batches, so a backfill reprocesses the week. Dependencies are pinned by `uv.lock`.
-- **Official record and forecasts:** `data/official/raw/` keeps every document as pulled (the CBP CSMS feed keeps only its last 100 messages, so it is the only copy of older ones). Each build replaces the tables and writes `manifest.json` last, with its inputs, coverage, counts, each output's SHA-256 and `code_version`. Forecasts are written once a UTC day to `data/forecasts/issued/` and settled into `data/forecasts/settled.jsonl`, append-only.
-
-**Planned (not built yet)**
-
-- **Filter cascade** (metadata filter → Jev → LLM → clustering): each stage writes a small JSON manifest per run with its input and output object references (GCS path and generation), git SHA, filter configuration or model version, and timestamps.
-- **Dataset snapshots:** the exact data behind each evaluation and training run is recorded as a fixed list of object references. DVC may track these snapshots in Git; it will not track the 15-minute runs.
-- GCS object versioning is not enabled, and Iceberg is not planned.
-
-## Credentials
-
-No credentials are needed for the default pipeline: GDELT is public and data stays on local disk. Where GCP is used, nothing relies on key files:
-
-- **Laptop**: `gcloud auth application-default login`; client libraries read those Application Default Credentials.
-- **Cloud Run Job** (collector), **Cloud Run service** (API) and **VM**: each runs as its own service account and gets short-lived tokens from the metadata server. The collector's account only has `roles/storage.objectUser` on `gs://trade-risk-data`; the Cloud Run API's account has no roles; the VM's may read `gs://trade-risk-data`, call Vertex AI and write the serving bucket.
-- **Kubernetes**: the API's pods act as the Kubernetes service account `api-service` through Workload Identity Federation for GKE (read on the serving bucket, Vertex AI use); the web app's pods have no GCP identity. GitHub Actions deploys as `trade-risk-deployer` through Workload Identity Federation, accepted only for this repository's `milestone5`.
-- **The Jev student**: its Vertex AI jobs and pipeline steps run as `trade-risk-train`, which has Vertex AI use (jobs, pipelines, the Model Registry), read/write on `gs://trade-risk-ml`, read on `gs://trade-risk-data`, read on the `trade-risk-ml` image repository, and read on the `wandb-api-key` secret (the only copy of the W&B key in GCP). The student API runs as `trade-risk-student-api`, which may read the registered models (`gs://trade-risk-ml/models/student/`, through an IAM condition) and nothing else.
-
-Never commit `.env` or service account keys (both are gitignored).
-
-## Project structure
-
-```
-.
-├── Makefile                  # make app / live / run / status / test / down / clean
-├── docker-compose.yml        # Pipeline, app (profile "app"), live path (profile "live"), event steps (profile "events"), dev and model containers
-├── .env.example              # Environment variables template
-├── .github/workflows/        # ci.yml: lint, tests, coverage, integration tests over HTTP, browser tests; deploy.yml: the app to GKE after CI passes on milestone5
-├── docs/milestone5/          # Kubernetes deployment and scaling, testing and coverage
-├── docs/milestone4/          # Application design, testing, plan and screenshots
-├── docs/official-verification/ # The official record, the links to it and the forecasts: plans and results
-├── docs/milestone2/          # Evidence: run log, manifests, retrieval example, memory
-├── docs/milestone3/          # Evidence: screenshots of the deployed API
-├── docs/app-mockup/          # Wireframes, user flows and API contract for the app
-└── src/
-    ├── data-collector/       # GDELT GKG ingestion (also a Cloud Run Job)
-    ├── data-processor/       # Layers 1 to 3 of the news filter, the live path, and each layer's evaluation
-    ├── event-extractor/      # Event mentions (policy and disruption) from layer 3's articles
-    ├── event-clustering/     # Event mentions grouped into events (batch inference)
-    ├── event-clustering-model/ # The clustering model: datasets, training, evaluation
-    ├── event-pipeline/       # Runs extraction and clustering on new layer-3 output and publishes the event grouping
-    ├── deployment/           # GCP: Kubernetes (k8s/: manifests, k8s.sh) and the team VM (vm/: pipeline, live path)
-    ├── rag-baseline/         # RAG + Gemini baseline: alerts with an 8-week probability
-    ├── api-service/          # FastAPI app backend: profiles, brief, alerts, explorer, official record, links, forecasts, track record (an earlier build on Cloud Run)
-    ├── frontend-app/         # React web app (Vite + TypeScript); component tests and browser tests (e2e/)
-    ├── relevance-tuner/      # The fine-tuned relevance judge: data, teacher labels, Vertex AI tuning, evaluation
-    ├── measure-registry/     # The registry behind the measure pages, and the official record of US measures from 2025 on
-    ├── forecaster/           # The forecasts on the measure pages and the track record
-    ├── model-training/       # The Jev student: training (local or a Vertex AI job), evaluation, registry, W&B
-    ├── model-deploy/         # The Jev student API (Cloud Run, ONNX Runtime on CPU)
-    └── ml-workflow/          # The Jev student's Vertex AI pipelines: build snapshot, train, evaluate, register past a gate
-```
-
-Each service follows the same layout: `Dockerfile`, `pyproject.toml` + `uv.lock`, `README.md`, source code, `tests/`. `api-service` and `frontend-app` are in compose under the `app` profile, so they do not block `docker compose up`. Start the app with `make app`, which is `docker compose --profile app up --build api-service frontend-app`: name the two services, since a bare `up` also starts the pipeline. The live path, the official record and the forecasts are under the `live` profile (`make live`), the event steps under `events`. The frontend follows the same idea with `package.json` + `package-lock.json` in place of `pyproject.toml` + `uv.lock`.
+Built for [AC215](https://harvard-iacs.github.io/2026-AC215/) at Harvard University, Fall 2026.
+News data from the [GDELT Project](https://www.gdeltproject.org/); official documents from the Federal Register, the
+White House, CBP, USITC and USTR.

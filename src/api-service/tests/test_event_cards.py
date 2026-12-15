@@ -211,7 +211,7 @@ def test_a_round_up_whose_fields_disagree_with_its_event_does_not_recall_it(tmp_
     assert "ev-far" not in cards(out) and x["id"] not in [i["id"] for i in out["items"] + out["others"]]
 
 
-# --- persistent events (event-store-v1, Session C) ------------------------------------------------------------------
+# --- persistent events (event-store-v1) -----------------------------------------------------------------------------
 
 def _store(path, scope="policy"):
     import gzip
