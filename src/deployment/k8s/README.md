@@ -1,7 +1,7 @@
 # The app on Kubernetes (`k8s/`)
 
 The API and the web app run on the GKE Autopilot cluster `trade-risk` in `us-east4` (project `dulcet-record-511903-t2`).
-Every merge to `milestone5` that passes CI is deployed there by [`.github/workflows/deploy.yml`](../../../.github/workflows/deploy.yml).
+Every merge to `main` that passes CI is deployed there by [`.github/workflows/deploy.yml`](../../../.github/workflows/deploy.yml).
 
 **Public URL: http://8.234.166.203/** (the reserved address `trade-risk-gke-web`; it stays the same across deploys)
 
@@ -86,7 +86,7 @@ replica counts to those in `base/`.
 ## Credentials
 
 - **CI** logs in through Workload Identity Federation (pool `github`, provider `github-actions`, which accepts only
-  this repository's `refs/heads/milestone5`) as `trade-risk-deployer`, which holds `roles/container.developer` on the
+  this repository's `refs/heads/main`) as `trade-risk-deployer`, which holds `roles/container.developer` on the
   project (objects inside the cluster, not the cluster itself, IAM or RBAC) and `roles/artifactregistry.writer` on the
   `trade-risk` repository. No key is stored anywhere.
 - **The API's pods** act as their Kubernetes service account `api-service`, granted roles directly through Workload

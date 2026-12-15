@@ -1,6 +1,6 @@
 # Deployment
 
-Infrastructure for GCP: the API and the web app on Kubernetes (`k8s/`, deployed on every merge to `milestone5`; see [`k8s/README.md`](k8s/README.md)), and one Compute Engine VM that runs the whole `docker compose` pipeline (`vm/`). The collector's Cloud Run Job and Cloud Scheduler setup live in [`src/data-collector/deploy/gcp.sh`](../data-collector/deploy/gcp.sh), and the API's Cloud Run service in [`src/api-service/deploy/gcp.sh`](../api-service/deploy/gcp.sh).
+Infrastructure for GCP: the API and the web app on Kubernetes (`k8s/`, deployed on every merge to `main`; see [`k8s/README.md`](k8s/README.md)), and one Compute Engine VM that runs the whole `docker compose` pipeline (`vm/`). The collector's Cloud Run Job and Cloud Scheduler setup live in [`src/data-collector/deploy/gcp.sh`](../data-collector/deploy/gcp.sh), and the API's Cloud Run service in [`src/api-service/deploy/gcp.sh`](../api-service/deploy/gcp.sh).
 
 ## Pipeline VM (`vm/vm.sh`)
 

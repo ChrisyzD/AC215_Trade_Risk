@@ -4,7 +4,7 @@ Trade Risk Weekly tells a small importer or exporter which trade news matters to
 the business in one sentence; the app returns the developing events that touch their goods and countries, each with its
 supporting articles, its official stage when it is linked to a US measure, and what to check next.
 
-**Live app: http://8.234.166.203/** (GKE, deployed on every merge to `milestone5`)
+**Live app: http://8.234.166.203/** (GKE, deployed on every merge to `main`)
 
 ## Project Overview
 
@@ -125,7 +125,7 @@ Details: [milestone5/testing.md](docs/milestone5/testing.md).
 - **CI** ([ci.yml](.github/workflows/ci.yml)) on every push and pull request: lint (Ruff, ESLint), type checks, tests
   with coverage for 14 Python services and the web app, and a system job that starts the app in Compose and runs the
   HTTP and browser tests.
-- **CD** ([deploy.yml](.github/workflows/deploy.yml)) after CI passes on `milestone5`: build both images tagged with
+- **CD** ([deploy.yml](.github/workflows/deploy.yml)) after CI passes on `main`: build both images tagged with
   the commit, push to Artifact Registry, apply the Kubernetes manifests on GKE Autopilot (`us-east4`), wait for the
   rollouts, smoke-test and run the HTTP integration tests. Only rollout or smoke-test failures trigger automatic rollback.
   It authenticates through Workload Identity Federation, with no key in GitHub.
