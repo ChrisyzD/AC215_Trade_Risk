@@ -1,5 +1,9 @@
 # Milestone 3 evidence
 
+## App mock-up
+
+The wireframes of every screen and the first working skeleton, with screenshots: [app-mockup/](app-mockup/README.md).
+
 ## Screenshots
 
 The API deployed on Cloud Run as the public service `trade-risk-api` (`src/api-service/deploy/gcp.sh build`, `deploy`, `public`; see [src/api-service/README.md](../../src/api-service/README.md#cloud-run)).

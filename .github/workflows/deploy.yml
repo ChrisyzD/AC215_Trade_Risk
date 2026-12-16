@@ -1,8 +1,8 @@
-# CD: every push to milestone5 whose CI run passes is deployed to Kubernetes (the GKE Autopilot cluster `trade-risk`
+# CD: every push to main whose CI run passes is deployed to Kubernetes (the GKE Autopilot cluster `trade-risk`
 # in us-east4): the API and the web app, both tagged with the commit CI tested.
 #
 # The run logs in to GCP with Workload Identity Federation, so no key is stored in GitHub. GCP trusts only this
-# repository's milestone5 (pool `github`, provider `github-actions`, condition on repository_id and ref) and lets it act
+# repository's main (pool `github`, provider `github-actions`, condition on repository_id and ref) and lets it act
 # as trade-risk-deployer, which may:
 #   - push images to the `trade-risk` Artifact Registry repository only (roles/artifactregistry.writer),
 #   - change objects inside the project's GKE clusters but not the clusters, IAM or RBAC (roles/container.developer).
@@ -15,8 +15,8 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [milestone5]
-  workflow_dispatch:   # redeploy milestone5's head; GCP refuses any other branch
+    branches: [main]
+  workflow_dispatch:   # redeploy main's head; GCP refuses any other branch
 
 concurrency:
   group: deploy-gke
@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          # the commit CI tested, not whatever milestone5 points at by now
+          # the commit CI tested, not whatever main points at by now
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: google-github-actions/auth@v3

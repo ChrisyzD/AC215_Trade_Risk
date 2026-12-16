@@ -3,7 +3,7 @@
 A candidate-measure registry for **US Section 301 actions published 2018-01-01 to 2024-12-31**, built from the
 Federal Register (FR) API. It answers, for each action: which documents belong to it, which stage each document
 marks, when each became knowable, and what effective date the text schedules. This is the first official-stream
-track in [docs/ambition/PLAN.md](../../docs/ambition/PLAN.md) (sections 2, 3.1 and 4.2).
+track in [docs/archive/ambition/PLAN.md](../../docs/archive/ambition/PLAN.md) (sections 2, 3.1 and 4.2).
 
 The registry uses rules, and the rules are not the judge. Cases they cannot settle go to an adjudication queue
 for people to resolve. A scheduled effective date is what a notice *says*. Whether duties actually applied is
@@ -196,7 +196,7 @@ uv run registry fetch-adcvd     # ITC + Commerce notices 2018-2024 into raw/adcv
 uv run registry build-adcvd     # offline: registry_adcvd/{notices,candidates,stage_events,commerce_events}.parquet
 ```
 
-Added because Section 301 alone has too few settled events to tell forecasting models apart (docs/ambition/LOG.md,
+Added because Section 301 alone has too few settled events to tell forecasting models apart (docs/archive/ambition/LOG.md,
 2026-11-11). Same quarantine: every window and every document is checked against 2025-01-01.
 
 - **Candidate = case**: the ITC investigation numbers (701-TA-* countervailing, 731-TA-* antidumping) that share

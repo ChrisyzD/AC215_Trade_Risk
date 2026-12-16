@@ -2,7 +2,7 @@
 
 2026-11-28. This plan covers two things: getting each new 15-minute GDELT batch into the app within minutes, and
 deploying the whole system to Kubernetes. The trade-offs behind the plan are in the status table at the top of
-[docs/ambition/PLAN.md](../ambition/PLAN.md).
+[docs/archive/ambition/PLAN.md](../archive/ambition/PLAN.md).
 
 ## Status (2026-11-30)
 

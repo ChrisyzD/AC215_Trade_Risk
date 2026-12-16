@@ -2,7 +2,7 @@
 
 Forecasting for Trade Risk Weekly: the baselines both probability paths must beat, the H1/H5
 analyses, and the Gemini knowledge-cutoff probe. The plan is in
-[docs/ambition/PLAN.md](../../docs/ambition/PLAN.md); results go to [LOG.md](../../docs/ambition/LOG.md).
+[docs/archive/ambition/PLAN.md](../../docs/archive/ambition/PLAN.md); results go to [LOG.md](../../docs/archive/ambition/LOG.md).
 
 **Status: offline.** A research and training tool (hazard models, baselines on the AD/CVD and Section 301 cases),
 run by hand or in Docker; it is not deployed and nothing runs it on a schedule. Its one output the system uses is
@@ -124,4 +124,4 @@ uv run forecaster h1 --cap-usd 5        # refuses to run if the dry-run estimate
 Reads `gdelt-bq.gdeltv2.gkg_partitioned` only, always with a partition filter, on development-period
 windows around the pre-registered episodes in `h1.py`. Needs gcloud ADC with BigQuery job rights on
 the project. Matches and `h1_summary.json` go to `data/h1/` (gitignored). Results are in
-`docs/ambition/LOG.md`.
+`docs/archive/ambition/LOG.md`.

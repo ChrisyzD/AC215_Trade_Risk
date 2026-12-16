@@ -4,7 +4,11 @@ Trade Risk Weekly tells a small importer or exporter which trade news matters to
 the business in one sentence; the app returns the developing events that touch their goods and countries, each with its
 supporting articles, its official stage when it is linked to a US measure, and what to check next.
 
-**Live app: http://8.234.166.203/** (GKE, deployed on every merge to `milestone5`)
+**Live app: http://8.234.166.203/** (GKE, deployed on every merge to `main`)
+
+**Demo video:** [Trade Risk: trade news checked against the official record](https://youtu.be/RJw6WYluOSI)
+
+<a href="https://youtu.be/RJw6WYluOSI"><img src="https://img.youtube.com/vi/RJw6WYluOSI/maxresdefault.jpg" alt="Demo video of Trade Risk Weekly" width="640"></a>
 
 ## Project Overview
 
@@ -125,7 +129,7 @@ Details: [milestone5/testing.md](docs/milestone5/testing.md).
 - **CI** ([ci.yml](.github/workflows/ci.yml)) on every push and pull request: lint (Ruff, ESLint), type checks, tests
   with coverage for 14 Python services and the web app, and a system job that starts the app in Compose and runs the
   HTTP and browser tests.
-- **CD** ([deploy.yml](.github/workflows/deploy.yml)) after CI passes on `milestone5`: build both images tagged with
+- **CD** ([deploy.yml](.github/workflows/deploy.yml)) after CI passes on `main`: build both images tagged with
   the commit, push to Artifact Registry, apply the Kubernetes manifests on GKE Autopilot (`us-east4`), wait for the
   rollouts, smoke-test and run the HTTP integration tests. Only rollout or smoke-test failures trigger automatic rollback.
   It authenticates through Workload Identity Federation, with no key in GitHub.
@@ -194,8 +198,23 @@ make down           # stop the containers (data/ is kept)
 
 The batch pipeline, the live path, memory needs and credentials are described in
 [docs/operations.md](docs/operations.md).
-To deploy to GCP, see [src/deployment/k8s](src/deployment/k8s/README.md) (the app on GKE) and
-[src/deployment](src/deployment/README.md) (the pipeline VM).
+
+### Deploy to GCP
+
+Merges to `main` deploy the app automatically ([CI/CD](#cicd--cloud-deployment)). Prerequisites, one-time setup,
+deploying by hand and rolling back:
+
+- The app on GKE: [src/deployment/k8s](src/deployment/k8s/README.md#commands)
+- The pipeline VM (live path, official record, forecasts, event pipeline): [src/deployment](src/deployment/README.md)
+- The collector's Cloud Run Job: [src/data-collector](src/data-collector/README.md#cloud-deployment)
+- The layer-2 student API on Cloud Run: [src/model-deploy](src/model-deploy/README.md#deploy-and-redeploy-cloud-run)
+
+## Known Issues & Limitations
+
+Listed with their causes and workarounds in
+[docs/operations.md](docs/operations.md#known-issues-and-limitations); among them the live news's dependence on the
+pipeline VM, plain HTTP and no autoscaling on the cluster, per-replica state and budgets, and the event grouping's
+accuracy.
 
 ## Repository Structure
 
@@ -231,7 +250,7 @@ To deploy to GCP, see [src/deployment/k8s](src/deployment/k8s/README.md) (the ap
 | [.github/workflows](.github/workflows/) | CI and CD |
 | [docker-compose.yml](docker-compose.yml), [Makefile](Makefile) | Local pipeline, app and dev containers |
 | [docs/operations.md](docs/operations.md) | Pipeline containers, live path, data versioning, credentials, known issues |
-| [docs/](docs/) | Milestone documents, evaluation, design research, official-verification plans |
+| [docs/](docs/) | Milestone documents, evaluation, design research, official-verification plans; superseded plans in [docs/archive](docs/archive/README.md) |
 
 ## Team & Acknowledgments
 

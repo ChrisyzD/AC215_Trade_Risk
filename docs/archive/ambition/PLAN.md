@@ -467,7 +467,7 @@ From the course pages (read 2026-11-01). ✔ = already in the repo.
 | Working API with docs and tests | MS3 | C2: API serves registry candidates and forecasts. ✔ 226 API tests |
 | README changes since MS2, screenshots of a W&B run and a `curl` | MS3 | C2 |
 | One-command start, frontend ↔ backend locally, no manual config | MS4 | C4 |
-| Design doc: mock-ups, architecture, data-flow diagram, sequence diagram, API contract | MS4 | C4. ✔ wireframes and API contract in `docs/app-mockup/` |
+| Design doc: mock-ups, architecture, data-flow diagram, sequence diagram, API contract | MS4 | C4. ✔ wireframes and API contract in `docs/milestone3/app-mockup/` |
 | Frontend containerised, responsive, loading/error/empty states, end-to-end screenshots | MS4 | C4. ✔ frontend Dockerfile |
 | CI on every push or merge: build, lint, unit/integration/system tests | MS4 | C1: `.github/workflows/ci.yml` |
 | Coverage ≥ 50% on API and backend, reported in CI | MS4 | C1: reported per service. Measured 2026-11-01: collector 96%, processor 74%, api 94%, rag-baseline 71% |

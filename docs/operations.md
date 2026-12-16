@@ -111,7 +111,7 @@ record, the daily forecasts and the event pipeline, and serves its own copy of t
 [deployment](../src/deployment/README.md). It copies what it serves to the serving bucket every 2 minutes, which the
 Kubernetes pods mount read-only.
 
-**Kubernetes (the app), deployed on every merge to `milestone5`.** See [deployment/k8s](../src/deployment/k8s/README.md).
+**Kubernetes (the app), deployed on every merge to `main`.** See [deployment/k8s](../src/deployment/k8s/README.md).
 
 **Other cloud pieces.** The collector runs every 15 minutes as a Cloud Run Job
 ([data-collector](../src/data-collector/README.md)). The layer-2 student is served on Cloud Run
@@ -163,7 +163,7 @@ nothing relies on key files:
 - **Kubernetes**: the API's pods act as the Kubernetes service account `api-service` through Workload Identity
   Federation for GKE (read on the serving bucket, Vertex AI use); the web app's pods have no GCP identity. GitHub
   Actions deploys as `trade-risk-deployer` through Workload Identity Federation, accepted only for this repository's
-  `milestone5`.
+  `main`.
 - **The layer-2 student**: its Vertex AI jobs and pipeline steps run as `trade-risk-train`, which has Vertex AI use
   (jobs, pipelines, the Model Registry), read/write on `gs://trade-risk-ml`, read on `gs://trade-risk-data`, read on
   the `trade-risk-ml` image repository, and read on the `wandb-api-key` secret (the only copy of the W&B key in GCP).
@@ -192,4 +192,4 @@ Never commit `.env` or service account keys (both are gitignored).
 - **Scope of the data.** The official record covers US measures from 2025 on; the duty cases end in 2024 (2025 on is
   sealed for evaluation). A live week is read from its Monday (UTC).
 - **Untested code.** What the tests do not cover, per service: [milestone5/testing.md](milestone5/testing.md).
-- **Branch.** Deploys follow `milestone5`, the repository's default branch; there is no `main`.
+- **Branch.** Deploys follow `main`, the repository's default branch (formerly `milestone5`).
