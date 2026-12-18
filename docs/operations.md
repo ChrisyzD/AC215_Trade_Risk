@@ -178,11 +178,14 @@ Never commit `.env` or service account keys (both are gitignored).
   copied and `/v2/live` shows how old they are. Reading the news costs about $7 a day in model calls, capped at
   `LIVE_DAY_BUDGET_USD` ($12) and `LIVE_TOTAL_BUDGET_USD` ($150); past a cap it stops until someone raises it.
 - **Plain HTTP on the cluster.** No domain and no certificate; the VM's copy of the app has HTTPS through sslip.io.
-- **Per-pod state.** Each API replica has its own model budget ($1.50 a day), its own in-memory `/profiles` (the older
-  v1 routes; the web app uses only `/v2`) and its own story feedback file, which a restart loses. Nothing is stored in
-  a database.
-- **No autoscaling.** Replicas are scaled by hand (`k8s.sh scale`); Autopilot adds nodes, but there is no
-  HorizontalPodAutoscaler.
+- **Per-pod state.** Each API replica has its own model budget ($1.50 a day: $3 at 2 replicas, $6 at the
+  autoscaler's 4, and a pod added during the day starts at $0), its own in-memory `/profiles` (the older v1 routes;
+  the web app uses only `/v2`) and its own story feedback file, which a restart or a scale-down loses. Nothing is
+  stored in a database.
+- **Slow autoscaling.** Each app's autoscaler keeps 2 to 4 pods by CPU, but the API's adds pods only after 10 minutes
+  above its target and removes them after 15 below. So it answers load that lasts, not a burst, and a new pod is
+  slow for its first requests. CPU is its only measure, and requests waiting on Vertex AI use almost none. Not yet
+  observed scaling on the cluster ([kubernetes.md](milestone5/kubernetes.md#autoscaling)).
 - **Model fallbacks.** Past the day's budget, or when Vertex AI answers 429 (rate limit), profiles are read by rules
   and the news is the matched shortlist; the answer says which (`method`).
 - **Event grouping quality.** The served grouping uses pretrained BGE embeddings, the cheapest and the least accurate

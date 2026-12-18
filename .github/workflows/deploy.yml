@@ -39,7 +39,9 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # a rollout may take 15 minutes (k8s.sh ROLLOUT_TIMEOUT), and so may rolling it back; past this limit the job is
+    # cancelled, and a cancelled job does not roll back
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:

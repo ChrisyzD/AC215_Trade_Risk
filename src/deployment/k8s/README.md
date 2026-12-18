@@ -38,8 +38,9 @@ bucket the API serves the seed baked into its image.
 | File | What it defines |
 |---|---|
 | `base/namespace.yaml` | the `trade-risk` namespace |
-| `base/api.yaml` | the API: its service account, Deployment (2 replicas, readiness on `/ready`: ready once the live feed is read and grouped; liveness on `/health`; zero-downtime rolling updates, the serving bucket mounted at `/serving`) and an internal Service |
-| `base/frontend.yaml` | the web app: Deployment (2 replicas, probes on `/healthz`) and the public LoadBalancer Service |
+| `base/api.yaml` | the API: its service account, Deployment (2 to 4 replicas, set by its autoscaler; readiness on `/ready`: ready once the live feed is read and grouped; liveness on `/health`; zero-downtime rolling updates, the serving bucket mounted at `/serving`) and an internal Service |
+| `base/frontend.yaml` | the web app: Deployment (2 to 4 replicas, set by its autoscaler; probes on `/healthz`) and the public LoadBalancer Service |
+| `base/autoscaling.yaml` | an autoscaler (HorizontalPodAutoscaler) for each app: 2 to 4 pods by the CPU of its main container ([Scaling](#scaling)) |
 | `base/kustomization.yaml` | puts it all in the namespace; `k8s.sh deploy` sets the image tags of one commit |
 | `k8s.sh` | every command a person or CI runs |
 
@@ -52,7 +53,7 @@ src/deployment/vm/vm.sh publish     # one time: the VM's timer that copies the l
 src/deployment/k8s/k8s.sh build     # build + push api-service and frontend-app tagged with the commit
 src/deployment/k8s/k8s.sh deploy    # apply base/ with those images, wait for both rollouts
 src/deployment/k8s/k8s.sh smoke     # curl the public URL: the web app, then the API through /api
-src/deployment/k8s/k8s.sh status    # URL, deployments, services, pods and their nodes
+src/deployment/k8s/k8s.sh status    # URL, deployments, services, autoscalers, pods and their nodes
 src/deployment/k8s/k8s.sh logs api-service    # or frontend-app
 src/deployment/k8s/k8s.sh undo      # both deployments back to their previous revision
 TAG=<older sha> src/deployment/k8s/k8s.sh deploy   # or back to a given commit
@@ -66,22 +67,34 @@ Prerequisites: `gcloud` logged in to an account with access to the project, `kub
 (`gcloud components install gke-gcloud-auth-plugin`; the script finds it in gcloud's own `bin/`), Docker for `build`.
 `DRY_RUN=1` prints the commands that change GCP or the cluster, and for `deploy` the rendered manifests, without
 running them. `build` refuses uncommitted changes under `src/api-service` or `src/frontend-app`, so an image always
-matches its tag, and reuses an image that is already pushed.
+matches its tag, and reuses an image that is already pushed. A rollout may take `ROLLOUT_TIMEOUT` (15 minutes): a new
+API pod takes 1.5 to 4 minutes to be ready.
 
-## Scaling by hand
+## Scaling
+
+Each app has an autoscaler (`base/autoscaling.yaml`) that keeps 2 to 4 pods by the CPU of its main container, against
+70% of that container's request (175m for the API, 70m for the web app). The API's adds pods only after 10 minutes
+above the target and removes them only after 15 below it. With one page of the site open, each new batch costs the
+pods that answer the page's next requests 300m to 1,100m CPU for 2 to 9 minutes (each pod reads and groups a new
+batch for itself), so a single visitor passes the target for minutes at a time. A new pod is also slow: 1.5 to 4
+minutes to be ready, then 17 to 38 seconds for a trade it has not read. The evidence and how the settings were chosen:
+[kubernetes.md](../../../docs/milestone5/kubernetes.md#autoscaling). Autopilot adds nodes when new pods do not fit
+(they show `Pending` for a minute or two) and removes them once idle.
 
 ```bash
-src/deployment/k8s/k8s.sh scale api-service 5    # kubectl scale deployment/api-service --replicas=5, then waits
-src/deployment/k8s/k8s.sh status                 # 5 api-service pods Running; the NODE column shows where
-src/deployment/k8s/k8s.sh scale api-service 2    # back down; the extra pods terminate
+src/deployment/k8s/k8s.sh status                  # autoscalers: TARGETS (CPU now / target) and REPLICAS
+src/deployment/k8s/k8s.sh load 15 2               # 15 minutes of requests from inside the cluster, 2 loops
+src/deployment/k8s/k8s.sh scale api-service 5     # pin at 5 pods: the autoscaler's floor and ceiling set to 5
+src/deployment/k8s/k8s.sh scale api-service auto  # back to the range of the last deploy (2 to 4)
 ```
 
-Autopilot adds nodes when the new pods do not fit (the pods show `Pending` for a minute or two), and removes them once
-they are idle. Both apps can scale freely: the web app is static, and the API's `/v2` routes, which the web app uses,
-keep no state in a pod between requests: Check a report's runs, which the page polls, are in the verify bucket that
-every API pod mounts, so a run started on one pod is read on any other. The older `/profiles` routes keep profiles in
-each pod's memory, so with several replicas a profile is found only by the pod that created it. A deploy resets the
-replica counts to those in `base/`.
+The Deployments set no replica count, so a deploy keeps the autoscaler's count and restores its range. Before its
+first apply with the autoscalers, `k8s.sh deploy` drops the old count from kubectl's record of the last apply
+(`forget_replicas`). Without that step, `kubectl apply` would set both apps to 1 pod (seen in a server-side dry run).
+Both apps can scale freely: the web app is static, and the API's `/v2` routes, which the web app uses, keep no state
+in a pod between requests. Check a report's runs, which the page polls, are in the verify bucket that every API pod
+mounts, so a run started on one pod is read on any other. The older `/profiles` routes keep profiles in each pod's
+memory, so with several replicas a profile is found only by the pod that created it.
 
 ## Credentials
 
@@ -100,9 +113,10 @@ replica counts to those in `base/`.
 
 ## Cost
 
-Autopilot bills the pods' requests: 2 × (250m CPU, 512 MiB) for the API and 2 × (100m CPU, 128 MiB) for the web app,
-plus the Cloud Storage FUSE sidecar in each API pod, the regional load balancer and the reserved address. Model calls
-from visitors are capped at $1.50 per API pod per day. The cluster fee is covered by GKE's free tier for one
-cluster. To stop paying after the course: `gcloud container clusters delete trade-risk --region=us-east4` and
+Autopilot bills the pods' requests: 2 to 4 × (250m CPU, 512 MiB) for the API and 2 to 4 × (100m CPU, 128 MiB) for
+the web app, plus the Cloud Storage FUSE sidecar in each API pod, the regional load balancer and the reserved address.
+Model calls from visitors are capped at $1.50 per API pod per day: $3 at the usual 2 pods, $6 at 4. The count is
+kept in each pod's memory, so a pod added during the day starts at $0. The cluster fee is covered by GKE's free tier
+for one cluster. To stop paying after the course: `gcloud container clusters delete trade-risk --region=us-east4` and
 `gcloud compute addresses delete trade-risk-gke-web --region=us-east4`; `vm.sh publish off` and
 `gcloud storage rm -r gs://dulcet-record-511903-t2-serving gs://dulcet-record-511903-t2-verify`.

@@ -6,7 +6,7 @@ metadata:
   name: frontend-app
   labels: {app: frontend-app}
 spec:
-  replicas: 2
+  # No `replicas`: the autoscaler sets it, 2 to 4 (autoscaling.yaml); a value here would reset it at every deploy
   revisionHistoryLimit: 5
   selector:
     matchLabels: {app: frontend-app}

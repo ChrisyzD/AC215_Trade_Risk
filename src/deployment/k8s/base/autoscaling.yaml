@@ -1,0 +1,55 @@
+# Autoscaling: each app's number of pods follows its CPU, between 2 and 4 (HorizontalPodAutoscaler, autoscaling/v2).
+# The Deployments set no replica count of their own, or every deploy would reset it (api.yaml, frontend.yaml).
+# Autopilot adds a node when new pods do not fit and removes it once idle, so nothing else scales by hand.
+#
+# Why these settings (the account is docs/milestone5/kubernetes.md, "Autoscaling"):
+#   - The `api` container's CPU, not the pod's: each API pod also runs the Cloud Storage FUSE sidecar, which reserves
+#     another 250m and idles, so a pod-wide figure would show half the API's load.
+#   - The API scales up only after 10 minutes above its target. With one page of the site open, each new batch (every
+#     15 minutes) cost the pods that answered the page's next requests 300m to 1,100m CPU for 2 to 9 minutes: each pod
+#     reads and groups a new batch for itself once a request asks for it (src/api-service, v2/live.py Feed), so one
+#     visitor passes the target for minutes at a time. Replayed through the minute-by-minute CPU of 2026-12-10 to 18,
+#     scaling up without waiting would have added pods 233 times; waiting 10 minutes, once.
+#   - The API scales down only after 15 minutes below it: a new pod takes 1.5 to 4 minutes to be ready (in the
+#     deploys of 2026-12-13 to 15: a node to add, the image, the week's grouping) and then answers a trade it has not
+#     read yet in 17 to 38 seconds (its relevance answers are kept in its memory), so pods that come and go cost more
+#     than they serve.
+#   - At most 4: each API pod has its own model budget (API_DAY_BUDGET_USD, $1.50 a day), so 4 pods may spend $6.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api-service
+  labels: {app: api-service}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: api-service}
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        name: cpu
+        container: api
+        target: {type: Utilization, averageUtilization: 70}   # 70% of the container's 250m request: 175m a pod
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 600   # above the target for 10 minutes, not one background regrouping
+    scaleDown:
+      stabilizationWindowSeconds: 900   # below it for 15 minutes
+---
+# The web app: nginx serving the built app and proxying /api. It never passed 4m CPU in those 8 days, so this
+# autoscaler is there for a flood of visitors; it keeps Kubernetes' default timing.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend-app
+  labels: {app: frontend-app}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: frontend-app}
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        name: cpu
+        container: web
+        target: {type: Utilization, averageUtilization: 70}   # of its 100m request
