@@ -11,8 +11,11 @@
 #                  an image that already exists is reused, so a rerun deploys exactly what was tested)
 #   deploy         apply base/ with the images of ${TAG:-<commit sha>}, wait for both rollouts
 #   smoke          call the public URL: the web app, then the API through its /api proxy
-#   scale <app> <n>   set the replicas of api-service or frontend-app, wait, and show the pods
-#   status         URL, deployments, pods with their nodes, and the image each deployment runs
+#   scale <app> <n|auto>   pin api-service or frontend-app at n pods (its autoscaler's floor and ceiling), or give
+#                  it back the range of the last deploy (auto); wait, and show the pods
+#   load [minutes] [clients]   requests for the autoscalers to answer: a pod in the cluster asks the API, through
+#                  the web app, for the duty cases' first page in parallel loops (default 15 minutes, 2 loops)
+#   status         URL, deployments, autoscalers, pods with their nodes, and the image each deployment runs
 #   logs [app]     recent logs of every pod of an app (default api-service)
 #   ip             the public URL
 #   undo           roll both deployments back to their previous revision (with BEFORE: only those changed since)
@@ -33,6 +36,9 @@ APPS=(api-service frontend-app)
 SERVING_BUCKET=$PROJECT-serving
 VERIFY_BUCKET=$PROJECT-verify
 VM_SA=trade-risk-vm@$PROJECT.iam.gserviceaccount.com
+# How long a rollout may take. A new API pod takes 1.5 to 4 minutes to be ready (a node to add, the image, the
+# week's grouping) and the autoscaler may run 4; with 6 minutes, the deploy of 2026-12-15 failed at 2 pods.
+ROLLOUT_TIMEOUT=${ROLLOUT_TIMEOUT:-15m}
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -159,16 +165,32 @@ render() {
   rm -rf "$overlay"
 }
 
+# base/ leaves the Deployments' replica count to the autoscalers (base/autoscaling.yaml). After an apply that set the
+# field, `kubectl apply` reads its absence as "back to the default, 1", so the field is first dropped from the record
+# of the last apply (the Kubernetes docs' way to move a Deployment to an autoscaler). Done once; then nothing to do.
+forget_replicas() {
+  local app last
+  for app in "${APPS[@]}"; do
+    last=$(k apply view-last-applied "deployment/$app" -o json 2>/dev/null) || continue   # no such deployment yet
+    python3 -c 'import json, sys; sys.exit("replicas" not in json.load(sys.stdin).get("spec", {}))' <<<"$last" \
+      || continue
+    echo "deployment/$app: spec.replicas dropped from the last applied configuration; its autoscaler sets it"
+    python3 -c 'import json, sys; c = json.load(sys.stdin); del c["spec"]["replicas"]; json.dump(c, sys.stdout)' \
+      <<<"$last" | k apply set-last-applied -f -
+  done
+}
+
 deploy() {
   local tag app
   tag=${TAG:-$(commit_tag)}
   for app in "${APPS[@]}"; do image_exists "$REGISTRY/$app:$tag" || die "$REGISTRY/$app:$tag not found; run build first"; done
   if [[ -n ${DRY_RUN:-} ]]; then render "$tag"; return; fi
   creds
+  forget_replicas
   render "$tag" | kubectl apply -f -
   for app in "${APPS[@]}"; do
     # A rollout that never becomes ready fails the deploy; the previous pods keep serving (maxUnavailable: 0)
-    k rollout status "deployment/$app" --timeout=6m
+    k rollout status "deployment/$app" --timeout="$ROLLOUT_TIMEOUT"
   done
   # A new load balancer takes a minute or two to get its address
   local i
@@ -194,13 +216,49 @@ smoke() {
   call '/api/v2/measures?limit=1'
 }
 
+# An app's autoscaler (base/autoscaling.yaml) sets its pod count, so scaling by hand sets the autoscaler's range: n
+# pins the app at n pods (floor and ceiling n) until `auto` gives back the range of the last deploy; a deploy does too.
+# The autoscaler moves a count outside its range at its next check, within 15 seconds.
 scale() {
-  local app=${1:-} n=${2:-}
-  [[ " ${APPS[*]} " == *" $app "* && $n =~ ^[0-9]+$ ]] || die "usage: k8s.sh scale <api-service|frontend-app> <replicas>"
+  local app=${1:-} n=${2:-} i
+  [[ " ${APPS[*]} " == *" $app "* && $n =~ ^([1-9][0-9]?|auto)$ ]] \
+    || die "usage: k8s.sh scale <api-service|frontend-app> <replicas 1-99|auto>"
   creds
-  run k scale "deployment/$app" --replicas="$n"
-  [[ -n ${DRY_RUN:-} ]] || k rollout status "deployment/$app" --timeout=6m
+  if [[ $n == auto ]]; then
+    # the autoscaler as the last deploy applied it
+    if [[ -n ${DRY_RUN:-} ]]; then
+      echo "+ kubectl --namespace=$NS apply view-last-applied hpa/$app -o json | kubectl --namespace=$NS apply -f -"
+    else
+      k apply view-last-applied "hpa/$app" -o json | k apply -f -
+    fi
+  else
+    run k patch "hpa/$app" --type=merge -p "{\"spec\": {\"minReplicas\": $n, \"maxReplicas\": $n}}"
+    if [[ -z ${DRY_RUN:-} ]]; then
+      # the autoscaler, not this command, changes the Deployment: wait until it has, then for the new pods
+      for i in $(seq 20); do
+        [[ $(k get "deployment/$app" -o jsonpath='{.spec.replicas}') != "$n" ]] || break
+        sleep 3
+      done
+      k rollout status "deployment/$app" --timeout="$ROLLOUT_TIMEOUT"
+    fi
+  fi
+  k get "hpa/$app"
   k get pods -l "app=$app" -o wide
+}
+
+# Requests for the autoscalers: a pod in the namespace asks for the duty cases' first page as a visitor's browser
+# would, through the web app's /api proxy (/v2/measures: no model call, about 50 ms of the API's CPU), in <clients>
+# parallel loops for <minutes>, then is deleted. The API's autoscaler adds pods only after 10 minutes above its
+# target, hence 15 by default; watch from another terminal with `k8s.sh status`. If interrupted, remove the pod:
+# kubectl --namespace=trade-risk delete pod load-generator
+load() {
+  local minutes=${1:-15} clients=${2:-2}
+  [[ $minutes =~ ^[1-9][0-9]?$ && $clients =~ ^[1-9][0-9]?$ ]] || die "usage: k8s.sh load [minutes 1-99] [clients 1-99]"
+  creds
+  [[ -n ${DRY_RUN:-} ]] || echo "load: $clients loops for $minutes minutes from $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  run k run load-generator --rm -i --restart=Never --image=busybox:1.37 --labels=app=load-generator --command -- \
+    sh -c "end=\$((\$(date +%s) + $minutes * 60)); for c in \$(seq $clients); do (n=0; while [ \$(date +%s) -lt \$end ]; do wget -q -O /dev/null 'http://frontend-app/api/v2/measures?limit=50' && n=\$((n + 1)); done; echo \"loop \$c: \$n requests\") & done; wait"
+  [[ -n ${DRY_RUN:-} ]] || echo "load: ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
 
 status() {
@@ -208,6 +266,8 @@ status() {
   echo "url: $(url 2>&1)"
   echo
   k get deployments,services -o wide
+  echo
+  k get hpa
   echo
   k get pods -o wide
 }
@@ -250,7 +310,9 @@ undo() {
     changed=("${APPS[@]}")
   fi
   for app in "${changed[@]}"; do run k rollout undo "deployment/$app"; done
-  [[ -n ${DRY_RUN:-} ]] || for app in "${changed[@]}"; do k rollout status "deployment/$app" --timeout=6m; done
+  [[ -n ${DRY_RUN:-} ]] || for app in "${changed[@]}"; do
+    k rollout status "deployment/$app" --timeout="$ROLLOUT_TIMEOUT"
+  done
 }
 
 case "${1:-}" in
@@ -261,6 +323,7 @@ case "${1:-}" in
   deploy) deploy ;;
   smoke) smoke ;;
   scale) scale "${2:-}" "${3:-}" ;;
+  load) load "${2:-}" "${3:-}" ;;
   status) status ;;
   logs) logs "${2:-}" ;;
   ip) url ;;

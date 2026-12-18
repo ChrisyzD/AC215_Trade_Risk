@@ -17,7 +17,7 @@
 # one writer and none is appended to (src/api-service/src/trade_risk_api/v2/verify_runs.py), so any pod can read
 # any run, and the day's cap (API_VERIFY_DAY_USD, $3; API_VERIFY_DAY_RUNS, 200) is one for all pods.
 # Each replica keeps its own in-memory v1 profiles and its own day budget. The web app uses only /v2, whose one
-# store is that bucket, so the replica count can change freely (k8s.sh scale).
+# store is that bucket, so the replica count can change freely: its autoscaler sets it, 2 to 4 (autoscaling.yaml).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -30,12 +30,14 @@ metadata:
   name: api-service
   labels: {app: api-service}
 spec:
-  replicas: 2
+  # No `replicas`: the autoscaler sets it (autoscaling.yaml); a value here would reset its count at every deploy
   revisionHistoryLimit: 5   # what `kubectl rollout undo` can go back to
   selector:
     matchLabels: {app: api-service}
   strategy:
-    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # a new pod serves before an old one stops
+    # A new pod serves before an old one stops. One new pod at a time at 2 replicas, two at 3 or 4: each takes 1.5 to
+    # 4 minutes to be ready, and the deploy waits at most 15 (k8s.sh ROLLOUT_TIMEOUT)
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 50%}
   template:
     metadata:
       labels: {app: api-service}
@@ -66,7 +68,8 @@ spec:
             - {name: GOOGLE_CLOUD_PROJECT, value: dulcet-record-511903-t2}
             - {name: GOOGLE_CLOUD_LOCATION, value: global}
             - {name: RELEVANCE_ENDPOINT, value: projects/462709302248/locations/us/endpoints/6233861493582987264}
-            - {name: API_DAY_BUDGET_USD, value: "1.5"}   # per pod: $3 a day at 2 replicas, as on the VM
+            # per pod: $3 a day at the usual 2 replicas, as on the VM; up to $6 while the autoscaler runs 4
+            - {name: API_DAY_BUDGET_USD, value: "1.5"}
             - {name: API_VERIFY_DIR, value: /verify}     # Check a report: one folder for all pods (below)
           volumeMounts:
             - {name: serving, mountPath: /serving, readOnly: true}

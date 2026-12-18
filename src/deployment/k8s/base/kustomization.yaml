@@ -7,5 +7,6 @@ resources:
   - namespace.yaml
   - api.yaml
   - frontend.yaml
+  - autoscaling.yaml
 # k8s.sh deploy renders this with the images of one commit:
 #   us-east4-docker.pkg.dev/<project>/trade-risk/{api-service,frontend-app}:<short sha>

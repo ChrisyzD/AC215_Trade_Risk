@@ -133,13 +133,14 @@ Details: [milestone5/testing.md](docs/milestone5/testing.md).
   the commit, push to Artifact Registry, apply the Kubernetes manifests on GKE Autopilot (`us-east4`), wait for the
   rollouts, smoke-test and run the HTTP integration tests. Only rollout or smoke-test failures trigger automatic rollback.
   It authenticates through Workload Identity Federation, with no key in GitHub.
-- **Runtime.** API and web app run 2 replicas each behind a load balancer on a reserved address; the API mounts the
-  serving bucket through Cloud Storage FUSE. Replicas are scaled by hand
-  ([kubernetes.md](docs/milestone5/kubernetes.md)); the pipeline VM runs the live path, the official record, the
+- **Runtime.** API and web app run 2 to 4 replicas each, set by autoscalers on CPU
+  ([kubernetes.md](docs/milestone5/kubernetes.md#autoscaling)), behind a load balancer on a reserved address; the API
+  mounts the serving bucket through Cloud Storage FUSE. The pipeline VM runs the live path, the official record, the
   forecasts and the event pipeline ([deployment](src/deployment/README.md)).
 - **Status.** Observed on 2026-12-14: the GKE app serves the live feed and an event grouping published that day. Not
-  automated or not yet verified: autoscaling (no HPA), HTTPS on the cluster, scheduled retraining (the ML workflow is
-  started by hand), scoring of the live grouping, and settlement of the live forecasts.
+  automated or not yet verified: autoscaling under load (built, not yet observed scaling), HTTPS on the cluster,
+  scheduled retraining (the ML workflow is started by hand), scoring of the live grouping, and settlement of the live
+  forecasts.
 
 ## Getting Started
 
@@ -213,7 +214,7 @@ deploying by hand and rolling back:
 
 Listed with their causes and workarounds in
 [docs/operations.md](docs/operations.md#known-issues-and-limitations); among them the live news's dependence on the
-pipeline VM, plain HTTP and no autoscaling on the cluster, per-replica state and budgets, and the event grouping's
+pipeline VM, plain HTTP and slow autoscaling on the cluster, per-replica state and budgets, and the event grouping's
 accuracy.
 
 ## Repository Structure
